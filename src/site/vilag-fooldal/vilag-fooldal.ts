@@ -227,12 +227,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     for (const el of megalloElemek()) {
       const id = el.getAttribute('data-vilag-megallo')
       if (!megalloIdE(id)) continue
-      const panel =
-        Array.from(el.children).find(
-          (c): c is HTMLElement =>
-            c instanceof HTMLElement && (c.classList.contains('vf-panel') || c.classList.contains('in')),
-        ) ?? el
-      const r = panel.getBoundingClientRect()
+      // The stop section itself, never its panel: the panels are position: sticky (fooldal/vilag-elrendezes.css), so their box
+      // depends on the scroll position at the moment of measuring, and a jump or a resize mid-scroll would move the anchors.
+      const r = el.getBoundingClientRect()
       meretek.push({ id, teteje: r.top + y, magassag: r.height })
     }
     const nezet = window.innerHeight

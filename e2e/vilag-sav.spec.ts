@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-// Stage 2 fixed control bar on the world home page (contract K1-K9).
+// Stage 2 fixed control bar on the world home page (contract K1-K10).
 // Chromium on SwiftShader: world mode is admitted via `window.__vilagProba = { szoftveres: true }`.
 test.describe.configure({ timeout: 240_000 })
 
@@ -211,6 +211,25 @@ test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does
     .toBe('all')
   const utana = await page.evaluate(() => window.scrollY)
   expect(utana, `Tab did not scroll back to the top (scrollY=${utana}, horgony=${horgony})`).toBeGreaterThanOrEqual(horgony - 2)
+
+  // The anchors come from the stop sections, not from their sticky panels: a jump back to a passed stop lands where a forward jump lands.
+  await test.step('a rail jump back from the bottom lands where the jump from the top landed', async () => {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await megallt(page, 'nyitas')
+    await gomb.click()
+    await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe(id)
+    await megallt(page, id)
+    const y1 = await page.evaluate(() => window.scrollY)
+
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+    await megallt(page, 'kapcsolat')
+
+    await gomb.click()
+    await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe(id)
+    await megallt(page, id)
+    const y2 = await page.evaluate(() => window.scrollY)
+    expect(Math.abs(y2 - y1), `the second jump lands at the first (y1=${y1}, y2=${y2})`).toBeLessThanOrEqual(2)
+  })
 })
 
 test('K8: below 700 px the menu opens and closes with the Menü button and Escape', async ({ page }) => {

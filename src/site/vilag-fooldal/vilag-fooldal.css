@@ -13,7 +13,7 @@ html.vilag-fooldal .tsec {
 }
 
 html.vilag-fooldal {
-  scroll-padding-top: var(--vf-sav-magassag, 57px);
+  scroll-padding-top: var(--vf-sav-magassag, var(--vf-sav-alap, 56px));
 }
 
 html.vilag-fooldal .page {

@@ -18,9 +18,20 @@
   }
 
   /* The fixed control bar (src/site/vilag-sav/) replaces the header: the page keeps its height free at the top. The controller sets
-     --vf-sav-magassag to the bar's measured height; until then the bar's top row (57px) holds the place. */
+     --vf-sav-magassag to the bar's measured height; until then --vf-sav-alap holds the place from the first paint, so the opening
+     panel does not move when the bar arrives: the top row (56px), and below 700px the top row plus the chapter rail (113px). */
+  :root.vilag-var {
+    --vf-sav-alap: 56px;
+  }
+
+  @media (max-width: 699px) {
+    :root.vilag-var {
+      --vf-sav-alap: 113px;
+    }
+  }
+
   :root.vilag-var .page {
-    padding-top: var(--vf-sav-magassag, 57px);
+    padding-top: var(--vf-sav-magassag, var(--vf-sav-alap));
     box-sizing: border-box;
   }
 
@@ -79,8 +90,8 @@
   }
 
   :root.vilag-var #nyitas {
-    min-height: calc(100vh - var(--vf-sav-magassag, 57px));
-    min-height: calc(100svh - var(--vf-sav-magassag, 57px));
+    min-height: calc(100vh - var(--vf-sav-magassag, var(--vf-sav-alap)));
+    min-height: calc(100svh - var(--vf-sav-magassag, var(--vf-sav-alap)));
     align-content: center;
     padding-block: 1rem;
   }
@@ -95,7 +106,7 @@
     :root.vilag-var .vf-panel,
     :root.vilag-var #partnerek > .in,
     :root.vilag-var #kapcsolat > .in {
-      inset-block: calc(var(--vf-sav-magassag, 57px) + 1rem) auto;
+      inset-block: calc(var(--vf-sav-magassag, var(--vf-sav-alap)) + 1rem) auto;
       max-height: none;
     }
     :root.vilag-var .vf-panel,
