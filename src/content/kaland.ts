@@ -6,7 +6,6 @@
 //      before the site's production switch.
 // A number that is data is never typed in a sentence: the readouts, the shift's clock times and the twin's range sentence are functions of src/content/mintak.ts.
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
-import { szolgaltatasLevel } from './csomagok.ts'
 import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
 import { EVEK } from './munkaim.ts'
@@ -25,13 +24,6 @@ const HONLAP_MUNKA = JEL.munkak.tetelek.find((m) => m.id === 'lelek-es-nyelv')
 if (!HONLAP_PAR || !GEPADAT_PAR || !GEPADAT_MUNKA || !HONLAP_MUNKA) throw new Error('kaland: the first screen no longer has the Honlap or the Gépadat pair')
 
 if (typeof VALASZIDO !== 'string') throw new Error('kaland: the response time is no longer a plain sentence')
-
-/**
- * The one sentence of chapter 4 that can be swapped (kaland-szovegek.md 4.6, D2): he writes and submits the application and carries the technical part and the documentation through the whole path.
- * If his EV's registered activities turn out not to cover writing and submitting, the narrow sentence below takes its place, and the sheets "Megírás" and "Beadás" go with it.
- */
-export const PALYAZAT_VALLALAS = 'Pályázatnál az egész utat vállalom: megírom a pályázatot, beadom, és a műszaki részt meg a dokumentációt végigviszem.'
-export const PALYAZAT_VALLALAS_SZUK = 'Pályázatnál a műszaki részt és a dokumentációt viszem végig az egész úton. A pályázatot nem én írom, és nem én adom be.'
 
 const { gepadat, honlap } = MINTAK
 const EGYSEG = `${NBSP}${gepadat.egyseg}`
@@ -128,25 +120,5 @@ export const KALAND = {
     olvasat: (ev: number, futnak: number): string => `${ev} \u{b7} ${futnak}${NBSP}időszak`,
     /** The readout once the whole diagram is in view: the span of the axis and the number of periods (Ú format). */
     osszkep: (elso: number, utolso: number, db: number): string => `${elso}\u{2013}${utolso} \u{b7} ${db}${NBSP}időszak`,
-  },
-  /**
-   * Chapter 4, "Pályázat" (section 4.6). All Ú: it is released only when the owner has checked his EV's activities and approved these strings (D9). One sentence is the swap (`PALYAZAT_VALLALAS`);
-   * the narrow fallback is `PALYAZAT_VALLALAS_SZUK`. The sheets follow the sentence's own order (writing, submitting, the technical part, the documentation); there is no sheet for anything he did not name,
-   * no call, no sum, no odds, no fee, no price, nothing about outside help.
-   */
-  palyazat: {
-    cim: 'Pályázat',
-    vallalas: PALYAZAT_VALLALAS,
-    lapok: [
-      { cim: 'Megírás', mondat: 'Megírom a pályázatot.' },
-      { cim: 'Beadás', mondat: 'Beadom a pályázatot.' },
-      { cim: 'Műszaki rész', mondat: 'A műszaki részt elkészítem.' },
-      { cim: 'Dokumentáció', mondat: 'A műszaki dokumentációt az egész úton elkészítem.' },
-    ],
-    hatar: 'Hogy a pályázat nyer-e, azt a kiíró dönti. Nyerést nem ígérek.',
-    /** The mail link of the chapter: the page's "Levelet írok" with the subject pattern of the service cards ("Érdeklődés: …"). */
-    level: { felirat: JEL.kapcsolat.link, nev: 'Levelet írok a pályázatról', href: levelCim(szolgaltatasLevel('pályázat')) },
-    /** The twin's heading of the list of sheets. */
-    ikerCim: 'A pályázat lapjai',
   },
 } as const
