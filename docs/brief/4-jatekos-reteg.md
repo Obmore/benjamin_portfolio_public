@@ -72,7 +72,7 @@ Today the world is a modal layer and listens on its own root (`src/vilag/index.t
 - Listen on `window` for `pointermove`, `pointerdown`, `pointerup`, `pointercancel` (all `passive: true`) while the world runs; remove them when it stops (where stage 1 removes its own listeners).
 - A pointer event is world input only when its target is not inside a panel or a control: `!target.closest('a, button, input, select, textarea, label, [data-panel]')` (use whatever attribute stage 3 gives the panels).
 - **Tap** = `pointerType` is `touch` or `pen`, the pointer moved at most 8 CSS px and was down at most 300 ms. A drag is a scroll: never call `preventDefault` on touch, never set `touch-action: none`.
-- **Long press** = down at least 450 ms, moved at most 8 px. On touch, prevent the context menu only on the canvas (`contextmenu` listener on the canvas element), nowhere else.
+- **Long press** = down at least 450 ms, moved at most 8 px. The canvas sits behind the content, so it may never see the event: listen for `contextmenu` on `window` with the same non-interactive target test as the pointer events, and call `preventDefault` only when the press started as a world hit (for Kapcsolat: `cimTalalat` was true at `pointerdown`). Everywhere else the browser's own menu and text selection stay.
 - **Click** = mouse `pointerup` within 8 px of its `pointerdown`.
 - The probe positions are CSS pixels relative to the canvas' bounding box, as `szondaPoz` is today (`src/vilag/index.ts:632`).
 - Hit tests run once per drawn frame, in `feliratFrissit()` (`src/vilag/index.ts:420`), with the matrices of the frame just drawn, never inside `rajz()` (the Mérés loop calls `rajz()` many times and must not write the DOM).
@@ -181,6 +181,7 @@ Inspiration only (not copied): the free AnimatedWebs template "Semantic Bloom" (
 
 **Tests first.**
 - node: `ujragepeles` returns `ora` when no replay runs, starts at 0 at `kezdet`, reaches `teljes` at `kezdet + hossz`, and never exceeds the route clock; `cimTalalat` is true at the text block's centre and false 50 px outside it.
+- e2e: a touch long press (`pointerdown`, 500 ms, `pointerup` at the same point, emulated touch) on the projected centre of the address sets `replay` above 0, and the `contextmenu` event fired there has `defaultPrevented === true`; the same press on panel text is not prevented.
 - e2e: clicking the copy button sets `allapot().jatek.replay` above 0 within one frame and it returns to 0 within 1.5 s; the clipboard and the page's answer state behave exactly as before (the existing copy tests stay green unchanged); under reduced motion `replay` stays 0.
 
 ### 4.5 Pályázat: no game
