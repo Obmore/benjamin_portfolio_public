@@ -481,18 +481,18 @@ async function megallt(page: Page, id: MegalloId): Promise<void> {
     .toBe('all')
 }
 
-/** The stop's box overlaps the viewport (0..innerHeight) by at least half the viewport, or by its whole height when that is smaller. */
+/** The stop's heading (the first h1 or h2 inside the stop) is fully inside the viewport (0..innerHeight). */
 async function megalloLatszik(page: Page, id: MegalloId): Promise<void> {
   const m = await page.evaluate((mid) => {
-    const r = document.querySelector(`[data-vilag-megallo="${mid}"]`)?.getBoundingClientRect()
+    const r = document.querySelector(`[data-vilag-megallo="${mid}"]`)?.querySelector('h1, h2')?.getBoundingClientRect()
     if (!r) return null
-    const h = window.innerHeight
-    return { magassag: r.height, atfedes: Math.min(r.bottom, h) - Math.max(r.top, 0), kell: Math.min(h / 2, r.height), teteje: r.top, alja: r.bottom, h }
+    return { magassag: r.height, teteje: r.top, alja: r.bottom, h: window.innerHeight }
   }, id)
-  expect(m, `the stop ${id} is in the page`).not.toBeNull()
-  expect(m!.magassag, `the stop ${id} has a box`).toBeGreaterThan(0)
-  // One pixel of slack for fractional layout.
-  expect(m!.atfedes, `the stop ${id} in view: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(m!.kell - 1)
+  expect(m, `the stop ${id} has a heading`).not.toBeNull()
+  expect(m!.magassag, `the heading of ${id} has a box: ${JSON.stringify(m)}`).toBeGreaterThan(0)
+  // Half a pixel of slack for fractional layout.
+  expect(m!.teteje, `the heading of ${id} starts inside the viewport: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(-0.5)
+  expect(m!.alja, `the heading of ${id} ends inside the viewport: ${JSON.stringify(m)}`).toBeLessThanOrEqual(m!.h + 0.5)
 }
 
 test('the plain-view choice lasts for the visit and the back key brings the world back', async ({ page }) => {
@@ -578,7 +578,7 @@ test('in world mode a click on the Munkák link goes to /munkaim/ and a ctrl+cli
     if (r.isNavigationRequest() && r.frame() === page.mainFrame()) navigaciok.push(r.url())
   })
 
-  await link.click({ modifiers: ['Control'] })
+  await link.click({ modifiers: ['ControlOrMeta'] })
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __kattintas?: { megelozve: boolean }[] }).__kattintas ?? null), {
       message: 'the ctrl+click reaches the window with its default action allowed',
@@ -595,14 +595,25 @@ test('in world mode a click on the Munkák link goes to /munkaim/ and a ctrl+cli
 })
 
 test('in world mode every stop is in view when the page stops there', async ({ page }) => {
-  await vilagNyit(page)
-  const ids = await page.evaluate(() => window.__vilagFooldal!.megallok().map((m) => m.id))
-  expect(ids).toHaveLength(MEGALLOK.length)
-  for (const id of ids) {
-    await test.step(id, async () => {
-      await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
-      await megallt(page, id)
-      await megalloLatszik(page, id)
+  test.setTimeout(3 * 240_000) // three world loads
+  for (const meret of [
+    { width: 1280, height: 720 },
+    { width: 1280, height: 800 },
+    { width: 360, height: 740 },
+  ]) {
+    await test.step(`${meret.width}x${meret.height}`, async () => {
+      await page.setViewportSize(meret)
+      await page.goto('about:blank')
+      await vilagNyit(page)
+      const ids = await page.evaluate(() => window.__vilagFooldal!.megallok().map((m) => m.id))
+      expect(ids).toHaveLength(MEGALLOK.length)
+      for (const id of ids) {
+        await test.step(id, async () => {
+          await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
+          await megallt(page, id)
+          await megalloLatszik(page, id)
+        })
+      }
     })
   }
 })
@@ -637,7 +648,7 @@ test('in world mode a hash change to a plain-only fragment leaves the world and 
         location.hash = `#${h}`
       }, horgony)
       await simaVege(page)
-      await expect(page.locator('#munkak')).toBeInViewport({ timeout: 30_000 })
+      await igazitva(page, '#munkak')
       await expect
         .poll(() => page.evaluate(() => document.activeElement?.id ?? null), { timeout: 30_000, message: 'the focus is on #munkak' })
         .toBe('munkak')
@@ -726,4 +737,164 @@ test('a fragment of a world stop at load starts the world at that stop', async (
       await megalloLatszik(page, id)
     })
   }
+})
+
+// Fix round 3 (stage 1): a plain-only fragment while the controller chunk loads still gives the plain page; plain-view fallbacks align the target section
+// after late layout; world-stop fragments move the route in world mode; a failed world does not strand focus on body; the skip link stays the first Tab stop.
+
+/** Waits for the plain page's late layout (jel-kesz, rt-kesz and two frames), then checks that the element is aligned to its scroll offset within 2 px. */
+async function igazitva(page: Page, selector: string): Promise<void> {
+  await expect(html(page)).toHaveClass(osztaly('jel-kesz'), { timeout: 30_000 })
+  await expect(html(page)).toHaveClass(osztaly('rt-kesz'), { timeout: 30_000 })
+  await ketKepkocka(page)
+  const m = await page.evaluate((sel) => {
+    const el = document.querySelector<HTMLElement>(sel)
+    if (!el) return null
+    const teteje = el.getBoundingClientRect().top
+    const vart =
+      (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) +
+      (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)
+    return { teteje, vart, elteres: Math.abs(teteje - vart) }
+  }, selector)
+  expect(m, `${selector} is in the page`).not.toBeNull()
+  expect(m!.elteres, `${selector} aligned to its scroll offset: ${JSON.stringify(m)}`).toBeLessThanOrEqual(2)
+}
+
+test('a plain-only fragment that arrives while the controller chunk is still loading gives the plain page', async ({ page }) => {
+  let kert!: () => void
+  const kerte = new Promise<void>((kesz) => {
+    kert = kesz
+  })
+  let enged!: () => void
+  const engedve = new Promise<void>((kesz) => {
+    enged = kesz
+  })
+  await page.route('**/vilag-fooldal-futtat-*.js', async (route) => {
+    kert()
+    await engedve
+    await route.continue()
+  })
+  await szoftveresEngedely(page)
+  await page.addInitScript(() => {
+    const w = window as unknown as { __vilagOsztaly: string[] }
+    w.__vilagOsztaly = []
+    new MutationObserver((rs) => {
+      for (const r of rs) {
+        if (r.target === document.documentElement && document.documentElement.classList.contains('vilag-fooldal')) {
+          w.__vilagOsztaly.push(document.documentElement.className)
+        }
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] })
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const navigacio = page.goto('/')
+  await kerte
+  await page.evaluate(() => {
+    location.hash = '#munkak'
+  })
+  enged()
+  await navigacio
+  await simaVege(page)
+  expect(await page.evaluate(() => (window as unknown as { __vilagOsztaly: string[] }).__vilagOsztaly), 'html.vilag-fooldal never set').toEqual([])
+  await igazitva(page, '#munkak')
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.id ?? null), { timeout: 30_000, message: 'the focus is on #munkak' })
+    .toBe('munkak')
+  expect(await taroltNezet(page), 'a fragment does not store the choice').toBeNull()
+  await expect(vissza(page)).toHaveCount(1)
+  await expect(vissza(page), 'no back key after a fragment').toBeHidden()
+})
+
+test('at partnerek and kapcsolat the Sima nézet key aligns and focuses that section', async ({ page }) => {
+  test.setTimeout(2 * 240_000) // two world loads
+  for (const id of ['partnerek', 'kapcsolat'] as const) {
+    await test.step(id, async () => {
+      await page.goto('about:blank')
+      await vilagNyit(page)
+      await ugrikOda(page, id)
+      await megallt(page, id)
+      await page.locator('button[data-vilag-sima]').click()
+      await simaVege(page)
+      await igazitva(page, `#${id}`)
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.id ?? null), { timeout: 30_000, message: `the focus is on #${id}` })
+        .toBe(id)
+      expect(await taroltNezet(page), 'the visitor\'s choice is stored for the visit').toBe('sima')
+      await page.evaluate((k) => sessionStorage.removeItem(k), NEZET_KULCS)
+    })
+  }
+})
+
+test('in world mode a hash change to a world stop moves the route to that stop', async ({ page }) => {
+  await vilagNyit(page)
+  for (const id of ['kapcsolat', 'partnerek'] as const) {
+    await test.step(`#${id}`, async () => {
+      await page.evaluate((h) => {
+        location.hash = `#${h}`
+      }, id)
+      await helyen(page, id)
+      await megallt(page, id)
+      const cel = MEGALLO_P[id]
+      await expect
+        .poll(
+          async () => {
+            const p = await page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().p ?? null)
+            return p !== null && Math.abs(p - cel) <= 0.001 ? 'pontos' : String(p)
+          },
+          { timeout: 30_000, message: `the stop ${id} settles at p ${cel}` },
+        )
+        .toBe('pontos')
+    })
+  }
+  await expect(html(page)).toHaveClass(osztaly('vilag-fooldal'))
+  expect(await fazis(page), 'still in world mode').toBe('nyitva')
+})
+
+test('when the theme key is focused and the world fails the focus moves to the page content', async ({ page }) => {
+  await vilagNyit(page)
+  const kulcs = page.locator('.hdr .tkey')
+  await kulcs.focus()
+  await expect(kulcs).toBeFocused()
+  await page.evaluate(() => {
+    const gl = document.querySelector<HTMLCanvasElement>('.vilag canvas.vilag-vaszon')!.getContext('webgl2')!
+    gl.getExtension('WEBGL_lose_context')!.loseContext()
+  })
+  await simaVege(page)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const el = document.activeElement
+          if (!el || el === document.body) return 'body'
+          if (el.id === 'tartalom' || el.tagName === 'SECTION') return 'tartalom'
+          return `${el.tagName.toLowerCase()}#${el.id}`
+        }),
+      { timeout: 30_000, message: 'the focus is on #tartalom or a section, not on body' },
+    )
+    .toBe('tartalom')
+})
+
+test('when the stored choice keeps the world out the skip link is the first Tab stop before the back key', async ({ page }) => {
+  await page.addInitScript((k) => {
+    try {
+      sessionStorage.setItem(k, 'sima')
+    } catch {
+      /* blocked storage */
+    }
+  }, NEZET_KULCS)
+  await szoftveresEngedely(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(html(page)).toHaveClass(osztaly('jel-kesz'), { timeout: 30_000 })
+  await expect(vissza(page)).toBeVisible()
+  await page.keyboard.press('Tab')
+  expect(await page.evaluate(() => document.activeElement?.matches('a.ugras') ?? false), 'the skip link is the first Tab stop').toBe(true)
+  expect(
+    await page.evaluate(() => {
+      const fejlec = document.querySelector('header.fejlec')
+      const gomb = document.querySelector('button[data-vilag-vissza]')
+      return Boolean(fejlec && gomb && (fejlec.compareDocumentPosition(gomb) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+    }),
+    'the back key comes after the header in document order',
+  ).toBe(true)
 })
