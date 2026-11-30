@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, megallokLista, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
-import { fejezetLista } from '../src/vilag/idovonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, megallokLista, partnerekHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { ATMENET_FEL, atmenetLista, fejezetLista } from '../src/vilag/idovonal.ts'
 
 const EPS = 1e-12
 
@@ -136,4 +136,15 @@ test('stops without Pályázat: the six other stops in order, at the same route 
   )
   assert.deepEqual(h.map((x) => x.id), nelkul)
   assert.deepEqual(h.map((x) => x.y), [0, 800, 1600, 2400, 3200, 4000])
+})
+
+test('Partnerek without Pályázat: just before the hand-over into Kapcsolat, after the Évek rest', () => {
+  assert.equal(partnerekHely(true), 0.8)
+  assert.equal(MEGALLO_P.partnerek, 0.8)
+  const kezdet = atmenetLista(false).at(-1) - ATMENET_FEL
+  const evek = fejezetLista(false).find((f) => f.id === 'evek')
+  assert.ok(partnerekHely(false) < kezdet)
+  assert.ok(partnerekHely(false) > evek.nyugalom)
+  assert.ok(Math.abs(partnerekHely(false) - 0.6) < EPS)
+  assert.ok(Math.abs((kezdet - partnerekHely(false)) - (atmenetLista(true).at(-1) - ATMENET_FEL - 0.8)) < EPS)
 })

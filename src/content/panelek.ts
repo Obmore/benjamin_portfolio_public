@@ -7,7 +7,7 @@ import { PALYAZAT_BE } from './kapcsolok.ts'
 import { MINTAK } from './mintak.ts'
 import { PALYAZAT } from './palyazat.ts'
 
-/** The stops of the route in reading order (§4). `partnerek` has no scene of its own; it sits between the Pályázat rest and the hand-over into Kapcsolat. */
+/** The stops of the route in reading order (§4). `partnerek` has no scene of its own; it sits just before the hand-over into Kapcsolat begins (after the Pályázat rest, or after the Évek rest in a build without Pályázat; src/site/vilag-fooldal/utvonal.ts `partnerekHely`). */
 const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
 export type MegalloId = (typeof MINDEN_MEGALLO)[number]
 
