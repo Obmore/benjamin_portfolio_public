@@ -1,6 +1,6 @@
 # Stage 4 "Játékos réteg": implementation brief for the chapter mini-games
 
-Status: design, not built. Written 2026-11-30 against `main` 6e34732. Every file:line below is a pointer into that commit: re-check it before you edit, because stages 1 to 3 change the same files.
+Status: 4a built (pure logic and tests in `src/vilag/jatek.ts`, `src/site/jatek-esemeny.ts`, `scripts/vilag-jatek.test.mjs`; nothing imports them yet); 4b not built. Written 2026-11-30 against `main` 6e34732. Every file:line below is a pointer into that commit: re-check it before you edit, because stages 1 to 3 change the same files.
 
 Audience: the Gemini coders (Cursor CLI) who build stage 4, and the Claude reviewer who checks it. Review level: 4a is C (not visible), 4b is B (visible change) plus A for the budget and the CI rows.
 
@@ -45,7 +45,7 @@ Minden új szöveg javaslat (Ú): az előnézeten látszhat, élesre csak Benjá
 | Node tests | `scripts/vilag-jatek.test.mjs` (new) | 4a | Written first; see each game's "Tests first". |
 | World wiring | `src/vilag/index.ts`, `src/vilag/kepzes.ts`, `src/vilag/evek.ts`, `src/vilag/kapcsolat.ts`, `src/vilag/hud.ts`, `src/vilag/tipusok.ts` | 4b | Small hooks only (section 4). |
 | Page module | `src/site/fooldal/jatekok.ts` (new; the name may follow what stage 3 calls the panels) | 4b | Owns the controls and the sentences. Loaded by the home entry, also without the world. |
-| Strings | `src/content/kaland.ts`, new key `KALAND.jatek` | 4b | All Ú. Not in 4a: stages 1 to 3 edit this file. |
+| Strings | `src/content/kaland.ts`, new key `KALAND.jatek` | 4b | All Ú, and each one added to stage 3's list of Ú strings a panel renders (`PANEL_UJ_SZOVEGEK` or whatever name stage 3 ships), so the production checklist sees them. Not in 4a: stages 1 to 3 edit this file. |
 | Styles | the world's `src/vilag/vilag.css` for the ring; the home page sheet for the panel states | 4b | Do **not** add to "Other CSS" (22.93 of 24 KB used). |
 | e2e | `e2e/vilag-jatek.spec.ts` (new) | 4b | |
 
@@ -70,7 +70,7 @@ export const JATEK_ESEMENY = 'vilag:jatek'
 Today the world is a modal layer and listens on its own root (`src/vilag/index.ts:713-720`). After stage 1 the page scrolls natively and the canvas sits behind the content. Rules for 4b:
 
 - Listen on `window` for `pointermove`, `pointerdown`, `pointerup`, `pointercancel` (all `passive: true`) while the world runs; remove them when it stops (where stage 1 removes its own listeners).
-- A pointer event is world input only when its target is not inside a panel or a control: `!target.closest('a, button, input, select, textarea, label, [data-panel]')` (use whatever attribute stage 3 gives the panels).
+- A pointer event is world input only when its target is not inside a panel or a control: `!target.closest('a, button, input, select, textarea, label, details, .megallo')` (stage 3's panels are `<section class="megallo" data-megallo="<id>">`, `docs/vilag-panelek.md`).
 - **Tap** = `pointerType` is `touch` or `pen`, the pointer moved at most 8 CSS px and was down at most 300 ms. A drag is a scroll: never call `preventDefault` on touch, never set `touch-action: none`.
 - **Long press** = down at least 450 ms, moved at most 8 px. The canvas sits behind the content, so it may never see the event: listen for `contextmenu` on `window` with the same non-interactive target test as the pointer events, and call `preventDefault` only when the press started as a world hit (for Kapcsolat: `cimTalalat` was true at `pointerdown`). Everywhere else the browser's own menu and text selection stay.
 - **Click** = mouse `pointerup` within 8 px of its `pointerdown`.
@@ -99,7 +99,7 @@ Nothing new is measured, typed or fetched.
 
 **What 4a adds (pure, `src/vilag/jatek.ts`).**
 - `gepadatLepes(i: number, delta: number, n: number): number`: clamp and step for the control (arrow = 1 minute, Page Up/Down = 10, Home/End = first/last). The native range does this itself; the function exists so that the page and the tests agree on `n = MINTAK.gepadat.ertekek.length`.
-- `gepadatPont(P: Palya, i: number, vp, sw, sh): { x: number; y: number } | null`: the screen point of minute `i` (the same projection `szondaMinta` uses, factored out so both share it; behind the camera: `null`).
+- `gepadatPont(P: Palya, i: number, vp, sw, sh): { x: number; y: number } | null`: the screen point of minute `i` (the same projection `szondaMinta` uses; a node test holds the two together, so `feliratok.ts` stays untouched in 4a; behind the camera: `null`).
 
 **What 4b wires.**
 - A pinned probe: `szondaRogzitett: number | null` in `index.ts`. A tap on the ribbon (the sample `szondaMinta` returns for the tap point) or a page event pins it; a tap elsewhere, or leaving the first scene, clears it. `szondaFrissit()` shows the pinned sample when no mouse rests on the picture (a resting mouse wins while it rests).
@@ -123,7 +123,7 @@ Nothing new is measured, typed or fetched.
 **What 4a adds.**
 - `honlapCella(vp, sw, sh, px, py, geo): { sor: number; oszlop: number } | null`: unproject the pointer ray onto the picture plane `z = ZP`, then `oszlop = floor((x / PICW + 0.5) * geo.oszlop)`, `sor = floor((0.5 - (y - geo.picY) / geo.hp) * geo.sor)`; outside the picture: `null`. `geo` = `{ oszlop, sor, hp, picY }` from `palya()` (`src/vilag/palya.ts:111-112`). Import `PICW`, `ZP` from `palya.ts`; do not copy numbers.
 - `blokkKepponton(sor, oszlop, szelesseg, magassag, oszlopDb): { x0, x1, y0, y1 }`: the pixel rectangle of a block, the same edge rule as `blokkAtlag()` (`src/content/mintak.ts:193`: pitch = width / columns, edges at `floor(index * pitch)`, the last row and column reach the edge). Prefer extracting the edge rule from `blokkAtlag` into one exported helper that both use, so it cannot drift.
-- `honlapSorozat(k: number, oszlop: number, sor: number): { sor; oszlop }`: the button's k-th block, deterministic (`hash01(k, 7)` over the cells, skipping cells whose block mean equals the grid's most common block mean (the screenshot's own background), so that every press lands on content; computed from the `MINTAK.honlap` bytes, no literal colour).
+- `honlapSorrend(rgba, oszlop, sor)` and `honlapSorozat(k, sorrend): { sor; oszlop } | null`: the button's k-th block from a fixed order (every cell whose block mean differs from the grid's most common block mean, the screenshot's own background, shuffled once by `hash01(cell, 7)`), so every press lands on content and two presses in a row never repeat; computed from `honlapRGBA()`, no literal colour.
 
 **What 4b wires.**
 - The burst: a click or tap on the formed picture sets `mutato` to the hit point and an impulse `burst = 1`; each frame `burst` decays with `exp(-dt * 3)`; the uniform strength becomes `u_d.z = max(mutato.er, 4 * burst)`. The factor 4 cancels the picture's 0.75 damping so the burst is visible there. No shader change. Clamp so the uniform never exceeds 4.
@@ -170,7 +170,8 @@ Inspiration only (not copied): the free AnimatedWebs template "Semantic Bloom" (
 
 **What 4a adds.**
 - `ujragepeles(ora: number, kezdet: number | null, most: number, hossz = 0.7, teljes: number): number`: the clock to draw during a replay: from 0 back up to `teljes` (= `1 + idotartam`) over `hossz` seconds after `kezdet`, never above the route's own clock `ora`; `kezdet === null` returns `ora` unchanged.
-- `cimTalalat(r: Raszter, rect, px, py): boolean`: whether a screen point is over the drawn text block (its projected bounding box, a few px of slack).
+- `cimTalalat(doboz, vp, sw, sh, px, py, res = 6): boolean`: whether a screen point is over the drawn text block (the screen box of `kapcsolatAdat().doboz`, a few px of slack).
+- `nyomasFajta(dx, dy, ms)`: tap, long press or neither (section 2.3's thresholds as constants).
 
 **What 4b wires.**
 - `Kepzes` gets `oraFelulir: ((ora: number) => number) | null`; `rajz()` uses `this.oraFelulir ? this.oraFelulir(A.ora(pl)) : A.ora(pl)`. The engine sets it for the `kapcsolat` scene only, for the length of a replay.
@@ -205,7 +206,7 @@ The chapter is gated by D9 and by the approval of its strings. Its one action st
 
 ## 6. Order of work
 
-**4a, may start now, in parallel with stages 1 and 2.** One small PR, risk C, invisible: `src/vilag/jatek.ts` and `scripts/vilag-jatek.test.mjs` only, plus the extraction of the block edge rule in `src/content/mintak.ts` (one exported helper, `blokkAtlag` calls it, its own tests unchanged). Nothing imports `jatek.ts` yet. Write the tests first, then the functions. `npm ci && npm run check` must pass. It touches no file the stage 1 and 2 branches touch except `mintak.ts`, which they do not edit (check before starting).
+**4a, built 2026-11-30.** As planned: One small PR, risk C, invisible: `src/vilag/jatek.ts` and `scripts/vilag-jatek.test.mjs` only, plus the extraction of the block edge rule in `src/content/mintak.ts` (one exported helper, `blokkAtlag` calls it, its own tests unchanged). Nothing imports `jatek.ts` yet. Write the tests first, then the functions. `npm ci && npm run check` must pass. It touches no file the stage 1 and 2 branches touch except `mintak.ts`, which they do not edit (check before starting).
 
 **4b, after stages 1 to 3 have merged.** One PR, risk B plus A for the budget table:
 1. e2e spec skeleton with the four games' expectations (failing).
