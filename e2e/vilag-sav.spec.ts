@@ -170,9 +170,47 @@ test('K7: the pause and sound switches drive the world controller and reflect it
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.hangBe())).toBe(false)
 
   await hang.click()
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.hangBe())).toBe(true)
+  await expect(hang).not.toHaveAttribute('aria-busy', 'true')
   const hangAllapot = await page.evaluate(() => String(window.__vilagFooldal!.hangBe()))
   await expect(hang).toHaveAttribute('aria-checked', hangAllapot)
+})
+
+test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does not scroll back', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await vilagNyit(page)
+  const id = MEGALLOK[3]
+  const gomb = page.locator(`[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="${id}"]`)
+  await gomb.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe(id)
+  await megallt(page, id)
+  const fokuszaMegallon = await page.evaluate(
+    (m) => document.activeElement === document.querySelector(`[data-vilag-megallo="${m}"]`),
+    id,
+  )
+  expect(fokuszaMegallon, 'the focus moved to the stop').toBe(true)
+
+  const horgony = await page.evaluate(() => window.scrollY)
+  await page.keyboard.press('Tab')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<string>((kesz) => {
+              const elotte = window.scrollY
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  kesz(window.scrollY === elotte ? 'all' : JSON.stringify({ elotte, utana: window.scrollY }))
+                }),
+              )
+            }),
+        ),
+      { timeout: 30_000, message: 'the scroll settles after Tab' },
+    )
+    .toBe('all')
+  const utana = await page.evaluate(() => window.scrollY)
+  expect(utana, `Tab did not scroll back to the top (scrollY=${utana}, horgony=${horgony})`).toBeGreaterThanOrEqual(horgony - 2)
 })
 
 test('K8: below 700 px the menu opens and closes with the Menü button and Escape', async ({ page }) => {

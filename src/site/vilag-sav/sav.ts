@@ -36,7 +36,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   gyoker.className = 'vsav'
   gyoker.setAttribute('data-vilag-sav', '')
 
-  const sor = document.createElement('div')
+  const sor = document.createElement('header')
   sor.className = 'vsav-sor'
 
   const simaGomb = document.createElement('button')
@@ -107,7 +107,15 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
     gomb.setAttribute('data-megallo', m.id)
     gomb.textContent = m.cim
     const id = m.id
-    gomb.addEventListener('click', () => { vezerlo.ugrik(id) }, { signal })
+    gomb.addEventListener('click', () => {
+      vezerlo.ugrik(id)
+      // Move focus to the target stop so the next Tab continues from there instead of scrolling back to the top.
+      const el = document.querySelector<HTMLElement>(`[data-vilag-megallo="${id}"]`)
+      if (el) {
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1
+        el.focus({ preventScroll: true })
+      }
+    }, { signal })
     li.append(gomb)
     fejezetLista.append(li)
     fejezetGombok.push(gomb)
@@ -155,11 +163,13 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
     if (hangFuto) return
     hangFuto = true
     try {
+      hang.gomb.setAttribute('aria-busy', 'true')
       await vezerlo.hang(!vezerlo.hangBe())
     } catch {
       /* rejected sound toggle still refreshes the bar */
     } finally {
       hangFuto = false
+      hang.gomb.removeAttribute('aria-busy')
       frissit()
     }
   }, { signal })

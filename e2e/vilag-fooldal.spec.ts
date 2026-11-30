@@ -183,7 +183,7 @@ test('the static HTML of / carries the world marker, the hidden world-only parts
   )
   expect(jel.megallok, 'the seven stops in document order').toEqual([...MEGALLOK])
   expect(jel.cimek, 'every stop has a title').toBe(true)
-  expect(jel.sima).toEqual([{ szoveg: SIMA_FELIRAT, vilagCsak: true }])
+  expect(jel.sima, 'no static plain-view key: the bar builds it at runtime').toEqual([])
 })
 
 test('without the CI hook the gate refuses the software renderer and the page is the plain page', async ({ page }) => {
