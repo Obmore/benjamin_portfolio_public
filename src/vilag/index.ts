@@ -782,9 +782,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       { cim: 'nézet így', igy: true, s: 1, p: 0.9 * E },
       { cim: 'nézet így', igy: true, s: 0.7, p: 0.9 * E },
       // the formation scenes at the place where each chapter reads best, and the hand-over where two scenes are drawn at once
-      { cim: 'nézet így', igy: true, s: 1, p: FEJEZETEK[2].nyugalom },
-      { cim: 'nézet így', igy: true, s: 1, p: FEJEZETEK[3].nyugalom },
-      { cim: 'nézet így', igy: true, s: 1, p: FEJEZETEK[4].nyugalom },
+      ...FEJEZETEK.slice(2).map((f): Sor => ({ cim: 'nézet így', igy: true, s: 1, p: f.nyugalom })),
       { cim: 'nézet így, két jelenet', igy: true, s: 1, p: ATMENET_KOZEP[1] },
     ]
     try {

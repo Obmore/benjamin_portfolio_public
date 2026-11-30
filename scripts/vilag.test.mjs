@@ -8,7 +8,7 @@ import { progU, rajzol } from '../src/vilag/gl.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMasolat } from '../src/vilag/hatasok.ts'
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
-import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
+import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, fejezetLista, Halado } from '../src/vilag/idovonal.ts'
 import { hangNota } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
 import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
@@ -174,6 +174,15 @@ test('timeline: chapters take over in order, and the route lane keys point at th
   assert.equal(fejezetAt(0.9 * ELSO_SZAKASZ).id, 'honlap')
   assert.equal(fejezetAt(ELSO_SZAKASZ).id, 'honlap')
   assert.equal(fejezetAt(1).id, 'kapcsolat')
+})
+
+test('timeline without Pályázat: the four other chapters in order, each rest position inside its chapter, and Kapcsolat from Pályázat\'s hand-over on', () => {
+  const lista = fejezetLista(false)
+  assert.deepEqual(lista.map((f) => f.id), ['gepadat', 'honlap', 'evek', 'kapcsolat'])
+  for (let i = 1; i < lista.length; i++) assert.ok(lista[i].tol > lista[i - 1].tol, 'strictly increasing')
+  for (const f of lista) assert.equal(fejezetAt(f.nyugalom, lista).id, f.id, `${f.id}'s rest position is inside the chapter`)
+  assert.equal(fejezetAt(fejezetLista(true).find((f) => f.id === 'palyazat').nyugalom, lista).id, 'kapcsolat')
+  assert.equal(fejezetAt(1, lista).id, 'kapcsolat')
 })
 
 test('progress: it eases toward the target, snaps when close, clamps, and does not ease when still', () => {

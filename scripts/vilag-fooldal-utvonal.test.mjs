@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, megallokLista, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { fejezetLista } from '../src/vilag/idovonal.ts'
 
 const EPS = 1e-12
 
@@ -114,4 +115,25 @@ test('horgonyok with a top inset centres short panels in the free area and place
   const utolso = h[h.length - 1]
   assert.ok(utolso.y < max)
   assert.ok(Math.abs(m[6].teteje + m[6].magassag / 2 - utolso.y - szabadKozep) < EPS)
+})
+
+test('stops without Pályázat: the six other stops in order, at the same route positions', () => {
+  const nelkul = megallokLista(false)
+  assert.deepEqual(nelkul, ['nyitas', 'gepadat', 'honlap', 'evek', 'partnerek', 'kapcsolat'])
+  assert.deepEqual(megallokLista(true), [...MEGALLOK])
+  const teljes = fejezetLista(true)
+  for (const id of ['honlap', 'evek', 'palyazat']) {
+    assert.equal(MEGALLO_P[id], teljes.find((f) => f.id === id).nyugalom)
+  }
+  const ertekek = nelkul.map((id) => MEGALLO_P[id])
+  for (let i = 1; i < ertekek.length; i++) {
+    assert.ok(ertekek[i] > ertekek[i - 1], `not strictly increasing at ${i}`)
+  }
+  const h = horgonyok(
+    nelkul.map((id, i) => ({ id, teteje: i * 800, magassag: 800 })),
+    800,
+    4000,
+  )
+  assert.deepEqual(h.map((x) => x.id), nelkul)
+  assert.deepEqual(h.map((x) => x.y), [0, 800, 1600, 2400, 3200, 4000])
 })

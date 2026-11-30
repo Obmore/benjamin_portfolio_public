@@ -1,17 +1,28 @@
 // Pure scroll-to-route math for the world home page: turns the measured stop positions and scroll offset into anchor y values,
 // the camera's normalized route position (0..1), and the current stop id. Kept free of DOM globals so it runs directly in Node tests.
-import { FEJEZETEK } from '../../vilag/idovonal.ts'
+import { PALYAZAT_BE } from '../../content/kapcsolok.ts'
+import { fejezetLista, type FejezetId } from '../../vilag/idovonal.ts'
 
-export const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
-export type MegalloId = (typeof MEGALLOK)[number]
+const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+export type MegalloId = (typeof MINDEN_MEGALLO)[number]
+
+/** The home page's stops for the given Pályázat build switch (the same rule as src/content/panelek.ts `megallokLista`; scripts/vilag-panelek.test.mjs keeps the two lists equal). */
+export function megallokLista(palyazat: boolean): readonly MegalloId[] {
+  return palyazat ? MINDEN_MEGALLO : MINDEN_MEGALLO.filter((id) => id !== 'palyazat')
+}
+
+export const MEGALLOK: readonly MegalloId[] = megallokLista(PALYAZAT_BE)
+
+// A chapter's rest position on the full route; the chapters before Pályázat keep every number in a build without it, so this one list serves both builds.
+const nyugalom = (id: FejezetId): number => fejezetLista(true).find((f) => f.id === id)!.nyugalom
 
 /** Where on the world's route (0..1) each stop puts the camera. */
 export const MEGALLO_P: Readonly<Record<MegalloId, number>> = {
   nyitas: 0,
   gepadat: 0.15,
-  honlap: FEJEZETEK[1].nyugalom,
-  evek: FEJEZETEK[2].nyugalom,
-  palyazat: FEJEZETEK[3].nyugalom,
+  honlap: nyugalom('honlap'),
+  evek: nyugalom('evek'),
+  palyazat: nyugalom('palyazat'),
   partnerek: 0.8,
   kapcsolat: 1,
 }

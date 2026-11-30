@@ -11,7 +11,7 @@ import { evek } from '../src/site/evek.ts'
 import { CEL_FLOAT, CEL_SZEL, CEL_TEXEL, CSOPORT_MAX, VONAL_KULCS, VONAL_RETEG, VonalEpito, celTomb, hash01 } from '../src/vilag/cel.ts'
 import { EV, evekAdat } from '../src/vilag/evek.ts'
 import { BETU_SZEL, feliratHelyzet, feliratUtkozes, feliratSorok } from '../src/vilag/feliratok.ts'
-import { ATMENET_FEL, ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, SZAKASZOK, cimLathato, jelenetPl, lathatok } from '../src/vilag/idovonal.ts'
+import { ATMENET_FEL, ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, SZAKASZOK, cimLathato, jelenetPl, lathatok, utvonalEpit } from '../src/vilag/idovonal.ts'
 import { CEL_MAX, KAPCS, futasok, kapcsolatAdat, lepesValaszt } from '../src/vilag/kapcsolat.ts'
 import { cimSorok } from '../src/vilag/kapcsolat-raszter.ts'
 import { LAP, palyazatAdat } from '../src/vilag/palyazat.ts'
@@ -95,6 +95,79 @@ test('route: the captions never print over each other, and each is fully there a
     assert.equal(v[0] <= 1.0000001 && v.at(-1) >= -1e-12, true)
     // between the first two chapters the caption is the old scene's own (it is not changed here); the later hand-overs hand one caption to the next with little overlap
     if (p > ELSO_SZAKASZ) assert.equal(v[1] < 0.35, true, `two captions at ${p}: ${v[0]}, ${v[1]}`)
+  }
+})
+
+const BE = utvonalEpit(true)
+const KI = utvonalEpit(false)
+
+test('route without Pályázat: four chapters and three scenes; the chapters before it keep every number, and Kapcsolat takes over at its hand-over', () => {
+  assert.deepEqual(KI.fejezetek.map((f) => f.id), ['gepadat', 'honlap', 'evek', 'kapcsolat'])
+  assert.deepEqual(KI.szakaszok.map((s) => s.jelenet), ['reszecskek', 'evek', 'kapcsolat'])
+  assert.deepEqual(KI.atmenetek, BE.atmenetek.slice(0, 2))
+  assert.deepEqual(KI.fejezetek.slice(0, 3), BE.fejezetek.slice(0, 3))
+  assert.deepEqual(KI.szakaszok.slice(0, 2), BE.szakaszok.slice(0, 2))
+  const kapcs = KI.fejezetek.at(-1)
+  assert.equal(kapcs.tol, BE.atmenetek[1])
+  assert.equal(kapcs.nyugalom, BE.fejezetek.at(-1).nyugalom)
+  assert.equal(Math.abs(KI.szakaszok.at(-1).tol - (BE.atmenetek[1] - ATMENET_FEL)) < 1e-12, true)
+  assert.equal(KI.szakaszok.at(-1).ig, 1)
+  for (const f of KI.fejezetek) {
+    const l = lathatok(f.nyugalom, KI)
+    const sajat = l.filter((x) => x.gain > 0.999)
+    assert.equal(sajat.length, 1, `${f.id}: one scene at full weight at its rest position`)
+    assert.equal(sajat[0].jelenet, f.jelenet, f.id)
+    assert.equal(l.length, 1, `${f.id}: nothing else is drawn there`)
+  }
+})
+
+test('route without Pályázat: the weights add up to 1, at most two scenes overlap, and no Pályázat scene is ever drawn', () => {
+  let legtobb = 0
+  for (let i = 0; i <= 2000; i++) {
+    const p = i / 2000
+    const l = lathatok(p, KI)
+    legtobb = Math.max(legtobb, l.length)
+    assert.equal(Math.abs(l.reduce((a, x) => a + x.gain, 0) - 1) < 0.0035, true, `weights at ${p}`)
+    for (const x of l) {
+      assert.notEqual(x.jelenet, 'palyazat')
+      assert.equal(x.pl >= 0 && x.pl <= 1, true, `${x.jelenet} progress at ${p}`)
+      assert.equal(x.pl, jelenetPl(x.jelenet, p, KI))
+    }
+  }
+  assert.equal(legtobb, 2)
+  assert.equal(jelenetPl('palyazat', BE.fejezetek.find((f) => f.id === 'palyazat').nyugalom, KI), 0)
+})
+
+test('route without Pályázat: the captions never print over each other, Kapcsolat\'s follows its own hand-over, and Pályázat\'s is never shown', () => {
+  for (const f of KI.fejezetek) {
+    const mind = KI.fejezetek.map((g) => [g.id, cimLathato(g.id, f.nyugalom, KI)])
+    for (const [id, v] of mind) {
+      if (id === f.id) {
+        if (f.id !== 'gepadat') assert.equal(v > 0.999, true, `${id} at its own rest position`)
+      } else assert.equal(v < 0.001, true, `${id} is gone at ${f.id}'s rest position`)
+    }
+  }
+  for (let i = 0; i <= 2000; i++) {
+    const p = i / 2000
+    const v = KI.fejezetek.map((g) => cimLathato(g.id, p, KI)).sort((a, b) => b - a)
+    assert.equal(v[0] <= 1.0000001 && v.at(-1) >= -1e-12, true)
+    if (p > ELSO_SZAKASZ) assert.equal(v[1] < 0.35, true, `two captions at ${p}: ${v[0]}, ${v[1]}`)
+    assert.equal(cimLathato('palyazat', p, KI), 0)
+  }
+  assert.equal(cimLathato('kapcsolat', BE.atmenetek[1], KI) < 0.001, true)
+  assert.equal(cimLathato('kapcsolat', BE.atmenetek[1] + 3 * ATMENET_FEL, KI) > 0.999, true)
+})
+
+test('route with Pályázat: the module constants and the default arguments are the full route', () => {
+  assert.deepEqual(BE.fejezetek, FEJEZETEK)
+  assert.deepEqual(BE.szakaszok, SZAKASZOK)
+  assert.deepEqual(BE.atmenetek, ATMENET_KOZEP)
+  for (let i = 0; i <= 200; i++) {
+    const p = i / 200
+    assert.deepEqual(lathatok(p), lathatok(p, BE))
+    for (const f of BE.fejezetek) {
+      assert.equal(cimLathato(f.id, p), cimLathato(f.id, p, BE))
+    }
   }
 })
 
