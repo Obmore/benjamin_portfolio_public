@@ -813,7 +813,8 @@ test('at partnerek and kapcsolat the Sima nézet key aligns and focuses that sec
       await vilagNyit(page)
       await ugrikOda(page, id)
       await megallt(page, id)
-      await page.locator('button[data-vilag-sima]').click()
+      // Stage 1's key is not sticky; Playwright's auto-scroll would move the page to the first stop before the click.
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('button[data-vilag-sima]')!.click())
       await simaVege(page)
       await igazitva(page, `#${id}`)
       await expect
