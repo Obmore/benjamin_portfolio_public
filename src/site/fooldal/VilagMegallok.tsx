@@ -14,6 +14,9 @@ function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kul
   )
 }
 
+/** The value texts of the Évek range: index 0 is no row, index k is row k of the years table (the range's value is the index). */
+const EVEK_SZOVEGEK: readonly string[] = [KALAND.jatek.evek.nincs, ...KALAND.evek.sorok.map((s) => KALAND.jatek.evek.sor(s.ev, s.terulet))]
+
 /**
  * The four world chapter panels on the home page (stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
  * Every string comes from src/content/ (src/content/panelek.ts lists the unapproved ones). Hidden in plain mode, shown in world mode; the layout rules
@@ -79,6 +82,11 @@ export function VilagMegallok() {
               </tbody>
             </table>
           </details>
+          {/* the game control, docs/brief/4-jatekos-reteg.md 4.3; src/site/fooldal/jatekok.ts wires it: 0 = no row, k = row k of the table; nothing highlighted by default */}
+          <div className="vf-jatek" data-jatek="evek">
+            <label htmlFor="vilag-evek-idoszak">{KALAND.jatek.evek.felirat}</label>
+            <input id="vilag-evek-idoszak" type="range" min={0} max={E.sorok.length} step={1} defaultValue={0} aria-valuetext={KALAND.jatek.evek.nincs} data-szovegek={JSON.stringify(EVEK_SZOVEGEK)} />
+          </div>
           <p className="vf-jegyzet">{E.zaro}</p>
           <FejezetLink link={JEL.munkak.mind} />
         </div>

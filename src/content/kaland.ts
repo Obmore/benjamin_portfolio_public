@@ -59,6 +59,12 @@ export const KALAND = {
   jatek: {
     /** The Gépadat panel's range over the minutes of the run (§4.1). */
     gepadat: 'Mérés ideje',
+    /** The Évek panel's range over the periods (§4.3): its label, the value text of 0 (no row chosen), and the value text of a row: the row as the table shows it ("2023–2025 · Szoftverfejlesztés: …"). */
+    evek: {
+      felirat: 'Időszak',
+      nincs: 'Nincs kiemelve',
+      sor: (ev: string, terulet: string): string => `${ev} \u{b7} ${terulet}`,
+    },
   },
   /**
    * The contact line the world never hides (the link at the foot of every chapter), and chapter 5, "Kapcsolat" (section 4.7). J: "Levelet írok", the address, the response time, the talk request and the

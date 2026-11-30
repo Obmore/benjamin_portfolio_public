@@ -173,6 +173,9 @@ export function kiemelesAlfa(n: number, kiemelt: number | null, ero: number): Fl
   return ki
 }
 
+/** How long the dimming takes to come or to go, in seconds (a still world switches it at once). */
+export const KIEMELES_IDO = 0.25
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Kapcsolat: the address types itself again
 

@@ -15,7 +15,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo
 import { hudEpit } from './hud.ts'
 import { evekAdat, type EvekAdat } from './evek.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
-import { JATEK_ESEMENY, NEM_VILAG, gepadatPont, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
+import { JATEK_ESEMENY, NEM_VILAG, gepadatPont, savAt, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
@@ -161,6 +161,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let nyomas: { id: number; tipus: string; x: number; y: number; t: number } | null = null
   /** A tap or click waiting for the next frame hit test, CSS px from the top left of the root. */
   let koppintas: { x: number; y: number } | null = null
+  /** The Évek lane pinned by a world tap or click, or by the page. */
+  let savRogzitett: number | null = null
+  /** The Évek lane under a resting mouse; it wins over the pin while it rests. */
+  let savMutatott: number | null = null
+  /** The lane last applied and reported. */
+  let savKiemelt: number | null = null
   const hangObj = new Hang()
   let nyugodt = false
   let kocka = 0
@@ -461,6 +467,16 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       hud.szondaIr(null)
       if (szondaRogzitett !== null) gepadatRogzit(null, true)
     }
+    // the Évek lanes: hit-tested only while that scene is the one on screen, with the same tap or click as the probe; leaving the scene clears the highlight
+    const ev = vetitesek.find((w) => w.id === 'evek')
+    if (ev && ev.gain > 0.5 && evekD) {
+      if (kop) savRogzitett = savAt(evekD.savok, ev.v.vp, sw, sh, kop.x, kop.y)
+      savMutatott = szondaPoz ? savAt(evekD.savok, ev.v.vp, sw, sh, szondaPoz.x, szondaPoz.y) : null
+    } else {
+      savRogzitett = null
+      savMutatott = null
+    }
+    evekKiemel(true)
   }
 
   /** Pins or clears minute `i` of the Gépadat run, and notifies the page when the change came from the world. */
@@ -469,6 +485,19 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     jatek = { id: 'gepadat', i }
     if (vilagbol) {
       document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'gepadat', i, forras: 'vilag' } }))
+    }
+    keres()
+  }
+
+  /** Applies the Évek highlight (the mouse's lane, else the pinned one) when it changed: the scene dims the other lanes, eased unless the world is still; the page is notified when the change came from the world. */
+  function evekKiemel(vilagbol: boolean): void {
+    const i = savMutatott ?? savRogzitett
+    if (i === savKiemelt) return
+    savKiemelt = i
+    evekD?.kiemel(i, mozdulatlan())
+    jatek = { id: 'evek', i }
+    if (vilagbol) {
+      document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'evek', i, forras: 'vilag' } }))
     }
     keres()
   }
@@ -576,6 +605,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const still = mozdulatlan()
     giris = still ? 1 : Math.min(1, giris + dt / 0.9)
     const mozog = halado.lep(dt, still) || giris < 1
+    // the Évek dimming eases toward its target, at once while the world is still
+    const kiemelMozog = evekD ? evekD.kiemelesLep(still ? Infinity : dt) : false
     if (!still) t += dt
     // the pointer: eased, a force for 1.2 s after the last move (a response to input, never idle motion); none at all while the world is still
     const aktiv = !still && now - mutatoIdo < 1200
@@ -615,7 +646,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         if (!nyitott) return
       }
     } else if (still) letra.nullaz()
-    if (!still || mozog || mutato.er > 0.01) keres()
+    if (!still || mozog || kiemelMozog || mutato.er > 0.01) keres()
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
@@ -706,10 +737,23 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   const onHatterMegszakit = (): void => {
     nyomas = null
   }
-  /** Applies a Gépadat minute selection or clear event sent by the page control. */
+  /** Applies an Évek lane chosen on the page (the range, or a table row under the mouse): null always clears; a lane only while the Évek scene is on screen. */
+  function evekLaprol(i: number | null): void {
+    if (i === null) savRogzitett = null
+    else if (Number.isInteger(i) && evekD && i >= 0 && i < evekD.savok.length && vetitesek.some((w) => w.id === 'evek' && w.gain > 0.5)) {
+      savRogzitett = i
+    } else return
+    evekKiemel(false)
+  }
+  /** Applies a game choice sent by the page: a Gépadat minute, or an Évek lane. */
   const onJatek = (e: Event): void => {
     const d = (e as CustomEvent<JatekEsemeny>).detail
-    if (!d || d.forras !== 'lap' || d.jatek !== 'gepadat') return
+    if (!d || d.forras !== 'lap') return
+    if (d.jatek === 'evek') {
+      evekLaprol(d.i)
+      return
+    }
+    if (d.jatek !== 'gepadat') return
     if (d.i === null) {
       gepadatRogzit(null, false)
       return
@@ -1025,6 +1069,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     koppintas = null
     szondaPoz = null
     szondaRogzitett = null
+    savRogzitett = null
+    savMutatott = null
+    savKiemelt = null
+    evekD?.kiemel(null, true)
     jatek = { id: null, i: null }
     ro?.disconnect()
     if (!hatter) {

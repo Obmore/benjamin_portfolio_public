@@ -47,6 +47,10 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   // the Gépadat game control: its label, and the readout its output shows before any input (every other readout it can show has the same Ú format, KALAND.gepadat.olvasat)
   KALAND.jatek.gepadat,
   G.olvasat(0),
+  // the Évek game control: its label, the value text of "no row", and the value text of each row, the Ú format KALAND.jatek.evek.sor
+  KALAND.jatek.evek.felirat,
+  KALAND.jatek.evek.nincs,
+  ...V.sorok.map((s) => KALAND.jatek.evek.sor(s.ev, s.terulet)),
   H.minta,
   H.meretek,
   V.mondat,

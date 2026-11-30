@@ -246,6 +246,15 @@
     accent-color: var(--kezel);
   }
 
+  /* The Évek game: the row the range, a mouse over the row, or the world highlights: a --jel rule just left of the row and --tinta text; no fill, so the text contrast is unchanged, and nothing moves. */
+  :root.vilag-var .vf-evek tr[data-kiemelt] > * {
+    color: var(--tinta);
+  }
+
+  :root.vilag-var .vf-evek tr[data-kiemelt] > :first-child {
+    box-shadow: -0.25rem 0 0 var(--jel);
+  }
+
   :root.vilag-var #partnerek .bus,
   :root.vilag-var #partnerek .offers {
     position: static;
