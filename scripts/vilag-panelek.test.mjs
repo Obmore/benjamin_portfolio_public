@@ -121,5 +121,5 @@ test('the head script\'s quick gate is the world\'s own gate (same software-rend
   const fej = await readFile(path.join(root, 'index.html'), 'utf8')
   assert.ok(fej.includes(`/${SZOFTVERES.source}/i.test(`), 'the head script tests the renderer with SZOFTVERES of src/vilag/kapu.ts')
   assert.ok(fej.includes(`'|${[...SIMA_HORGONYOK].join('|')}|'`), 'the head script knows the plain-only fragments of sima-horgony.ts')
-  for (const s of ['prefers-reduced-motion: no-preference', "getItem('vilag-nezet') !== 'sima'", 'failIfMajorPerformanceCaveat: !soft', 'saveData', 'prefers-reduced-data: reduce']) assert.ok(fej.includes(s), s)
+  for (const s of ['prefers-reduced-motion: no-preference', "getItem('vilag-nezet') !== 'sima'", 'failIfMajorPerformanceCaveat: !soft', 'saveData', 'prefers-reduced-data: reduce', 'n.webdriver !== true || w.__vilagProba !== undefined']) assert.ok(fej.includes(s), s)
 })

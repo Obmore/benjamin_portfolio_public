@@ -18,7 +18,7 @@
           var w = window, n = navigator, soft = !!(w.__vilagProba && w.__vilagProba.szoftveres), h = location.hash.slice(1), gl = null, ok = false
           try { h = decodeURIComponent(h) } catch (e) { /* the raw text */ }
           if (matchMedia('(prefers-reduced-motion: no-preference)').matches && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
-              '|munkak|retegek|munkaim|projektek|kompetenciak|demok|munka|naplo|muhely|'.indexOf('|' + h + '|') < 0 && typeof WebGL2RenderingContext !== 'undefined' &&
+              '|munkak|retegek|munkaim|projektek|kompetenciak|demok|munka|naplo|muhely|'.indexOf('|' + h + '|') < 0 && (n.webdriver !== true || w.__vilagProba !== undefined) && typeof WebGL2RenderingContext !== 'undefined' &&
               !(n.connection && n.connection.saveData) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
             gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !soft })
             if (gl) {
