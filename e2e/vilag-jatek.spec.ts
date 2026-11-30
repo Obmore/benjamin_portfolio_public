@@ -1,12 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { KALAND } from '../src/content/kaland'
-import { MINTAK } from '../src/content/mintak'
+import { MINTAK, honlapRGBA } from '../src/content/mintak'
 import { JATEK_ESEMENY } from '../src/site/jatek-esemeny'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 import { SZONDA_TAV } from '../src/vilag/feliratok'
+import { blokkKepponton, honlapSorozat, honlapSorrend } from '../src/vilag/jatek'
 
-// Stage 4b of the world home page: the chapter mini-games (docs/brief/4-jatekos-reteg.md 4; this file covers Gépadat (4.1) and Évek (4.3)).
+// Stage 4b of the world home page: the chapter mini-games (docs/brief/4-jatekos-reteg.md 4; this file covers Gépadat (4.1), Honlap (4.2), Évek (4.3) and Kapcsolat (4.4)).
 // Chromium on SwiftShader with the world admitted through the CI hook as in e2e/vilag-fooldal.spec.ts.
 // CI time is the constraint (all world specs share one shard): every world-on test runs on ONE world load,
 // a serial group whose beforeAll opens the page, with a reset between tests, and later games add their tests to that group;
@@ -19,6 +20,16 @@ const CSUSZKA = '[data-jatek="gepadat"] input[type="range"]'
 const KIIRAS = '[data-jatek="gepadat"] output'
 const EVEK_CSUSZKA = '[data-jatek="evek"] input[type="range"]'
 const EVEK_SOROK = '#vilag-evek .vf-evek tbody tr'
+const HONLAP_GOMB = '#vilag-honlap-minta'
+const HONLAP_KIIRAS = '[data-jatek="honlap"] output'
+const HONLAP_KEP = '#vilag-honlap .vf-kep img'
+const HONLAP_KERET = '#vilag-honlap .vf-kep-keret'
+const HONLAP_RESZLET = '#vilag-honlap details'
+const KAPCSOLAT_LINK = '#kapcsolat .cmz-linkek a[data-esemeny="email"]'
+const HO = MINTAK.honlap
+const SORREND = honlapSorrend(honlapRGBA(), HO.racs.oszlop, HO.racs.sor)
+const blokkSzoveg = (b: { sor: number; oszlop: number }): string =>
+  KALAND.jatek.honlap.blokk(b.sor, b.oszlop, blokkKepponton(b.sor, b.oszlop, HO.kep.szelesseg, HO.kep.magassag, HO.racs.oszlop))
 const PANEL_VAGY_VEZERLO = 'a, button, input, select, textarea, label, details, .vf-panel, [data-vilag-megallo] > .in'
 
 // Window.__vilagProba and Window.__vilagFooldal are declared by e2e/vilag-fooldal.spec.ts (one global declaration for the e2e project).
@@ -36,7 +47,7 @@ async function vilagNyit(page: Page): Promise<void> {
 }
 
 /** Jumps to a game's stop and waits until the page names it current and the camera reaches its route position. */
-async function ugrikOda(page: Page, id: 'gepadat' | 'evek'): Promise<void> {
+async function ugrikOda(page: Page, id: 'gepadat' | 'honlap' | 'evek' | 'kapcsolat'): Promise<void> {
   const cel = MEGALLO_P[id]
   await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
   await expect
@@ -62,7 +73,7 @@ function jatek(page: Page): Promise<{ id: string | null; i: number | null } | nu
 }
 
 /** Dispatches the game contract event on document from the test. */
-async function kuld(page: Page, jatekId: 'gepadat' | 'evek', i: number | null, forras: 'lap' | 'vilag'): Promise<void> {
+async function kuld(page: Page, jatekId: 'gepadat' | 'honlap' | 'evek' | 'kapcsolat', i: number | null, forras: 'lap' | 'vilag'): Promise<void> {
   await page.evaluate(
     ({ esemeny, id, ertek, honnan }) => {
       document.dispatchEvent(new CustomEvent(esemeny, { detail: { jatek: id, i: ertek, forras: honnan } }))
@@ -71,18 +82,21 @@ async function kuld(page: Page, jatekId: 'gepadat' | 'evek', i: number | null, f
   )
 }
 
-/** Resets both games in the world and the panels through the game contract, and jumps to the Gépadat stop. */
+/** Resets all four games in the world and the panels through the game contract, and jumps to the Gépadat stop. */
 async function alaphelyzet(page: Page): Promise<void> {
   await page.evaluate(() => window.__vilagFooldal!.szunet(false))
-  for (const id of ['gepadat', 'evek'] as const) {
+  for (const id of ['gepadat', 'evek', 'honlap'] as const) {
     await kuld(page, id, null, 'lap')
     await kuld(page, id, null, 'vilag')
   }
+  await expect.poll(() => replay(page), { timeout: 5_000 }).toBe(0)
+  await expect(page.locator(KAPCSOLAT_LINK)).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 5_000 })
   await ugrikOda(page, 'gepadat')
   await expect.poll(async () => (await jatek(page))?.i).toBeNull()
   await expect(page.locator(KIIRAS)).toHaveText(KALAND.gepadat.olvasat(0))
   await expect(page.locator(EVEK_CSUSZKA)).toHaveValue('0')
   await expect(page.locator(EVEK_SOROK + '[data-kiemelt]')).toHaveCount(0)
+  await expect(page.locator(HONLAP_KIIRAS)).toHaveText('')
 }
 
 /** Returns the screen centre of `.vilag-szonda-gyuru` when `.vilag-szonda` has computed opacity >= 0.5, else null. */
@@ -148,17 +162,146 @@ function koppint(page: Page, x: number, y: number): Promise<'panel' | 'vilag'> {
   )
 }
 
+/** Reads the Honlap burst strength from the world state, or null when no world is running. */
+function burst(page: Page): Promise<number | null> {
+  return page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.burst ?? null)
+}
+
+/** Reads the Kapcsolat replay progress from the world state, or null when no world is running. */
+function replay(page: Page): Promise<number | null> {
+  return page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? null)
+}
+
+/** Dispatches a primary touch tap at (x, y) and returns what it hit and the peak burst across the next 10 animation frames. */
+function koppintCsucs(page: Page, x: number, y: number): Promise<{ hol: 'panel' | 'vilag'; csucs: number }> {
+  return page.evaluate(
+    async ({ px, py, szelekt }) => {
+      const el = document.elementFromPoint(px, py)
+      if (!el) return { hol: 'vilag' as const, csucs: 0 }
+      const o: PointerEventInit = {
+        pointerId: 41,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: px,
+        clientY: py,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }
+      el.dispatchEvent(new PointerEvent('pointerdown', o))
+      el.dispatchEvent(new PointerEvent('pointerup', o))
+      const hol: 'panel' | 'vilag' = el.closest(szelekt) ? 'panel' : 'vilag'
+      let csucs = 0
+      for (let f = 0; f < 10; f++) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+        const b = window.__vilagFooldal?.vilag()?.allapot().jatek.burst ?? 0
+        if (b > csucs) csucs = b
+      }
+      return { hol, csucs }
+    },
+    { px: x, py: y, szelekt: PANEL_VAGY_VEZERLO },
+  )
+}
+
+/** Clicks the Honlap button until the stationary probe ring stands on an uncovered world point, and returns its centre and cell index. */
+async function kepPont(page: Page): Promise<{ c: { x: number; y: number }; i: number }> {
+  const gomb = page.locator(HONLAP_GOMB)
+  for (let k = 0; k < 20; k++) {
+    await gomb.dispatchEvent('click')
+    const c = await allo(page)
+    const szabad = await page.evaluate(
+      ({ px, py, szelekt }) => {
+        const el = document.elementFromPoint(px, py)
+        return Boolean(el && !el.closest(szelekt))
+      },
+      { px: c.x, py: c.y, szelekt: PANEL_VAGY_VEZERLO },
+    )
+    if (szabad) {
+      const i = (await jatek(page))?.i ?? null
+      expect(i).not.toBeNull()
+      return { c, i: i! }
+    }
+  }
+  throw new Error('no uncovered Honlap block found within 20 presses')
+}
+
+/** Polls until the Kapcsolat address box is on screen and returns an uncovered world point on its horizontal midline. */
+async function cimPont(page: Page): Promise<{ x: number; y: number }> {
+  await expect
+    .poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.cim ?? null))
+    .not.toBeNull()
+  const pont = await page.evaluate((szelekt) => {
+    const cim = window.__vilagFooldal?.vilag()?.allapot().jatek.cim
+    if (!cim) return null
+    const y = (cim.y0 + cim.y1) / 2
+    for (let k = 1; k <= 19; k++) {
+      const x = cim.x0 + ((cim.x1 - cim.x0) * k) / 20
+      const el = document.elementFromPoint(x, y)
+      if (el && !el.closest(szelekt)) return { x, y }
+    }
+    return null
+  }, PANEL_VAGY_VEZERLO)
+  expect(pont, 'an uncovered world point on the drawn address').not.toBeNull()
+  return pont!
+}
+
+/** Dispatches a 500 ms touch long press with contextmenu at (x, y) and returns what it hit and whether contextmenu was prevented. */
+function hosszuNyomas(page: Page, x: number, y: number): Promise<{ hol: 'panel' | 'vilag'; tiltva: boolean }> {
+  return page.evaluate(
+    async ({ px, py, szelekt }) => {
+      const el = document.elementFromPoint(px, py)
+      if (!el) return { hol: 'vilag' as const, tiltva: false }
+      const o: PointerEventInit = {
+        pointerId: 42,
+        pointerType: 'touch',
+        isPrimary: true,
+        button: 0,
+        clientX: px,
+        clientY: py,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }
+      el.dispatchEvent(new PointerEvent('pointerdown', o))
+      await new Promise<void>((resolve) => setTimeout(resolve, 500))
+      const menu = new MouseEvent('contextmenu', {
+        clientX: px,
+        clientY: py,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      })
+      el.dispatchEvent(menu)
+      el.dispatchEvent(new PointerEvent('pointerup', o))
+      return { hol: el.closest(szelekt) ? 'panel' : 'vilag', tiltva: menu.defaultPrevented }
+    },
+    { px: x, py: y, szelekt: PANEL_VAGY_VEZERLO },
+  )
+}
+
+/** Installs a stub clipboard on navigator so copy actions succeed without browser permission prompts. */
+async function masolasEngedve(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.resolve() },
+      configurable: true,
+    })
+  })
+}
+
 test.describe('the chapter games on one world load', () => {
   test.describe.configure({ mode: 'serial' })
+  let context: BrowserContext
   let page: Page
 
   test.beforeAll(async ({ browser }) => {
-    page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' })
+    context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' })
+    page = await context.newPage()
     await vilagNyit(page)
   })
 
   test.afterAll(async () => {
-    await page.close()
+    await context.close()
   })
 
   test.beforeEach(async () => {
@@ -282,6 +425,122 @@ test.describe('the chapter games on one world load', () => {
     await expect(page.locator(EVEK_SOROK + '[data-kiemelt]')).toHaveCount(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'evek', i: null })
     await expect(page.locator(EVEK_CSUSZKA)).toHaveValue('0')
+  })
+
+  test('Honlap button: each press shows the next block in the order, outlines its pixel box on the picture and pins it in the world', async () => {
+    await ugrikOda(page, 'honlap')
+    const gomb = page.getByRole('button', { name: KALAND.jatek.honlap.gomb })
+    const kiiras = page.locator(HONLAP_KIIRAS)
+    await expect(gomb).toHaveAttribute('type', 'button')
+    await expect(kiiras).toHaveAttribute('aria-live', 'polite')
+    await expect(kiiras).toHaveText('')
+    await page.locator(HONLAP_RESZLET).evaluate((el: HTMLDetailsElement) => {
+      el.open = true
+    })
+    await gomb.focus()
+    await page.keyboard.press('Enter')
+    await expect(kiiras).not.toHaveText('')
+    const elsoSzoveg = (await kiiras.textContent()) ?? ''
+    const k = SORREND.findIndex((b) => blokkSzoveg(b) === elsoSzoveg)
+    expect(k).toBeGreaterThanOrEqual(0)
+    const elsoBlokk = SORREND[k]
+    await expect(kiiras).toHaveText(blokkSzoveg(elsoBlokk))
+    await expect.poll(() => jatek(page)).toEqual({ id: 'honlap', i: elsoBlokk.sor * HO.racs.oszlop + elsoBlokk.oszlop })
+    await page.keyboard.press('Enter')
+    const masodikBlokk = honlapSorozat(k + 1, SORREND)
+    const masodikSzoveg = blokkSzoveg(masodikBlokk)
+    expect(masodikSzoveg).not.toBe(elsoSzoveg)
+    await expect(kiiras).toHaveText(masodikSzoveg)
+    const imgBox = await page.locator(HONLAP_KEP).boundingBox()
+    const keretBox = await page.locator(HONLAP_KERET).boundingBox()
+    expect(imgBox).not.toBeNull()
+    expect(keretBox).not.toBeNull()
+    const t = blokkKepponton(masodikBlokk.sor, masodikBlokk.oszlop, HO.kep.szelesseg, HO.kep.magassag, HO.racs.oszlop)
+    expect(Math.abs(keretBox!.x - (imgBox!.x + (imgBox!.width * t.x0) / HO.kep.szelesseg))).toBeLessThanOrEqual(1)
+    expect(Math.abs(keretBox!.x + keretBox!.width - (imgBox!.x + (imgBox!.width * t.x1) / HO.kep.szelesseg))).toBeLessThanOrEqual(1)
+    expect(Math.abs(keretBox!.y - (imgBox!.y + (imgBox!.height * t.y0) / HO.kep.magassag))).toBeLessThanOrEqual(1)
+    expect(Math.abs(keretBox!.y + keretBox!.height - (imgBox!.y + (imgBox!.height * t.y1) / HO.kep.magassag))).toBeLessThanOrEqual(1)
+    await expect.poll(() => gyuru(page)).not.toBeNull()
+    expect((await new AxeBuilder({ page }).include('#vilag-honlap').analyze()).violations).toEqual([])
+  })
+
+  test('Honlap burst: tapping an uncovered block in the world triggers a particle burst that decays and updates the panel', async () => {
+    await ugrikOda(page, 'honlap')
+    const { c, i } = await kepPont(page)
+    await expect.poll(async () => (await burst(page)) ?? 1, { timeout: 5_000 }).toBeLessThan(0.05)
+    const tap = await koppintCsucs(page, c.x, c.y)
+    expect(tap.hol).toBe('vilag')
+    expect(tap.csucs).toBeGreaterThan(0.9)
+    await expect.poll(async () => (await burst(page)) ?? 1, { timeout: 2_000 }).toBeLessThan(0.05)
+    await expect.poll(() => jatek(page)).toEqual({ id: 'honlap', i })
+    const b = { sor: Math.floor(i / HO.racs.oszlop), oszlop: i % HO.racs.oszlop }
+    await expect(page.locator(HONLAP_KIIRAS)).toHaveText(blokkSzoveg(b))
+  })
+
+  test('Honlap while paused: choosing and tapping a block still pins the cell and shows the outline without starting a burst', async () => {
+    await ugrikOda(page, 'honlap')
+    await page.evaluate(() => window.__vilagFooldal!.szunet(true))
+    await page.locator(HONLAP_RESZLET).evaluate((el: HTMLDetailsElement) => {
+      el.open = true
+    })
+    const { c, i } = await kepPont(page)
+    expect(await burst(page)).toBe(0)
+    await expect(page.locator(HONLAP_KERET)).toBeVisible()
+    expect(await koppintCsucs(page, c.x, c.y)).toEqual({ hol: 'vilag', csucs: 0 })
+    await expect.poll(() => jatek(page)).toEqual({ id: 'honlap', i })
+  })
+
+  test('Kapcsolat long press: a long press on the drawn address replays the typing and highlights the mail link without moving focus, while a panel long press stays the browser\'s', async () => {
+    await ugrikOda(page, 'kapcsolat')
+    await page.evaluate(() => {
+      ;(window as unknown as { __aktivElem: Element | null }).__aktivElem = document.activeElement
+    })
+    const p = await cimPont(page)
+    const link = page.locator(KAPCSOLAT_LINK)
+    expect(await hosszuNyomas(page, p.x, p.y)).toEqual({ hol: 'vilag', tiltva: true })
+    await expect.poll(async () => (await replay(page)) ?? 0).toBeGreaterThan(0)
+    await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
+    await expect(link).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+    expect(
+      await page.evaluate(
+        () => document.activeElement === (window as unknown as { __aktivElem: Element | null }).__aktivElem,
+      ),
+    ).toBe(true)
+    await expect.poll(() => replay(page), { timeout: 1_500 }).toBe(0)
+    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 4_000 })
+    const mondatBox = await page.locator('#kapcsolat .cmz-mondat').boundingBox()
+    expect(mondatBox).not.toBeNull()
+    expect(
+      await hosszuNyomas(page, mondatBox!.x + mondatBox!.width / 2, mondatBox!.y + mondatBox!.height / 2),
+    ).toEqual({ hol: 'panel', tiltva: false })
+    expect(await replay(page)).toBe(0)
+    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+  })
+
+  test('Kapcsolat copy key: copying the address starts a world replay without highlighting the mail link', async () => {
+    await ugrikOda(page, 'kapcsolat')
+    await masolasEngedve(page)
+    await page.locator('#kapcsolat .cmz-gomb').dispatchEvent('click')
+    await expect.poll(async () => (await replay(page)) ?? 0).toBeGreaterThan(0)
+    await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
+    await expect.poll(() => replay(page), { timeout: 1_500 }).toBe(0)
+    await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
+    await expect(page.locator(KAPCSOLAT_LINK)).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+  })
+
+  test('Kapcsolat while paused: a long press on the drawn address still highlights the mail link without starting a replay, and copying leaves replay at zero', async () => {
+    await ugrikOda(page, 'kapcsolat')
+    await page.evaluate(() => window.__vilagFooldal!.szunet(true))
+    await masolasEngedve(page)
+    const p = await cimPont(page)
+    const link = page.locator(KAPCSOLAT_LINK)
+    expect(await hosszuNyomas(page, p.x, p.y)).toEqual({ hol: 'vilag', tiltva: true })
+    await expect(link).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+    expect(await replay(page)).toBe(0)
+    await page.locator('#kapcsolat .cmz-gomb').dispatchEvent('click')
+    await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
+    expect(await replay(page)).toBe(0)
+    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 4_000 })
   })
 })
 

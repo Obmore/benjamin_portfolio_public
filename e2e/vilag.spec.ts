@@ -968,11 +968,11 @@ test('the review build\'s keys switch the look, the effects and the layers; a vi
   await expect(masik.getByRole('button', { name: '50 %' })).toHaveCount(0)
 })
 
-test('the "Mérés" key measures sixteen rows (each effect and layer alone against the bare base, then the look as it stands, then each formation chapter and a hand-over) and restores every switch', async ({ page }) => {
+test('the "Mérés" key measures nineteen rows (each effect and layer alone against the bare base, then the look as it stands, then each formation chapter and a hand-over) and restores every switch', async ({ page }) => {
   await nyit(page, { proba: SZOFTVERES, diagnosztika: true })
   const sorok = await page.evaluate(() => window.__v.merj(8))
-  expect(sorok).toHaveLength(16)
-  expect(sorok.map((s) => s.split(' ·')[0])).toEqual(['alap', 'alap', '+ mélységélesség', '+ fénycsóva', '+ por', '+ több részecske', '+ rács', '+ tükör', 'nézet így (Mérőműszer)', 'nézet így (Áramlás)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Mérőműszer)', 'nézet így (Színpad)', 'nézet így (Áramlás)', 'nézet így, két jelenet (Mérőműszer)'])
+  expect(sorok).toHaveLength(19)
+  expect(sorok.map((s) => s.split(' ·')[0])).toEqual(['alap', 'alap', '+ mélységélesség', '+ fénycsóva', '+ por', '+ több részecske', '+ rács', '+ tükör', 'nézet így (Mérőműszer)', 'nézet így (Áramlás)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Mérőműszer)', 'nézet így (Színpad)', 'nézet így (Áramlás)', 'nézet így, két jelenet (Mérőműszer)', 'Honlap szórás (Színpad)', 'Évek kiemelés (Mérőműszer)', 'Kapcsolat újragépelés (Áramlás)'])
   expect(sorok[0], 'the base draws the 60,000 of the full tier').toMatch(/60k/)
   expect(sorok[5], 'the effect "több részecske" alone draws 150,000').toMatch(/150k/)
   expect(sorok[11]).toMatch(/skála 0\.7/)

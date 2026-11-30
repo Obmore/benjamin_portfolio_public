@@ -2,7 +2,7 @@
 // (a minute of the run, a block of the picture and its pixels, a lane of the years, the address) to the data and the cameras the chapters already use. Pure: no DOM, no GL.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { MINTAK, blokkAtlag, blokkRacs, honlapRGBA } from '../src/content/mintak.ts'
+import { MINTAK, blokkAtlag, blokkRacs, honlapRGBA, honlapSorrend as tartalomSorrend } from '../src/content/mintak.ts'
 import { IDOVONAL } from '../src/content/tapasztalat.ts'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal.ts'
 import { CSOPORT_MAX } from '../src/vilag/cel.ts'
@@ -10,6 +10,7 @@ import { EV, evekAdat } from '../src/vilag/evek.ts'
 import { szondaMinta } from '../src/vilag/feliratok.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, jelenetPl } from '../src/vilag/idovonal.ts'
 import {
+  BURST_LECSENGES,
   HOSSZU_NYOMAS,
   JATEK_ESEMENY,
   KIEMELES_HALVANY,
@@ -20,6 +21,9 @@ import {
   SAV_TAV,
   UJRAGEPELES_HOSSZ,
   blokkKepponton,
+  burstErosseg,
+  burstErtek,
+  cimMenu,
   cimTalalat,
   gepadatLepes,
   gepadatPont,
@@ -32,6 +36,7 @@ import {
   nyomasFajta,
   savAt,
   ujragepeles,
+  ujragepelesAllas,
   vilagKattintas,
 } from '../src/vilag/jatek.ts'
 import { kapcsolatAdat } from '../src/vilag/kapcsolat.ts'
@@ -341,4 +346,116 @@ test('Gépadat: the range carries only the values, and the page formats every mi
   assert.equal(gepadatAdatOlvas('51.5', '6:00'), null)
   assert.equal(gepadatAdatOlvas(undefined, '360'), null)
   assert.equal(gepadatAdatOlvas('', '360'), null)
+})
+
+test('Honlap burst: the burst decays exponentially and scales pointer strength up to the cap', () => {
+  assert.equal(BURST_LECSENGES, 3)
+  assert.equal(burstErtek(0), 1)
+  assert.equal(burstErtek(-0.2), 1)
+  assert.ok(Math.abs(burstErtek(0.5) - Math.exp(-1.5)) <= 1e-12)
+  assert.ok(burstErtek(1) < 0.05)
+  assert.equal(burstErtek(3), 0)
+  assert.equal(burstErosseg(0.3, 0), 0.3)
+  assert.equal(burstErosseg(0, 1), 4)
+  assert.equal(burstErosseg(0.5, 0.25), 1)
+  assert.equal(burstErosseg(5, 0), 4)
+})
+
+test('Kapcsolat replay progress: reports normalized progress during a run and zero outside it', () => {
+  assert.equal(ujragepelesAllas(null, 5), 0)
+  assert.equal(ujragepelesAllas(5, 5), 0.001)
+  assert.ok(Math.abs(ujragepelesAllas(5, 5 + UJRAGEPELES_HOSSZ / 2) - 0.5) <= 1e-9)
+  assert.equal(ujragepelesAllas(5, 5 + UJRAGEPELES_HOSSZ), 0)
+  assert.equal(ujragepelesAllas(5, 4), 0)
+})
+
+test('Kapcsolat context menu: matches only when a press started on the address within the tap movement tolerance', () => {
+  assert.equal(cimMenu(null, 10, 10), false)
+  assert.equal(cimMenu({ x: 10, y: 10 }, 10, 10), true)
+  assert.equal(cimMenu({ x: 10, y: 10 }, 10 + KOPPINTAS_MOZGAS, 10), true)
+  assert.equal(cimMenu({ x: 10, y: 10 }, 10 + KOPPINTAS_MOZGAS + 1, 10), false)
+})
+
+test('Honlap order: the world module re-exports the content module function', () => {
+  assert.equal(tartalomSorrend, honlapSorrend)
+})
+
+test('Honlap panel: renders the grid coordinates, block order, original image, output and button from the content', async () => {
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { VilagMegallok } = await vite.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
+  const { JEL } = await vite.ssrLoadModule('/src/content/fooldal.ts')
+  const html = renderToStaticMarkup(createElement(VilagMegallok))
+  const nyito = html.match(/<div\b[^>]*\bdata-jatek="honlap"[^>]*>/)
+  assert.notEqual(nyito, null)
+  const attr = (tag, nev) => {
+    const m = tag.match(new RegExp(`\\b${nev}="([^"]*)"`))
+    return m ? m[1] : null
+  }
+  const { oszlop, sor } = H.racs
+  const xStr = attr(nyito[0], 'data-x')
+  const yStr = attr(nyito[0], 'data-y')
+  assert.notEqual(xStr, null)
+  assert.notEqual(yStr, null)
+  const x = xStr.split(' ').map((s) => {
+    assert.match(s, /^\d+$/)
+    return Number(s)
+  })
+  const y = yStr.split(' ').map((s) => {
+    assert.match(s, /^\d+$/)
+    return Number(s)
+  })
+  assert.equal(x.length, oszlop + 1)
+  assert.equal(y.length, sor + 1)
+  for (let r = 0; r < sor; r++) {
+    for (let c = 0; c < oszlop; c++) {
+      assert.deepEqual(
+        { x0: x[c], x1: x[c + 1], y0: y[r], y1: y[r + 1] },
+        blokkKepponton(r, c, H.kep.szelesseg, H.kep.magassag, oszlop),
+      )
+    }
+  }
+  const sorrendStr = attr(nyito[0], 'data-sorrend')
+  assert.notEqual(sorrendStr, null)
+  assert.deepEqual(
+    sorrendStr.split(' ').map(Number),
+    honlapSorrend(honlapRGBA(), oszlop, sor).map((b) => b.sor * oszlop + b.oszlop),
+  )
+  const honlapBlokk = html.slice(nyito.index, html.indexOf('</section>', nyito.index))
+  const img = honlapBlokk.match(/<img\b[^>]*>/)
+  assert.notEqual(img, null)
+  assert.equal(attr(img[0], 'src'), H.kep.utvonal)
+  assert.equal(attr(img[0], 'width'), String(H.kep.szelesseg))
+  assert.equal(attr(img[0], 'height'), String(H.kep.magassag))
+  assert.equal(attr(img[0], 'alt'), '')
+  assert.equal(attr(img[0], 'loading'), 'lazy')
+  assert.equal(attr(img[0], 'decoding'), 'async')
+  assert.equal(`/work/${JEL.nyito.honlap.kep.fajl}`, H.kep.utvonal)
+  const output = honlapBlokk.match(/<output\b[^>]*>/)
+  assert.notEqual(output, null)
+  assert.equal(attr(output[0], 'aria-live'), 'polite')
+  assert.equal(attr(output[0], 'data-sablon'), KALAND.jatek.honlap.sablon)
+  const gomb = honlapBlokk.match(/<button\b([^>]*)>([^<]*)<\/button>/)
+  assert.notEqual(gomb, null)
+  assert.equal(attr(gomb[0], 'type'), 'button')
+  assert.equal(gomb[2], KALAND.jatek.honlap.gomb)
+  const keret = honlapBlokk.match(/<span\b[^>]*\bclass="[^"]*\bvf-kep-keret\b[^"]*"[^>]*>/)
+  assert.notEqual(keret, null)
+  assert.equal(attr(keret[0], 'aria-hidden'), 'true')
+})
+
+test('Honlap sentence: formats 1-indexed row and column numbers and inclusive pixel ranges without leftover placeholders', () => {
+  const t0 = blokkKepponton(0, 0, H.kep.szelesseg, H.kep.magassag, H.racs.oszlop)
+  assert.equal(
+    KALAND.jatek.honlap.blokk(0, 0, t0),
+    `1. sor, 1. oszlop: az eredeti kép 0\u{2013}${t0.x1 - 1}. és 0\u{2013}${t0.y1 - 1}. képpontja közötti terület átlagszíne.`,
+  )
+  const sr = H.racs.sor - 1
+  const sc = H.racs.oszlop - 1
+  const tUtolso = blokkKepponton(sr, sc, H.kep.szelesseg, H.kep.magassag, H.racs.oszlop)
+  const utolso = KALAND.jatek.honlap.blokk(sr, sc, tUtolso)
+  assert.ok(utolso.startsWith(`${H.racs.sor}. sor, ${H.racs.oszlop}. oszlop`))
+  assert.ok(utolso.includes(`${H.kep.szelesseg - 1}.`))
+  assert.ok(utolso.includes(`${H.kep.magassag - 1}.`))
+  assert.ok(!utolso.includes('{'))
 })
