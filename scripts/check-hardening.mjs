@@ -3,7 +3,8 @@
 //   1. the FIRST LOAD of the home page as a whole (HTML + entry scripts + stylesheets + preloaded fonts, all gzip level 9 except fonts raw) and its estimated time on slow-network models;
 //   2. what a visitor downloads when the world opens (first load + world JS + world assets);
 //   3. the world is not in the first load (no tag under /vilag/ in any built page, and the entry script names the connection rules it must keep).
-// The limits below are regression guards just above the values measured in stage 6 (see HARDENING_LIMITS); a raise needs an owner decision, like the budgets of check-budgets.mjs.
+// The limits below are guide marks just above the values measured in stage 6 (see HARDENING_LIMITS). A row over its mark WARNS, it does not fail (owner, 2026-11-30: a spectacular site
+// is the goal, sizes are weighed, not obeyed). What fails is functional: the world must not be in the first load, and the connection rules (saveData, effectiveType) must stay in the code.
 // `--json` prints the rows as JSON, `--report-only` never fails (for the manual look before stage 6 starts).
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,7 @@ const json = process.argv.includes('--json')
 const csakJelent = process.argv.includes('--report-only')
 
 // Stage 6 (2026-11-30), measured on main aabedc9 + stage 6: first load of / 201.0 KB (205,835 B), slow-3g model 4.9 s. The limits are that plus about 8 % slack, rounded
-// (docs/hardening-kezi-lista.md step 1): room for stage 4b's planned +3 KB home JS, not for a new library. Owner limits: a raise is Benjámin's decision. null = report only.
+// (docs/hardening-kezi-lista.md step 1). Warnings only: going over prints OVER and the PR says why. null = report only.
 export const HARDENING_LIMITS = {
   firstLoadGzip: 217 * 1024,
   worldOpenTotal: 250 * 1024 + 2 * 1024 * 1024 + 200 * 1024,
@@ -125,10 +126,11 @@ if (json) {
   console.log('\nHardening report (gzip level 9 for JS/CSS/HTML, raw bytes for fonts and world assets; times are MODELS, not measurements)\n')
   console.log('| Row | Value | Limit | Status |')
   console.log('| --- | ---: | ---: | --- |')
-  for (const s of sorok) console.log(`| ${s.nev} | ${formaz(s.ertek, s.egyseg)} | ${s.limit === null ? 'report only' : formaz(s.limit, s.egyseg)} | ${s.limit === null ? '-' : s.ok ? 'OK' : 'FAIL'} |`)
+  for (const s of sorok) console.log(`| ${s.nev} | ${formaz(s.ertek, s.egyseg)} | ${s.limit === null ? 'report only' : formaz(s.limit, s.egyseg)} | ${s.limit === null ? '-' : s.ok ? 'OK' : 'OVER (warning)'} |`)
   for (const p of problemak) console.error(`PROBLEM: ${p}`)
 }
-if ((rosszak.length || problemak.length) && !csakJelent) {
+for (const s of rosszak) console.warn(`WARNING: over the guide mark: ${s.nev}. Not a failure; say in the PR why the growth is worth it.`)
+if (problemak.length && !csakJelent) {
   console.error('\nHardening check failed.')
   process.exit(1)
 }

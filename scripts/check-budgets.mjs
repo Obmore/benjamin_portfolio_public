@@ -10,7 +10,9 @@ const dist = path.join(root, 'dist')
 const mainHtmlPath = path.join(dist, 'index.html')
 const orderHtmlPath = path.join(dist, 'megrendeles/index.html')
 
-// Gzip budgets (level 9) for JS and CSS, raw bytes for fonts. A raise needs an owner decision; the ones marked TEMPORARY are to be cut back in the hardening step.
+// Gzip budgets (level 9) for JS and CSS, raw bytes for fonts. They WARN, they do not fail (owner, 2026-11-30: a spectacular site is the goal, the numbers are weighed, not obeyed):
+// a row over its budget prints OVER and a warning, and the PR says why the growth is worth it. What still fails the check are the structural rules below (missing files, exactly one
+// world file, no tag under /vilag/, the /megrendeles/ stylesheet and font rules): they keep the plain page first and the world lazy, which is functional, not a size.
 const MAIN_BUDGETS = {
   entryJs: 76900,
   allJs: 160 * 1024,
@@ -24,7 +26,7 @@ const MAIN_BUDGETS = {
 }
 
 // The adventure world (src/vilag/, the private plan kaland-v2 5): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
-// Approved by the owner (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). Enforced here on every `npm run check`.
+// Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). A warning since 2026-11-30, like the rest.
 const WORLD_BUDGETS = {
   js: 250 * 1024,
   assets: 2 * 1024 * 1024,
@@ -241,18 +243,19 @@ const checks = [
   ['/megrendeles/ page stylesheet csomagok-*.css (gzip)', pageCssGzip.total, ORDER_BUDGETS.pageCss],
   ['/megrendeles/ CSS (gzip)', orderCssGzip.total, ORDER_BUDGETS.css],
   ['/megrendeles/ preload fonts (raw)', orderPreloadRaw.total, ORDER_BUDGETS.preloadFonts],
-  ['World JS vilag/vilag-*.js (gzip, outside allJs; approved)', worldJsGzip.total, WORLD_BUDGETS.js],
-  ['World other files vilag/ (raw; approved)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
+  ['World JS vilag/vilag-*.js (gzip, outside allJs)', worldJsGzip.total, WORLD_BUDGETS.js],
+  ['World other files vilag/ (raw)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
 ]
 
 console.log('\nBudget check (gzip level 9 for JS/CSS, raw bytes for fonts)\n')
 console.log('| Asset | Size | Budget | Status |')
 console.log('| --- | ---: | ---: | --- |')
 
+const tulLepett = []
 for (const [label, size, budget] of checks) {
   const ok = size <= budget
-  if (!ok) failed = true
-  console.log(`| ${label} | ${kb(size)} (${size} B) | ${kb(budget)} | ${ok ? 'OK' : 'FAIL'} |`)
+  if (!ok) tulLepett.push(label)
+  console.log(`| ${label} | ${kb(size)} (${size} B) | ${kb(budget)} | ${ok ? 'OK' : 'OVER (warning)'} |`)
 }
 
 console.log('')
@@ -272,6 +275,8 @@ if (![...order.preloadFonts].some((file) => file.endsWith('archivo-latin.woff2')
   failed = true
   console.error('\n/megrendeles/ must preload archivo-latin.woff2.')
 }
+
+for (const label of tulLepett) console.warn(`\nWARNING: over budget: ${label}. Not a failure; say in the PR why the growth is worth it.`)
 
 if (failed) {
   console.error('\nBudget check failed.')
