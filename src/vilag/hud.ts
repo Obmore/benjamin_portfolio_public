@@ -151,14 +151,20 @@ function ikerEpit(): HTMLElement {
 }
 
 /** Builds the world's DOM inside `gyoker` content (not yet attached). `diagnosztika` adds the review build's line and keys. */
-export function hudEpit(diagnosztika: boolean): Hud {
+export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   const gyoker = el('div', 'vilag')
-  gyoker.setAttribute('role', 'dialog')
-  gyoker.setAttribute('aria-modal', 'true')
-  gyoker.setAttribute('aria-label', KALAND.vezerlok.nev)
+  if (hatter) {
+    gyoker.dataset.hatter = ''
+    gyoker.setAttribute('aria-hidden', 'true')
+    gyoker.inert = true
+  } else {
+    gyoker.setAttribute('role', 'dialog')
+    gyoker.setAttribute('aria-modal', 'true')
+    gyoker.setAttribute('aria-label', KALAND.vezerlok.nev)
+    // Focusable by script and by a click, not by Tab: a click on the picture then leaves the focus inside the world, so Esc and the keys still reach it.
+    gyoker.tabIndex = -1
+  }
   gyoker.dataset.tema = 'sotet'
-  // Focusable by script and by a click, not by Tab: a click on the picture then leaves the focus inside the world, so Esc and the keys still reach it.
-  gyoker.tabIndex = -1
   const stilus = el('style')
   stilus.textContent = CSS
 

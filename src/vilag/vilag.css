@@ -86,6 +86,7 @@ html.vilag-nyitva { overflow: hidden; }
 .vilag-tolt-olvasat { bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px)); font-size: 0.9375rem; letter-spacing: 0; text-transform: none; color: var(--tinta-halk); }
 @media (prefers-reduced-motion: no-preference) {
   .vilag-toltes { transition: opacity 0.4s ease-out; }
+  .vilag[data-hatter] { transition: opacity 0.8s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vilag-toltes { transition: opacity 0.2s linear; }
@@ -100,3 +101,7 @@ html.vilag-nyitva { overflow: hidden; }
 .vilag-iker h2 { font: 700 1.5rem/1.1 var(--font-sans, ui-sans-serif, system-ui, sans-serif); font-stretch: 78%; margin: 1.5rem 0 0.5rem; }
 .vilag-iker p { max-width: 40rem; margin: 0 0 0.75rem; }
 .vilag-iker a { color: var(--kezel); }
+
+.vilag[data-hatter] { z-index: 0; pointer-events: none; touch-action: auto; overscroll-behavior: auto; opacity: 0; }
+.vilag[data-hatter][data-nyitva] { opacity: 1; }
+.vilag[data-hatter] :is(.vilag-fej, .vilag-diag, .vilag-als, .vilag-iker, .vilag-toltes, .vilag-hiba-doboz, .vilag-szonda) { display: none !important; }

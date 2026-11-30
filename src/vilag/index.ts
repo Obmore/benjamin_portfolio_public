@@ -87,10 +87,11 @@ const f1 = (v: number | null): string => (v == null ? '-' : v.toFixed(1))
 export function keszit(beallitas: Beallitas = {}): Vilag {
   const proba = beallitas.proba
   const diagnosztika = !!beallitas.diagnosztika
+  const hatter = !!beallitas.hatter
   const rm = matchMedia('(prefers-reduced-motion: reduce)')
   const telefon = innerWidth < TELEFON_SZELESSEG
 
-  const hud = hudEpit(diagnosztika)
+  const hud = hudEpit(diagnosztika, hatter)
   const root = hud.gyoker
   let nyitott = false
   let nyitasSzam = 0
@@ -171,6 +172,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
 
   /** Counts only while the world is still closed (a prepared world must not flash its loader when it opens); shows the loader once it is open. */
   function frissitToltes(): void {
+    if (hatter) return
     hud.toltes(lepesek.kesznek, lepesek.osszes, nyitott ? true : undefined)
     if (toltesTart) toltesKerj()
   }
@@ -636,6 +638,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     szondaPoz = null
     hud.szondaIr(null)
   }
+  const onHatterPointer = (e: PointerEvent): void => setMutato(e.clientX, e.clientY)
   const onLathatosag = (): void => {
     if (document.hidden) hangObj.szuntet()
     else {
@@ -646,32 +649,40 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     }
   }
   const onMotion = (): void => {
+    if (hatter && rm.matches) {
+      bezar('mozgas')
+      return
+    }
     last = 0
     keres()
   }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { meret(); keres() }) : null
 
-  hud.csuszka.addEventListener('input', () => allit(hud.csuszka.valueAsNumber / 1000))
-  for (const f of FEJEZETEK) hud.utGombok.get(f.id)?.addEventListener('click', () => allit(f.nyugalom))
-  hud.hang.addEventListener('click', async () => {
-    if (hangObj.on) {
+  const hangAllit = async (be: boolean): Promise<boolean> => {
+    if (!be) {
       hangObj.ki()
       hud.hang.setAttribute('aria-pressed', 'false')
-      return
+      return false
     }
     const ok = await hangObj.be()
-    hud.hang.setAttribute('aria-pressed', ok ? 'true' : 'false')
-  })
-  hud.nyugodt.addEventListener('click', () => {
-    nyugodt = !nyugodt
-    hud.nyugodt.setAttribute('aria-pressed', String(nyugodt))
-    if (nyugodt) {
+    hud.hang.setAttribute('aria-pressed', String(ok))
+    return ok
+  }
+  const nyugodtAllit = (be: boolean): void => {
+    nyugodt = be
+    hud.nyugodt.setAttribute('aria-pressed', String(be))
+    if (be) {
       halado.ugrik(halado.cel)
       mutato.er = 0
     }
     last = 0
     keres()
-  })
+  }
+
+  hud.csuszka.addEventListener('input', () => allit(hud.csuszka.valueAsNumber / 1000))
+  for (const f of FEJEZETEK) hud.utGombok.get(f.id)?.addEventListener('click', () => allit(f.nyugalom))
+  hud.hang.addEventListener('click', () => void hangAllit(!hangObj.on))
+  hud.nyugodt.addEventListener('click', () => nyugodtAllit(!nyugodt))
   hud.kilep.addEventListener('click', () => bezar('kulcs'))
   hud.hibaKilep.addEventListener('click', () => bezar('kulcs'))
   hud.merj.addEventListener('click', () => void merj())
@@ -711,13 +722,15 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       for (const [k2, g2] of hud.kulcsok.tolt) g2.setAttribute('aria-pressed', String(k2 === k))
     })
   }
-  root.addEventListener('wheel', onWheel, { passive: false })
-  root.addEventListener('touchstart', onTouchStart, { passive: true })
-  root.addEventListener('touchmove', onTouchMove, { passive: true })
-  root.addEventListener('touchend', onTouchEnd, { passive: true })
-  root.addEventListener('keydown', onKey)
-  root.addEventListener('pointermove', onPointer)
-  root.addEventListener('pointerleave', onPointerLeave)
+  if (!hatter) {
+    root.addEventListener('wheel', onWheel, { passive: false })
+    root.addEventListener('touchstart', onTouchStart, { passive: true })
+    root.addEventListener('touchmove', onTouchMove, { passive: true })
+    root.addEventListener('touchend', onTouchEnd, { passive: true })
+    root.addEventListener('keydown', onKey)
+    root.addEventListener('pointermove', onPointer)
+    root.addEventListener('pointerleave', onPointerLeave)
+  }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
   // the "Mérés" key: the synchronous cost of one frame in sixteen fixed configurations. Every effect and layer is measured ALONE against the bare base (all effects and layers off, the stage look
@@ -822,6 +835,24 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (nyitott) return
     nyitott = true
     const sajat = ++nyitasSzam
+    if (hatter) {
+      const hely = beallitas.hely ?? document.body
+      if (!root.isConnected) hely.append(root)
+      document.addEventListener('visibilitychange', onLathatosag)
+      rm.addEventListener('change', onMotion)
+      window.addEventListener('pointermove', onHatterPointer, { passive: true })
+      ro?.observe(root)
+      if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
+      await elokeszit()
+      if (!nyitott || sajat !== nyitasSzam) return
+      hud.nyitva(true)
+      fazis = 'nyitva'
+      giris = mozdulatlan() ? 1 : 0
+      last = 0
+      fejezetId = fejezetAt(halado.sima).id
+      keres()
+      return
+    }
     nyitoElem = beallitas.nyito ?? document.activeElement
     const hely = beallitas.hely ?? document.body
     if (!root.isConnected) hely.append(root)
@@ -882,26 +913,29 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (fazis === 'nyitva') fazis = elokeszites && lepesek.vege ? 'kesz' : 'uj'
     if (raf) cancelAnimationFrame(raf)
     raf = 0
-    hud.toltes(lepesek.kesznek, lepesek.osszes, false, true)
+    if (!hatter) hud.toltes(lepesek.kesznek, lepesek.osszes, false, true)
     toltesTart = false
     if (toltesRaf) cancelAnimationFrame(toltesRaf)
     toltesRaf = 0
     hangObj.ki()
     hangObj.szuntet()
     hud.hang.setAttribute('aria-pressed', 'false')
-    hud.hiba(null)
+    if (!hatter) hud.hiba(null)
     hud.nyitva(false)
-    document.documentElement.classList.remove('vilag-nyitva')
+    if (!hatter) document.documentElement.classList.remove('vilag-nyitva')
     document.removeEventListener('visibilitychange', onLathatosag)
     rm.removeEventListener('change', onMotion)
+    if (hatter) window.removeEventListener('pointermove', onHatterPointer)
     ro?.disconnect()
-    if (lap) {
-      lap.el.inert = lap.volt
-      lap = null
+    if (!hatter) {
+      if (lap) {
+        lap.el.inert = lap.volt
+        lap = null
+      }
+      const fok = nyitoElem
+      nyitoElem = null
+      if (fok instanceof HTMLElement && fok.isConnected) fok.focus({ preventScroll: true })
     }
-    const fok = nyitoElem
-    nyitoElem = null
-    if (fok instanceof HTMLElement && fok.isConnected) fok.focus({ preventScroll: true })
     beallitas.bezarva?.(ok)
   }
 
@@ -931,6 +965,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     bezar,
     megsemmisit,
     allit,
+    nyugodt: nyugodtAllit,
+    hang: hangAllit,
     merj,
     toltesKep: toltesKepAllit,
     hatas: hatasAllit,
