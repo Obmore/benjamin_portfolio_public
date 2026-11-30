@@ -265,7 +265,7 @@ test('world mode passes axe', async ({ page }) => {
 
 test('in world mode the Munkák links go to /munkaim/', async ({ page }) => {
   await vilagNyit(page)
-  await page.locator('.hdr a[href="#munkak"]').click()
+  await page.locator('[data-vilag-sav] nav a', { hasText: 'Munkák' }).click()
   await page.waitForURL('**/munkaim/')
 })
 
@@ -297,15 +297,20 @@ test('a switch to reduced motion leaves the plain page', async ({ page }) => {
 
 test('the theme key works in world mode and turns the theme once after the fall back', async ({ page }) => {
   await vilagNyit(page)
+  const savKulcs = page.locator('[data-vilag-sav] [data-vsav="tema"]')
   const kulcs = page.locator('.hdr .tkey')
   const tema = () => html(page).getAttribute('data-tema')
-  await expect(kulcs).toBeVisible()
-  await expect(kulcs).toBeEnabled()
+  await expect(savKulcs).toBeVisible()
+  await expect(savKulcs).toBeEnabled()
   const elso = await tema()
-  await kulcs.click()
+  await expect(savKulcs).toHaveAttribute('aria-checked', String(elso === 'sotet'))
+  await savKulcs.click()
   await expect.poll(tema, { message: 'the key turns the theme in world mode' }).not.toBe(elso)
-  await kulcs.click()
+  const masodik = await tema()
+  await expect(savKulcs).toHaveAttribute('aria-checked', String(masodik === 'sotet'))
+  await savKulcs.click()
   await expect.poll(tema, { message: 'and turns it back' }).toBe(elso)
+  await expect(savKulcs).toHaveAttribute('aria-checked', String(elso === 'sotet'))
 
   await page.evaluate(() => window.__vilagFooldal!.simaNezet())
   await expect(html(page)).toHaveClass(osztaly('jel-kesz'), { timeout: 30_000 })
@@ -488,12 +493,15 @@ async function megalloLatszik(page: Page, id: MegalloId): Promise<void> {
   const m = await page.evaluate((mid) => {
     const r = document.querySelector(`[data-vilag-megallo="${mid}"]`)?.querySelector('h1, h2')?.getBoundingClientRect()
     if (!r) return null
-    return { magassag: r.height, teteje: r.top, alja: r.bottom, h: window.innerHeight }
+    const sav = document.querySelector('[data-vilag-sav]')?.getBoundingClientRect()
+    return { magassag: r.height, teteje: r.top, alja: r.bottom, h: window.innerHeight, barBottom: sav ? sav.bottom : null }
   }, id)
   expect(m, `the stop ${id} has a heading`).not.toBeNull()
+  expect(m!.barBottom, `the stop ${id} has the control bar: ${JSON.stringify(m)}`).not.toBeNull()
   expect(m!.magassag, `the heading of ${id} has a box: ${JSON.stringify(m)}`).toBeGreaterThan(0)
   // Half a pixel of slack for fractional layout.
   expect(m!.teteje, `the heading of ${id} starts inside the viewport: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(-0.5)
+  expect(m!.teteje, `the heading of ${id} starts below the control bar: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(m!.barBottom! - 0.5)
   expect(m!.alja, `the heading of ${id} ends inside the viewport: ${JSON.stringify(m)}`).toBeLessThanOrEqual(m!.h + 0.5)
 }
 
@@ -566,7 +574,7 @@ test('world mode hides the plain-only parts and starts with the sound off', asyn
 
 test('in world mode a click on the Munkák link goes to /munkaim/ and a ctrl+click keeps the browser default', async ({ page }) => {
   await vilagNyit(page)
-  const link = page.locator('.hdr a[href="#munkak"]')
+  const link = page.locator('[data-vilag-sav] nav a', { hasText: 'Munkák' })
   // How the page treated a click, read by a listener on window in the bubble phase: it runs after every listener the page registered before it.
   await page.evaluate(() => {
     const w = window as unknown as { __kattintas: { megelozve: boolean }[] }
@@ -690,10 +698,13 @@ test('on a phone the opening panel and its scroll hint fit the first screen', as
       const m = await page.evaluate(() => {
         const panel = document.querySelector('#nyitas > .in')!.getBoundingClientRect()
         const sor = document.querySelector('#nyitas .vf-gorgess')!.getBoundingClientRect()
-        return { y: window.scrollY, h: window.innerHeight, panelAlja: panel.bottom, sorTeteje: sor.top, sorAlja: sor.bottom }
+        const sav = document.querySelector('[data-vilag-sav]')?.getBoundingClientRect()
+        return { y: window.scrollY, h: window.innerHeight, barBottom: sav ? sav.bottom : null, panelTeteje: panel.top, panelAlja: panel.bottom, sorTeteje: sor.top, sorAlja: sor.bottom }
       })
       expect(m.y, 'at the top of the page').toBe(0)
+      expect(m.barBottom, `the control bar is present: ${JSON.stringify(m)}`).not.toBeNull()
       // Half a pixel of slack for fractional layout.
+      expect(m.panelTeteje, `the opening panel starts below the control bar: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(m.barBottom! - 0.5)
       expect(m.panelAlja, `the opening panel ends inside the first screen: ${JSON.stringify(m)}`).toBeLessThanOrEqual(m.h + 0.5)
       expect(m.sorTeteje, 'the scroll hint starts inside the first screen').toBeGreaterThanOrEqual(-0.5)
       expect(m.sorAlja, `the scroll hint ends inside the first screen: ${JSON.stringify(m)}`).toBeLessThanOrEqual(m.h + 0.5)
@@ -855,7 +866,7 @@ test('in world mode a hash change to a world stop moves the route to that stop',
 
 test('when the theme key is focused and the world fails the focus moves to the page content', async ({ page }) => {
   await vilagNyit(page)
-  const kulcs = page.locator('.hdr .tkey')
+  const kulcs = page.locator('[data-vilag-sav] [data-vsav="tema"]')
   await kulcs.focus()
   await expect(kulcs).toBeFocused()
   await page.evaluate(() => {
