@@ -4,7 +4,9 @@
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url'
 import meresUrl from './meres-futtat.ts?worker&url'
 import retegekUrl from './retegek-futtat.ts?worker&url'
-import vilagBelepoUrl from './vilag-belepo-futtat.ts?worker&url'
+import vilagFooldalUrl from './vilag-fooldal-futtat.ts?worker&url'
+import { kapuProba } from '../vilag/kapu.ts'
+import { csakSimaHorgony } from './vilag-fooldal/sima-horgony.ts'
 
 const root = document.documentElement
 
@@ -64,10 +66,11 @@ function jel() {
 }
 
 /** Appends a standalone module script (a `*-futtat.ts` entry, built on its own). */
-function onalloModul(url: string) {
+function onalloModul(url: string, hiba?: () => void) {
   const s = document.createElement('script')
   s.type = 'module' // the dev server serves it with ES imports; the built file is a self-contained IIFE that also runs as a module
   s.src = url
+  if (hiba) s.onerror = hiba
   document.head.append(s)
 }
 // The contact end (src/site/elemek/masolo-futtat.ts): appended only on a page that carries the component; it does not wait for or depend on the home chunk.
@@ -82,14 +85,42 @@ function meresBetoltes() {
 function retegekBetoltes() {
   if (document.querySelector('[data-kij], [data-rt]')) onalloModul(retegekUrl)
 }
-// The 3D world's entry (src/site/vilag-belepo-futtat.ts): appended only on a page that carries the entry button.
-function vilagBelepoBetoltes() {
-  if (document.querySelector('[data-vilag-belepo]')) onalloModul(vilagBelepoUrl)
+
+// The 3D world home page (src/site/vilag-fooldal-futtat.ts): runs when the page is the home page, motion is allowed, the hash does not target a plain-only section, and the WebGL gate passes.
+function vilagMod(): boolean {
+  try {
+    return (
+      !!document.querySelector('[data-vilag-fooldal]') &&
+      matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+      !csakSimaHorgony(location.hash) &&
+      kapuProba(!!window.__vilagProba?.szoftveres).indok === null
+    )
+  } catch {
+    return false
+  }
+}
+
+let simaElindult = false
+// Fallback from world mode to the plain home page: starts the home chunk (jel) and the "Rétegek" stacks once when the world exits or fails to load.
+function simaIndit() {
+  if (simaElindult) return
+  simaElindult = true
+  for (const init of [jel, retegekBetoltes]) {
+    try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
+  }
 }
 
 // Each init on its own: one that throws must not keep the home page's script (jel) or the rest from starting, and the waiting class never outlives a failed init.
-for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes, vilagBelepoBetoltes]) {
-  try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
+if (vilagMod()) {
+  for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes]) {
+    try { init() } catch { /* each init is independent */ }
+  }
+  window.addEventListener('vilagfooldal:sima', simaIndit, { once: true })
+  try { onalloModul(vilagFooldalUrl, () => window.dispatchEvent(new Event('vilagfooldal:sima'))) } catch { simaIndit() }
+} else {
+  for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
+    try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
+  }
 }
 window.addEventListener('hashchange', regiHorgony)
 // Smooth scrolling between in-page anchors (keret.css) starts only after the load and the first frame, so a jump to a fragment at page load stays instant; the same lines are in keret.ts.

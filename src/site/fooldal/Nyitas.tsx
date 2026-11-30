@@ -88,7 +88,7 @@ export function Nyitas() {
   const eszkKeskeny = gepadatEszkoz(20.8, true)
   const rejt = (id: ParId) => (id === 'honlap' ? {} : { hidden: true })
   return (
-    <section className="tsec opening" id="nyitas" aria-labelledby="h1" data-run="run">
+    <section className="tsec opening" id="nyitas" aria-labelledby="h1" data-run="run" data-vilag-megallo="nyitas" data-vilag-cim={KALAND.fooldal.megallok.nyitas}>
       <div className="in">
         <span className="lane-ssr" aria-hidden="true" />
         <h1 className="h1" id="h1">
@@ -104,9 +104,6 @@ export function Nyitas() {
           <a className="lnk tlnk acts-link" href={JEL.akciok.szoftver.href}>
             {JEL.akciok.szoftver.felirat}
           </a>
-          <button type="button" className="lnk tlnk acts-vilag" aria-haspopup="dialog" data-vilag-belepo="" hidden>
-            {KALAND.belepes.gomb}
-          </button>
         </div>
         <div className="par">
           <div className="src">
@@ -195,6 +192,9 @@ export function Nyitas() {
             </div>
           </div>
         </div>
+        <p className="vf-gorgess" data-vilag-csak="" hidden aria-hidden="true">
+          {KALAND.fooldal.gorgess}
+        </p>
       </div>
     </section>
   )

@@ -2,7 +2,7 @@
 //
 // Two kinds of string live here, marked as in that file:
 //   J  approved wording of the live site: IMPORTED from where it lives, never retyped, so the world and the page cannot drift apart.
-//   Ú  a proposal, [copy: owner]: the owner has not approved it. The world's bundle: the home page's entry (V7a) links it; the Ú strings are proposals the owner approves
+//   Ú  a proposal, [copy: owner]: the owner has not approved it. The world's bundle: the home page links it; the Ú strings are proposals the owner approves
 //      before the site's production switch.
 // A number that is data is never typed in a sentence: the readouts, the shift's clock times and the twin's range sentence are functions of src/content/mintak.ts.
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
@@ -39,8 +39,6 @@ const EGYSEG = `${NBSP}${gepadat.egyseg}`
 const MUSZAK = `${ora(gepadat.kezdetPerc)}\u{2013}${ora(gepadat.muszakValtas.perc)}`
 
 export const KALAND = {
-  /** Ú: the entry button on the home page (section 4.1). */
-  belepes: { gomb: 'Bejárom az oldalt' },
   /** Controls and states (section 4.1). All Ú. */
   vezerlok: {
     /** The world's region name; the canvas itself is aria-hidden and the twin is the accessible copy. */
@@ -58,6 +56,8 @@ export const KALAND = {
     /** The way back inside the error box (distinct from the header's exit key so the two are never confused). */
     hibaKilepes: 'Vissza az oldalra',
   },
+  /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the top key that leaves the world, the names of the two stops that are not chapters. */
+  fooldal: { gorgess: 'Görgess', sima: 'Sima nézet', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
   /**
    * The contact line the world never hides (the link at the foot of every chapter), and chapter 5, "Kapcsolat" (section 4.7). J: "Levelet írok", the address, the response time, the talk request and the
    * heading question are the live page's own, imported; the chapter's name is the page's own nav word. The address is real text and a real link here and in the twin: the particles of chapter 5 only draw it.

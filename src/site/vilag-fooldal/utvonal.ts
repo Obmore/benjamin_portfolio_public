@@ -1,0 +1,75 @@
+// Pure scroll-to-route math for the world home page: turns the measured stop positions and scroll offset into anchor y values,
+// the camera's normalized route position (0..1), and the current stop id. Kept free of DOM globals so it runs directly in Node tests.
+import { FEJEZETEK } from '../../vilag/idovonal.ts'
+
+export const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+export type MegalloId = (typeof MEGALLOK)[number]
+
+/** Where on the world's route (0..1) each stop puts the camera. */
+export const MEGALLO_P: Readonly<Record<MegalloId, number>> = {
+  nyitas: 0,
+  gepadat: 0.15,
+  honlap: FEJEZETEK[1].nyugalom,
+  evek: FEJEZETEK[2].nyugalom,
+  palyazat: FEJEZETEK[3].nyugalom,
+  partnerek: 0.8,
+  kapcsolat: 1,
+}
+
+export interface MegalloMeret {
+  id: MegalloId
+  teteje: number
+  magassag: number
+}
+
+export interface Horgony {
+  id: MegalloId
+  y: number
+  p: number
+}
+
+export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number): Horgony[] {
+  if (m.length === 0) return []
+  const celMax = Math.max(0, max)
+  const ki: Horgony[] = []
+  for (let i = 0; i < m.length; i++) {
+    const elem = m[i]!
+    let y = Math.min(celMax, Math.max(0, elem.teteje + elem.magassag / 2 - nezet / 2))
+    if (i === 0) y = 0
+    else if (i === m.length - 1) y = celMax
+    if (i > 0) {
+      const elozo = ki[i - 1]!.y
+      if (y <= elozo) y = Math.min(celMax, elozo + 1)
+    }
+    ki.push({ id: elem.id, y, p: MEGALLO_P[elem.id] })
+  }
+  return ki
+}
+
+export function utvonalHely(y: number, h: readonly Horgony[]): number {
+  if (h.length === 0) return 0
+  if (y < h[0]!.y) return h[0]!.p
+  const utolso = h[h.length - 1]!
+  if (y >= utolso.y) return utolso.p
+  let i = 0
+  while (i + 1 < h.length && h[i + 1]!.y <= y) i++
+  const a = h[i]!
+  const b = h[i + 1]!
+  if (b.y <= a.y) return b.p
+  return a.p + ((y - a.y) / (b.y - a.y)) * (b.p - a.p)
+}
+
+export function aktualisMegallo(y: number, h: readonly Horgony[]): MegalloId {
+  if (h.length === 0) return 'nyitas'
+  let legjobb = h[0]!
+  let legjobbTav = Math.abs(y - legjobb.y)
+  for (let i = 1; i < h.length; i++) {
+    const most = h[i]!
+    const tav = Math.abs(y - most.y)
+    if (tav < legjobbTav) {
+      legjobb = most
+      legjobbTav = tav
+    }
+  }
+  return legjobb.id
+}
