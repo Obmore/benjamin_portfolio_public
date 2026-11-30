@@ -123,6 +123,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       stilus?.remove()
       stilus = null
       root.classList.remove('vilag-fooldal')
+      root.classList.remove('vilag-var')
       if (temaGomb) temaGomb.disabled = true
       fokusztalan =
         !akt ||

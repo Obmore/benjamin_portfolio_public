@@ -11,13 +11,32 @@
       (function () {
         var r = document.documentElement
         r.classList.add('jel-var')
+        // The world home page's layout (fooldal/vilag-elrendezes.css) is decided here, before the first paint, so the page does not jump from the plain layout to the world's:
+        // the same gate as src/vilag/kapu.ts (kapuProba) and the plain-only fragments of src/site/vilag-fooldal/sima-horgony.ts (scripts/vilag-panelek.test.mjs keeps them equal).
+        // src/site/main.ts runs the full gate again and takes the class off when the world may not run after all.
+        try {
+          var w = window, n = navigator, soft = !!(w.__vilagProba && w.__vilagProba.szoftveres), h = location.hash.slice(1), gl = null, ok = false
+          try { h = decodeURIComponent(h) } catch (e) { /* the raw text */ }
+          if (matchMedia('(prefers-reduced-motion: no-preference)').matches && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
+              '|munkak|retegek|munkaim|projektek|kompetenciak|demok|munka|naplo|muhely|'.indexOf('|' + h + '|') < 0 && (n.webdriver !== true || w.__vilagProba !== undefined) && typeof WebGL2RenderingContext !== 'undefined' &&
+              !(n.connection && n.connection.saveData) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
+            gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !soft })
+            if (gl) {
+              var x = gl.getExtension('WEBGL_debug_renderer_info')
+              ok = soft || !/swiftshader|llvmpipe|softpipe|basic render|microsoft basic|warp/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+              var lc = gl.getExtension('WEBGL_lose_context')
+              if (lc) lc.loseContext()
+            }
+          }
+          if (ok) r.classList.add('vilag-var')
+        } catch (e) { /* the plain layout; main.ts decides */ }
         document.addEventListener('error', function (e) {
-          if (e.target && e.target.tagName === 'SCRIPT' && e.target.hasAttribute('data-jel-modul')) r.classList.remove('jel-var')
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.hasAttribute('data-jel-modul')) r.classList.remove('jel-var', 'vilag-var')
         }, true)
       })()
     </script>
     <!-- A browser without module support never runs the page script: show the static page at once. -->
-    <script nomodule>document.documentElement.classList.remove('jel-var')</script>
+    <script nomodule>document.documentElement.classList.remove('jel-var', 'vilag-var')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <meta name="author" content="Ott Benjámin" />

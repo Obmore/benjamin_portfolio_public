@@ -1,6 +1,6 @@
 // Checks whether a URL hash targets a section that only exists on the plain home page (#munkak, #retegek, and their legacy aliases).
 // Kept in its own dependency-free module because src/site/main.ts imports it synchronously and must not pull the world timeline into the entry chunk.
-const SIMA_HORGONYOK = new Set([
+export const SIMA_HORGONYOK = new Set([
   'munkak',
   'retegek',
   'munkaim',
