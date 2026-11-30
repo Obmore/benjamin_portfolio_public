@@ -21,7 +21,7 @@ declare module '*?worker&url&munk' {
 // The year of the build, defined by the build of the adventure world (vite.config.ts `vilag()`, scripts/vilag-attekintes.mjs): chapter 3's axis runs to it. Undefined elsewhere (the world then reads the clock).
 declare const __EPITES_EV__: number | undefined
 
-// The URL of the adventure world's self-contained module (vite.config.ts `vilagUrl()`, src/site/vilag-belepo.ts).
+// The URL of the adventure world's self-contained module (vite.config.ts `vilagUrl()`, src/site/vilag-fooldal/vilag-fooldal.ts).
 declare module 'virtual:vilag-url' {
   const url: string
   export default url
@@ -29,4 +29,5 @@ declare module 'virtual:vilag-url' {
 
 interface Window {
   __vilagProba?: import('./vilag/tipusok.ts').Proba
+  __vilagFooldal?: import('./site/vilag-fooldal/vilag-fooldal.ts').VilagFooldal
 }

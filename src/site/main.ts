@@ -4,7 +4,9 @@
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url'
 import meresUrl from './meres-futtat.ts?worker&url'
 import retegekUrl from './retegek-futtat.ts?worker&url'
-import vilagBelepoUrl from './vilag-belepo-futtat.ts?worker&url'
+import vilagFooldalUrl from './vilag-fooldal-futtat.ts?worker&url'
+import { kapuProba } from '../vilag/kapu.ts'
+import { csakSimaHorgony } from './vilag-fooldal/sima-horgony.ts'
 
 const root = document.documentElement
 
@@ -29,6 +31,55 @@ const REGI_OLDALAK: Record<string, string> = {
   rolam: '/munkaim/#evek',
 }
 
+let igazitLezar: (() => void) | null = null
+
+// Re-aligns a section target once after both `jel-kesz` and `rt-kesz` settle on <html>, unless the visitor interacted first.
+function igazitMajd(cel: HTMLElement) {
+  igazitLezar?.()
+  const ac = new AbortController()
+  let mo: MutationObserver | null = null
+  let raf = 0
+  let idozito = 0
+  const lezar = () => {
+    igazitLezar = null
+    ac.abort()
+    mo?.disconnect()
+    mo = null
+    if (raf) cancelAnimationFrame(raf)
+    if (idozito) clearTimeout(idozito)
+  }
+  igazitLezar = lezar
+  for (const nev of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) {
+    window.addEventListener(nev, lezar, { once: true, passive: true, capture: true, signal: ac.signal })
+  }
+  const igazit = () => {
+    if (!root.classList.contains('jel-kesz') || !root.classList.contains('rt-kesz') || ac.signal.aborted) return
+    mo?.disconnect()
+    mo = null
+    cel.scrollIntoView({ behavior: 'instant' })
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      if (!ac.signal.aborted) cel.scrollIntoView({ behavior: 'instant' })
+      lezar()
+    })
+  }
+  if (root.classList.contains('jel-kesz') && root.classList.contains('rt-kesz')) {
+    igazit()
+    return
+  }
+  mo = new MutationObserver(igazit)
+  mo.observe(root, { attributes: true, attributeFilter: ['class'] })
+  idozito = window.setTimeout(lezar, 10_000)
+}
+
+function ugrasHorgonyra(cel: HTMLElement) {
+  cel.scrollIntoView({ behavior: 'instant' })
+  // Make the target the sequential-focus starting point, so the next Tab continues from it (keret.css hides the focus ring of section[tabindex="-1"]).
+  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
+  cel.focus({ preventScroll: true })
+  igazitMajd(cel)
+}
+
 function regiHorgony() {
   let id = location.hash.slice(1)
   try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
@@ -43,10 +94,29 @@ function regiHorgony() {
   const cel = document.getElementById(uj)
   if (!cel) return
   history.replaceState(history.state, '', `#${uj}`)
-  cel.scrollIntoView()
-  // Make the target the sequential-focus starting point, so the next Tab continues from it (keret.css hides the focus ring of section[tabindex="-1"]).
-  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
-  cel.focus({ preventScroll: true })
+  ugrasHorgonyra(cel)
+}
+
+// In world mode a hash to a plain-only section first leaves the world, then the plain page scrolls to and focuses the target.
+function horgonyValtas() {
+  let id = location.hash.slice(1)
+  try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
+  const vilagban = root.classList.contains('vilag-fooldal')
+  const vilagVar = !vilagban && !simaElindult
+  const simaHorgony = (vilagban || vilagVar) && csakSimaHorgony(location.hash)
+  if (simaHorgony) {
+    if (vilagban) {
+      window.dispatchEvent(new Event('vilagfooldal:horgony'))
+    } else {
+      document.querySelector('[data-vilag-fooldal]')?.removeAttribute('data-vilag-fooldal')
+      window.dispatchEvent(new Event('vilagfooldal:sima'))
+    }
+  }
+  regiHorgony()
+  if (simaHorgony && !REGI_OLDALAK[id] && !REGI_HORGONYOK[id]) {
+    const cel = document.getElementById(id)
+    if (cel) ugrasHorgonyra(cel)
+  }
 }
 
 /**
@@ -64,10 +134,11 @@ function jel() {
 }
 
 /** Appends a standalone module script (a `*-futtat.ts` entry, built on its own). */
-function onalloModul(url: string) {
+function onalloModul(url: string, hiba?: () => void) {
   const s = document.createElement('script')
   s.type = 'module' // the dev server serves it with ES imports; the built file is a self-contained IIFE that also runs as a module
   s.src = url
+  if (hiba) s.onerror = hiba
   document.head.append(s)
 }
 // The contact end (src/site/elemek/masolo-futtat.ts): appended only on a page that carries the component; it does not wait for or depend on the home chunk.
@@ -82,16 +153,78 @@ function meresBetoltes() {
 function retegekBetoltes() {
   if (document.querySelector('[data-kij], [data-rt]')) onalloModul(retegekUrl)
 }
-// The 3D world's entry (src/site/vilag-belepo-futtat.ts): appended only on a page that carries the entry button.
-function vilagBelepoBetoltes() {
-  if (document.querySelector('[data-vilag-belepo]')) onalloModul(vilagBelepoUrl)
+
+const NEZET_KULCS = 'vilag-nezet'
+
+function taroltSima(): boolean {
+  try {
+    return sessionStorage.getItem(NEZET_KULCS) === 'sima'
+  } catch {
+    return false
+  }
+}
+
+// The 3D world home page (src/site/vilag-fooldal-futtat.ts): runs when the page is the home page, motion is allowed, the hash does not target a plain-only section, and the WebGL gate passes.
+function vilagLehetseges(): boolean {
+  try {
+    return (
+      !!document.querySelector('[data-vilag-fooldal]') &&
+      matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+      !csakSimaHorgony(location.hash) &&
+      // Automated browsers (tests, WebDriver-driven crawlers) get the plain page unless a test opts in through window.__vilagProba; the CI WebKit gate otherwise passes on a masked renderer.
+      (navigator.webdriver !== true || window.__vilagProba !== undefined) &&
+      kapuProba(!!window.__vilagProba?.szoftveres).indok === null
+    )
+  } catch {
+    return false
+  }
+}
+
+let simaElindult = false
+// Fallback from world mode to the plain home page: starts the home chunk (jel) and the "Rétegek" stacks once when the world exits or fails to load.
+function simaIndit() {
+  if (simaElindult) return
+  simaElindult = true
+  for (const init of [jel, retegekBetoltes]) {
+    try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
+  }
+}
+
+const vilagEngedelyezett = vilagLehetseges()
+const simaValasztott = vilagEngedelyezett && taroltSima()
+if (vilagEngedelyezett) {
+  const vissza = document.querySelector<HTMLElement>('.vf-vissza')
+  if (simaValasztott && vissza) vissza.hidden = false
+  document.querySelector<HTMLButtonElement>('[data-vilag-vissza]')?.addEventListener('click', () => {
+    try { sessionStorage.removeItem(NEZET_KULCS) } catch { /* blocked storage */ }
+    location.replace(location.pathname + location.search)
+  })
 }
 
 // Each init on its own: one that throws must not keep the home page's script (jel) or the rest from starting, and the waiting class never outlives a failed init.
-for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes, vilagBelepoBetoltes]) {
-  try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
+if (vilagEngedelyezett && !simaValasztott) {
+  for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes]) {
+    try { init() } catch { /* each init is independent */ }
+  }
+  window.addEventListener('vilagfooldal:sima', simaIndit, { once: true })
+  try { onalloModul(vilagFooldalUrl, () => window.dispatchEvent(new Event('vilagfooldal:sima'))) } catch { simaIndit() }
+  setTimeout(() => {
+    if (simaElindult || root.classList.contains('vilag-fooldal')) return
+    document.querySelector('[data-vilag-fooldal]')?.removeAttribute('data-vilag-fooldal')
+    window.dispatchEvent(new Event('vilagfooldal:sima'))
+  }, 10_000)
+} else {
+  simaElindult = true
+  for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
+    try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
+  }
 }
-window.addEventListener('hashchange', regiHorgony)
+window.addEventListener('hashchange', horgonyValtas)
+window.addEventListener('vilagfooldal:igazit', (e: Event) => {
+  const id = (e as CustomEvent<{ id?: string }>).detail?.id
+  const cel = id ? document.getElementById(id) : null
+  if (cel) igazitMajd(cel)
+})
 // Smooth scrolling between in-page anchors (keret.css) starts only after the load and the first frame, so a jump to a fragment at page load stays instant; the same lines are in keret.ts.
 const sima = () => requestAnimationFrame(() => { root.dataset.sima = '' })
 if (document.readyState === 'complete') sima()

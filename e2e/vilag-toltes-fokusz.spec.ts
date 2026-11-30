@@ -1,11 +1,13 @@
+import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import type { Proba } from '../src/vilag/tipusok'
+import type { Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
 
 // Keyboard focus inside the 3D world dialog while it loads and after loading finishes (src/vilag/index.ts, src/vilag/hud.ts).
 //
-// On a slow connection warm-up is skipped, so clicking the entry button downloads and prepares the world while the dialog
-// and its loading screen are already open. Focus must move into the dialog immediately so Escape works during loading,
-// and land on the route slider once loading completes, unless the visitor moved it to another control meanwhile.
+// The harness of e2e/vilag.spec.ts: the built world module is imported into /aszf/ and made over `#top` with the header's `.mklink` as the opener and the CI hook
+// that admits SwiftShader. Where a visitor clicked an entry button, the test focuses the opener and calls `megnyit()` without waiting for it, so the dialog and
+// its loading screen are open while the world prepares (the GL context, the shader compile). Focus must move into the dialog immediately so Escape works during
+// loading, and land on the route slider once loading completes, unless the visitor moved it to another control meanwhile.
 // Test 1 records the state at the moment the dialog opens (`megnyit()` sets `data-nyitva`, shows `.vilag-toltes` and
 // focuses the root synchronously before its first `await`, so a `MutationObserver` microtask sees that exact state) and
 // then checks on every animation frame while the loader shows that the focus is still inside the dialog. The CPU is
@@ -15,35 +17,54 @@ test.describe.configure({ timeout: 240_000 })
 
 declare global {
   interface Window {
-    __vilagProba?: Proba
+    __v: Vilag
+    __bezarva: BezarOk[]
     __vilagNyitas?: { toltes: boolean; bent: boolean }
     __vilagToltesFokusz?: { minta: number; kint: number }
     __vilagEscToltes?: boolean
   }
 }
 
-const belepo = (page: Page) => page.locator('[data-vilag-belepo]')
+const OLDAL = '/aszf/'
+const NYITO = '.mklink'
+const nyito = (page: Page) => page.locator(NYITO)
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Térbeli nézet' })
 
-async function szoftveresEngedely(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    window.__vilagProba = { szoftveres: true }
-  })
+function vilagUrl(): string {
+  const fajlok = fs.readdirSync('dist/vilag').filter((f) => /^vilag-[\w-]+\.js$/.test(f))
+  expect(fajlok, 'exactly one world file in dist/vilag').toHaveLength(1)
+  return `/vilag/${fajlok[0]}`
 }
 
-async function lassuKapcsolat(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', {
-      get: () => ({ saveData: false, effectiveType: '3g' }),
-      configurable: true,
-    })
+/** Opens the built page and makes (does not open) the world over it, with the CI hook. */
+async function keszit(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(OLDAL)
+  await page.evaluate(
+    async ({ url, nyito }) => {
+      const m = (await import(url)) as { keszit: (b: Beallitas) => Vilag }
+      window.__bezarva = []
+      window.__v = m.keszit({
+        proba: { szoftveres: true },
+        lap: document.getElementById('top'),
+        nyito: document.querySelector<HTMLElement>(nyito),
+        bezarva: (ok) => window.__bezarva.push(ok),
+      })
+    },
+    { url: vilagUrl(), nyito: NYITO },
+  )
+}
+
+/** The visitor's open: the opener has the focus and the world opens; not awaited, so the loader runs while the test goes on. */
+async function megnyit(page: Page): Promise<void> {
+  await nyito(page).focus()
+  await page.evaluate(() => {
+    void window.__v.megnyit().catch(() => undefined)
   })
 }
 
 test('1. the focus stays inside the world while it loads, and Escape closes it', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'CPU throttling needs the Chromium DevTools protocol')
-  await szoftveresEngedely(page)
-  await lassuKapcsolat(page)
   await page.addInitScript(() => {
     const obs = new MutationObserver((records) => {
       for (const r of records) {
@@ -82,12 +103,12 @@ test('1. the focus stays inside the world while it loads, and Escape closes it',
       true,
     )
   })
-  await page.goto('/')
-  const gomb = belepo(page)
+  await keszit(page)
+  const gomb = nyito(page)
   await expect(gomb).toBeVisible()
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 8 })
-  await gomb.click()
+  await megnyit(page)
   const dlg = dialog(page)
   await expect(dlg).toBeVisible({ timeout: 60_000 })
   await expect.poll(() => page.evaluate(() => window.__vilagNyitas)).toEqual({ toltes: true, bent: true })
@@ -96,7 +117,7 @@ test('1. the focus stays inside the world while it loads, and Escape closes it',
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   await expect(dlg).toBeHidden({ timeout: 30_000 })
   await expect(gomb).toBeFocused()
-  expect(await page.evaluate(() => document.activeElement === document.querySelector('[data-vilag-belepo]'))).toBe(true)
+  expect(await page.evaluate((s) => document.activeElement === document.querySelector(s), NYITO)).toBe(true)
   await expect(page.locator('#top')).not.toHaveAttribute('inert')
   expect(await page.evaluate(() => document.getElementById('top')!.inert)).toBe(false)
   const fokusz = await page.evaluate(() => window.__vilagToltesFokusz)
@@ -107,12 +128,9 @@ test('1. the focus stays inside the world while it loads, and Escape closes it',
 })
 
 test('2. after loading the focus lands on the route slider unless the visitor moved it', async ({ page }) => {
-  await szoftveresEngedely(page)
-  await lassuKapcsolat(page)
-  await page.goto('/')
-  const gomb = belepo(page)
-  await expect(gomb).toBeVisible()
-  await gomb.click()
+  await keszit(page)
+  await expect(nyito(page)).toBeVisible()
+  await megnyit(page)
   const dlg = dialog(page)
   await expect(dlg).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.vilag-toltes')).toBeHidden({ timeout: 60_000 })
@@ -122,8 +140,6 @@ test('2. after loading the focus lands on the route slider unless the visitor mo
 })
 
 test('3. a control the visitor focuses while it loads keeps the focus when loading ends', async ({ page }) => {
-  await szoftveresEngedely(page)
-  await lassuKapcsolat(page)
   await page.addInitScript(() => {
     const obs = new MutationObserver((records) => {
       for (const r of records) {
@@ -141,10 +157,9 @@ test('3. a control the visitor focuses while it loads keeps the focus when loadi
     })
     obs.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-nyitva'] })
   })
-  await page.goto('/')
-  const gomb = belepo(page)
-  await expect(gomb).toBeVisible()
-  await gomb.click()
+  await keszit(page)
+  await expect(nyito(page)).toBeVisible()
+  await megnyit(page)
   const dlg = dialog(page)
   await expect(dlg).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.vilag-toltes')).toBeHidden({ timeout: 60_000 })

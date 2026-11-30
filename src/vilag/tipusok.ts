@@ -4,7 +4,7 @@
 export type Szint = 'teljes' | 'konnyu'
 
 /** Why the world closed itself or was closed. */
-export type BezarOk = 'kulcs' | 'esc' | 'letra' | 'kontextus' | 'hiba' | 'api'
+export type BezarOk = 'kulcs' | 'esc' | 'letra' | 'kontextus' | 'hiba' | 'api' | 'mozgas'
 
 /**
  * The CI hook. The page never sets it; the e2e spec and the review build do. It changes only what the world ADMITS or MEASURES, never what it draws.
@@ -46,6 +46,8 @@ export interface Beallitas {
   hatasok?: Partial<Record<HatasNev, Partial<HatasKapcsolo>>>
   /** The layers (floor grid, mirror, labels, glow), over the defaults (all on). A phone and the light tier start without the mirror and the effects whatever this says about the defaults. */
   retegek?: Partial<Record<RetegNev, boolean>>
+  /** Background mode: the world is the fixed backdrop of the page under it, not a dialog. No role, aria-hidden and inert (the page's own HTML is the content), the page is never made inert, no focus moves, no loader screen, no input of its own except the pointer's position; the page moves the camera with `allit` from its own scroll. It closes itself (reason 'mozgas') when the visitor asks for reduced motion. */
+  hatter?: boolean
 }
 
 /** A loading stage the loader scene counts. */
@@ -101,6 +103,10 @@ export interface Vilag {
   megsemmisit(): void
   /** Moves the camera to a place on the route (0 to 1); the smoothing still applies unless `azonnal` is set or the visitor prefers reduced motion. */
   allit(p: number, azonnal?: boolean): void
+  /** The still world (the calm key; a pause in the sense of WCAG 2.2.2): no drift, no easing, no pointer response. Takes effect on the next frame. */
+  nyugodt(be: boolean): void
+  /** Switches the sound on or off; resolves with whether it is on (the browser may refuse to start audio). */
+  hang(be: boolean): Promise<boolean>
   /** Switches a post-stack pass or an effect on or off and, if given, sets its factor on the look's own strength; takes effect on the next frame. */
   hatas(nev: HatasNev, be: boolean, ero?: number): void
   /** Switches a layer (floor grid, mirror, labels, glow) on or off; takes effect on the next frame. */

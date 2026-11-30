@@ -1,0 +1,462 @@
+// Controller for the home page's 3D world mode: injects the world-mode styles, reveals the world-only chapter stops,
+// loads the world engine as a fixed backdrop (`hatter: true`), drives the camera from native page scroll, and falls back
+// cleanly to the plain home page when asked or when the world cannot run.
+import vilagUrl from 'virtual:vilag-url'
+import type { Beallitas, Vilag } from '../../vilag/tipusok.ts'
+import { bongeszoSzin, kapcsoloAllapot, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
+import { csakSimaHorgony } from './sima-horgony.ts'
+import vilagFooldalCss from './vilag-fooldal.css?inline'
+
+interface VilagModul {
+  keszit: (beallitas: Beallitas) => Vilag
+}
+
+export interface VilagFooldal {
+  megallok(): readonly { id: MegalloId; cim: string }[]
+  aktualis(): MegalloId
+  ugrik(id: MegalloId): void
+  simaNezet(): void
+  szunet(be: boolean): void
+  szunetel(): boolean
+  hang(be: boolean): Promise<boolean>
+  hangBe(): boolean
+  figyel(cb: () => void): () => void
+  vilag(): Vilag | null
+}
+
+type KilepOk = 'latogato' | 'hiba' | 'horgony'
+
+function megalloIdE(ertek: string | null): ertek is MegalloId {
+  return ertek !== null && (MEGALLOK as readonly string[]).includes(ertek)
+}
+
+async function modulBetolt(): Promise<VilagModul> {
+  if (import.meta.env.DEV) {
+    return (await import(/* @vite-ignore */ vilagUrl)) as VilagModul
+  }
+  const res = await fetch(vilagUrl)
+  if (!res.ok) throw new Error(`vilag: ${res.status}`)
+  const szoveg = await res.text()
+  const blobUrl = URL.createObjectURL(new Blob([szoveg], { type: 'text/javascript' }))
+  try {
+    return (await import(/* @vite-ignore */ blobUrl)) as VilagModul
+  } finally {
+    URL.revokeObjectURL(blobUrl)
+  }
+}
+
+export function vilagFooldalIndit(): VilagFooldal | null {
+  if (!document.querySelector('[data-vilag-fooldal]') || csakSimaHorgony(location.hash)) {
+    window.dispatchEvent(new Event('vilagfooldal:sima'))
+    return null
+  }
+
+  const root = document.documentElement
+  const voltJelVar = root.classList.contains('jel-var')
+  const ac = new AbortController()
+  const { signal } = ac
+  const figyelok = new Set<() => void>()
+
+  let stilus: HTMLStyleElement | null = null
+  let ro: ResizeObserver | null = null
+  let temaGomb: HTMLButtonElement | null = null
+  let rafId: number | null = null
+  let aktualisHorgonyok: Horgony[] = []
+  let jelenlegiMegallo: MegalloId = 'nyitas'
+  let szuneteltetve = false
+  let hangAllapot = false
+  let induloVilag: Vilag | null = null
+  let vilagObj: Vilag | null = null
+  let lezart = false
+
+  const ertesit = (): void => {
+    for (const cb of [...figyelok]) {
+      try {
+        cb()
+      } catch {
+        /* listener errors do not break the controller */
+      }
+    }
+  }
+
+  const megalloElemek = (): HTMLElement[] =>
+    Array.from(document.querySelectorAll<HTMLElement>('[data-vilag-megallo]')).filter((el) =>
+      megalloIdE(el.getAttribute('data-vilag-megallo')),
+    )
+
+  const kilep = (ok: KilepOk): void => {
+    if (lezart) return
+    const vilagAktiv = root.classList.contains('vilag-fooldal')
+    const akt = document.activeElement
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+    }
+    if (vilagAktiv) {
+      try {
+        merHorgonyok()
+        jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
+      } catch {
+        /* keep last stop */
+      }
+    }
+    lezart = true
+    const megallo = jelenlegiMegallo
+    let fokusztalan = false
+    try {
+      ac.abort()
+      ro?.disconnect()
+      ro = null
+      if (voltJelVar) root.classList.add('jel-var')
+      const v = vilagObj ?? induloVilag
+      vilagObj = null
+      induloVilag = null
+      hangAllapot = false
+      if (v) {
+        try {
+          v.megsemmisit()
+        } catch {
+          /* the page carries on */
+        }
+      }
+      stilus?.remove()
+      stilus = null
+      root.classList.remove('vilag-fooldal')
+      if (temaGomb) temaGomb.disabled = true
+      fokusztalan =
+        !akt ||
+        !akt.isConnected ||
+        akt === document.body ||
+        akt === document.documentElement ||
+        akt === temaGomb ||
+        akt.closest('[data-vilag-csak]') !== null
+      for (const el of document.querySelectorAll<HTMLElement>('[data-vilag-csak]')) {
+        el.hidden = true
+      }
+      if (ok === 'latogato') {
+        try {
+          sessionStorage.setItem('vilag-nezet', 'sima')
+        } catch {
+          /* blocked storage */
+        }
+        const vissza = document.querySelector<HTMLElement>('.vf-vissza')
+        if (vissza) vissza.hidden = false
+      }
+    } finally {
+      delete window.__vilagFooldal
+      ertesit()
+      window.dispatchEvent(new Event('vilagfooldal:sima'))
+    }
+    if (ok === 'horgony' || !vilagAktiv) return
+    const celId =
+      megallo === 'nyitas'
+        ? null
+        : megallo === 'partnerek'
+          ? 'partnerek'
+          : megallo === 'kapcsolat'
+            ? 'kapcsolat'
+            : 'munkak'
+    const cel = celId ? document.getElementById(celId) : null
+    try {
+      if (megallo === 'nyitas') {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      } else {
+        cel?.scrollIntoView({ behavior: 'instant' })
+      }
+    } catch {
+      /* scroll failure must not prevent focus */
+    }
+    if (celId) {
+      window.dispatchEvent(new CustomEvent('vilagfooldal:igazit', { detail: { id: celId } }))
+    }
+    if (fokusztalan) {
+      try {
+        if (cel) {
+          if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
+          cel.focus({ preventScroll: true })
+        } else {
+          document.getElementById('tartalom')?.focus({ preventScroll: true })
+        }
+      } catch {
+        /* focus failure must not break fallback */
+      }
+    }
+  }
+
+  const simaNezet = (): void => {
+    kilep('latogato')
+  }
+
+  const merHorgonyok = (): void => {
+    if (lezart) return
+    const y = window.scrollY
+    const meretek: MegalloMeret[] = []
+    for (const el of megalloElemek()) {
+      const id = el.getAttribute('data-vilag-megallo')
+      if (!megalloIdE(id)) continue
+      const r = el.getBoundingClientRect()
+      meretek.push({ id, teteje: r.top + y, magassag: r.height })
+    }
+    const nezet = window.innerHeight
+    const max = Math.max(0, root.scrollHeight - nezet)
+    aktualisHorgonyok = horgonyok(meretek, nezet, max)
+  }
+
+  const frissitPozicio = (): void => {
+    if (lezart) return
+    const y = window.scrollY
+    const p = utvonalHely(y, aktualisHorgonyok)
+    ;(vilagObj ?? induloVilag)?.allit(p)
+    const ujMegallo = aktualisMegallo(y, aktualisHorgonyok)
+    if (ujMegallo !== jelenlegiMegallo) {
+      jelenlegiMegallo = ujMegallo
+      ertesit()
+    }
+  }
+
+  const ujramer = (): void => {
+    if (lezart) return
+    merHorgonyok()
+    frissitPozicio()
+  }
+
+  const vezerlo: VilagFooldal = {
+    megallok() {
+      return megalloElemek().map((el) => ({
+        id: el.getAttribute('data-vilag-megallo') as MegalloId,
+        cim: el.getAttribute('data-vilag-cim') ?? '',
+      }))
+    },
+    aktualis() {
+      return jelenlegiMegallo
+    },
+    ugrik(id: MegalloId) {
+      if (lezart) return
+      merHorgonyok()
+      const cel = aktualisHorgonyok.find((h) => h.id === id)
+      if (cel) window.scrollTo({ top: cel.y, behavior: 'smooth' })
+    },
+    simaNezet,
+    szunet(be: boolean) {
+      if (lezart) return
+      const valtozott = szuneteltetve !== be
+      szuneteltetve = be
+      vilagObj?.nyugodt(be)
+      if (valtozott) ertesit()
+    },
+    szunetel() {
+      return vilagObj ? vilagObj.allapot().nyugodt : szuneteltetve
+    },
+    async hang(be: boolean): Promise<boolean> {
+      if (!vilagObj || lezart) return false
+      const eredmeny = await vilagObj.hang(be)
+      if (hangAllapot !== eredmeny) {
+        hangAllapot = eredmeny
+        ertesit()
+      }
+      return eredmeny
+    },
+    hangBe() {
+      return vilagObj ? vilagObj.allapot().hang : hangAllapot
+    },
+    figyel(cb: () => void) {
+      figyelok.add(cb)
+      return () => {
+        figyelok.delete(cb)
+      }
+    },
+    vilag() {
+      return lezart ? null : vilagObj
+    },
+  }
+
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      kilep('hiba')
+      return null
+    }
+    if (!document.querySelector('[data-vilag-fooldal]') || csakSimaHorgony(location.hash)) {
+      window.dispatchEvent(new Event('vilagfooldal:sima'))
+      return null
+    }
+    stilus = document.createElement('style')
+    stilus.setAttribute('data-vilag-fooldal-stilus', '')
+    stilus.textContent = vilagFooldalCss
+    document.body.append(stilus)
+
+    root.classList.add('vilag-fooldal')
+    for (const el of document.querySelectorAll<HTMLElement>('[data-vilag-csak]')) {
+      el.hidden = false
+    }
+    if (voltJelVar) root.classList.remove('jel-var')
+
+    merHorgonyok()
+    let hashId = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+    if (hashId) {
+      try {
+        hashId = decodeURIComponent(hashId)
+      } catch {
+        /* malformed %-escape keeps the raw text */
+      }
+      const hashElem = document.getElementById(hashId)
+      const lathato =
+        hashElem !== null &&
+        !hashElem.closest('[hidden]') &&
+        (typeof hashElem.getClientRects === 'function'
+          ? hashElem.getClientRects().length > 0
+          : getComputedStyle(hashElem).display !== 'none')
+      if (lathato && hashElem) {
+        const megalloElem = hashElem.closest<HTMLElement>('[data-vilag-megallo]')
+        const megalloAttr = megalloElem?.getAttribute('data-vilag-megallo') ?? null
+        if (megalloIdE(megalloAttr)) {
+          const cel = aktualisHorgonyok.find((h) => h.id === megalloAttr)
+          if (cel) window.scrollTo({ top: cel.y, behavior: 'instant' })
+        } else {
+          hashElem.scrollIntoView({ behavior: 'instant' })
+        }
+      }
+    }
+    jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
+    window.addEventListener('vilagfooldal:horgony', () => kilep('horgony'), { signal })
+    window.addEventListener(
+      'hashchange',
+      () => {
+        if (lezart || csakSimaHorgony(location.hash)) return
+        let id = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+        if (!id) return
+        try {
+          id = decodeURIComponent(id)
+        } catch {
+          /* malformed %-escape keeps the raw text */
+        }
+        const megalloAttr =
+          document.getElementById(id)?.closest<HTMLElement>('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') ?? null
+        if (megalloIdE(megalloAttr)) vezerlo.ugrik(megalloAttr)
+      },
+      { signal },
+    )
+    window.addEventListener('resize', ujramer, { passive: true, signal })
+    const tartalom = document.getElementById('tartalom')
+    if (tartalom && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        ujramer()
+      })
+      ro.observe(tartalom)
+    }
+    document.fonts?.ready
+      .then(() => {
+        if (!lezart) ujramer()
+      })
+      .catch(() => {})
+
+    const onScroll = (): void => {
+      if (lezart) return
+      frissitPozicio()
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        frissitPozicio()
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true, signal })
+
+    ;(async () => {
+      try {
+        const m = await modulBetolt()
+        if (lezart) return
+        const v = m.keszit({
+          hatter: true,
+          proba: window.__vilagProba,
+          bezarva: () => {
+            queueMicrotask(() => kilep('hiba'))
+          },
+        })
+        if (lezart) {
+          try {
+            v.megsemmisit()
+          } catch {
+            /* ignore */
+          }
+          return
+        }
+        induloVilag = v
+        v.allit(utvonalHely(window.scrollY, aktualisHorgonyok), true)
+        await v.megnyit()
+        if (lezart) {
+          try {
+            v.megsemmisit()
+          } catch {
+            /* ignore */
+          }
+          return
+        }
+        vilagObj = v
+        induloVilag = null
+        if (szuneteltetve) v.nyugodt(true)
+        ertesit()
+      } catch {
+        kilep('hiba')
+      }
+    })()
+
+    if (window.__vilagProba !== undefined) {
+      window.__vilagFooldal = vezerlo
+    }
+
+    document.addEventListener(
+      'click',
+      (e: MouseEvent) => {
+        if (lezart) return
+        const cel = e.target
+        if (!(cel instanceof Element)) return
+        if (cel.closest('[data-vilag-sima]')) {
+          simaNezet()
+          return
+        }
+        if (cel.closest('a[href="#munkak"], a[href="#retegek"]')) {
+          if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          location.assign('/munkaim/')
+        }
+      },
+      { capture: true, signal },
+    )
+
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener(
+      'change',
+      (e) => {
+        if (e.matches) kilep('hiba')
+      },
+      { signal },
+    )
+
+    temaGomb = document.querySelector<HTMLButtonElement>('.tkey')
+    if (temaGomb) {
+      const gomb = temaGomb
+      const sotet = () => root.getAttribute('data-tema') === 'sotet'
+      const allit = (t: Tema) => {
+        root.setAttribute('data-tema', t)
+        kapcsoloAllapot(gomb, sotet())
+        bongeszoSzin()
+      }
+      kapcsoloAllapot(gomb, sotet())
+      gomb.disabled = false
+      gomb.addEventListener(
+        'click',
+        () => {
+          const t = sotet() ? 'vilagos' : 'sotet'
+          tarolTema(t)
+          allit(t)
+        },
+        { signal },
+      )
+      kovesdARendszert(allit, signal)
+    }
+
+    return vezerlo
+  } catch {
+    kilep('hiba')
+    return null
+  }
+}

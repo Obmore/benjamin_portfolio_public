@@ -1,5 +1,7 @@
+import { KALAND } from '@/content/kaland'
 import { JelFejlec } from '../fooldal/Fejlec'
 import { Nyitas } from '../fooldal/Nyitas'
+import { VilagMegallok } from '../fooldal/VilagMegallok'
 import { Retegek } from '../retegek/Szakasz'
 import { Munkak } from '../fooldal/Munkak'
 import { Partnerek } from '../fooldal/Partnerek'
@@ -11,10 +13,21 @@ import { JelLablec } from '../fooldal/Lablec'
 // moves them. The skeleton hooks the shared specs use stay: a.ugras, main#tartalom, header.fejlec, footer.
 export function Fooldal() {
   return (
-    <div className="page" id="top">
+    <div className="page" id="top" data-vilag-fooldal="">
+      <div className="vf-sima" data-vilag-csak="" hidden>
+        <button type="button" className="lnk tlnk" data-vilag-sima="">
+          {KALAND.fooldal.sima}
+        </button>
+      </div>
       <JelFejlec />
+      <div className="vf-vissza" hidden>
+        <button type="button" className="lnk tlnk" data-vilag-vissza="">
+          {KALAND.fooldal.vissza}
+        </button>
+      </div>
       <main id="tartalom" tabIndex={-1}>
         <Nyitas />
+        <VilagMegallok />
         <Retegek />
         <Munkak />
         <Partnerek />

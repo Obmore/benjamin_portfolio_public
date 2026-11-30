@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+
+const EPS = 1e-12
+
+test('MEGALLO_P: values in MEGALLOK order are strictly increasing and match the route positions', () => {
+  const vart = [0, 0.15, 0.39, 0.56, 0.76, 0.8, 1]
+  const ertekek = MEGALLOK.map((id) => MEGALLO_P[id])
+  assert.equal(ertekek.length, vart.length)
+  for (let i = 0; i < ertekek.length; i++) {
+    assert.ok(Math.abs(ertekek[i] - vart[i]) < EPS, `index ${i}: ${ertekek[i]} !== ${vart[i]}`)
+    if (i > 0) assert.ok(ertekek[i] > ertekek[i - 1], `not strictly increasing at ${i}`)
+  }
+})
+
+test('horgonyok: 7 equal stops and strictly increasing anchors on overlap', () => {
+  assert.deepEqual(horgonyok([], 800, 4800), [])
+
+  const meretek = MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 }))
+  const h = horgonyok(meretek, 800, 4800)
+  assert.deepEqual(
+    h.map((x) => x.y),
+    [0, 800, 1600, 2400, 3200, 4000, 4800],
+  )
+  const hLablec = horgonyok(meretek, 800, 5600)
+  assert.equal(hLablec[hLablec.length - 1].y, 4800)
+  assert.equal(utvonalHely(4800, hLablec), 1)
+  assert.equal(utvonalHely(5600, hLablec), 1)
+  assert.equal(aktualisMegallo(5600, hLablec), 'kapcsolat')
+
+  const atfedo = MEGALLOK.map((id, i) => ({ id, teteje: i === 2 ? 800 : i * 800, magassag: 800 }))
+  const hAtfedo = horgonyok(atfedo, 800, 4800)
+  for (let i = 1; i < hAtfedo.length; i++) {
+    assert.ok(hAtfedo[i].y > hAtfedo[i - 1].y, `anchor ${i} (${hAtfedo[i].y}) <= anchor ${i - 1} (${hAtfedo[i - 1].y})`)
+  }
+})
+
+test('utvonalHely: anchor values, midpoint interpolation, clamping and identical y', () => {
+  assert.equal(utvonalHely(100, []), 0)
+
+  const meretek = MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 }))
+  const h = horgonyok(meretek, 800, 4800)
+  for (const pont of h) {
+    assert.ok(Math.abs(utvonalHely(pont.y, h) - pont.p) < EPS)
+  }
+  assert.ok(Math.abs(utvonalHely(400, h) - (h[0].p + h[1].p) / 2) < EPS)
+  assert.equal(utvonalHely(-50, h), h[0].p)
+  assert.equal(utvonalHely(6000, h), h[h.length - 1].p)
+
+  const azonosY = [
+    { id: 'nyitas', y: 100, p: 0 },
+    { id: 'gepadat', y: 100, p: 0.15 },
+    { id: 'kapcsolat', y: 200, p: 1 },
+  ]
+  assert.equal(utvonalHely(100, azonosY), 0.15)
+})
+
+test('aktualisMegallo: nearest anchor and earlier stop on a tie', () => {
+  assert.equal(aktualisMegallo(0, []), 'nyitas')
+
+  const meretek = MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 }))
+  const h = horgonyok(meretek, 800, 4800)
+  assert.equal(aktualisMegallo(100, h), 'nyitas')
+  assert.equal(aktualisMegallo(700, h), 'gepadat')
+  assert.equal(aktualisMegallo(400, h), 'nyitas')
+  assert.equal(aktualisMegallo(1200, h), 'gepadat')
+
+  const azonosY = [
+    { id: 'partnerek', y: 1000, p: 0.8 },
+    { id: 'kapcsolat', y: 1000, p: 1 },
+  ]
+  assert.equal(aktualisMegallo(1000, azonosY), 'kapcsolat')
+})
+
+test('csakSimaHorgony: plain-only anchors and non-matching fragments', () => {
+  for (const h of ['#munkak', '#retegek', '#naplo', '#munkaim', '#projektek', '#kompetenciak', '#demok', '#munka', '#muhely']) {
+    assert.equal(csakSimaHorgony(h), true, h)
+  }
+  for (const h of ['#kapcsolat', '#partnerek', '', '#%E0']) {
+    assert.equal(csakSimaHorgony(h), false, h)
+  }
+  assert.equal(
+    csakSimaHorgony('#h-munkak'),
+    false,
+    '#h-munkak is a child id inside #munkak and returns false in Node because document is undefined',
+  )
+})
