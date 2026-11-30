@@ -59,14 +59,14 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-// ---- Grafit (owner decision 2026-11-18): exactly these ten values per theme, in both dark rules; the P3 block and the pens are untouched.
+// ---- Cianotípia (owner decision 2026-11-30, replacing Grafit): exactly these ten values per theme, in both dark rules; the P3 block and the pens are untouched.
 // The dark --lap is #1E242A (not the first draft's #1E232A) so that the separation test below keeps its bound. ----
 const GRAFIT = {
-  light: { papir: '#f2f0e7', 'papir-2': '#e8e7db', lap: '#fbfaf6', oldal: '#d5d6c7', tinta: '#0e141d', 'tinta-halk': '#495360', jel: '#d92320', 'jel-forro': '#dd4c00', kezel: '#1c3cb2', be: '#1f7c4b' },
-  dark: { papir: '#0b0f14', 'papir-2': '#13181d', lap: '#1e242a', oldal: '#2e353d', tinta: '#e8ebf1', 'tinta-halk': '#afb8c4', jel: '#f76046', 'jel-forro': '#ff9b52', kezel: '#8daffe', be: '#69d98d' },
+  light: { papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#cfd8da', tinta: '#0a1a33', 'tinta-halk': '#425268', jel: '#d2430f', 'jel-forro': '#b7580a', kezel: '#1d46b8', be: '#0b7466' },
+  dark: { papir: '#07111f', 'papir-2': '#0d1a2c', lap: '#16253b', oldal: '#22354f', tinta: '#e5eef8', 'tinta-halk': '#a8b9cf', jel: '#ff7a45', 'jel-forro': '#ffb55e', kezel: '#86b8ff', be: '#4ed2b4' },
 }
 for (const theme of ['light', 'dark']) {
-  test(`B1: the ${theme} block of jel-tokens.css holds exactly the Grafit palette`, () => {
+  test(`B1: the ${theme} block of jel-tokens.css holds exactly the Cianotípia palette`, () => {
     for (const [name, hex] of Object.entries(GRAFIT[theme])) assert.equal(jelToken(theme, name), hex, `--${name}`)
   })
 }
@@ -94,9 +94,9 @@ for (const theme of ['light', 'dark']) {
     })
   }
 }
-test('B1: the P3 pens are untouched', () => {
-  assert.ok(jelCss.includes('--jel:oklch(0.60 0.245 29);--jel-forro:oklch(0.64 0.23 42);'))
-  assert.ok(jelCss.includes('--jel:oklch(0.70 0.22 32);--jel-forro:oklch(0.80 0.19 55);'))
+test('B1: the P3 pens carry the Cianotípia values', () => {
+  assert.ok(jelCss.includes('--jel:oklch(0.58 0.21 37);--jel-forro:oklch(0.57 0.16 51);'))
+  assert.ok(jelCss.includes('--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);'))
 })
 
 // B2: the pairs of 08 1.2 on the faces the home page draws (the four tight ones first); text 4.5, lines and controls 3
@@ -177,3 +177,24 @@ test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pa
   for (const theme of ['light', 'dark']) assert.ok(contrast(jelToken(theme, 'lap'), jelToken(theme, 'kezel')) >= 4.5, theme)
   assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
 })
+
+// Cianotípia (2026-11-30): the "Sötét mód" key's exposed face is color-mix(in oklch, --kezel 20%, --lap) (src/site/keret.css, src/site/vilag-sav/sav.css).
+// The label (--tinta) reads on it at 4.5 or more and the mark (--kezel) at 3 or more, in both themes. The oklab mix stands in for the oklch one:
+// both mix the lightness linearly, which is what the contrast follows (the hue path differs, the luminance by well under a step).
+const keretCss = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
+const savCss = fs.readFileSync(path.join(root, 'src/site/vilag-sav/sav.css'), 'utf8')
+test('exposure: both keys declare the ruled face (--kezel 20 % into --lap)', () => {
+  for (const css of [keretCss, savCss]) {
+    assert.ok(css.includes('--tk-be: color-mix(in oklch, var(--kezel) 20%, var(--lap));'))
+    assert.ok(css.includes('--tk-be: color-mix(in oklch, var(--kezel) 30%, var(--lap));'), 'the hovered exposed face')
+  }
+})
+for (const theme of ['light', 'dark']) {
+  for (const [fg, min, share] of [['tinta', 4.5, 0.2], ['kezel', 3, 0.2], ['tinta', 4.5, 0.3]]) {
+    test(`exposure (${theme}): --${fg} on the exposed face (${share * 100} % blue) is at least ${min}`, () => {
+      const face = mixOklab(jelToken(theme, 'kezel'), jelToken(theme, 'lap'), share)
+      const ratio = contrast(jelToken(theme, fg), face)
+      assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
+    })
+  }
+}

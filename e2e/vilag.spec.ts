@@ -138,7 +138,7 @@ async function vaszonKep(page: Page): Promise<Kep> {
     for (let i = 0; i < d.length; i += 4) {
       const m = Math.max(d[i], d[i + 1], d[i + 2])
       if (m > 96) fenyes++
-      if (m < 24) sotet++
+      if (m < 40) sotet++ // dark: the Cianotípia night-blue ground (--papir #07111F, brightest channel 31) and anything darker
       szinek.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4))
     }
     const n = d.length / 4
@@ -397,7 +397,7 @@ test('the picture is drawn, differs along the route and keeps its colours to the
   }
   for (const k of kepek) {
     expect(k.fenyes, 'particles are lit').toBeGreaterThan(0.0005)
-    expect(k.sotet, 'the ground is dark (the Grafit set; the glow, the floor and the mirror light part of it)').toBeGreaterThan(0.15)
+    expect(k.sotet, 'the ground is dark (the dark token set; the glow, the floor and the mirror light part of it)').toBeGreaterThan(0.15)
     expect(k.szinek, 'more than a flat fill').toBeGreaterThan(8)
   }
   expect(Buffer.compare(kepek[0].png, kepek[1].png)).not.toBe(0)

@@ -39,7 +39,7 @@ test.describe('theme carried to every page of the frame (A2, A3)', () => {
       for (const url of Object.keys(DEMOS)) {
         await page.goto(url)
         const lap = await stripLap(page)
-        expect(lap, `${url}: the strip is dark`).not.toBe('#fbfaf6')
+        expect(lap, `${url}: the strip is dark`).not.toBe('#f9fbfa')
       }
       await ctx.close()
     })
