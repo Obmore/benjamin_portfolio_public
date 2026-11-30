@@ -43,6 +43,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   simaGomb.type = 'button'
   simaGomb.className = 'lnk tlnk vsav-sima'
   simaGomb.setAttribute('data-vsav', 'sima')
+  simaGomb.setAttribute('data-vilag-sima', '')
   simaGomb.textContent = VILAG_SAV.sima
   simaGomb.addEventListener('click', () => { vezerlo.simaNezet() }, { signal })
 

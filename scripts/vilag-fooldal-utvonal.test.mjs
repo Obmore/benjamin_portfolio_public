@@ -87,3 +87,31 @@ test('csakSimaHorgony: plain-only anchors and non-matching fragments', () => {
     '#h-munkak is a child id inside #munkak and returns false in Node because document is undefined',
   )
 })
+
+test('horgonyok with a top inset centres short panels in the free area and places tall panels at the inset', () => {
+  const nezet = 740
+  const fent = 114
+  const max = 6000
+  const szabadKozep = fent + (nezet - fent) / 2
+  const m = [
+    { id: 'nyitas', teteje: 114, magassag: 320 },
+    { id: 'gepadat', teteje: 1000, magassag: 300 },
+    { id: 'honlap', teteje: 2000, magassag: 700 },
+    { id: 'evek', teteje: 2000, magassag: 700 },
+    { id: 'palyazat', teteje: 3200, magassag: 360 },
+    { id: 'partnerek', teteje: 4200, magassag: 340 },
+    { id: 'kapcsolat', teteje: 5200, magassag: 280 },
+  ]
+  const h = horgonyok(m, nezet, max, fent)
+
+  assert.equal(h.length, MEGALLOK.length)
+  assert.equal(h[0].y, 0)
+  assert.ok(Math.abs(m[1].teteje + m[1].magassag / 2 - h[1].y - szabadKozep) < EPS)
+  assert.ok(Math.abs(m[2].teteje - h[2].y - fent) < EPS)
+  for (let i = 1; i < h.length; i++) {
+    assert.ok(h[i].y > h[i - 1].y)
+  }
+  const utolso = h[h.length - 1]
+  assert.ok(utolso.y < max)
+  assert.ok(Math.abs(m[6].teteje + m[6].magassag / 2 - utolso.y - szabadKozep) < EPS)
+})

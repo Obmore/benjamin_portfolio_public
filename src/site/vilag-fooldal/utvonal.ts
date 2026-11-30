@@ -28,13 +28,19 @@ export interface Horgony {
   p: number
 }
 
-export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number): Horgony[] {
+export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number, fent = 0): Horgony[] {
   if (m.length === 0) return []
   const celMax = Math.max(0, max)
+  const felso = Math.max(0, fent)
+  const szabad = Math.max(0, nezet - felso)
   const ki: Horgony[] = []
   for (let i = 0; i < m.length; i++) {
     const elem = m[i]!
-    let y = Math.min(celMax, Math.max(0, elem.teteje + elem.magassag / 2 - nezet / 2))
+    const nyers =
+      elem.magassag <= szabad
+        ? elem.teteje + elem.magassag / 2 - (felso + szabad / 2)
+        : elem.teteje - felso
+    let y = Math.min(celMax, Math.max(0, nyers))
     if (i === 0) y = 0
     if (i > 0) {
       const elozo = ki[i - 1]!.y

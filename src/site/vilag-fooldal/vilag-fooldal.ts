@@ -3,7 +3,9 @@
 // cleanly to the plain home page when asked or when the world cannot run.
 import vilagUrl from 'virtual:vilag-url'
 import type { Beallitas, Vilag } from '../../vilag/tipusok.ts'
-import { bongeszoSzin, kapcsoloAllapot, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
+import { bongeszoSzin, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
+import { savEpit } from '../vilag-sav/sav.ts'
+import type { Sav } from '../vilag-sav/tipusok.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
@@ -15,7 +17,7 @@ interface VilagModul {
 export interface VilagFooldal {
   megallok(): readonly { id: MegalloId; cim: string }[]
   aktualis(): MegalloId
-  ugrik(id: MegalloId): void
+  ugrik(id: MegalloId | string): void
   simaNezet(): void
   szunet(be: boolean): void
   szunetel(): boolean
@@ -23,6 +25,10 @@ export interface VilagFooldal {
   hangBe(): boolean
   figyel(cb: () => void): () => void
   vilag(): Vilag | null
+  tema: {
+    sotet(): boolean
+    allit(sotet: boolean): void
+  }
 }
 
 type KilepOk = 'latogato' | 'hiba' | 'horgony'
@@ -60,7 +66,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
 
   let stilus: HTMLStyleElement | null = null
   let ro: ResizeObserver | null = null
-  let temaGomb: HTMLButtonElement | null = null
+  let sav: Sav | null = null
   let rafId: number | null = null
   let aktualisHorgonyok: Horgony[] = []
   let jelenlegiMegallo: MegalloId = 'nyitas'
@@ -80,6 +86,15 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
   }
 
+  const temaSotet = (): boolean => root.getAttribute('data-tema') === 'sotet'
+
+  const temaAlkalmaz = (t: Tema): void => {
+    if (lezart) return
+    root.setAttribute('data-tema', t)
+    bongeszoSzin()
+    ertesit()
+  }
+
   const megalloElemek = (): HTMLElement[] =>
     Array.from(document.querySelectorAll<HTMLElement>('[data-vilag-megallo]')).filter((el) =>
       megalloIdE(el.getAttribute('data-vilag-megallo')),
@@ -89,6 +104,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     if (lezart) return
     const vilagAktiv = root.classList.contains('vilag-fooldal')
     const akt = document.activeElement
+    const fokuszSavban =
+      akt !== null && (sav?.gyoker.contains(akt) === true || akt.closest('[data-vilag-sav]') !== null)
     if (rafId !== null) {
       cancelAnimationFrame(rafId)
       rafId = null
@@ -105,6 +122,17 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     const megallo = jelenlegiMegallo
     let fokusztalan = false
     try {
+      const s = sav
+      sav = null
+      if (s) {
+        try {
+          s.megsemmisit()
+        } catch {
+          /* the page carries on */
+        }
+      }
+      root.style.removeProperty('--vf-sav-magassag')
+      if (root.getAttribute('style') === '') root.removeAttribute('style')
       ac.abort()
       ro?.disconnect()
       ro = null
@@ -123,13 +151,12 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       stilus?.remove()
       stilus = null
       root.classList.remove('vilag-fooldal')
-      if (temaGomb) temaGomb.disabled = true
       fokusztalan =
         !akt ||
         !akt.isConnected ||
+        fokuszSavban ||
         akt === document.body ||
         akt === document.documentElement ||
-        akt === temaGomb ||
         akt.closest('[data-vilag-csak]') !== null
       for (const el of document.querySelectorAll<HTMLElement>('[data-vilag-csak]')) {
         el.hidden = true
@@ -190,17 +217,26 @@ export function vilagFooldalIndit(): VilagFooldal | null {
 
   const merHorgonyok = (): void => {
     if (lezart) return
+    const fent = sav ? Math.max(0, sav.gyoker.getBoundingClientRect().bottom) : 0
+    if (sav) {
+      root.style.setProperty('--vf-sav-magassag', `${fent}px`)
+    }
     const y = window.scrollY
     const meretek: MegalloMeret[] = []
     for (const el of megalloElemek()) {
       const id = el.getAttribute('data-vilag-megallo')
       if (!megalloIdE(id)) continue
-      const r = el.getBoundingClientRect()
+      const panel =
+        Array.from(el.children).find(
+          (c): c is HTMLElement =>
+            c instanceof HTMLElement && (c.classList.contains('vf-panel') || c.classList.contains('in')),
+        ) ?? el
+      const r = panel.getBoundingClientRect()
       meretek.push({ id, teteje: r.top + y, magassag: r.height })
     }
     const nezet = window.innerHeight
     const max = Math.max(0, root.scrollHeight - nezet)
-    aktualisHorgonyok = horgonyok(meretek, nezet, max)
+    aktualisHorgonyok = horgonyok(meretek, nezet, max, fent)
   }
 
   const frissitPozicio = (): void => {
@@ -231,8 +267,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     aktualis() {
       return jelenlegiMegallo
     },
-    ugrik(id: MegalloId) {
-      if (lezart) return
+    ugrik(id: MegalloId | string) {
+      if (lezart || !megalloIdE(id)) return
       merHorgonyok()
       const cel = aktualisHorgonyok.find((h) => h.id === id)
       if (cel) window.scrollTo({ top: cel.y, behavior: 'smooth' })
@@ -269,6 +305,17 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     vilag() {
       return lezart ? null : vilagObj
     },
+    tema: {
+      sotet() {
+        return temaSotet()
+      },
+      allit(sotet: boolean) {
+        if (lezart) return
+        const t: Tema = sotet ? 'sotet' : 'vilagos'
+        tarolTema(t)
+        temaAlkalmaz(t)
+      },
+    },
   }
 
   try {
@@ -290,6 +337,13 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       el.hidden = false
     }
     if (voltJelVar) root.classList.remove('jel-var')
+
+    const ugras = document.querySelector('a.ugras')
+    sav = savEpit(
+      vezerlo,
+      ugras?.parentNode instanceof Element ? { szulo: ugras.parentNode, elott: ugras.nextSibling } : undefined,
+    )
+    kovesdARendszert(temaAlkalmaz, signal)
 
     merHorgonyok()
     let hashId = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
@@ -318,6 +372,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       }
     }
     jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
+    ertesit()
     window.addEventListener('vilagfooldal:horgony', () => kilep('horgony'), { signal })
     window.addEventListener(
       'hashchange',
@@ -338,11 +393,12 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     )
     window.addEventListener('resize', ujramer, { passive: true, signal })
     const tartalom = document.getElementById('tartalom')
-    if (tartalom && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined' && (tartalom || sav)) {
       ro = new ResizeObserver(() => {
         ujramer()
       })
-      ro.observe(tartalom)
+      if (tartalom) ro.observe(tartalom)
+      if (sav) ro.observe(sav.gyoker)
     }
     document.fonts?.ready
       .then(() => {
@@ -430,29 +486,6 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       },
       { signal },
     )
-
-    temaGomb = document.querySelector<HTMLButtonElement>('.tkey')
-    if (temaGomb) {
-      const gomb = temaGomb
-      const sotet = () => root.getAttribute('data-tema') === 'sotet'
-      const allit = (t: Tema) => {
-        root.setAttribute('data-tema', t)
-        kapcsoloAllapot(gomb, sotet())
-        bongeszoSzin()
-      }
-      kapcsoloAllapot(gomb, sotet())
-      gomb.disabled = false
-      gomb.addEventListener(
-        'click',
-        () => {
-          const t = sotet() ? 'vilagos' : 'sotet'
-          tarolTema(t)
-          allit(t)
-        },
-        { signal },
-      )
-      kovesdARendszert(allit, signal)
-    }
 
     return vezerlo
   } catch {

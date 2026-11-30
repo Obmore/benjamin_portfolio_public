@@ -10,24 +10,25 @@ html.vilag-fooldal .tsec {
   background-image: none;
 }
 
+html.vilag-fooldal {
+  scroll-padding-top: var(--vf-sav-magassag, 57px);
+}
+
 html.vilag-fooldal .page {
   position: relative;
   z-index: 1;
+  padding-top: var(--vf-sav-magassag, 57px);
+  box-sizing: border-box;
 }
 
-html.vilag-fooldal .hdr,
 html.vilag-fooldal footer.tsec,
 html.vilag-fooldal .foot {
   background-color: var(--papir);
 }
 
-html.vilag-fooldal .hdr .tkey {
-  visibility: visible;
-}
-
 html.vilag-fooldal #retegek,
 html.vilag-fooldal #munkak,
-html.vilag-fooldal .hdr .szkey,
+html.vilag-fooldal header.hdr,
 html.vilag-fooldal #nyitas .lane-ssr,
 html.vilag-fooldal #nyitas .par,
 html.vilag-fooldal #nyitas .sav,
@@ -36,28 +37,6 @@ html.vilag-fooldal #nyitas .ctl-row,
 html.vilag-fooldal #nyitas > .in > :not(.h1):not(.sub):not(.acts):not(.vf-gorgess),
 html.vilag-fooldal [data-vilag-csak][hidden] {
   display: none;
-}
-
-html.vilag-fooldal .vf-sima {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  width: 100%;
-  padding-inline: max(1rem, 4vw);
-  box-sizing: border-box;
-  background-color: var(--papir);
-}
-
-html.vilag-fooldal .vf-sima [data-vilag-sima] {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 650;
-  color: var(--kezel);
-  cursor: pointer;
 }
 
 html.vilag-fooldal [data-vilag-megallo] {
@@ -89,12 +68,11 @@ html.vilag-fooldal #kapcsolat > .in {
   overflow-wrap: break-word;
 }
 
-@media (max-width: 699px) {
-  html.vilag-fooldal #nyitas {
-    min-height: 0;
-    align-content: start;
-    padding-block: 1rem 2rem;
-  }
+html.vilag-fooldal #nyitas {
+  min-height: calc(100vh - var(--vf-sav-magassag, 57px));
+  min-height: calc(100svh - var(--vf-sav-magassag, 57px));
+  align-content: center;
+  padding-block: 1rem;
 }
 
 @media (min-width: 700px) {
