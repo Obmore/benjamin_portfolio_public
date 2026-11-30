@@ -171,6 +171,8 @@ function vilagLehetseges(): boolean {
       !!document.querySelector('[data-vilag-fooldal]') &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches &&
       !csakSimaHorgony(location.hash) &&
+      // Automated browsers (tests, WebDriver-driven crawlers) get the plain page unless a test opts in through window.__vilagProba; the CI WebKit gate otherwise passes on a masked renderer.
+      (navigator.webdriver !== true || window.__vilagProba !== undefined) &&
       kapuProba(!!window.__vilagProba?.szoftveres).indok === null
     )
   } catch {
