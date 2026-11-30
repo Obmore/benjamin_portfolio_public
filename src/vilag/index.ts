@@ -15,6 +15,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo
 import { hudEpit } from './hud.ts'
 import { evekAdat, type EvekAdat } from './evek.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
+import { JATEK_ESEMENY, NEM_VILAG, gepadatPont, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
@@ -25,6 +26,7 @@ import { kontextus } from './gl.ts'
 import { Letra, type LetraLepes } from './letra.ts'
 import { korl, sm } from './matek.ts'
 import { NEZET_NEV, NEZETEK, hatasos, nezetAt, nezetNev, type NezetId } from './nezet.ts'
+import type { Palya } from './palya.ts'
 import { Reszecskek } from './reszecskek.ts'
 import { Toltoszal, toltesIndex } from './toltoszal.ts'
 import { LEPESEK, Lepesek } from './toltes.ts'
@@ -149,6 +151,16 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let mutatoIdo = -1e9
   // the pointer in CSS pixels over the world (a mouse resting on it), or null: the probe names the sample under it
   let szondaPoz: { x: number; y: number } | null = null
+  /** The first scene route; the pinned ring projects its minutes. */
+  let elsoPalya: Palya | null = null
+  /** The pinned Gépadat minute. */
+  let szondaRogzitett: number | null = null
+  /** The game state the tests read. */
+  let jatek: { id: JatekId | null; i: number | null } = { id: null, i: null }
+  /** A press that started on the world. */
+  let nyomas: { id: number; tipus: string; x: number; y: number; t: number } | null = null
+  /** A tap or click waiting for the next frame hit test, CSS px from the top left of the root. */
+  let koppintas: { x: number; y: number } | null = null
   const hangObj = new Hang()
   let nyugodt = false
   let kocka = 0
@@ -300,6 +312,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     kesz('chapters')
     post = p
     jelenetek.set(sz.id, sz)
+    elsoPalya = sz.palya
     for (const j of uj) jelenetek.set(j.id, j)
     // one list of labels for the DOM layer: the first scene's, then each formation scene's in the order of the route
     osszesFelirat = []
@@ -439,17 +452,43 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     helyzetek = feliratUtkozes(osszesFelirat, mind)
     hud.feliratok.ir(helyzetek)
     // the probe belongs to the first scene (the thread of true samples), and only while that scene is the one on screen
+    const kop = koppintas
+    koppintas = null
     const elso = vetitesek.find((w) => w.id === 'reszecskek')
     const j = elso ? jelenetek.get(elso.id) : undefined
-    if (elso && j) szondaFrissit(elso.v, j, sw, sh, elso.gain)
-    else hud.szondaIr(null)
+    if (elso && j) szondaFrissit(elso.v, j, sw, sh, elso.gain, kop)
+    else {
+      hud.szondaIr(null)
+      if (szondaRogzitett !== null) gepadatRogzit(null, true)
+    }
   }
 
-  /** The probe: the sample nearest to a resting mouse, while the thread is what the scene shows (it yields as the picture forms, like the labels). */
-  function szondaFrissit(v: Vetites, jelenet: Jelenet, sw: number, sh: number, gain: number): void {
+  /** Pins or clears minute `i` of the Gépadat run, and notifies the page when the change came from the world. */
+  function gepadatRogzit(i: number | null, vilagbol: boolean): void {
+    szondaRogzitett = i
+    jatek = { id: 'gepadat', i }
+    if (vilagbol) {
+      document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'gepadat', i, forras: 'vilag' } }))
+    }
+    keres()
+  }
+
+  /** The probe: the sample nearest to a resting mouse, or the pinned minute, while the thread is what the scene shows (it yields as the picture forms, like the labels). */
+  function szondaFrissit(v: Vetites, jelenet: Jelenet, sw: number, sh: number, gain: number, kop: { x: number; y: number } | null): void {
     const o = (1 - sm(0.3, 0.7, v.forma)) * giris * gain
+    if (kop && o > 0.02 && jelenet.szonda) {
+      const t = jelenet.szonda(v, sw, sh, kop.x, kop.y)
+      if (t) gepadatRogzit(t.i, true)
+      else if (szondaRogzitett !== null) gepadatRogzit(null, true)
+    }
     const m = szondaPoz && o > 0.02 && jelenet.szonda ? jelenet.szonda(v, sw, sh, szondaPoz.x, szondaPoz.y) : null
-    hud.szondaIr(m ? { x: m.x, y: m.y, o, szoveg: KALAND.gepadat.olvasat(m.i) } : null)
+    let c: { x: number; y: number; i: number } | null = m
+    if (!c && szondaRogzitett !== null && o > 0.02 && elsoPalya) {
+      const i = szondaRogzitett
+      const p = gepadatPont(elsoPalya, i, v.vp, sw, sh)
+      if (p && p.x >= 0 && p.x <= sw && p.y >= 0 && p.y <= sh) c = { x: p.x, y: p.y, i }
+    }
+    hud.szondaIr(c ? { x: c.x, y: c.y, o, szoveg: KALAND.gepadat.olvasat(c.i) } : null)
   }
 
   /** The synchronous cost of one frame at the current state (a draw plus a one-pixel readback): independent of the display's refresh rate and of any requestAnimationFrame throttle. */
@@ -640,7 +679,51 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     szondaPoz = null
     hud.szondaIr(null)
   }
-  const onHatterPointer = (e: PointerEvent): void => setMutato(e.clientX, e.clientY)
+  /** Whether the event target belongs to the world (outside page controls and panel boxes). */
+  const vilagCel = (e: Event): boolean => !(e.target instanceof Element && e.target.closest(NEM_VILAG))
+  /** Moves the camera pointer and updates the mouse probe position in background mode. */
+  const onHatterPointer = (e: PointerEvent): void => {
+    const r = root.getBoundingClientRect()
+    szondaPoz = e.pointerType === 'mouse' && vilagCel(e) ? { x: e.clientX - r.left, y: e.clientY - r.top } : null
+    setMutato(e.clientX, e.clientY)
+  }
+  /** Records the start of a primary pointer press on the world in background mode. */
+  const onHatterLe = (e: PointerEvent): void => {
+    nyomas = e.isPrimary && vilagCel(e) ? { id: e.pointerId, tipus: e.pointerType, x: e.clientX, y: e.clientY, t: e.timeStamp } : null
+  }
+  /** Turns a completed world click or tap into a pending hit test for the next frame. */
+  const onHatterFel = (e: PointerEvent): void => {
+    const n = nyomas
+    nyomas = null
+    if (!n || e.pointerId !== n.id) return
+    if (vilagKattintas(n.tipus, e.clientX - n.x, e.clientY - n.y, e.timeStamp - n.t, e.button)) {
+      const r = root.getBoundingClientRect()
+      koppintas = { x: e.clientX - r.left, y: e.clientY - r.top }
+      keres()
+    }
+  }
+  /** Clears an active press when the browser cancels the pointer gesture. */
+  const onHatterMegszakit = (): void => {
+    nyomas = null
+  }
+  /** Applies a Gépadat minute selection or clear event sent by the page control. */
+  const onJatek = (e: Event): void => {
+    const d = (e as CustomEvent<JatekEsemeny>).detail
+    if (!d || d.forras !== 'lap' || d.jatek !== 'gepadat') return
+    if (d.i === null) {
+      gepadatRogzit(null, false)
+      return
+    }
+    if (
+      typeof d.i === 'number' &&
+      Number.isInteger(d.i) &&
+      d.i >= 0 &&
+      d.i < MINTAK.gepadat.ertekek.length &&
+      vetitesek.some((w) => w.id === 'reszecskek')
+    ) {
+      gepadatRogzit(d.i, false)
+    }
+  }
   const onLathatosag = (): void => {
     if (document.hidden) hangObj.szuntet()
     else {
@@ -843,6 +926,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       document.addEventListener('visibilitychange', onLathatosag)
       rmValtas.addEventListener('change', onMotion)
       window.addEventListener('pointermove', onHatterPointer, { passive: true })
+      window.addEventListener('pointerdown', onHatterLe, { passive: true })
+      window.addEventListener('pointerup', onHatterFel, { passive: true })
+      window.addEventListener('pointercancel', onHatterMegszakit, { passive: true })
+      document.addEventListener(JATEK_ESEMENY, onJatek)
       ro?.observe(root)
       if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
       await elokeszit()
@@ -927,7 +1014,18 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (!hatter) document.documentElement.classList.remove('vilag-nyitva')
     document.removeEventListener('visibilitychange', onLathatosag)
     rmValtas.removeEventListener('change', onMotion)
-    if (hatter) window.removeEventListener('pointermove', onHatterPointer)
+    if (hatter) {
+      window.removeEventListener('pointermove', onHatterPointer)
+      window.removeEventListener('pointerdown', onHatterLe)
+      window.removeEventListener('pointerup', onHatterFel)
+      window.removeEventListener('pointercancel', onHatterMegszakit)
+      document.removeEventListener(JATEK_ESEMENY, onJatek)
+    }
+    nyomas = null
+    koppintas = null
+    szondaPoz = null
+    szondaRogzitett = null
+    jatek = { id: null, i: null }
     ro?.disconnect()
     if (!hatter) {
       if (lap) {
@@ -1004,6 +1102,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
         db,
         vaszon: { w: W, h: H },
+        jatek: { id: jatek.id, i: jatek.i, burst: 0, replay: 0 },
       }
     },
   }

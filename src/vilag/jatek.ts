@@ -216,3 +216,12 @@ export function nyomasFajta(dx: number, dy: number, ms: number): 'koppintas' | '
   if (ms <= KOPPINTAS_IDO) return 'koppintas'
   return null
 }
+
+/** A pointer event whose target is inside one of these (a control, or a panel box) belongs to the page and is never world input; a stop section itself (`section[data-vilag-megallo]`, taller than the screen) is the stretch of the route and stays the world input. */
+export const NEM_VILAG = 'a, button, input, select, textarea, label, details, .vf-panel, [data-vilag-megallo] > .in'
+
+/** A pick in the world: a mouse primary click within `KOPPINTAS_MOZGAS` at any duration, or a touch/pen tap (`nyomasFajta` is `'koppintas'`). */
+export function vilagKattintas(tipus: string, dx: number, dy: number, ms: number, gomb = 0): boolean {
+  if (tipus === 'mouse') return gomb === 0 && Math.hypot(dx, dy) <= KOPPINTAS_MOZGAS
+  return nyomasFajta(dx, dy, ms) === 'koppintas'
+}

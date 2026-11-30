@@ -104,4 +104,6 @@ html.vilag-nyitva { overflow: hidden; }
 
 .vilag[data-hatter] { z-index: 0; pointer-events: none; touch-action: auto; overscroll-behavior: auto; opacity: 0; }
 .vilag[data-hatter][data-nyitva] { opacity: 1; }
-.vilag[data-hatter] :is(.vilag-fej, .vilag-diag, .vilag-als, .vilag-iker, .vilag-toltes, .vilag-hiba-doboz, .vilag-szonda) { display: none !important; }
+.vilag[data-hatter] :is(.vilag-fej, .vilag-diag, .vilag-als, .vilag-iker, .vilag-toltes, .vilag-hiba-doboz) { display: none !important; }
+/* In background mode the page panel says the fact, so the world draws only the ring. */
+.vilag[data-hatter] .vilag-szonda-szoveg { display: none; }

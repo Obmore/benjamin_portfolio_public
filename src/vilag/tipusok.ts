@@ -24,6 +24,7 @@ export interface Proba {
 
 import type { HatasKapcsolo, HatasNev, RetegNev } from './hatasok.ts'
 import type { NezetId } from './nezet.ts'
+import type { JatekId } from '../site/jatek-esemeny.ts'
 export type { HatasKapcsolo, HatasNev, RetegNev } from './hatasok.ts'
 export type { NezetId } from './nezet.ts'
 
@@ -90,6 +91,8 @@ export interface Allapot {
   db: number
   /** The size the canvas really has, in device pixels. */
   vaszon: { w: number; h: number }
+  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst (Honlap) and replay (Kapcsolat) stay 0 until their games land. */
+  jatek: { id: JatekId | null; i: number | null; burst: number; replay: number }
 }
 
 export interface Vilag {

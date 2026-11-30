@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { MINTAK, blokkAtlag, blokkRacs, honlapRGBA } from '../src/content/mintak.ts'
 import { IDOVONAL } from '../src/content/tapasztalat.ts'
+import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal.ts'
 import { CSOPORT_MAX } from '../src/vilag/cel.ts'
 import { EV, evekAdat } from '../src/vilag/evek.ts'
 import { szondaMinta } from '../src/vilag/feliratok.ts'
@@ -12,6 +13,9 @@ import {
   HOSSZU_NYOMAS,
   JATEK_ESEMENY,
   KIEMELES_HALVANY,
+  KOPPINTAS_IDO,
+  KOPPINTAS_MOZGAS,
+  NEM_VILAG,
   SAV_TAV,
   UJRAGEPELES_HOSSZ,
   blokkKepponton,
@@ -27,10 +31,11 @@ import {
   nyomasFajta,
   savAt,
   ujragepeles,
+  vilagKattintas,
 } from '../src/vilag/jatek.ts'
 import { kapcsolatAdat } from '../src/vilag/kapcsolat.ts'
 import { mul, nez, persp } from '../src/vilag/matek.ts'
-import { NEZETEK } from '../src/vilag/nezet.ts'
+import { NEZETEK, nezetAt } from '../src/vilag/nezet.ts'
 import { FOV, palya } from '../src/vilag/palya.ts'
 
 const G = MINTAK.gepadat
@@ -235,4 +240,38 @@ test('press kinds: a short still press is a tap, a long still press is a long pr
   assert.equal(nyomasFajta(0, 0, 380), null, 'between the two: nothing')
   assert.equal(nyomasFajta(9, 0, 100), null, 'moved: a scroll')
   assert.equal(nyomasFajta(0, 12, 900), null)
+})
+
+test('Gépadat: at the Gépadat stop, the minute the e2e spec taps (102) is on screen and the probe names it back, wide and narrow', () => {
+  for (const [w, h] of [
+    [1280, 720],
+    [360, 740],
+  ]) {
+    const asp = w / h
+    const pl = jelenetPl('reszecskek', MEGALLO_P.gepadat)
+    const poz = P.poz(pl, asp, nezetAt(MEGALLO_P.gepadat).kamera)
+    const vp = matrix(poz.eye, poz.tgt, FOV, asp, poz.shift)
+    const pt = gepadatPont(P, 102, vp, w, h)
+    assert.ok(pt && pt.x >= 0 && pt.x <= w && pt.y >= 0 && pt.y <= h, `minute 102 on screen at ${w}x${h}`)
+    const m = szondaMinta(P, N, { vp, eye: poz.eye, forma: 0, feny: null, kep: null }, w, h, pt.x, pt.y)
+    assert.ok(m)
+    assert.equal(m.i, 102)
+    if (w === 1280) assert.ok(pt.x > w / 2)
+  }
+})
+
+test('press kinds: a mouse click counts at any length within the move limit, a touch or pen tap only when short and still', () => {
+  assert.equal(vilagKattintas('mouse', 0, 3, 2000), true)
+  assert.equal(vilagKattintas('mouse', 0, 0, 100, 2), false)
+  assert.equal(vilagKattintas('mouse', KOPPINTAS_MOZGAS + 1, 0, 100), false)
+  assert.equal(vilagKattintas('touch', 0, 0, KOPPINTAS_IDO), true)
+  assert.equal(vilagKattintas('touch', 0, 0, HOSSZU_NYOMAS), false)
+  assert.equal(vilagKattintas('pen', KOPPINTAS_MOZGAS + 1, 0, 50), false)
+})
+
+test('world input: the controls and the panel boxes belong to the page, a stop section belongs to the world', () => {
+  const lista = NEM_VILAG.split(',').map((s) => s.trim())
+  assert.ok(lista.includes('.vf-panel'))
+  assert.ok(lista.includes('[data-vilag-megallo] > .in'))
+  assert.ok(!lista.includes('.vf-megallo'))
 })
