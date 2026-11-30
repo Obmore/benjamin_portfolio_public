@@ -40,7 +40,8 @@ Minden új szöveg javaslat (Ú): az előnézeten látszhat, élesre csak Benjá
 
 | Part | File | Phase | Notes |
 | --- | --- | --- | --- |
-| Pure game logic | `src/vilag/jatek.ts` (new) | 4a | No DOM, no GL. Imported by the world, the page module and the node tests. |
+| Event contract | `src/site/jatek-esemeny.ts` (new) | 4a | Only the event name and two types, no imports. The one file both sides import: the world, the page module and `masolo.ts`. |
+| Pure game logic | `src/vilag/jatek.ts` (new) | 4a | No DOM, no GL. Imported by the world and the node tests. The page module imports nothing from `src/vilag/`; what it needs lives in `src/content/` (see below). |
 | Node tests | `scripts/vilag-jatek.test.mjs` (new) | 4a | Written first; see each game's "Tests first". |
 | World wiring | `src/vilag/index.ts`, `src/vilag/kepzes.ts`, `src/vilag/evek.ts`, `src/vilag/kapcsolat.ts`, `src/vilag/hud.ts`, `src/vilag/tipusok.ts` | 4b | Small hooks only (section 4). |
 | Page module | `src/site/fooldal/jatekok.ts` (new; the name may follow what stage 3 calls the panels) | 4b | Owns the controls and the sentences. Loaded by the home entry, also without the world. |
@@ -51,7 +52,7 @@ Minden új szöveg javaslat (Ú): az előnézeten látszhat, élesre csak Benjá
 ### 2.2 The event contract
 
 ```ts
-// src/vilag/jatek.ts
+// src/site/jatek-esemeny.ts (no imports; src/vilag/jatek.ts re-exports it)
 export type JatekId = 'gepadat' | 'honlap' | 'evek' | 'kapcsolat'
 export interface JatekEsemeny { jatek: JatekId; i: number | null; forras: 'lap' | 'vilag' }
 export const JATEK_ESEMENY = 'vilag:jatek'
@@ -61,6 +62,8 @@ export const JATEK_ESEMENY = 'vilag:jatek'
 - World to page: a gesture hit something. Same event with `forras: 'vilag'`. The page sets the control's value and writes the sentence.
 - Each side ignores its own `forras` (no echo loop). `i: null` means "nothing selected" (the default fact).
 - The world exposes the current game state for the tests: add `jatek: { id: JatekId | null; i: number | null; burst: number; replay: number }` to `Allapot` (`src/vilag/tipusok.ts`, read by `e2e/vilag.spec.ts` through `window.__v.allapot()`).
+
+**What the page module may import.** Nothing from `src/vilag/`: the world bundle is lazy and built on its own, and the home entry must not pull it in (the +3 KB home JS limit, `check:static`). The page's facts come from `src/content/` directly: `KALAND.gepadat.olvasat` and the run length (`MINTAK.gepadat`), `blokkRacs` (`src/content/mintak.ts`) for a block's pixels, `IDOVONAL` and `evSzoveg` for the rows, `honlapRGBA()` for the button's order. The button's order function (`honlapSorrend`, about 20 lines) moves to `src/content/mintak.ts` in 4b, next to `blokkRacs`, if the page needs it; the minute step is the native range's own behaviour. The hit tests (`honlapCella`, `savAt`, `cimTalalat`, `gepadatPont`) are world-only.
 
 ### 2.3 Input in the world after stage 1
 
@@ -171,7 +174,7 @@ Inspiration only (not copied): the free AnimatedWebs template "Semantic Bloom" (
 
 **What 4b wires.**
 - `Kepzes` gets `oraFelulir: ((ora: number) => number) | null`; `rajz()` uses `this.oraFelulir ? this.oraFelulir(A.ora(pl)) : A.ora(pl)`. The engine sets it for the `kapcsolat` scene only, for the length of a replay.
-- `masolo.ts` dispatches `JATEK_ESEMENY` with `{ jatek: 'kapcsolat', i: null, forras: 'lap' }` after a successful copy. One line; it must not import anything from `src/vilag/`.
+- `masolo.ts` dispatches `JATEK_ESEMENY` with `{ jatek: 'kapcsolat', i: null, forras: 'lap' }` after a successful copy. It imports `JATEK_ESEMENY` from `src/site/jatek-esemeny.ts` (never from `src/vilag/`), so the name cannot drift.
 - The link highlight is a class on the page's link (outline in `--jel`, 2 s), not a focus move: never move the keyboard focus on a gesture.
 
 **Reduced motion / still world.** No replay; the link highlight appears and goes without a transition.
