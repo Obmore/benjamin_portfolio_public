@@ -59,7 +59,7 @@ more than: a heading, at most two sentences, one compact fact block, one link gr
 | # | Stop (`data-megallo`) | Heading | Sentences | Fact block | Link(s) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | `nyitas` | the H1, `JEL.h1.sorok` (stays the page's only H1) | `JEL.alcim.elso`, `JEL.alcim.tovabb` | the type plate `JEL.munkak.tipustabla` as a `<dl>` | `JEL.akciok.weboldal`, `JEL.akciok.szoftver` | J |
-| 1 | `gepadat` | `KALAND.gepadat.cim` | `KALAND.gepadat.mondat`, then `KALAND.gepadat.szimulalt` | `KALAND.gepadat.ikerOsszegzes`; the hourly list in a `<details>` titled `KALAND.gepadat.ikerCim` | `KALAND.gepadat.link` | heading, notice, link J; sentence, summary, list Ú |
+| 1 | `gepadat` | `KALAND.gepadat.cim` | `KALAND.gepadat.mondat` | `KALAND.gepadat.ikerOsszegzes` (it ends with the simulated-data notice, so the notice is not rendered separately); the hourly list in a `<details>` titled `KALAND.gepadat.ikerCim` | `KALAND.gepadat.link` | heading, link, the notice inside the summary J; sentence, summary, list Ú |
 | 2 | `honlap` | `KALAND.honlap.cim` | `KALAND.honlap.mondat` | `KALAND.honlap.minta`, `KALAND.honlap.meretek` | `KALAND.honlap.link` | heading, sentence, link J; facts Ú |
 | 3 | `evek` | `KALAND.evek.cim` | `KALAND.evek.mondat` | a real `<table>`: caption `EVEK.tablazat.felirat`, heads `.ev` / `.terulet`, rows `KALAND.evek.sorok`; then `KALAND.evek.zaro` | `JEL.munkak.mind` ("Minden munka", `/munkaim/`) | heading, table, closing J; sentence Ú |
 | 4 | `palyazat` | `KALAND.palyazat.cim` | `KALAND.palyazat.vallalas` | the four sheets `KALAND.palyazat.lapok` as an ordered list under `KALAND.palyazat.ikerCim`; `KALAND.palyazat.hatar` | `KALAND.palyazat.level` | all Ú, see §4.2 |
@@ -75,7 +75,11 @@ Notes per stop:
   as `aria-hidden` (it changes every frame and would chatter). The accessible fact is the static summary
   `ikerOsszegzes`, which states the true range and the simulated-data notice. The `<details>` holds the same lines the
   twin lists today (the hung labels' strings), so every label in the scene stays in the HTML. The simulated notice
-  must be visible without opening anything.
+  must be visible without opening anything: it comes from `ikerOsszegzes`, whose last sentence is
+  `JEL.nyito.gepadat.szimulalt`. Do not render `KALAND.gepadat.szimulalt` on its own as well (it would say it twice).
+- **Dimensions, one place.** The picture's two dimension labels (`KALAND.gepadat.feliratok.szeles` and `.magas`) are
+  the same facts as `KALAND.honlap.meretek`, which contains both strings. The Honlap panel's `meretek` sentence wins;
+  the Gépadat `<details>` list leaves the two dimension lines out.
 - **2 `honlap`.** The picture's alt text `KALAND.honlap.alt` belongs to an image; the scene is not an image the HTML
   owns, so put the alt sentence in the panel only if there is no `<img>` for it on the page (avoid saying it twice).
 - **3 `evek`.** Six rows today, so the table fits a panel on desktop. On phones the table goes into a `<details>`
@@ -119,8 +123,7 @@ Build-time React, in the home page components (no React in the browser). Suggest
   <div class="panel">
     <h2 id="megallo-gepadat-cim">Gépadat</h2>
     <p>…</p>
-    <p class="panel-megjegyzes">Az adatok szimuláltak.</p>
-    <p>…the range sentence…</p>
+    <p>…the range sentence, ending with the simulated-data notice…</p>
     <details><summary>…ikerCim…</summary><ul>…</ul></details>
     <p><a href="…">…</a></p>
   </div>
@@ -211,7 +214,8 @@ Each test runs in light and dark, at 360 and 1280 wide unless stated.
 2. **One fact, one place.** No element `.vilag-iker` exists. For every string the twin carried (import the content,
    do not copy it), the page's accessible text contains it exactly once.
 3. **Labels covered.** Every hung-label string the scene can show (`KALAND.gepadat.feliratok`, the Évek readouts'
-   facts) is present in the panel HTML.
+   facts) is present in the panel HTML (as a substring: the two dimension labels are found inside
+   `KALAND.honlap.meretek`). The simulated-data notice occurs exactly once.
 4. **Panel ↔ camera.** For each stop, scroll its panel into the reading zone, wait two frames, and read the world's
    current chapter (stage 1's hook): it equals the stop's id. For `partnerek` the chapter is `palyazat` or `kapcsolat`.
 5. **Gaps exist.** Between two adjacent stops there is a scroll position where no panel intersects the reading zone
@@ -292,9 +296,9 @@ minden szöveg a `src/content/`-ből jön, minden szám adatból számolódik.
 vannak benne a megállók, a görgetés → útvonal leképezés, a sima nézet jelzője, a szöveg-iker és a vezérlősáv
 magassága. Nem írunk második leképezést vagy második jelzőt.
 
-**A megállók** (a §4 táblázata): Nyitás (a H1, az alcím, a típustábla, a két gomb), Gépadat (cím, mondat, a
-„szimulált adat” jelzés, a mért tartomány mondata, az óránkénti mérések lenyitható listában, link), Honlap (cím,
-mondat, a minták és a méretek, link), Évek (cím, mondat, valódi táblázat, záró mondat, „Minden munka”), Pályázat
+**A megállók** (a §4 táblázata): Nyitás (a H1, az alcím, a típustábla, a két gomb), Gépadat (cím, mondat, a mért
+tartomány mondata a végén a „szimulált adat” jelzéssel, egyszer, az óránkénti mérések lenyitható listában, link),
+Honlap (cím, mondat, a minták és a méretek, link), Évek (cím, mondat, valódi táblázat, záró mondat, „Minden munka”), Pályázat
 (a vállalás mondata, a négy lap, a határ mondata, levél), Partnerek (sima panel saját jelenet nélkül, a Pályázat és a
 Kapcsolat között), Kapcsolat (a meglévő kapcsolati vég panelként). A Munkák és a Rétegek ott maradnak, ahová
 az 1. szakasz tette.
