@@ -36,7 +36,6 @@ export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number
     const elem = m[i]!
     let y = Math.min(celMax, Math.max(0, elem.teteje + elem.magassag / 2 - nezet / 2))
     if (i === 0) y = 0
-    else if (i === m.length - 1) y = celMax
     if (i > 0) {
       const elozo = ki[i - 1]!.y
       if (y <= elozo) y = Math.min(celMax, elozo + 1)

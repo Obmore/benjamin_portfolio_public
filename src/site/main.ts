@@ -31,11 +31,53 @@ const REGI_OLDALAK: Record<string, string> = {
   rolam: '/munkaim/#evek',
 }
 
+let igazitLezar: (() => void) | null = null
+
+// Re-aligns a section target once after both `jel-kesz` and `rt-kesz` settle on <html>, unless the visitor interacted first.
+function igazitMajd(cel: HTMLElement) {
+  igazitLezar?.()
+  const ac = new AbortController()
+  let mo: MutationObserver | null = null
+  let raf = 0
+  let idozito = 0
+  const lezar = () => {
+    igazitLezar = null
+    ac.abort()
+    mo?.disconnect()
+    mo = null
+    if (raf) cancelAnimationFrame(raf)
+    if (idozito) clearTimeout(idozito)
+  }
+  igazitLezar = lezar
+  for (const nev of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) {
+    window.addEventListener(nev, lezar, { once: true, passive: true, capture: true, signal: ac.signal })
+  }
+  const igazit = () => {
+    if (!root.classList.contains('jel-kesz') || !root.classList.contains('rt-kesz') || ac.signal.aborted) return
+    mo?.disconnect()
+    mo = null
+    cel.scrollIntoView({ behavior: 'instant' })
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      if (!ac.signal.aborted) cel.scrollIntoView({ behavior: 'instant' })
+      lezar()
+    })
+  }
+  if (root.classList.contains('jel-kesz') && root.classList.contains('rt-kesz')) {
+    igazit()
+    return
+  }
+  mo = new MutationObserver(igazit)
+  mo.observe(root, { attributes: true, attributeFilter: ['class'] })
+  idozito = window.setTimeout(lezar, 10_000)
+}
+
 function ugrasHorgonyra(cel: HTMLElement) {
-  cel.scrollIntoView()
+  cel.scrollIntoView({ behavior: 'instant' })
   // Make the target the sequential-focus starting point, so the next Tab continues from it (keret.css hides the focus ring of section[tabindex="-1"]).
   if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
   cel.focus({ preventScroll: true })
+  igazitMajd(cel)
 }
 
 function regiHorgony() {
@@ -59,8 +101,17 @@ function regiHorgony() {
 function horgonyValtas() {
   let id = location.hash.slice(1)
   try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
-  const simaHorgony = root.classList.contains('vilag-fooldal') && csakSimaHorgony(location.hash)
-  if (simaHorgony) window.dispatchEvent(new Event('vilagfooldal:horgony'))
+  const vilagban = root.classList.contains('vilag-fooldal')
+  const vilagVar = !vilagban && !simaElindult
+  const simaHorgony = (vilagban || vilagVar) && csakSimaHorgony(location.hash)
+  if (simaHorgony) {
+    if (vilagban) {
+      window.dispatchEvent(new Event('vilagfooldal:horgony'))
+    } else {
+      document.querySelector('[data-vilag-fooldal]')?.removeAttribute('data-vilag-fooldal')
+      window.dispatchEvent(new Event('vilagfooldal:sima'))
+    }
+  }
   regiHorgony()
   if (simaHorgony && !REGI_OLDALAK[id] && !REGI_HORGONYOK[id]) {
     const cel = document.getElementById(id)
@@ -161,11 +212,17 @@ if (vilagEngedelyezett && !simaValasztott) {
     window.dispatchEvent(new Event('vilagfooldal:sima'))
   }, 10_000)
 } else {
+  simaElindult = true
   for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
   }
 }
 window.addEventListener('hashchange', horgonyValtas)
+window.addEventListener('vilagfooldal:igazit', (e: Event) => {
+  const id = (e as CustomEvent<{ id?: string }>).detail?.id
+  const cel = id ? document.getElementById(id) : null
+  if (cel) igazitMajd(cel)
+})
 // Smooth scrolling between in-page anchors (keret.css) starts only after the load and the first frame, so a jump to a fragment at page load stays instant; the same lines are in keret.ts.
 const sima = () => requestAnimationFrame(() => { root.dataset.sima = '' })
 if (document.readyState === 'complete') sima()

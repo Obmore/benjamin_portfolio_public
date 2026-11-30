@@ -24,6 +24,11 @@ test('horgonyok: 7 equal stops and strictly increasing anchors on overlap', () =
     h.map((x) => x.y),
     [0, 800, 1600, 2400, 3200, 4000, 4800],
   )
+  const hLablec = horgonyok(meretek, 800, 5600)
+  assert.equal(hLablec[hLablec.length - 1].y, 4800)
+  assert.equal(utvonalHely(4800, hLablec), 1)
+  assert.equal(utvonalHely(5600, hLablec), 1)
+  assert.equal(aktualisMegallo(5600, hLablec), 'kapcsolat')
 
   const atfedo = MEGALLOK.map((id, i) => ({ id, teteje: i === 2 ? 800 : i * 800, magassag: 800 }))
   const hAtfedo = horgonyok(atfedo, 800, 4800)
@@ -73,7 +78,12 @@ test('csakSimaHorgony: plain-only anchors and non-matching fragments', () => {
   for (const h of ['#munkak', '#retegek', '#naplo', '#munkaim', '#projektek', '#kompetenciak', '#demok', '#munka', '#muhely']) {
     assert.equal(csakSimaHorgony(h), true, h)
   }
-  for (const h of ['#kapcsolat', '#partnerek', '#h-munkak', '', '#%E0']) {
+  for (const h of ['#kapcsolat', '#partnerek', '', '#%E0']) {
     assert.equal(csakSimaHorgony(h), false, h)
   }
+  assert.equal(
+    csakSimaHorgony('#h-munkak'),
+    false,
+    '#h-munkak is a child id inside #munkak and returns false in Node because document is undefined',
+  )
 })

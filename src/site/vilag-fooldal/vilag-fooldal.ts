@@ -5,6 +5,7 @@ import vilagUrl from 'virtual:vilag-url'
 import type { Beallitas, Vilag } from '../../vilag/tipusok.ts'
 import { bongeszoSzin, kapcsoloAllapot, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
+import { csakSimaHorgony } from './sima-horgony.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
 
 interface VilagModul {
@@ -46,7 +47,10 @@ async function modulBetolt(): Promise<VilagModul> {
 }
 
 export function vilagFooldalIndit(): VilagFooldal | null {
-  if (!document.querySelector('[data-vilag-fooldal]')) return null
+  if (!document.querySelector('[data-vilag-fooldal]') || csakSimaHorgony(location.hash)) {
+    window.dispatchEvent(new Event('vilagfooldal:sima'))
+    return null
+  }
 
   const root = document.documentElement
   const voltJelVar = root.classList.contains('jel-var')
@@ -119,12 +123,13 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       stilus?.remove()
       stilus = null
       root.classList.remove('vilag-fooldal')
-      if (temaGomb && akt !== temaGomb) temaGomb.disabled = true
+      if (temaGomb) temaGomb.disabled = true
       fokusztalan =
         !akt ||
         !akt.isConnected ||
         akt === document.body ||
         akt === document.documentElement ||
+        akt === temaGomb ||
         akt.closest('[data-vilag-csak]') !== null
       for (const el of document.querySelectorAll<HTMLElement>('[data-vilag-csak]')) {
         el.hidden = true
@@ -161,6 +166,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       }
     } catch {
       /* scroll failure must not prevent focus */
+    }
+    if (celId) {
+      window.dispatchEvent(new CustomEvent('vilagfooldal:igazit', { detail: { id: celId } }))
     }
     if (fokusztalan) {
       try {
@@ -268,6 +276,10 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       kilep('hiba')
       return null
     }
+    if (!document.querySelector('[data-vilag-fooldal]') || csakSimaHorgony(location.hash)) {
+      window.dispatchEvent(new Event('vilagfooldal:sima'))
+      return null
+    }
     stilus = document.createElement('style')
     stilus.setAttribute('data-vilag-fooldal-stilus', '')
     stilus.textContent = vilagFooldalCss
@@ -307,6 +319,23 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
     window.addEventListener('vilagfooldal:horgony', () => kilep('horgony'), { signal })
+    window.addEventListener(
+      'hashchange',
+      () => {
+        if (lezart || csakSimaHorgony(location.hash)) return
+        let id = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+        if (!id) return
+        try {
+          id = decodeURIComponent(id)
+        } catch {
+          /* malformed %-escape keeps the raw text */
+        }
+        const megalloAttr =
+          document.getElementById(id)?.closest<HTMLElement>('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') ?? null
+        if (megalloIdE(megalloAttr)) vezerlo.ugrik(megalloAttr)
+      },
+      { signal },
+    )
     window.addEventListener('resize', ujramer, { passive: true, signal })
     const tartalom = document.getElementById('tartalom')
     if (tartalom && typeof ResizeObserver !== 'undefined') {
@@ -322,7 +351,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       .catch(() => {})
 
     const onScroll = (): void => {
-      if (lezart || rafId !== null) return
+      if (lezart) return
+      frissitPozicio()
+      if (rafId !== null) return
       rafId = requestAnimationFrame(() => {
         rafId = null
         frissitPozicio()
