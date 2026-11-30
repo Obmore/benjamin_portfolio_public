@@ -187,6 +187,21 @@ existing test covers them. The focus ring must stay visible against `--lap` and 
 - Nothing in a panel moves on its own for more than five seconds (WCAG 2.2.2); the live readout updates only on
   scroll.
 
+### Load-time layout jump (carried over from stage 1)
+
+The stage 1 review found that on load the plain page shows first and then jumps to the world layout. Its proper fix
+did not fit the home page's CSS budget in stage 1, so it belongs to this stage.
+
+- Aim: switching from the plain page to the world changes **no layout**, only paint. The panels' position, size and
+  rhythm are the same in both modes; the world only fades the canvas in behind them (opacity, under the motion rule).
+  Then the static HTML already has the final layout and nothing moves when the script decides.
+- If a mode really must differ (for example the gaps between stops exist only with the world), decide it before first
+  paint from what CSS alone knows (`prefers-reduced-motion`, `@supports`), never from a class the script adds later.
+- Find the stage-1 rule that causes the jump (step 0) and replace it; do not add a second copy of the layout.
+- Budget: record the home stylesheet's size before and after (`npm run check:size`). The panel styles replace the
+  rules that cause the jump; if the budget is still exceeded, report the numbers in the PR and ask, do not raise the
+  limit on your own.
+
 ### Wide screens (from 64rem)
 
 - Panel in a column at the inline start, `max-inline-size: 26rem`, text measure at most about 60 characters.
@@ -232,7 +247,11 @@ Each test runs in light and dark, at 360 and 1280 wide unless stated.
 11. **No typed numbers.** A script test (`scripts/vilag-panelek.test.mjs`) renders the home page and checks that every
     number in the panels appears in the output of the content functions (range, years, counts), and that every Ú
     string rendered is in `PANEL_UJ_SZOVEGEK`.
-12. **Live build.** With `ELES_BUILD=1`, `npm run build` passes (no placeholder reaches the page).
+12. **No layout jump.** Load the home page with the world allowed, collect `layout-shift` entries with a
+    `PerformanceObserver` (ignore those with `hadRecentInput`) until the world draws its first frame plus one second:
+    the sum is at most 0.1 (the "good" Cumulative Layout Shift threshold), and no panel's bounding box moves between
+    the first paint and the world's first frame.
+13. **Live build.** With `ELES_BUILD=1`, `npm run build` passes (no placeholder reaches the page).
 
 Existing tests that must stay green: `fooldal*.spec.ts`, `vilag*.spec.ts` (after the §6 rewrite),
 `kontraszt-*.spec.ts`, `keret-*.spec.ts`, `scripts/tokens-contrast.test.mjs`, `check:motion`, `check:static`,
@@ -264,6 +283,7 @@ Do not touch the stage-2 control bar files except to read its height token. Do n
 | Removing the twin drops a fact | §6 step 1 tick list plus tests 2 and 3 |
 | A `[KÉRDÉS: …]` slot stops the `ELES_BUILD=1` deploy of the preview | none planned; any slot renders `null` when `eles` (test 12) |
 | Ú strings reach the live site | the live site does not change before stage 7; `PANEL_UJ_SZOVEGEK` is stage 7's checklist |
+| Load-time jump from plain to world layout (found in the stage 1 review) | §7 "Load-time layout jump", test 12; the fix must fit the home CSS budget |
 | Hung labels drawn over the canvas (not panels) fail contrast on bright frames | out of scope here; note it for stage 6 (hardening) |
 | Home HTML grows and the home page's budget in `check:size` tightens | report the numbers; the twin's removal pays part of it |
 | WebKit compat flake in `mozgas.spec.ts` | known; one re-run clears it |
@@ -271,8 +291,8 @@ Do not touch the stage-2 control bar files except to read its height token. Do n
 ## 11. Working order for the coder
 
 1. Step 0 (§3), written into the PR description.
-2. Tests 1 to 12 (§8), red.
-3. Panels and markup (§4, §5), then layout (§7), until tests 1 to 10 pass at 1280 and 360.
+2. Tests 1 to 13 (§8), red.
+3. Panels and markup (§4, §5), then layout (§7), until tests 1 to 10 and 12 pass at 1280 and 360.
 4. Twin removal (§6), tests 2 and 3 green.
 5. `npm ci && npm run check`, then the e2e suite in the Linux container; then light/dark screenshots at 360, 768, 1024
    and 1280 for the review.
@@ -323,10 +343,18 @@ Széles képernyőn a panel a bal oldali, legfeljebb 26rem széles oszlopban van
 tapad, legfeljebb a képernyő 45 %-a, `svh` egységekkel (az iPhone címsora miatt), belső görgetés nélkül; a hosszú
 részek (óránkénti lista, évek táblázata) lenyithatók és alapból zárva vannak; minden érintési cél legalább 44×44 px.
 
+**Betöltéskori ugrás.** Az 1. szakasz review-ja szerint betöltéskor előbb a sima oldal látszik, aztán átugrik a
+világ elrendezésére. A rendes javítás nem fért bele a főoldal CSS-keretébe, ezért ide került. A cél: a sima és a világ
+mód elrendezése azonos legyen, a világ csak a vásznat úsztatja be a panelek mögé, így semmi sem mozdul el, amikor a
+szkript dönt. Ha egy módnak mégis el kell térnie, azt csak CSS-ből (csökkentett mozgás, `@supports`) dönthetjük el
+az első kirajzolás előtt. A keretet a kódoló előtte és utána is méri; ha túllépi, megkérdez, nem emeli meg magától.
+Ezt a 12. teszt ellenőrzi (a halmozott elrendezés-eltolódás legfeljebb 0,1).
+
 **Elfogadási tesztek** (előre megírva, §8): sorrend és darabszám, minden tény pontosan egyszer, a jelenet
 feliratainak tényei a panelekben, panel ↔ kamera egyezés, rések a panelek között, fedő háttér, axe-kontraszt mindkét
 témában, sima oldal csökkentett mozgással / JavaScript nélkül / „Sima nézet” után, billentyűzet és nem levágott
-fókuszkeret, telefonos méretek, nincs begépelt szám és nincs listázatlan Ú-szöveg, végül zöld éles build.
+fókuszkeret, telefonos méretek, nincs begépelt szám és nincs listázatlan Ú-szöveg, nincs betöltéskori ugrás,
+végül zöld éles build.
 
 **Érintett fájlok és kockázatok:** a §9 és a §10 táblázata. A legfőbb kockázat az, hogy az 1. szakasz
 görgetés-leképezése és a megállók határai elcsúsznak egymáshoz képest;
