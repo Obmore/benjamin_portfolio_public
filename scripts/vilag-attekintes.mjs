@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { palyazatBuild } from './lib/helyorzo-kapu.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -17,7 +18,7 @@ const eredmeny = await build({
   configFile: false,
   root,
   logLevel: 'warn',
-  define: { __EPITES_EV__: String(new Date().getFullYear()) },
+  define: { __EPITES_EV__: String(new Date().getFullYear()), __VILAG_PALYAZAT__: JSON.stringify(palyazatBuild()) },
   build: { write: false, minify: true, lib: { entry: path.join(root, 'src/vilag/index.ts'), formats: ['iife'], name: 'vilag' } },
 })
 const kimenet = Array.isArray(eredmeny) ? eredmeny[0] : eredmeny

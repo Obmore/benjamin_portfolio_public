@@ -1,5 +1,5 @@
-// Run after `ELES_BUILD=1 npm run build` (without VILAG_PALYAZAT): no file under dist/ may contain a distinctive string of the Pályázat chapter.
-// The flag `--elvart-jelen` inverts the expectation (after a normal build every string must be found), which shows the check is not vacuous; not in CI (CI builds without ELES_BUILD, so the chapter is in).
+// Run after `ELES_BUILD=1 npm run build` (without VILAG_PALYAZAT): no file under dist/ may contain a distinctive string of the Pályázat chapter (read from src/content/palyazat.ts as it ships).
+// The flag `--elvart-jelen` inverts the expectation (after a normal build every rendered string must be found), which shows the check is not vacuous; not in CI (CI builds without ELES_BUILD, so the chapter is in).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,7 +10,7 @@ const distDir = path.join(root, 'dist')
 const elvartJelen = process.argv.includes('--elvart-jelen')
 const KITERJESZTESEK = new Set(['.html', '.js', '.mjs', '.css', '.json', '.xml', '.txt', '.svg', '.webmanifest'])
 
-async function palyazatVallalasBetolt() {
+async function palyazatBetolt() {
   const server = await createServer({
     configFile: false,
     root,
@@ -21,8 +21,8 @@ async function palyazatVallalasBetolt() {
     optimizeDeps: { noDiscovery: true, include: [] },
   })
   try {
-    const { PALYAZAT_VALLALAS } = await server.ssrLoadModule('/src/content/palyazat.ts')
-    return PALYAZAT_VALLALAS
+    const { PALYAZAT, PALYAZAT_VALLALAS_SZUK } = await server.ssrLoadModule('/src/content/palyazat.ts')
+    return { PALYAZAT, PALYAZAT_VALLALAS_SZUK }
   } finally {
     await server.close()
   }
@@ -62,22 +62,25 @@ if (fajlok.length === 0) {
   console.error('check-palyazat: dist/ is missing or has no built files to check (build first)')
   process.exitCode = 1
 } else {
-  const vallalas = await palyazatVallalasBetolt()
-  // the bare word "Pályázat" is used elsewhere on the site, so it is not checked
-  const SZOVEGEK = [
-    'A pályázat lapjai',
-    'Nyerést nem ígérek',
-    'Megírom a pályázatot',
-    'Levelet írok a pályázatról',
-    vallalas,
+  const { PALYAZAT, PALYAZAT_VALLALAS_SZUK } = await palyazatBetolt()
+  // the bare word "Pályázat" (PALYAZAT.cim) is used elsewhere on the site, so it is not checked
+  const ELVART = [
+    ...new Set([
+      PALYAZAT.ikerCim,
+      PALYAZAT.hatar,
+      ...PALYAZAT.lapok.map((l) => l.mondat),
+      PALYAZAT.level.nev,
+      PALYAZAT.vallalas,
+    ]),
   ]
+  const TILTOTT = [...new Set([...ELVART, PALYAZAT_VALLALAS_SZUK])]
   const olvasott = fajlok.map((f) => ({
     rel: path.relative(distDir, f).replaceAll('\\', '/'),
     tartalom: fs.readFileSync(f, 'utf8'),
   }))
   if (elvartJelen) {
     let hianyzik = false
-    for (const s of SZOVEGEK) {
+    for (const s of ELVART) {
       const ff = formak(s)
       const hol = olvasott.filter((f) => ff.some((m) => f.tartalom.includes(m))).map((f) => f.rel)
       if (hol.length > 0) {
@@ -91,7 +94,7 @@ if (fajlok.length === 0) {
   } else {
     let talalat = 0
     for (const f of olvasott) {
-      for (const s of SZOVEGEK) {
+      for (const s of TILTOTT) {
         if (formak(s).some((m) => f.tartalom.includes(m))) {
           console.error(`check-palyazat: ${f.rel}: "${s}"`)
           talalat++
