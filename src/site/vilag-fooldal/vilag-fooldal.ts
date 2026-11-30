@@ -8,6 +8,7 @@ import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
+import { letoltesHatarido } from './hatarido.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
 
 interface VilagModul {
@@ -37,11 +38,12 @@ function megalloIdE(ertek: string | null): ertek is MegalloId {
   return ertek !== null && (MEGALLOK as readonly string[]).includes(ertek)
 }
 
-async function modulBetolt(): Promise<VilagModul> {
+async function modulBetolt(signal: AbortSignal): Promise<VilagModul> {
   if (import.meta.env.DEV) {
     return (await import(/* @vite-ignore */ vilagUrl)) as VilagModul
   }
-  const res = await fetch(vilagUrl)
+  // the signal aborts the download when the page goes plain (the deadline, the visitor's key, an error), so a stuck request does not linger
+  const res = await fetch(vilagUrl, { signal })
   if (!res.ok) throw new Error(`vilag: ${res.status}`)
   const szoveg = await res.text()
   const blobUrl = URL.createObjectURL(new Blob([szoveg], { type: 'text/javascript' }))
@@ -415,9 +417,13 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     window.addEventListener('scroll', onScroll, { passive: true, signal })
 
+    // The download deadline (stage 6, hatarido.ts): a world file that never arrives must not leave the page in the world layout with no world.
+    const hataridoId = window.setTimeout(() => kilep('hiba'), letoltesHatarido(window.__vilagProba))
+    signal.addEventListener('abort', () => window.clearTimeout(hataridoId), { once: true })
     ;(async () => {
       try {
-        const m = await modulBetolt()
+        const m = await modulBetolt(signal)
+        window.clearTimeout(hataridoId)
         if (lezart) return
         const v = m.keszit({
           hatter: true,

@@ -12,6 +12,7 @@
     "build:fonts": "node scripts/build-fonts.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "check:size": "node scripts/check-budgets.mjs",
+    "check:hardening": "node scripts/check-hardening.mjs",
     "check:motion": "node scripts/check-motion.mjs",
     "check:megrendeles": "node scripts/check-megrendeles.mjs",
     "check:static": "node scripts/check-static-pages.mjs",
@@ -19,7 +20,7 @@
     "check:site": "node scripts/check-site.mjs",
     "check:palyazat": "node scripts/check-palyazat.mjs",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run test:scripts && npm run build && npm run check:size && npm run check:motion && npm run check:megrendeles && npm run check:static && npm run check:privacy && npm run check:site"
+    "check": "npm run lint && npm run test:scripts && npm run build && npm run check:size && npm run check:hardening && npm run check:motion && npm run check:megrendeles && npm run check:static && npm run check:privacy && npm run check:site"
   },
   "dependencies": {
     "zdog": "1.1.3"
