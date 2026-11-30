@@ -9,11 +9,14 @@ import type { Page } from '@playwright/test'
 // When stage 1 lands: put `data-vilag-fooldal` on the element that holds the world's canvas (or change VILAG_FOOLDAL_JELZO and VILAG_INDITO to the real selectors, in this one file), then the
 // specs switch themselves on, and any selector that does not fit the real markup is fixed here rather than in each spec.
 
-/** Marker in the static HTML of `/` that says the world is the home page (assumed name; change here if stage 1 chose another). */
+/** Marker in the static HTML of `/` that says the world is the home page (stage 1, PR #14, uses this name). */
 export const VILAG_FOOLDAL_JELZO = 'data-vilag-fooldal'
 
 /** The element that starts or opens the world on demand (today's entry button; stage 1 may rename it). */
 export const VILAG_INDITO = '[data-vilag-belepo], [data-vilag-inditas]'
+
+/** The plain-page button of stage 1 (PR #14: `data-vilag-sima`). */
+export const SIMA_GOMB = '[data-vilag-sima]'
 
 /** The link or button that switches to the plain page (the fallback). Assumed accessible name; change here if the approved wording differs ("Sima nézet" vs "Sima oldal" is still undecided). */
 export const SIMA_NEZET_NEV = /sima (nézet|oldal)/i

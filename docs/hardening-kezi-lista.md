@@ -21,7 +21,8 @@ A „világ-főoldal” tesztek (`world home page` blokkok) addig kihagyottak, a
 1. A világ-főoldal beérkezése után: `npm ci && npm run build && node scripts/check-hardening.mjs`. A mért „első betöltés” értékéből a `HARDENING_LIMITS.firstLoadGzip` (és ha kell, `slow3gFirstLoadSeconds`) kitöltendő: mért érték + kb. 8 % tartalék. Ez tulajdonosi keret, a felemelése Benjámin döntése.
 2. `npm run check`, majd `VILAG_FOOLDAL=1 npx playwright test hardening` (felhőben `executablePath: /opt/pw-browsers/chromium`).
 3. Kézi futás Firefoxon és WebKiten: `VILAG_FOOLDAL=1 npx playwright test -c playwright.hardening.config.ts`. A felhő nem tud WebKitet futtatni, ez Benjámin gépén vagy egyszeri `workflow_dispatch` futtatásban megy.
-4. A 2G-ben elhalasztott világ-letöltés (1. szakaszból): eldöntendő és a PR-ban rögzítendő, hogy 2G-n van-e indító gomb a világhoz, vagy a sima oldal a 2G élmény. A 4. teszt mindkét esetben értelmesen fut (indító nélkül kihagyja magát, és ezt jelzi).
+4. A világ-letöltés időtúllépése (az 1. szakaszból elhalasztva): ha a letöltés elakad, ma nincs időkorlát, és a sima oldal nem indul el magától. A 6. teszt (`hardening-halozat.spec.ts`) ezt az elvárást rögzíti (45 s, ideiglenes érték); `VILAG_TIMEOUT_FALLBACK=1`-gyel kapcsolható be, a javítás után a kapcsolót ki kell venni.
+5. A 2G-ben elhalasztott világ-letöltés (1. szakaszból): eldöntendő és a PR-ban rögzítendő, hogy 2G-n van-e indító gomb a világhoz, vagy a sima oldal a 2G élmény. A 4. teszt mindkét esetben értelmesen fut (indító nélkül kihagyja magát, és ezt jelzi).
 
 ## Kézi lépések Benjáminnak (nem helyettesíthetők géppel)
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { SIMA_NEZET_NEV, VILAG_INDITO, kapcsolatAlbol, vilagFooldalBe, vilagKerelmek } from './support/vilag-fooldal'
+import { SIMA_GOMB, SIMA_NEZET_NEV, VILAG_INDITO, kapcsolatAlbol, vilagFooldalBe, vilagKerelmek } from './support/vilag-fooldal'
 
 // Stage 6: slow-connection behaviour of the home page and (once it lands) of the world home page, incl. the 2G world-download item deferred from stage 1.
 // The numbers here are PROVISIONAL guards, loose on purpose (a shared CI runner is noisy); the real throttled-phone look is step 4 of docs/hardening-kezi-lista.md.
@@ -63,8 +63,10 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
     const inditó = page.locator(VILAG_INDITO).first()
     test.skip((await inditó.count()) === 0, 'no start control on 2G in this build: if that is the decision, the plain page is the 2G experience (record it in the stage 6 PR)')
     await inditó.click()
-    await expect.poll(() => vilag.length, { timeout: 60_000 }).toBeGreaterThan(0)
-    expect(vilag.filter((p) => /^\/vilag\/vilag-[\w-]{8}\.js$/.test(p))).toHaveLength(1)
+    const js = (): number => vilag.filter((p) => /^\/vilag\/vilag-[\w-]{8}\.js$/.test(p)).length
+    await expect.poll(js, { timeout: 60_000 }).toBe(1)
+    await page.waitForTimeout(1500)
+    expect(js(), 'the world script is requested exactly once').toBe(1)
   })
 
   test('5. a world file that fails to load leaves the plain page usable, without an uncaught error', async ({ page }) => {
@@ -81,7 +83,29 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
     await expect(page.locator('h1').first()).toBeVisible()
     expect(hibak).toEqual([])
     // The fallback stays reachable: the plain-page control exists or the page is already plain.
-    const sima = page.getByRole('link', { name: SIMA_NEZET_NEV }).or(page.getByRole('button', { name: SIMA_NEZET_NEV }))
+    const sima = page.locator(SIMA_GOMB).or(page.getByRole('link', { name: SIMA_NEZET_NEV })).or(page.getByRole('button', { name: SIMA_NEZET_NEV }))
     expect((await sima.count()) > 0 || (await page.locator('main').count()) > 0).toBe(true)
+  })
+
+  // Deferred from stage 1 (PR #14): if the world download stalls on a slow or stuck connection, the plain page never starts, because nothing times the download out.
+  // This test states the wanted behaviour and is OFF until stage 6 builds the timeout: run it with VILAG_TIMEOUT_FALLBACK=1, and delete the env gate when the fix lands.
+  // The limit is PROVISIONAL (owner to confirm); the event name is the one stage 1 dispatches when the page goes plain.
+  test('6. a world download that stalls forever ends in the plain page within 45 s', async ({ page }) => {
+    test.skip(process.env.VILAG_TIMEOUT_FALLBACK !== '1', 'known gap from stage 1: no timeout fallback yet (set VILAG_TIMEOUT_FALLBACK=1 once stage 6 builds it)')
+    test.setTimeout(90_000)
+    await page.addInitScript(() => {
+      ;(window as unknown as { __sima: boolean }).__sima = false
+      window.addEventListener('vilagfooldal:sima', () => {
+        ;(window as unknown as { __sima: boolean }).__sima = true
+      })
+    })
+    // A request that is accepted and then never answered: the connection neither fails nor finishes.
+    await page.route('**/vilag/**', () => new Promise<void>(() => {}))
+    const hibak: string[] = []
+    page.on('pageerror', (e) => hibak.push(e.message))
+    await page.goto('/')
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __sima: boolean }).__sima), { timeout: 45_000, message: 'the page must go plain by itself' }).toBe(true)
+    await expect(page.locator('h1').first()).toBeVisible()
+    expect(hibak).toEqual([])
   })
 })

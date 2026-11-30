@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { ALL_PATHS } from './pages'
-import { SIMA_NEZET_NEV, VILAG_INDITO, vilagFooldalBe, vilagKerelmek } from './support/vilag-fooldal'
+import { SIMA_GOMB, SIMA_NEZET_NEV, VILAG_INDITO, vilagFooldalBe, vilagKerelmek } from './support/vilag-fooldal'
 
 // Stage 6: the full accessibility pass that a machine can do. What it cannot do (a real screen reader, a real phone, real GPU) is in docs/hardening-kezi-lista.md.
 test.describe.configure({ timeout: 120_000 })
@@ -95,7 +95,7 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
   test('the plain-page control is reachable by keyboard and works, with no keyboard trap', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
-    const sima = page.getByRole('link', { name: SIMA_NEZET_NEV }).or(page.getByRole('button', { name: SIMA_NEZET_NEV })).first()
+    const sima = page.locator(SIMA_GOMB).or(page.getByRole('link', { name: SIMA_NEZET_NEV })).or(page.getByRole('button', { name: SIMA_NEZET_NEV })).first()
     await expect(sima).toBeAttached()
     let elerve = false
     for (let i = 0; i < 80 && !elerve; i++) {
