@@ -150,7 +150,7 @@ function ikerEpit(): HTMLElement {
   return iker
 }
 
-/** Builds the world's DOM inside `gyoker` content (not yet attached). `diagnosztika` adds the review build's line and keys. */
+/** Builds the world's DOM inside `gyoker` content (not yet attached). `diagnosztika` adds the review build's line and keys. `hatter` builds the background mode's root: no dialog role, aria-hidden and inert. */
 export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   const gyoker = el('div', 'vilag')
   if (hatter) {

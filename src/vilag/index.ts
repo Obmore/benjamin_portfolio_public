@@ -89,6 +89,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   const diagnosztika = !!beallitas.diagnosztika
   const hatter = !!beallitas.hatter
   const rm = matchMedia('(prefers-reduced-motion: reduce)')
+  // Chromium caches `matches` on read; a read between the change and the media-query check swallows the event, and the frame loop reads `rm` every frame.
+  const rmValtas = matchMedia('(prefers-reduced-motion: reduce)')
   const telefon = innerWidth < TELEFON_SZELESSEG
 
   const hud = hudEpit(diagnosztika, hatter)
@@ -648,8 +650,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       keres()
     }
   }
-  const onMotion = (): void => {
-    if (hatter && rm.matches) {
+  const onMotion = (e: MediaQueryListEvent): void => {
+    if (hatter && e.matches) {
       bezar('mozgas')
       return
     }
@@ -839,7 +841,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       const hely = beallitas.hely ?? document.body
       if (!root.isConnected) hely.append(root)
       document.addEventListener('visibilitychange', onLathatosag)
-      rm.addEventListener('change', onMotion)
+      rmValtas.addEventListener('change', onMotion)
       window.addEventListener('pointermove', onHatterPointer, { passive: true })
       ro?.observe(root)
       if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
@@ -864,7 +866,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       l.inert = true
     }
     document.addEventListener('visibilitychange', onLathatosag)
-    rm.addEventListener('change', onMotion)
+    rmValtas.addEventListener('change', onMotion)
     ro?.observe(root)
     try {
       // A world that failed for good (preparing was refused or broke, the context was lost, the ladder gave up) still answers the click: with the one-sentence message and the exit key, never with nothing.
@@ -924,7 +926,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     hud.nyitva(false)
     if (!hatter) document.documentElement.classList.remove('vilag-nyitva')
     document.removeEventListener('visibilitychange', onLathatosag)
-    rm.removeEventListener('change', onMotion)
+    rmValtas.removeEventListener('change', onMotion)
     if (hatter) window.removeEventListener('pointermove', onHatterPointer)
     ro?.disconnect()
     if (!hatter) {

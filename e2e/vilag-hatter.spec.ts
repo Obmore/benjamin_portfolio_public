@@ -2,6 +2,10 @@ import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Allapot, Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
 
+// The adventure world's engine in background mode (`keszit({ hatter: true })` in src/vilag/, built into dist/vilag/vilag-<hash>.js; thread V2): this spec imports the built module into /aszf/ and drives the background world through its public API, admitted on Playwright's software renderer (SwiftShader) through `proba.szoftveres`.
+//
+// What a software frame proves here: the background root is no dialog, aria-hidden and inert, takes no input, the page drives the route with `allit`, the API toggles (`nyugodt`, `hang`) work, and a switch to reduced motion closes it with reason `mozgas`. What it cannot: speed or looks on a GPU, a phone, Safari or a screen reader.
+
 test.use({ viewport: { width: 800, height: 500 } })
 test.describe.configure({ timeout: 240_000 })
 
