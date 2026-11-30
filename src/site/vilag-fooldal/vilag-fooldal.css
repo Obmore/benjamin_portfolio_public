@@ -1,6 +1,7 @@
 /* Paint-only styles of the home page's 3D world mode (html.vilag-fooldal), injected into document.body while the world runs and removed on fall back:
-   the transparent page backdrop over the fixed canvas and the opaque header and footer. Nothing here changes layout: the world layout (hidden plain-only
-   parts, the stops and their panels) is in the page's own stylesheet, src/site/fooldal/vilag-elrendezes.css, so it is there from the first paint (no load-time jump). */
+   the transparent page backdrop over the fixed canvas, the opaque footer and the scroll padding under the control bar. Nothing here changes layout: the world
+   layout (hidden plain-only parts and the header, the page's top padding for the bar, the stops and their panels) is in the page's own stylesheet,
+   src/site/fooldal/vilag-elrendezes.css, so it is there from the first paint (no load-time jump). */
 html.vilag-fooldal,
 html.vilag-fooldal body,
 html.vilag-fooldal .page,
@@ -11,19 +12,18 @@ html.vilag-fooldal .tsec {
   background-image: none;
 }
 
+html.vilag-fooldal {
+  scroll-padding-top: var(--vf-sav-magassag, var(--vf-sav-alap, 56px));
+}
+
 html.vilag-fooldal .page {
   position: relative;
   z-index: 1;
 }
 
-html.vilag-fooldal .hdr,
 html.vilag-fooldal footer.tsec,
 html.vilag-fooldal .foot {
   background-color: var(--papir);
-}
-
-html.vilag-fooldal .hdr .tkey {
-  visibility: visible;
 }
 
 /* Stage 5: on a page turn the world's canvas is a snapshot of its own, so it can leave with its own move (src/site/lapcsere.css) instead of

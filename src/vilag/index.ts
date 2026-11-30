@@ -667,6 +667,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       return false
     }
     const ok = await hangObj.be()
+    if (!nyitott || megsemmisitve) {
+      hangObj.ki()
+      hangObj.szuntet()
+      hud.hang.setAttribute('aria-pressed', 'false')
+      return false
+    }
     hud.hang.setAttribute('aria-pressed', String(ok))
     return ok
   }
@@ -844,8 +850,19 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       rmValtas.addEventListener('change', onMotion)
       window.addEventListener('pointermove', onHatterPointer, { passive: true })
       ro?.observe(root)
-      if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
-      await elokeszit()
+      try {
+        if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
+        await elokeszit()
+      } catch (e) {
+        if (sajat === nyitasSzam) {
+          nyitott = false
+          document.removeEventListener('visibilitychange', onLathatosag)
+          rmValtas.removeEventListener('change', onMotion)
+          window.removeEventListener('pointermove', onHatterPointer)
+          ro?.unobserve(root)
+        }
+        throw e
+      }
       if (!nyitott || sajat !== nyitasSzam) return
       hud.nyitva(true)
       fazis = 'nyitva'
