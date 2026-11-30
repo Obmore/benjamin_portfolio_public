@@ -1,0 +1,205 @@
+// DOM builder and event wiring of the world home page's unified control bar.
+
+import { VILAG_SAV } from '../../content/vilag-sav.ts'
+import { savNezet } from './nezet.ts'
+import css from './sav.css?inline'
+import type { Sav, SavHely, SavVezerlo } from './tipusok.ts'
+
+function kulcsGombEpit(felirat: string, vsav: string, kezdoSzo?: string): { gomb: HTMLButtonElement; szo: HTMLSpanElement | null } {
+  const gomb = document.createElement('button')
+  gomb.type = 'button'
+  gomb.className = 'vsav-kulcs'
+  gomb.setAttribute('role', 'switch')
+  gomb.setAttribute('aria-checked', 'false')
+  gomb.setAttribute('data-vsav', vsav)
+  gomb.textContent = felirat
+  if (kezdoSzo === undefined) return { gomb, szo: null }
+  const szo = document.createElement('span')
+  szo.className = 'vsav-szo'
+  szo.setAttribute('aria-hidden', 'true')
+  szo.textContent = kezdoSzo
+  gomb.append(szo)
+  return { gomb, szo }
+}
+
+export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
+  const cel = hely ?? { szulo: document.body, elott: document.body.firstChild }
+  const stilus = document.createElement('style')
+  stilus.setAttribute('data-vilag-sav-stilus', '')
+  stilus.textContent = css
+  document.body.append(stilus)
+
+  const ac = new AbortController()
+  const { signal } = ac
+
+  const gyoker = document.createElement('div')
+  gyoker.className = 'vsav'
+  gyoker.setAttribute('data-vilag-sav', '')
+
+  const sor = document.createElement('div')
+  sor.className = 'vsav-sor'
+
+  const simaGomb = document.createElement('button')
+  simaGomb.type = 'button'
+  simaGomb.className = 'lnk tlnk vsav-sima'
+  simaGomb.setAttribute('data-vsav', 'sima')
+  simaGomb.textContent = VILAG_SAV.sima
+  simaGomb.addEventListener('click', () => { vezerlo.simaNezet() }, { signal })
+
+  const menuGomb = document.createElement('button')
+  menuGomb.type = 'button'
+  menuGomb.className = 'vsav-kulcs vsav-menu-gomb'
+  menuGomb.setAttribute('aria-expanded', 'false')
+  menuGomb.setAttribute('aria-controls', 'vsav-menu')
+  menuGomb.setAttribute('data-vsav', 'menu')
+  menuGomb.textContent = VILAG_SAV.menuGomb
+
+  const menuElem = document.createElement('div')
+  menuElem.className = 'vsav-menu'
+  menuElem.id = 'vsav-menu'
+
+  const menuAllit = (nyitva: boolean) => {
+    menuGomb.setAttribute('aria-expanded', nyitva ? 'true' : 'false')
+    if (nyitva) menuElem.setAttribute('data-nyitva', '')
+    else menuElem.removeAttribute('data-nyitva')
+  }
+  menuGomb.addEventListener('click', () => { menuAllit(!menuElem.hasAttribute('data-nyitva')) }, { signal })
+
+  const menuNav = document.createElement('nav')
+  menuNav.setAttribute('aria-label', VILAG_SAV.menuNev)
+  for (const elem of VILAG_SAV.menu) {
+    const a = document.createElement('a')
+    a.className = 'lnk'
+    a.href = elem.href
+    a.textContent = elem.felirat
+    a.addEventListener('click', () => { menuAllit(false) }, { signal })
+    menuNav.append(a)
+  }
+
+  const kulcsok = document.createElement('div')
+  kulcsok.className = 'vsav-kulcsok'
+  kulcsok.setAttribute('role', 'group')
+  kulcsok.setAttribute('aria-label', VILAG_SAV.kulcsokNev)
+
+  const mozgas = kulcsGombEpit(VILAG_SAV.mozgas, 'mozgas', VILAG_SAV.allapot.be)
+  mozgas.gomb.setAttribute('aria-checked', 'true')
+  const hang = kulcsGombEpit(VILAG_SAV.hang, 'hang', VILAG_SAV.allapot.ki)
+  kulcsok.append(mozgas.gomb, hang.gomb)
+
+  const temaVezerlo = vezerlo.tema
+  const tema = temaVezerlo ? kulcsGombEpit(VILAG_SAV.tema, 'tema') : null
+  if (tema) kulcsok.append(tema.gomb)
+
+  menuElem.append(menuNav, kulcsok)
+  sor.append(simaGomb, menuGomb, menuElem)
+
+  const fejezetekNav = document.createElement('nav')
+  fejezetekNav.className = 'vsav-fejezetek'
+  fejezetekNav.setAttribute('aria-label', VILAG_SAV.fejezetekNev)
+  const fejezetLista = document.createElement('ol')
+  const fejezetGombok: HTMLButtonElement[] = []
+  for (const m of vezerlo.megallok()) {
+    const li = document.createElement('li')
+    const gomb = document.createElement('button')
+    gomb.type = 'button'
+    gomb.className = 'vsav-fejezet'
+    gomb.setAttribute('data-megallo', m.id)
+    gomb.textContent = m.cim
+    const id = m.id
+    gomb.addEventListener('click', () => { vezerlo.ugrik(id) }, { signal })
+    li.append(gomb)
+    fejezetLista.append(li)
+    fejezetGombok.push(gomb)
+  }
+  fejezetekNav.append(fejezetLista)
+  gyoker.append(sor, fejezetekNav)
+  cel.szulo.insertBefore(gyoker, cel.elott)
+
+  const frissit = () => {
+    const n = savNezet({
+      megallok: vezerlo.megallok(),
+      aktualis: vezerlo.aktualis(),
+      szunetel: vezerlo.szunetel(),
+      hangBe: vezerlo.hangBe(),
+      sotet: temaVezerlo ? temaVezerlo.sotet() : null,
+    })
+    mozgas.gomb.setAttribute('aria-checked', String(n.mozgas.be))
+    if (mozgas.szo) mozgas.szo.textContent = n.mozgas.szo
+    hang.gomb.setAttribute('aria-checked', String(n.hang.be))
+    if (hang.szo) hang.szo.textContent = n.hang.szo
+    if (tema && n.tema) tema.gomb.setAttribute('aria-checked', String(n.tema.be))
+    fejezetekNav.style.setProperty('--vsav-haladas', String(n.haladas))
+    let aktGomb: HTMLButtonElement | null = null
+    for (let i = 0; i < fejezetGombok.length; i++) {
+      const gomb = fejezetGombok[i]!
+      if (i === n.aktualisIndex) {
+        gomb.setAttribute('aria-current', 'step')
+        aktGomb = gomb
+      } else {
+        gomb.removeAttribute('aria-current')
+      }
+    }
+    if (aktGomb && (window.innerWidth < 700 || fejezetLista.scrollWidth > fejezetLista.clientWidth)) {
+      fejezetLista.scrollLeft = Math.max(0, aktGomb.offsetLeft - (fejezetLista.clientWidth - aktGomb.offsetWidth) / 2)
+    }
+  }
+
+  mozgas.gomb.addEventListener('click', () => {
+    vezerlo.szunet(!vezerlo.szunetel())
+    frissit()
+  }, { signal })
+
+  let hangFuto = false
+  hang.gomb.addEventListener('click', async () => {
+    if (hangFuto) return
+    hangFuto = true
+    try {
+      await vezerlo.hang(!vezerlo.hangBe())
+    } catch {
+      /* rejected sound toggle still refreshes the bar */
+    } finally {
+      hangFuto = false
+      frissit()
+    }
+  }, { signal })
+
+  if (tema && temaVezerlo) {
+    tema.gomb.addEventListener('click', () => {
+      temaVezerlo.allit(!temaVezerlo.sotet())
+      frissit()
+    }, { signal })
+  }
+
+  const escapeKezelo = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    const celElem = e.target instanceof Node ? e.target : null
+    const aktiv = document.activeElement
+    const benne =
+      aktiv === menuGomb ||
+      (aktiv !== null && menuElem.contains(aktiv)) ||
+      celElem === menuGomb ||
+      (celElem !== null && menuElem.contains(celElem))
+    if (benne) {
+      menuAllit(false)
+      menuGomb.focus()
+    }
+  }
+  gyoker.addEventListener('keydown', escapeKezelo, { signal })
+
+  const leiratkozas = vezerlo.figyel(frissit)
+  frissit()
+
+  let megsemmisitve = false
+  return {
+    gyoker,
+    frissit,
+    megsemmisit() {
+      if (megsemmisitve) return
+      megsemmisitve = true
+      ac.abort()
+      leiratkozas()
+      gyoker.remove()
+      stilus.remove()
+    },
+  }
+}
