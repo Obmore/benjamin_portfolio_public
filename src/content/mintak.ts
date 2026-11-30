@@ -186,21 +186,46 @@ export interface Blokkok {
   rgb: Uint8Array
 }
 
+/** The pixel rectangle [x0, x1) x [y0, y1) of one block. */
+export interface BlokkTeglalap {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+}
+
 /**
- * The block means of an opaque picture (RGBA bytes, row-major, `szelesseg` x `magassag`; alpha is ignored) on a grid of `oszlop` columns: block pitch szelesseg / oszlop, rows = round(oszlop * magassag / szelesseg),
- * block edges at floor(index * pitch), the last column and the last row reaching the picture's edge. Each channel is averaged in linear light.
+ * The block grid of a `szelesseg` x `magassag` picture with `oszlop` columns: block pitch szelesseg / oszlop, rows = round(oszlop * magassag / szelesseg), block edges at floor(index * pitch),
+ * the last column and the last row reaching the picture's edge. The one definition of the grid: `blokkAtlag` measures with it, the world names a block's pixels with it.
+ */
+export function blokkRacs(szelesseg: number, magassag: number, oszlop: number): { oszlop: number; sor: number; blokk(sor: number, oszlop: number): BlokkTeglalap } {
+  const sor = Math.round((oszlop * magassag) / szelesseg)
+  const lepes = szelesseg / oszlop
+  return {
+    oszlop,
+    sor,
+    blokk(r, c) {
+      return {
+        x0: Math.floor(c * lepes),
+        x1: c === oszlop - 1 ? szelesseg : Math.floor((c + 1) * lepes),
+        y0: Math.floor(r * lepes),
+        y1: r === sor - 1 ? magassag : Math.floor((r + 1) * lepes),
+      }
+    },
+  }
+}
+
+/**
+ * The block means of an opaque picture (RGBA bytes, row-major, `szelesseg` x `magassag`; alpha is ignored) on the grid of `blokkRacs`. Each channel is averaged in linear light.
  */
 export function blokkAtlag(rgba: ArrayLike<number>, szelesseg: number, magassag: number, oszlop: number): Blokkok {
   if (rgba.length !== szelesseg * magassag * 4) throw new Error(`blokkAtlag: ${rgba.length} bytes is not a ${szelesseg} x ${magassag} RGBA picture`)
-  const sor = Math.round((oszlop * magassag) / szelesseg)
-  const lepes = szelesseg / oszlop
+  const racs = blokkRacs(szelesseg, magassag, oszlop)
+  const sor = racs.sor
   const rgb = new Uint8Array(oszlop * sor * 3)
   for (let r = 0; r < sor; r++) {
-    const y0 = Math.floor(r * lepes)
-    const y1 = r === sor - 1 ? magassag : Math.floor((r + 1) * lepes)
     for (let c = 0; c < oszlop; c++) {
-      const x0 = Math.floor(c * lepes)
-      const x1 = c === oszlop - 1 ? szelesseg : Math.floor((c + 1) * lepes)
+      const { x0, x1, y0, y1 } = racs.blokk(r, c)
       let R = 0
       let G = 0
       let B = 0
