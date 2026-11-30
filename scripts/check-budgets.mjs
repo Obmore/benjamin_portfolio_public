@@ -24,7 +24,7 @@ const MAIN_BUDGETS = {
 }
 
 // The adventure world (src/vilag/, the private plan kaland-v2 5): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
-// PROPOSED by thread V2 (2026-11-25), NOT yet confirmed by the owner: 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today).
+// Approved by the owner (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). Enforced here on every `npm run check`.
 const WORLD_BUDGETS = {
   js: 250 * 1024,
   assets: 2 * 1024 * 1024,
@@ -241,8 +241,8 @@ const checks = [
   ['/megrendeles/ page stylesheet csomagok-*.css (gzip)', pageCssGzip.total, ORDER_BUDGETS.pageCss],
   ['/megrendeles/ CSS (gzip)', orderCssGzip.total, ORDER_BUDGETS.css],
   ['/megrendeles/ preload fonts (raw)', orderPreloadRaw.total, ORDER_BUDGETS.preloadFonts],
-  ['World JS vilag/vilag-*.js (gzip, outside allJs; proposed)', worldJsGzip.total, WORLD_BUDGETS.js],
-  ['World other files vilag/ (raw; proposed)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
+  ['World JS vilag/vilag-*.js (gzip, outside allJs; approved)', worldJsGzip.total, WORLD_BUDGETS.js],
+  ['World other files vilag/ (raw; approved)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
 ]
 
 console.log('\nBudget check (gzip level 9 for JS/CSS, raw bytes for fonts)\n')

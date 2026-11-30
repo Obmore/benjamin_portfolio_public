@@ -13,6 +13,7 @@ export type BezarOk = 'kulcs' | 'esc' | 'letra' | 'kontextus' | 'hiba' | 'api' |
  * - ablak: the ladder's window in frames (default 45), so a test can close windows quickly.
  * - koltsegMax: the synchronous GPU cost in ms above which a slow interval is blamed on the GPU (default 14).
  * - koltseg: replaces the measured GPU cost (a number, in ms), so a test can drive the ladder deterministically.
+ * - letoltesHatarido: shortens the home page's world download deadline (ms, src/site/vilag-fooldal/hatarido.ts), so a stalled-download test does not wait the full deadline.
  */
 export interface Proba {
   szoftveres?: boolean
@@ -20,6 +21,7 @@ export interface Proba {
   ablak?: number
   koltsegMax?: number
   koltseg?: number
+  letoltesHatarido?: number
 }
 
 import type { HatasKapcsolo, HatasNev, RetegNev } from './hatasok.ts'

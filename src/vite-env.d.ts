@@ -30,4 +30,6 @@ declare module 'virtual:vilag-url' {
 interface Window {
   __vilagProba?: import('./vilag/tipusok.ts').Proba
   __vilagFooldal?: import('./site/vilag-fooldal/vilag-fooldal.ts').VilagFooldal
+  /** The WebGL verdict of the head script's quick gate (index.html), set only when it made its throwaway context; main.ts reuses it instead of making a second one. */
+  __vilagFejKapu?: boolean
 }

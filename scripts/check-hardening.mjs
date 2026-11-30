@@ -1,9 +1,9 @@
-// Stage 6 hardening report over dist/ (run after `npm run build`): `node scripts/check-hardening.mjs`. It is NOT part of `npm run check` yet (adding it is a package.json change for the stage 6 PR).
+// Stage 6 hardening check over dist/ (run after `npm run build`): `node scripts/check-hardening.mjs`, part of `npm run check` (`check:hardening`) since stage 6.
 // check-budgets.mjs owns the per-file budgets (entry JS, CSS, fonts, world JS 250 KB gzip, world assets 2 MB). This one adds what it does not look at:
 //   1. the FIRST LOAD of the home page as a whole (HTML + entry scripts + stylesheets + preloaded fonts, all gzip level 9 except fonts raw) and its estimated time on slow-network models;
 //   2. what a visitor downloads when the world opens (first load + world JS + world assets);
 //   3. the world is not in the first load (no tag under /vilag/ in any built page, and the entry script names the connection rules it must keep).
-// The limits below are PROPOSED regression guards just above the measured values of 2026-11-30 (see HARDENING_LIMITS); a raise needs an owner decision, like the budgets of check-budgets.mjs.
+// The limits below are regression guards just above the values measured in stage 6 (see HARDENING_LIMITS); a raise needs an owner decision, like the budgets of check-budgets.mjs.
 // `--json` prints the rows as JSON, `--report-only` never fails (for the manual look before stage 6 starts).
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,12 +18,12 @@ const dist = path.join(root, 'dist')
 const json = process.argv.includes('--json')
 const csakJelent = process.argv.includes('--report-only')
 
-// PROPOSED (2026-11-30, thread "Prepare stage 6 hardening checks"), to be confirmed or tightened by the owner when stage 6 runs. null = report only.
-// firstLoadGzip is filled from the measured value + ~8 % slack on the first real run after the world home page lands (see docs/hardening-kezi-lista.md step 1); until then it only reports.
+// Stage 6 (2026-11-30), measured on main aabedc9 + stage 6: first load of / 201.0 KB (205,835 B), slow-3g model 4.9 s. The limits are that plus about 8 % slack, rounded
+// (docs/hardening-kezi-lista.md step 1): room for stage 4b's planned +3 KB home JS, not for a new library. Owner limits: a raise is Benjámin's decision. null = report only.
 export const HARDENING_LIMITS = {
-  firstLoadGzip: null,
+  firstLoadGzip: 217 * 1024,
   worldOpenTotal: 250 * 1024 + 2 * 1024 * 1024 + 200 * 1024,
-  slow3gFirstLoadSeconds: null,
+  slow3gFirstLoadSeconds: 5.5,
 }
 
 const gz = (file) => zlib.gzipSync(fs.readFileSync(file), { level: 9 }).length

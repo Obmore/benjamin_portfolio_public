@@ -19,7 +19,7 @@
           try { h = decodeURIComponent(h) } catch (e) { /* the raw text */ }
           if (matchMedia('(prefers-reduced-motion: no-preference)').matches && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
               '|munkak|retegek|munkaim|projektek|kompetenciak|demok|munka|naplo|muhely|'.indexOf('|' + h + '|') < 0 && (n.webdriver !== true || w.__vilagProba !== undefined) && typeof WebGL2RenderingContext !== 'undefined' &&
-              !(n.connection && n.connection.saveData) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
+              !(n.connection && n.connection.saveData) && !(n.connection && /^(slow-)?2g$/.test(n.connection.effectiveType)) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
             gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !soft })
             if (gl) {
               var x = gl.getExtension('WEBGL_debug_renderer_info')
@@ -27,6 +27,8 @@
               var lc = gl.getExtension('WEBGL_lose_context')
               if (lc) lc.loseContext()
             }
+            // main.ts reuses this verdict instead of making a second throwaway context (stage 6); it runs the full gate itself only when this probe did not run.
+            w.__vilagFejKapu = ok
           }
           if (ok) r.classList.add('vilag-var')
         } catch (e) { /* the plain layout; main.ts decides */ }

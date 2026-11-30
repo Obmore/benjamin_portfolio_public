@@ -5,7 +5,7 @@ import masoloUrl from './elemek/masolo-futtat.ts?worker&url'
 import meresUrl from './meres-futtat.ts?worker&url'
 import retegekUrl from './retegek-futtat.ts?worker&url'
 import vilagFooldalUrl from './vilag-fooldal-futtat.ts?worker&url'
-import { kapuProba } from '../vilag/kapu.ts'
+import { kapuProba, lassuKapcsolat } from '../vilag/kapu.ts'
 import { csakSimaHorgony } from './vilag-fooldal/sima-horgony.ts'
 
 const root = document.documentElement
@@ -173,7 +173,10 @@ function vilagLehetseges(): boolean {
       !csakSimaHorgony(location.hash) &&
       // Automated browsers (tests, WebDriver-driven crawlers) get the plain page unless a test opts in through window.__vilagProba; the CI WebKit gate otherwise passes on a masked renderer.
       (navigator.webdriver !== true || window.__vilagProba !== undefined) &&
-      kapuProba(!!window.__vilagProba?.szoftveres).indok === null
+      // 2G and slow-2g: the plain page is the experience there (stage 6, src/vilag/kapu.ts LASSU_KAPCSOLAT); the head script tests the same.
+      !lassuKapcsolat((navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType) &&
+      // The head script's verdict when it made its throwaway context (one GL context fewer at load), else the full gate.
+      (window.__vilagFejKapu ?? kapuProba(!!window.__vilagProba?.szoftveres).indok === null)
     )
   } catch {
     return false

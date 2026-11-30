@@ -7,7 +7,7 @@ Ez a lap a „világ mint főoldal” terv 6. szakaszának előkészítése. Az 
 | Mit | Hol | Mikor fut |
 | --- | --- | --- |
 | Fájlonkénti méretkeretek (belépő JS, CSS, betűk, világ JS 250 KB gzip, világ egyéb fájljai 2 MB) | `scripts/check-budgets.mjs` (`npm run check:size`) | minden `npm run check` |
-| A főoldal teljes első betöltése, a világ letöltése nyitás után, becsült idők lassú hálózaton, a világ nincs az első betöltésben, a kapcsolati szabály (saveData, effectiveType) benne maradt a kódban | `node scripts/check-hardening.mjs` (`--report-only`, `--json`) | kézzel, a build után; a 6. szakasz PR-jában kerüljön be az `npm run check`-be |
+| A főoldal teljes első betöltése, a világ letöltése nyitás után, becsült idők lassú hálózaton, a világ nincs az első betöltésben, a kapcsolati szabály (saveData, effectiveType) benne maradt a kódban | `scripts/check-hardening.mjs` (`npm run check:hardening`, `--report-only`, `--json`) | minden `npm run check` (a 6. szakasz óta); első betöltés legfeljebb 217 KB (mért 201 KB), Slow 3G modell legfeljebb 5,5 s |
 | A segédfüggvények tesztjei | `scripts/hardening.test.mjs` | minden `npm run check` (a `test:scripts` mintája felveszi) |
 | Lassú hálózat (Slow 3G CDP-vel, 2G, slow-2g, adatmentés), a világ nem tölt le magától | `e2e/hardening-halozat.spec.ts` | főkonfig, Chromium |
 | WCAG 2.2 AA axe minden oldalon, 360 és 1280 px, világos és sötét; 320 px és 200 % betűméret vízszintes görgetés nélkül; csökkentett mozgásnál nem fut végtelen animáció; billentyűzet | `e2e/hardening-a11y.spec.ts` | főkonfig, Chromium |
@@ -16,13 +16,14 @@ Ez a lap a „világ mint főoldal” terv 6. szakaszának előkészítése. Az 
 
 A „világ-főoldal” tesztek (`world home page` blokkok) addig kihagyottak, amíg a főoldalon nincs `data-vilag-fooldal` jelölő. Bekapcsolás: `VILAG_FOOLDAL=1 npx playwright test hardening`, vagy amikor az 1. szakasz beérkezik, az `e2e/support/vilag-fooldal.ts` egyetlen fájlban igazítandó a valódi jelölőhöz, indító gombhoz és a „Sima nézet/oldal” felirathoz. Ha a valódi jelölés eltér, ott kell javítani, a specekben nem.
 
-## A 6. szakasz elején (Claude, felhőben)
+## A 6. szakaszban elkészült (Claude, felhőben, 2026-11-30)
 
-1. A világ-főoldal beérkezése után: `npm ci && npm run build && node scripts/check-hardening.mjs`. A mért „első betöltés” értékéből a `HARDENING_LIMITS.firstLoadGzip` (és ha kell, `slow3gFirstLoadSeconds`) kitöltendő: mért érték + kb. 8 % tartalék. Ez tulajdonosi keret, a felemelése Benjámin döntése.
-2. `npm run check`, majd `VILAG_FOOLDAL=1 npx playwright test hardening` (felhőben `executablePath: /opt/pw-browsers/chromium`).
-3. Kézi futás Firefoxon és WebKiten: `VILAG_FOOLDAL=1 npx playwright test -c playwright.hardening.config.ts`. A felhő nem tud WebKitet futtatni, ez Benjámin gépén vagy egyszeri `workflow_dispatch` futtatásban megy.
-4. A világ-letöltés időtúllépése (az 1. szakaszból elhalasztva): ha a letöltés elakad, ma nincs időkorlát, és a sima oldal nem indul el magától. A 6. teszt (`hardening-halozat.spec.ts`) ezt az elvárást rögzíti (45 s, ideiglenes érték); `VILAG_TIMEOUT_FALLBACK=1`-gyel kapcsolható be, a javítás után a kapcsolót ki kell venni.
-5. A 2G-ben elhalasztott világ-letöltés (1. szakaszból): eldöntendő és a PR-ban rögzítendő, hogy 2G-n van-e indító gomb a világhoz, vagy a sima oldal a 2G élmény. A 4. teszt mindkét esetben értelmesen fut (indító nélkül kihagyja magát, és ezt jelzi).
+1. **Méretkeret kikényszerítve.** Az első betöltés a 6. szakasz mérésén 201,0 KB. A keret 217 KB, ami kb. 8 % tartalék, és belefér a 4b tervezett +3 KB-ja. A Slow 3G modell 4,9 s, a keret 5,5 s. A világ 250 KB gzip és 2 MB keretét eddig is a `check-budgets.mjs` kényszerítette ki (tulajdonosi jóváhagyás: 2026-11-25). Mindkettő minden `npm run check`-ben fut. A keret felemelése Benjámin döntése.
+2. **Elakadt letöltés → sima oldal.** Ha a világ fájlja nem érkezik meg 20 másodpercen belül, a főoldal magától átvált a sima oldalra, és a letöltést meg is szakítja (`src/site/vilag-fooldal/hatarido.ts`). A 6. teszt környezeti kapcsoló nélkül fut. A CI-ban 3 s-os határidővel fut, hogy ne várjon 20 másodpercet. A `scripts/vilag-kemenyites.test.mjs` tartja az alapértéket 45 s alatt.
+3. **2G és slow-2g → sima oldal (döntés).** Ezeken a kapcsolatokon a világ el sem indul, külön indító sincs, a sima oldal a 2G-élmény, ahogy az adatmentő módban is. Indok: a világ JS-e kb. 50 KB gzip, ami 2G-n percnyi rádióidő és akku egy díszért, a tények pedig mind a sima oldalon vannak. A szabály egy helyen van (`src/vilag/kapu.ts`, `LASSU_KAPCSOLAT`), és a fejléc-szkript ugyanazt teszteli. Az `effectiveType` csak Chromiumban létezik, máshol a letöltési határidő a védelem.
+4. **Egy WebGL-kontextussal kevesebb betöltéskor.** A `main.ts` a fejléc-szkript WebGL-ítéletét használja (`__vilagFejKapu`), nem hoz létre egy második eldobható kontextust.
+5. **A minőségi létra alja → sima oldal.** Ez már az 1. szakasz óta így működik, és a `vilag-fooldal.spec.ts` teszteli („a world that gives up (the quality ladder) leaves the plain page”).
+6. **Firefox és WebKit:** `VILAG_FOOLDAL=1 npx playwright test -c playwright.hardening.config.ts`. A felhő nem tud WebKitet futtatni. Ez Benjámin gépén megy, vagy egyszeri `workflow_dispatch`-csel a nyilvános repón (ott az Actions szabványos futói ingyenesek).
 
 ## Kézi lépések Benjáminnak (nem helyettesíthetők géppel)
 
