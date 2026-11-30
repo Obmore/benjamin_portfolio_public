@@ -61,13 +61,19 @@ test('aktualisMegallo: nearest anchor and earlier stop on a tie', () => {
   assert.equal(aktualisMegallo(700, h), 'gepadat')
   assert.equal(aktualisMegallo(400, h), 'nyitas')
   assert.equal(aktualisMegallo(1200, h), 'gepadat')
+
+  const azonosY = [
+    { id: 'partnerek', y: 1000, p: 0.8 },
+    { id: 'kapcsolat', y: 1000, p: 1 },
+  ]
+  assert.equal(aktualisMegallo(1000, azonosY), 'kapcsolat')
 })
 
 test('csakSimaHorgony: plain-only anchors and non-matching fragments', () => {
   for (const h of ['#munkak', '#retegek', '#naplo', '#munkaim', '#projektek', '#kompetenciak', '#demok', '#munka', '#muhely']) {
     assert.equal(csakSimaHorgony(h), true, h)
   }
-  for (const h of ['#kapcsolat', '#partnerek', '', '#%E0']) {
+  for (const h of ['#kapcsolat', '#partnerek', '#h-munkak', '', '#%E0']) {
     assert.equal(csakSimaHorgony(h), false, h)
   }
 })

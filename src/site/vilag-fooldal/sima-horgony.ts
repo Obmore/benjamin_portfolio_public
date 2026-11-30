@@ -20,5 +20,7 @@ export function csakSimaHorgony(hash: string): boolean {
   } catch {
     /* malformed %-escape keeps the raw text */
   }
-  return SIMA_HORGONYOK.has(id)
+  if (SIMA_HORGONYOK.has(id)) return true
+  if (typeof document === 'undefined') return false
+  return !!document.getElementById(id)?.closest('#munkak, #retegek')
 }

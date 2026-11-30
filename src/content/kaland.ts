@@ -57,7 +57,7 @@ export const KALAND = {
     hibaKilepes: 'Vissza az oldalra',
   },
   /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the top key that leaves the world, the names of the two stops that are not chapters. */
-  fooldal: { gorgess: 'Görgess', sima: 'Sima nézet', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
+  fooldal: { gorgess: 'Görgess', sima: 'Sima nézet', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
   /**
    * The contact line the world never hides (the link at the foot of every chapter), and chapter 5, "Kapcsolat" (section 4.7). J: "Levelet írok", the address, the response time, the talk request and the
    * heading question are the live page's own, imported; the chapter's name is the page's own nav word. The address is real text and a real link here and in the twin: the particles of chapter 5 only draw it.

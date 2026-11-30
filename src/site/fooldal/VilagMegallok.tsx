@@ -38,7 +38,7 @@ export function VilagMegallok() {
           <h2 id="h-vilag-evek">{E.cim}</h2>
           <p>{E.mondat}</p>
           <table className="vf-evek">
-            <caption>{E.tablazat.felirat}</caption>
+            <caption className="sr">{E.tablazat.felirat}</caption>
             <thead>
               <tr>
                 <th scope="col">{E.tablazat.ev}</th>

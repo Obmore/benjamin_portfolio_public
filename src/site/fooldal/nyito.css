@@ -213,3 +213,5 @@ html.jel-hullam .sav::before, html.jel-hullam .sav::after { display: none; }
 .rt-gomb:hover:not(:disabled) { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
 .rt-gomb:focus-visible { z-index: 2; }
 html:not(.jel-kesz) .rt-keys { visibility: hidden; }
+.vf-vissza:not([hidden]) { display: flex; justify-content: flex-end; align-items: center; padding-inline: max(1rem, 4vw); }
+[data-vilag-vissza] { min-width: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 650; cursor: pointer; }

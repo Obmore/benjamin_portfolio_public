@@ -66,7 +66,7 @@ export function aktualisMegallo(y: number, h: readonly Horgony[]): MegalloId {
   for (let i = 1; i < h.length; i++) {
     const most = h[i]!
     const tav = Math.abs(y - most.y)
-    if (tav < legjobbTav) {
+    if (tav < legjobbTav || most.y === legjobb.y) {
       legjobb = most
       legjobbTav = tav
     }

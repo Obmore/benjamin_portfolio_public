@@ -31,6 +31,13 @@ const REGI_OLDALAK: Record<string, string> = {
   rolam: '/munkaim/#evek',
 }
 
+function ugrasHorgonyra(cel: HTMLElement) {
+  cel.scrollIntoView()
+  // Make the target the sequential-focus starting point, so the next Tab continues from it (keret.css hides the focus ring of section[tabindex="-1"]).
+  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
+  cel.focus({ preventScroll: true })
+}
+
 function regiHorgony() {
   let id = location.hash.slice(1)
   try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
@@ -45,10 +52,20 @@ function regiHorgony() {
   const cel = document.getElementById(uj)
   if (!cel) return
   history.replaceState(history.state, '', `#${uj}`)
-  cel.scrollIntoView()
-  // Make the target the sequential-focus starting point, so the next Tab continues from it (keret.css hides the focus ring of section[tabindex="-1"]).
-  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
-  cel.focus({ preventScroll: true })
+  ugrasHorgonyra(cel)
+}
+
+// In world mode a hash to a plain-only section first leaves the world, then the plain page scrolls to and focuses the target.
+function horgonyValtas() {
+  let id = location.hash.slice(1)
+  try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
+  const simaHorgony = root.classList.contains('vilag-fooldal') && csakSimaHorgony(location.hash)
+  if (simaHorgony) window.dispatchEvent(new Event('vilagfooldal:horgony'))
+  regiHorgony()
+  if (simaHorgony && !REGI_OLDALAK[id] && !REGI_HORGONYOK[id]) {
+    const cel = document.getElementById(id)
+    if (cel) ugrasHorgonyra(cel)
+  }
 }
 
 /**
@@ -86,8 +103,18 @@ function retegekBetoltes() {
   if (document.querySelector('[data-kij], [data-rt]')) onalloModul(retegekUrl)
 }
 
+const NEZET_KULCS = 'vilag-nezet'
+
+function taroltSima(): boolean {
+  try {
+    return sessionStorage.getItem(NEZET_KULCS) === 'sima'
+  } catch {
+    return false
+  }
+}
+
 // The 3D world home page (src/site/vilag-fooldal-futtat.ts): runs when the page is the home page, motion is allowed, the hash does not target a plain-only section, and the WebGL gate passes.
-function vilagMod(): boolean {
+function vilagLehetseges(): boolean {
   try {
     return (
       !!document.querySelector('[data-vilag-fooldal]') &&
@@ -110,19 +137,35 @@ function simaIndit() {
   }
 }
 
+const vilagEngedelyezett = vilagLehetseges()
+const simaValasztott = vilagEngedelyezett && taroltSima()
+if (vilagEngedelyezett) {
+  const vissza = document.querySelector<HTMLElement>('.vf-vissza')
+  if (simaValasztott && vissza) vissza.hidden = false
+  document.querySelector<HTMLButtonElement>('[data-vilag-vissza]')?.addEventListener('click', () => {
+    try { sessionStorage.removeItem(NEZET_KULCS) } catch { /* blocked storage */ }
+    location.replace(location.pathname + location.search)
+  })
+}
+
 // Each init on its own: one that throws must not keep the home page's script (jel) or the rest from starting, and the waiting class never outlives a failed init.
-if (vilagMod()) {
+if (vilagEngedelyezett && !simaValasztott) {
   for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes]) {
     try { init() } catch { /* each init is independent */ }
   }
   window.addEventListener('vilagfooldal:sima', simaIndit, { once: true })
   try { onalloModul(vilagFooldalUrl, () => window.dispatchEvent(new Event('vilagfooldal:sima'))) } catch { simaIndit() }
+  setTimeout(() => {
+    if (simaElindult || root.classList.contains('vilag-fooldal')) return
+    document.querySelector('[data-vilag-fooldal]')?.removeAttribute('data-vilag-fooldal')
+    window.dispatchEvent(new Event('vilagfooldal:sima'))
+  }, 10_000)
 } else {
   for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
   }
 }
-window.addEventListener('hashchange', regiHorgony)
+window.addEventListener('hashchange', horgonyValtas)
 // Smooth scrolling between in-page anchors (keret.css) starts only after the load and the first frame, so a jump to a fragment at page load stays instant; the same lines are in keret.ts.
 const sima = () => requestAnimationFrame(() => { root.dataset.sima = '' })
 if (document.readyState === 'complete') sima()

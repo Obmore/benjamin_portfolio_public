@@ -19,6 +19,11 @@ export function Fooldal() {
           {KALAND.fooldal.sima}
         </button>
       </div>
+      <div className="vf-vissza" hidden>
+        <button type="button" className="lnk tlnk" data-vilag-vissza="">
+          {KALAND.fooldal.vissza}
+        </button>
+      </div>
       <JelFejlec />
       <main id="tartalom" tabIndex={-1}>
         <Nyitas />
