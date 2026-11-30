@@ -1,0 +1,73 @@
+// The information panels of the world home page (stage 3, docs/vilag-panelek.md §4): what each world stop's panel says, as data.
+// Every string is imported from src/content/ (KALAND, JEL, EVEK); nothing here is new wording. The components in src/site/fooldal/Megallo.tsx only render these.
+// The scene's hung labels and the old text twin (hud.ts `ikerEpit`) said the same facts; the panels are now the one accessible copy of them.
+import { JEL } from './fooldal.ts'
+import { KALAND } from './kaland.ts'
+import { MINTAK } from './mintak.ts'
+
+/** The stops of the route in reading order (§4). `partnerek` has no scene of its own; it sits between the Pályázat rest and the hand-over into Kapcsolat. */
+export const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+export type MegalloId = (typeof MEGALLOK)[number]
+
+const E = MINTAK.gepadat.ertekek
+const N = E.length
+/** The hour marks of the run, the same rule the route uses (src/vilag/palya.ts `oraIdx`; scripts/vilag-panelek.test.mjs keeps them equal): every full demo hour, then the last sample. */
+const ORA_IDX: readonly number[] = [...E.map((_, i) => i).filter((i) => (MINTAK.gepadat.kezdetPerc + i) % 60 === 0), N - 1]
+const I_MAX = E.indexOf(Math.max(...E))
+const I_MIN = E.indexOf(Math.min(...E))
+
+const f = KALAND.gepadat.feliratok
+/**
+ * The Gépadat panel's list: one line per hour (clock · value), the end of the run as the demo's shift change, then the maximum and the minimum with their times. The same strings as the scene's
+ * hung labels. The two dimension labels (`szeles`, `magas`) are not here: they are facts of the picture and the Honlap panel says them in `KALAND.honlap.meretek` (§4, "Dimensions, one place").
+ */
+export const GEPADAT_SOROK: readonly string[] = [
+  ...ORA_IDX.map((i) => (i === N - 1 ? f.muszakvaltas : `${f.ora(i)} \u{b7} ${f.ertek(i)}`)),
+  f.csucs(I_MAX),
+  f.melypont(I_MIN),
+]
+
+/** The indices behind the panel's list, exported only for the test that keeps them equal to the route's. */
+export const GEPADAT_INDEXEK = { ora: ORA_IDX, max: I_MAX, min: I_MIN } as const
+
+const G = KALAND.gepadat
+const H = KALAND.honlap
+const V = KALAND.evek
+const P = KALAND.palyazat
+
+/**
+ * Every Ú string (a proposal the owner has not approved, see the header of kaland.ts) that a panel renders. Stage 7 (the live switch) is the owner's approval of exactly this list;
+ * scripts/vilag-panelek.test.mjs fails if a panel renders an Ú string that is missing here.
+ */
+export const PANEL_UJ_SZOVEGEK: readonly string[] = [
+  G.mondat,
+  G.ikerOsszegzes,
+  G.ikerCim,
+  ...GEPADAT_SOROK,
+  H.minta,
+  H.meretek,
+  V.mondat,
+  P.cim,
+  P.vallalas,
+  P.ikerCim,
+  ...P.lapok.flatMap((l) => [l.cim, l.mondat]),
+  P.hatar,
+  P.level.nev,
+]
+
+/** The approved (J) strings the world panels render: imported from the live page's content, listed so the test can tell every rendered string's status. */
+export const PANEL_JOVAHAGYOTT: readonly string[] = [
+  G.cim,
+  G.link.felirat,
+  H.cim,
+  H.mondat,
+  H.link.felirat,
+  V.cim,
+  V.tablazat.felirat,
+  V.tablazat.ev,
+  V.tablazat.terulet,
+  ...V.sorok.flatMap((s) => [s.ev, s.terulet]),
+  V.zaro,
+  JEL.munkak.mind.felirat,
+  P.level.felirat,
+]

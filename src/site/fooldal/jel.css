@@ -9,6 +9,7 @@
 @import "../elemek/cimmezo.css";
 @import "../elemek/adatlap.css";
 @import "./nyito.css";
+@import "./vilag-elrendezes.css";
 
 /* type */
 .h1 { font-stretch: 112%; font-weight: 700; font-size: 64px; line-height: 68px; letter-spacing: -.01em; }

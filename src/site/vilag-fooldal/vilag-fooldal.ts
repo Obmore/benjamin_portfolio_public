@@ -151,6 +151,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       stilus?.remove()
       stilus = null
       root.classList.remove('vilag-fooldal')
+      root.classList.remove('vilag-var')
       fokusztalan =
         !akt ||
         !akt.isConnected ||

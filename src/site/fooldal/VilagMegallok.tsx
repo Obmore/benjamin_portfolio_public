@@ -1,14 +1,22 @@
+import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
+import { GEPADAT_SOROK } from '@/content/panelek'
 
-function FejezetLink({ link }: { link: { href: string; felirat: string; kulso?: boolean } }) {
+function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kulso?: boolean }; nev?: string }) {
   return (
-    <a className="lnk tlnk" href={link.href} {...(link.kulso ? { target: '_blank', rel: 'noopener' } : {})}>
-      {link.felirat}
-    </a>
+    <p className="vf-link">
+      <a className="lnk tlnk" href={link.href} {...(link.kulso ? { target: '_blank', rel: 'noopener' } : {})} {...(nev ? { 'aria-label': nev } : {})}>
+        {link.felirat}
+      </a>
+    </p>
   )
 }
 
-/** The four world chapter panels on the home page: hidden in plain mode, unhidden when the 3D world runs as the page's backdrop. */
+/**
+ * The four world chapter panels on the home page (stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
+ * Every string comes from src/content/ (src/content/panelek.ts lists the unapproved ones). Hidden in plain mode, shown in world mode; the layout rules
+ * that place them are in the page's own stylesheet (fooldal/vilag-elrendezes.css), so the world layout is there from the first paint.
+ */
 export function VilagMegallok() {
   const { gepadat: G, honlap: H, evek: E, palyazat: P } = KALAND
   return (
@@ -17,10 +25,17 @@ export function VilagMegallok() {
         <div className="vf-panel">
           <h2 id="h-vilag-gepadat">{G.cim}</h2>
           <p>{G.mondat}</p>
-          <p className="vf-jegyzet">{G.szimulalt}</p>
-          <p>
-            <FejezetLink link={G.link} />
-          </p>
+          {/* the range sentence ends with the simulated-data notice, so the notice is said once */}
+          <p className="vf-jegyzet">{G.ikerOsszegzes}</p>
+          <details className="vf-reszlet">
+            <summary>{G.ikerCim}</summary>
+            <ul className="vf-lista mono">
+              {GEPADAT_SOROK.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          </details>
+          <FejezetLink link={G.link} />
         </div>
       </section>
       <section className="vf-megallo" id="vilag-honlap" data-vilag-megallo="honlap" data-vilag-cim={H.cim} aria-labelledby="h-vilag-honlap">
@@ -28,52 +43,52 @@ export function VilagMegallok() {
           <h2 id="h-vilag-honlap">{H.cim}</h2>
           <p>{H.mondat}</p>
           <p className="vf-jegyzet">{H.minta}</p>
-          <p>
-            <FejezetLink link={H.link} />
-          </p>
+          <p className="vf-jegyzet">{H.meretek}</p>
+          <FejezetLink link={H.link} />
         </div>
       </section>
       <section className="vf-megallo" id="vilag-evek" data-vilag-megallo="evek" data-vilag-cim={E.cim} aria-labelledby="h-vilag-evek">
         <div className="vf-panel">
           <h2 id="h-vilag-evek">{E.cim}</h2>
           <p>{E.mondat}</p>
-          <table className="vf-evek">
-            <caption className="sr">{E.tablazat.felirat}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{E.tablazat.ev}</th>
-                <th scope="col">{E.tablazat.terulet}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {E.sorok.map((sor, i) => (
-                <tr key={i}>
-                  <td>{sor.ev}</td>
-                  <td>{sor.terulet}</td>
+          <details className="vf-reszlet">
+            <summary>{E.tablazat.felirat}</summary>
+            <table className="vf-evek">
+              <caption className="sr">{E.tablazat.felirat}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{E.tablazat.ev}</th>
+                  <th scope="col">{E.tablazat.terulet}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p>{E.zaro}</p>
+              </thead>
+              <tbody>
+                {E.sorok.map((sor, i) => (
+                  <tr key={i}>
+                    <td className="mono">{sor.ev}</td>
+                    <td>{sor.terulet}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          <p className="vf-jegyzet">{E.zaro}</p>
+          <FejezetLink link={JEL.munkak.mind} />
         </div>
       </section>
       <section className="vf-megallo" id="vilag-palyazat" data-vilag-megallo="palyazat" data-vilag-cim={P.cim} aria-labelledby="h-vilag-palyazat">
         <div className="vf-panel">
           <h2 id="h-vilag-palyazat">{P.cim}</h2>
           <p>{P.vallalas}</p>
-          <ul>
+          <h3 className="vf-alcim">{P.ikerCim}</h3>
+          <ol className="vf-lista">
             {P.lapok.map((l) => (
               <li key={l.cim}>
-                <b>{l.cim}</b>: {l.mondat}
+                <b>{l.cim}</b>: <span>{l.mondat}</span>
               </li>
             ))}
-          </ul>
+          </ol>
           <p className="vf-jegyzet">{P.hatar}</p>
-          <p>
-            <a className="lnk tlnk" href={P.level.href} aria-label={P.level.nev}>
-              {P.level.felirat}
-            </a>
-          </p>
+          <FejezetLink link={P.level} nev={P.level.nev} />
         </div>
       </section>
     </div>

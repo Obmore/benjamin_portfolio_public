@@ -1,0 +1,260 @@
+/* The layout of the home page's 3D world mode (plan "Kaland: a világ mint főoldal", stages 1 and 3; docs/vilag-panelek.md §7). Part of the page's own
+   stylesheet, so it is in place before the world's own files arrive: the head script of index.html runs the world's gate before the first paint and sets
+   `vilag-var` on <html> when the world may run (src/site/main.ts confirms it or takes it off); the page is laid out for the world from then on, and the world only fades its canvas in behind it
+   (src/site/vilag-fooldal/vilag-fooldal.css is paint only). Every fall back takes the class off again, and without it (no script, a blocked script, no
+   WebGL2, reduced motion, a plain view the visitor chose) the page is the plain home page as before. Every panel is opaque (--lap, a 1px --oldal border): the canvas behind changes every frame, and
+   contrast is measured against what is really behind the text (WCAG 1.4.3); no overflow: hidden, so the focus ring is never clipped. Tokens only. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.vilag-var #retegek,
+  :root.vilag-var #munkak,
+  :root.vilag-var header.hdr,
+  :root.vilag-var #nyitas .lane-ssr,
+  :root.vilag-var #nyitas .par,
+  :root.vilag-var #nyitas .sav,
+  :root.vilag-var #nyitas .kij,
+  :root.vilag-var #nyitas .ctl-row,
+  :root.vilag-var #nyitas > .in > :not(.h1):not(.sub):not(.acts):not(.vf-gorgess) {
+    display: none;
+  }
+
+  /* The fixed control bar (src/site/vilag-sav/) replaces the header: the page keeps its height free at the top. The controller sets
+     --vf-sav-magassag to the bar's measured height; until then the bar's top row (57px) holds the place. */
+  :root.vilag-var .page {
+    padding-top: var(--vf-sav-magassag, 57px);
+    box-sizing: border-box;
+  }
+
+  :root.vilag-var .vf-megallok,
+  :root.vilag-var .vf-gorgess {
+    display: block;
+  }
+
+  /* The rhythm (docs/vilag-panelek.md §7): a stop is a tall stretch of the route whose panel is sticky, so it holds still while the camera moves through
+     the chapter; after each stop a gap of half a screen where no panel is in view and the world has the screen. The opening stays a first screen. */
+  :root.vilag-var [data-vilag-megallo] {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    padding-block: 4rem;
+    box-sizing: border-box;
+  }
+
+  :root.vilag-var [data-vilag-megallo]:not(#nyitas) {
+    min-height: 130svh;
+    padding-block: 1rem;
+    margin-block-end: 50svh;
+  }
+
+  :root.vilag-var #kapcsolat[data-vilag-megallo] {
+    margin-block-end: 0;
+  }
+
+  :root.vilag-var .vf-panel,
+  :root.vilag-var #partnerek > .in,
+  :root.vilag-var #kapcsolat > .in {
+    position: sticky;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    max-height: 45svh;
+  }
+
+  :root.vilag-var .vf-panel,
+  :root.vilag-var #nyitas > .in,
+  :root.vilag-var #partnerek > .in,
+  :root.vilag-var #kapcsolat > .in {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: calc(100% - 2rem);
+    max-width: none;
+    min-width: 0;
+    margin-inline: 1rem;
+    padding: 1.25rem 1.5rem;
+    background-color: var(--lap);
+    color: var(--tinta);
+    border: 1px solid var(--oldal);
+    overflow-wrap: break-word;
+  }
+
+  :root.vilag-var #nyitas {
+    min-height: calc(100vh - var(--vf-sav-magassag, 57px));
+    min-height: calc(100svh - var(--vf-sav-magassag, 57px));
+    align-content: center;
+    padding-block: 1rem;
+  }
+
+  @media (min-width: 700px) {
+    :root.vilag-var [data-vilag-megallo] {
+      align-content: center;
+    }
+    :root.vilag-var [data-vilag-megallo]:not(#nyitas) {
+      align-content: start;
+    }
+    :root.vilag-var .vf-panel,
+    :root.vilag-var #partnerek > .in,
+    :root.vilag-var #kapcsolat > .in {
+      inset-block: calc(var(--vf-sav-magassag, 57px) + 1rem) auto;
+      max-height: none;
+    }
+    :root.vilag-var .vf-panel,
+    :root.vilag-var #nyitas > .in,
+    :root.vilag-var #partnerek > .in,
+    :root.vilag-var #kapcsolat > .in {
+      width: calc(100% - max(1rem, 6vw) - 1rem);
+      max-width: 34rem;
+      margin-inline-start: max(1rem, 6vw);
+      margin-inline-end: auto;
+    }
+  }
+
+  :root.vilag-var #nyitas .h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    line-height: 1.15;
+  }
+
+  :root.vilag-var #nyitas .h1 .l {
+    white-space: normal;
+  }
+
+  :root.vilag-var #nyitas .sub {
+    margin: 0;
+    max-width: none;
+    font-size: 1.125rem;
+    line-height: 1.45;
+  }
+
+  :root.vilag-var #nyitas .acts {
+    position: static;
+    margin: 0.25rem 0 0;
+    width: 100%;
+    max-width: none;
+    justify-self: start;
+  }
+
+  :root.vilag-var .vf-gorgess {
+    margin: 0.5rem 0 0;
+    font-family: 'Martian Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tinta-halk);
+  }
+
+  :root.vilag-var .vf-panel h2,
+  :root.vilag-var .vf-panel p,
+  :root.vilag-var .vf-panel ul,
+  :root.vilag-var #partnerek .h2,
+  :root.vilag-var #kapcsolat .h2 {
+    margin: 0;
+  }
+
+  :root.vilag-var .vf-panel ul,
+  :root.vilag-var .vf-panel ol,
+  :root.vilag-var .vf-panel h3 {
+    margin: 0;
+  }
+
+  :root.vilag-var .vf-lista {
+    padding-inline-start: 1.25rem;
+  }
+
+  :root.vilag-var .vf-alcim {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  :root.vilag-var .vf-reszlet summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 650;
+    color: var(--kezel);
+    cursor: pointer;
+  }
+
+  :root.vilag-var .vf-reszlet > :not(summary) {
+    margin-block-start: 0.5rem;
+  }
+
+  :root.vilag-var .vf-link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  :root.vilag-var .vf-jegyzet,
+  :root.vilag-var .vf-evek caption {
+    color: var(--tinta-halk);
+  }
+
+  :root.vilag-var .vf-evek {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  :root.vilag-var .vf-evek caption {
+    text-align: left;
+    padding-block-end: 0.5rem;
+  }
+
+  :root.vilag-var .vf-evek th,
+  :root.vilag-var .vf-evek td {
+    padding: 0.375rem 0.5rem 0.375rem 0;
+    border-bottom: 1px solid var(--oldal);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  :root.vilag-var #partnerek .bus,
+  :root.vilag-var #partnerek .offers {
+    position: static;
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: 0;
+    border: 0;
+    background: none;
+  }
+
+  :root.vilag-var #partnerek .bus::before,
+  :root.vilag-var #partnerek .bus::after,
+  :root.vilag-var #partnerek .slots::before,
+  :root.vilag-var #partnerek .slots::after,
+  :root.vilag-var #partnerek .slots li::before,
+  :root.vilag-var #partnerek .slots li::after,
+  :root.vilag-var #partnerek .slot::before,
+  :root.vilag-var #partnerek .slot::after,
+  :root.vilag-var #partnerek .offers::before,
+  :root.vilag-var #partnerek .offers::after {
+    display: none;
+    content: none;
+  }
+
+  :root.vilag-var #partnerek .slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root.vilag-var #partnerek .slots li,
+  :root.vilag-var #partnerek .slot {
+    position: static;
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  :root.vilag-var #partnerek .offtxt {
+    margin: 0;
+  }
+}
