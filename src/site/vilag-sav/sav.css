@@ -13,6 +13,11 @@
 .vsav-kulcs[aria-checked="true"]::before, .vsav-menu-gomb[aria-expanded="true"]::before { background: var(--kezel); }
 .vsav-kulcs:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
 .vsav-kulcs:focus-visible { z-index: 3; }
+/* the bar's "Sötét mód" key is the same exposure as the page header's (src/site/keret.css): a cyanotype strip that the dark theme exposes, a square that turns to a diamond */
+.vsav-kulcs[data-vsav="tema"] { --tk-lap: var(--lap); background: linear-gradient(to right, color-mix(in oklch, var(--kezel) 20%, var(--lap)) 50%, var(--tk-lap) 50%) 100% 0 / 200% 100% no-repeat; }
+.vsav-kulcs[data-vsav="tema"]:hover { --tk-lap: color-mix(in oklch, var(--kezel) 12%, var(--lap)); background-color: transparent; }
+.vsav-kulcs[data-vsav="tema"][aria-checked="true"] { background-position: 0 0; }
+.vsav-kulcs[data-vsav="tema"][aria-checked="true"]::before { transform: rotate(45deg) scale(.86); }
 .vsav-szo { margin-inline-start: 0.4em; color: var(--tinta-halk); }
 .vsav-fejezetek { position: relative; }
 .vsav-fejezetek::before, .vsav-fejezetek::after { content: ""; position: absolute; pointer-events: none; }
@@ -48,6 +53,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .vsav-kulcs:active { transform: translateY(2px); }
+  .vsav-kulcs[data-vsav="tema"] { transition: background-position 420ms cubic-bezier(.2, .7, .2, 1); }
+  .vsav-kulcs[data-vsav="tema"]::before { transition: transform 420ms cubic-bezier(.2, .7, .2, 1), background-color 200ms linear; }
   .vsav-fejezet { transition: color 200ms linear; }
   .vsav-fejezet::after { transition: background-color 200ms linear, border-color 200ms linear; }
   .vsav-fejezetek::after { transition: scale 200ms linear; }

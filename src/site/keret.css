@@ -112,9 +112,21 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 .tkey::before, .szkey::before { content: ""; flex: none; width: 8px; height: 8px; box-sizing: border-box; border: 1.5px solid var(--kezel); background: transparent; }
 .tkey[aria-checked="true"], .szkey[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--tinta); }
 .tkey[aria-checked="true"]::before, .szkey[aria-checked="true"]::before { background: var(--kezel); }
-.tkey:hover, .szkey:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
+.szkey:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }   /* the "Sötét mód" key's hover is in its exposure rules below */
 @media (prefers-reduced-motion: no-preference) { .tkey:active, .szkey:active { transform: translateY(2px); } }
 html:not(.jel-kesz) .tkey, html:not(.jel-kesz) .szkey { visibility: hidden; }
+/* "Sötét mód" as an exposure (Cianotípia, 2026-11-30): the key's face is a strip of cyanotype paper twice its width. Turning the page dark exposes it:
+   the Prussian-blue half slides in from the left, and the 8 px mark turns from a square (the sheet) to a diamond (the blueprint mark). Turning back
+   bleaches it. Colours are the tokens; the label keeps its ink on both faces (tokens-contrast.test.mjs, "exposure"). The slide and the turn run only
+   under prefers-reduced-motion: no-preference; otherwise the face changes at once. */
+.tkey { --tk-lap: var(--lap); background: linear-gradient(to right, color-mix(in oklch, var(--kezel) 20%, var(--lap)) 50%, var(--tk-lap) 50%) 100% 0 / 200% 100% no-repeat; }
+.tkey:hover { --tk-lap: color-mix(in oklch, var(--kezel) 12%, var(--lap)); background-color: transparent; }
+.tkey[aria-checked="true"] { background-position: 0 0; }
+.tkey[aria-checked="true"]::before { transform: rotate(45deg) scale(.86); }
+@media (prefers-reduced-motion: no-preference) {
+  .tkey { transition: background-position 420ms cubic-bezier(.2, .7, .2, 1); }
+  .tkey::before { transition: transform 420ms cubic-bezier(.2, .7, .2, 1), background-color 200ms linear; }
+}
 /* the two keys share one edge and the later one ("Sötét mód") paints over its neighbour: a focused key lifts itself, so its 3 px ring is whole on every side */
 .tkey:focus-visible, .szkey:focus-visible { z-index: 3; }
 /* the "Szétszedve" key (Rétegek): the same selector key, left of "Sötét mód" and joined to it by one shared rule; from 824 px (below it the stack has its own edge strip). Pages without a stack reserve its slot (.szkey-hely) so the links keep their x. */

@@ -394,7 +394,7 @@ test('the picture is drawn, differs along the route and keeps its colours to the
   }
   for (const k of kepek) {
     expect(k.fenyes, 'particles are lit').toBeGreaterThan(0.0005)
-    expect(k.sotet, 'the ground is dark (the Grafit set; the glow, the floor and the mirror light part of it)').toBeGreaterThan(0.15)
+    expect(k.sotet, 'the ground is dark (the dark token set; the glow, the floor and the mirror light part of it)').toBeGreaterThan(0.15)
     expect(k.szinek, 'more than a flat fill').toBeGreaterThan(8)
   }
   expect(Buffer.compare(kepek[0].png, kepek[1].png)).not.toBe(0)

@@ -466,7 +466,7 @@ test('a blocked classic third-party script keeps the waiting class until the chu
 })
 
 // The stored theme also colours the browser chrome (both theme-color metas), from the head snippet, before any script of the page.
-for (const [stored, colour, scheme] of [['sotet', '#0B0F14', 'light'], ['vilagos', '#F2F0E7', 'dark']] as const) {
+for (const [stored, colour, scheme] of [['sotet', '#07111F', 'light'], ['vilagos', '#EEF1EF', 'dark']] as const) {
   test(`a stored ${stored} choice sets both theme-color metas to its paper colour (system: ${scheme})`, async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: scheme, javaScriptEnabled: true })
     const page = await ctx.newPage()

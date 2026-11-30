@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
-// Grafit: the computed tokens equal the token file, the theme follows the system until the switch is used, the switch's choice is
+// Cianotípia: the computed tokens equal the token file, the theme follows the system until the switch is used, the switch's choice is
 // remembered (and a blocked storage does not break the page), and the rendered pairs keep their contrast.
 const css = fs.readFileSync(new URL('../src/site/fooldal/jel-tokens.css', import.meta.url), 'utf8')
 const block = (open: string) => css.slice(css.indexOf(open), css.indexOf('}', css.indexOf(open)))
