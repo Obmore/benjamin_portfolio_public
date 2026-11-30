@@ -6,6 +6,7 @@
 // demo's own source and pins the picture file; e2e/mintak.spec.ts recomputes the picture's block means from the pixels a browser decodes. A number nobody can recompute does not belong here.
 //
 // What this file does NOT say: no string here is page copy. Names such as "CNC-1" and "Orsóhőmérséklet" are the demo's own labels; every sentence the world speaks is decided elsewhere (docs, `[copy: owner]`).
+import { GEPADAT_EGYSEG, percOra } from './gepadat-olvasat.ts'
 
 // <generated:gepadat>
 const GEPADAT_ERTEKEK: readonly number[] = [
@@ -113,7 +114,7 @@ const gepadat = {
   forras: 'public/demos/adatgyujto/app.js: step(), machine MACHINES[0], seed 20261026, 480 steps from 6:00',
   gep: GEPADAT_GEP.nev,
   jel: GEPADAT_GEP.jel,
-  egyseg: '°C',
+  egyseg: GEPADAT_EGYSEG,
   lepes: '1 perc',
   /** The demo minute of ertekek[0], counted from midnight (6:00 = 360). */
   kezdetPerc: GEPADAT_KEZDET_PERC,
@@ -144,8 +145,7 @@ export type MintaId = keyof typeof MINTAK
 
 /** The demo's clock for sample `i` of the Gépadat run ("6:00", "7:00", "13:59"): the demo's own `clock()` format (no leading zero on the hour). */
 export function gepadatIdo(i: number): string {
-  const perc = gepadat.kezdetPerc + i
-  return `${Math.floor(perc / 60) % 24}:${String(perc % 60).padStart(2, '0')}`
+  return percOra(gepadat.kezdetPerc + i)
 }
 
 /** The lowest and highest reading of the shift, as the demo displays them. */

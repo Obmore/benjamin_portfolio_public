@@ -37,6 +37,11 @@ import { kapcsolatAdat } from '../src/vilag/kapcsolat.ts'
 import { mul, nez, persp } from '../src/vilag/matek.ts'
 import { NEZETEK, nezetAt } from '../src/vilag/nezet.ts'
 import { FOV, palya } from '../src/vilag/palya.ts'
+import path from 'node:path'
+import { after } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createServer } from 'vite'
+import { gepadatAdatOlvas, gepadatAdatok, gepadatOlvasat } from '../src/content/gepadat-olvasat.ts'
 
 const G = MINTAK.gepadat
 const H = MINTAK.honlap
@@ -274,4 +279,39 @@ test('world input: the controls and the panel boxes belong to the page, a stop s
   assert.ok(lista.includes('.vf-panel'))
   assert.ok(lista.includes('[data-vilag-megallo] > .in'))
   assert.ok(!lista.includes('.vf-megallo'))
+})
+
+// KALAND loads through Vite's resolution (kaland.ts uses extensionless imports), as in scripts/vilag-fejezetek.test.mjs
+const gyoker = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const vite = await createServer({
+  configFile: false,
+  root: gyoker,
+  logLevel: 'warn',
+  appType: 'custom',
+  resolve: { alias: { '@': path.resolve(gyoker, 'src') } },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+  optimizeDeps: { noDiscovery: true, include: [] },
+})
+after(async () => {
+  await vite.close()
+})
+const { KALAND } = await vite.ssrLoadModule('/src/content/kaland.ts')
+
+test('Gépadat: the range carries only the values, and the page formats every minute exactly as the content does', () => {
+  const a = gepadatAdatok(G.ertekek, G.kezdetPerc)
+  const tokenek = a['data-ertekek'].split(' ')
+  assert.equal(tokenek.length, N)
+  for (const t of tokenek) {
+    assert.match(t, /^-?\d+(?:\.\d)?$/)
+  }
+  const vissza = gepadatAdatOlvas(a['data-ertekek'], a['data-kezdet'])
+  assert.notEqual(vissza, null)
+  assert.equal(vissza.kezdetPerc, G.kezdetPerc)
+  for (let i = 0; i < N; i++) {
+    assert.equal(gepadatOlvasat(i, vissza.ertekek[i], vissza.kezdetPerc), KALAND.gepadat.olvasat(i), `minute ${i}`)
+  }
+  assert.equal(gepadatAdatOlvas('51.5 x', '360'), null)
+  assert.equal(gepadatAdatOlvas('51.5', '6:00'), null)
+  assert.equal(gepadatAdatOlvas(undefined, '360'), null)
+  assert.equal(gepadatAdatOlvas('', '360'), null)
 })

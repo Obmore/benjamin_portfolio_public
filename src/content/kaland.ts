@@ -9,14 +9,11 @@ import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
 import { szolgaltatasLevel } from './csomagok.ts'
 import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
+import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat.ts'
 import { EVEK } from './munkaim.ts'
 import { IDOVONAL, evSzoveg } from './tapasztalat.ts'
 
 const NBSP = '\u{a0}'
-/** The decimal comma and the true minus sign of the site's numbers (the demo prints "51,5"). */
-const szam = (x: number): string => x.toFixed(1).replace('.', ',').replace('-', '\u{2212}')
-/** A demo minute counted from midnight as the demo's own clock prints it ("6:00"). */
-const ora = (perc: number): string => `${Math.floor(perc / 60) % 24}:${String(perc % 60).padStart(2, '0')}`
 
 const HONLAP_PAR = JEL.nyito.parok.find((p) => p.id === 'honlap')
 const GEPADAT_PAR = JEL.nyito.parok.find((p) => p.id === 'gepadat')
@@ -36,7 +33,7 @@ export const PALYAZAT_VALLALAS_SZUK = 'Pályázatnál a műszaki részt és a do
 const { gepadat, honlap } = MINTAK
 const EGYSEG = `${NBSP}${gepadat.egyseg}`
 /** The shift as the demo labels it: from the first reading to the demo's own shift-change announcement. */
-const MUSZAK = `${ora(gepadat.kezdetPerc)}\u{2013}${ora(gepadat.muszakValtas.perc)}`
+const MUSZAK = `${percOra(gepadat.kezdetPerc)}\u{2013}${percOra(gepadat.muszakValtas.perc)}`
 
 export const KALAND = {
   /** Controls and states (section 4.1). All Ú. */
@@ -84,7 +81,7 @@ export const KALAND = {
     szimulalt: JEL.nyito.gepadat.szimulalt,
     mondat: `A bemutató ${gepadat.gep} gépének orsóhőmérséklete a délelőtti műszakban (${MUSZAK}), percenként.`,
     /** The live readout under the camera, "7:42 · 52,3 °C": the clock and the number come from the series. */
-    olvasat: (i: number): string => `${gepadatIdo(i)} \u{b7} ${szam(gepadat.ertekek[i])}${EGYSEG}`,
+    olvasat: (i: number): string => gepadatOlvasat(i, gepadat.ertekek[i], gepadat.kezdetPerc),
     /**
      * The labels hung in the scene (all Ú): the clock of an hour, the value at an hour, the maximum and the minimum with their times, and the end of the run where the demo announces the
      * shift change. Every one is a function of the series; the twin lists the same strings (`ikerCim` and the lines hud.ts builds from these), so a label's fact is never only in the picture.
@@ -94,7 +91,7 @@ export const KALAND = {
       ertek: (i: number): string => `${szam(gepadat.ertekek[i])}${EGYSEG}`,
       csucs: (i: number): string => `csúcs ${szam(gepadat.ertekek[i])}${EGYSEG} \u{b7} ${gepadatIdo(i)}`,
       melypont: (i: number): string => `mélypont ${szam(gepadat.ertekek[i])}${EGYSEG} \u{b7} ${gepadatIdo(i)}`,
-      muszakvaltas: `${ora(gepadat.muszakValtas.perc)} műszakváltás`,
+      muszakvaltas: `${percOra(gepadat.muszakValtas.perc)} műszakváltás`,
       /** The picture's dimension lines (they are the chapter 2 labels, kept with the others because they hang in the same scene): the blocks across and down. */
       szeles: `${honlap.racs.oszlop}${NBSP}blokk`,
       magas: `${honlap.racs.sor}${NBSP}blokk`,
