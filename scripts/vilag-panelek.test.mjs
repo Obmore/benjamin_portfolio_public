@@ -22,8 +22,11 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 })
 after(async () => { await server.close() })
-const { KALAND } = await server.ssrLoadModule('/src/content/kaland.ts')
-const { GEPADAT_INDEXEK, GEPADAT_SOROK, MEGALLOK, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadModule('/src/content/panelek.ts')
+const { KALAND: KALAND_ALAP } = await server.ssrLoadModule('/src/content/kaland.ts')
+const { PALYAZAT } = await server.ssrLoadModule('/src/content/palyazat.ts')
+// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
+const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
+const { GEPADAT_INDEXEK, GEPADAT_SOROK, MEGALLOK, megallokLista, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadModule('/src/content/panelek.ts')
 const { VilagMegallok } = await server.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
 const UTVONAL = await server.ssrLoadModule('/src/site/vilag-fooldal/utvonal.ts')
 const { createElement } = await import('react')
@@ -46,6 +49,11 @@ test('panels: the stops are the route chapters in order, plus the opening and Pa
   assert.deepEqual([...MEGALLOK], [...UTVONAL.MEGALLOK], 'the same stops as the scroll-to-route mapping')
   const fejezetek = FEJEZETEK.map((f) => f.id)
   assert.deepEqual(MEGALLOK.filter((m) => fejezetek.includes(m)), fejezetek, 'every world chapter has a stop, in the route order')
+})
+
+test('panels: a build without the Pályázat chapter has the six other stops, in the same order', () => {
+  assert.deepEqual([...megallokLista(true)], ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
+  assert.deepEqual([...megallokLista(false)], ['nyitas', 'gepadat', 'honlap', 'evek', 'partnerek', 'kapcsolat'])
 })
 
 test('panels: the Gépadat list uses the route\'s own hour marks and extremes (one rule, not two)', () => {

@@ -32,7 +32,10 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 })
 after(async () => { await server.close() })
-const { KALAND, PALYAZAT_VALLALAS, PALYAZAT_VALLALAS_SZUK } = await server.ssrLoadModule('/src/content/kaland.ts')
+const { KALAND: KALAND_ALAP } = await server.ssrLoadModule('/src/content/kaland.ts')
+const { PALYAZAT, PALYAZAT_VALLALAS, PALYAZAT_VALLALAS_SZUK } = await server.ssrLoadModule('/src/content/palyazat.ts')
+// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
+const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the route: scenes, hand-overs, captions

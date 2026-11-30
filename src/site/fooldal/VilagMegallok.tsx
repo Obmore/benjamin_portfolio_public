@@ -1,5 +1,7 @@
 import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
+import { PALYAZAT_BE } from '@/content/kapcsolok'
+import { PALYAZAT } from '@/content/palyazat'
 import { GEPADAT_SOROK } from '@/content/panelek'
 
 function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kulso?: boolean }; nev?: string }) {
@@ -13,12 +15,12 @@ function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kul
 }
 
 /**
- * The four world chapter panels on the home page (stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
+ * The four world chapter panels on the home page (three in a build without the Pályázat chapter, src/content/kapcsolok.ts; stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
  * Every string comes from src/content/ (src/content/panelek.ts lists the unapproved ones). Hidden in plain mode, shown in world mode; the layout rules
  * that place them are in the page's own stylesheet (fooldal/vilag-elrendezes.css), so the world layout is there from the first paint.
  */
 export function VilagMegallok() {
-  const { gepadat: G, honlap: H, evek: E, palyazat: P } = KALAND
+  const { gepadat: G, honlap: H, evek: E } = KALAND
   return (
     <div className="vf-megallok" data-vilag-csak="" hidden>
       <section className="vf-megallo" id="vilag-gepadat" data-vilag-megallo="gepadat" data-vilag-cim={G.cim} aria-labelledby="h-vilag-gepadat">
@@ -75,22 +77,24 @@ export function VilagMegallok() {
           <FejezetLink link={JEL.munkak.mind} />
         </div>
       </section>
-      <section className="vf-megallo" id="vilag-palyazat" data-vilag-megallo="palyazat" data-vilag-cim={P.cim} aria-labelledby="h-vilag-palyazat">
-        <div className="vf-panel">
-          <h2 id="h-vilag-palyazat">{P.cim}</h2>
-          <p>{P.vallalas}</p>
-          <h3 className="vf-alcim">{P.ikerCim}</h3>
-          <ol className="vf-lista">
-            {P.lapok.map((l) => (
-              <li key={l.cim}>
-                <b>{l.cim}</b>: <span>{l.mondat}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="vf-jegyzet">{P.hatar}</p>
-          <FejezetLink link={P.level} nev={P.level.nev} />
-        </div>
-      </section>
+      {PALYAZAT_BE && (
+        <section className="vf-megallo" id="vilag-palyazat" data-vilag-megallo="palyazat" data-vilag-cim={PALYAZAT.cim} aria-labelledby="h-vilag-palyazat">
+          <div className="vf-panel">
+            <h2 id="h-vilag-palyazat">{PALYAZAT.cim}</h2>
+            <p>{PALYAZAT.vallalas}</p>
+            <h3 className="vf-alcim">{PALYAZAT.ikerCim}</h3>
+            <ol className="vf-lista">
+              {PALYAZAT.lapok.map((l) => (
+                <li key={l.cim}>
+                  <b>{l.cim}</b>: <span>{l.mondat}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="vf-jegyzet">{PALYAZAT.hatar}</p>
+            <FejezetLink link={PALYAZAT.level} nev={PALYAZAT.level.nev} />
+          </div>
+        </section>
+      )}
     </div>
   )
 }
