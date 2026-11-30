@@ -183,6 +183,7 @@ function vilagLehetseges(): boolean {
 let simaElindult = false
 // Fallback from world mode to the plain home page: starts the home chunk (jel) and the "Rétegek" stacks once when the world exits or fails to load.
 function simaIndit() {
+  root.classList.remove('vilag-var')
   if (simaElindult) return
   simaElindult = true
   for (const init of [jel, retegekBetoltes]) {
@@ -203,6 +204,8 @@ if (vilagEngedelyezett) {
 
 // Each init on its own: one that throws must not keep the home page's script (jel) or the rest from starting, and the waiting class never outlives a failed init.
 if (vilagEngedelyezett && !simaValasztott) {
+  // the world layout of the page's own stylesheet (fooldal/vilag-elrendezes.css) from now on, before the world's files arrive: no plain-then-world jump
+  root.classList.add('vilag-var')
   for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes]) {
     try { init() } catch { /* each init is independent */ }
   }
@@ -214,6 +217,8 @@ if (vilagEngedelyezett && !simaValasztott) {
     window.dispatchEvent(new Event('vilagfooldal:sima'))
   }, 10_000)
 } else {
+  // the head script's quick gate let the world layout in, but the world may not run: the plain layout
+  root.classList.remove('vilag-var')
   simaElindult = true
   for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
