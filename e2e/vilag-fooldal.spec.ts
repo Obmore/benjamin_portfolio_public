@@ -9,7 +9,8 @@ import type { Proba, Vilag } from '../src/vilag/tipusok'
 // Chromium on SwiftShader: the visitor's gate refuses a software renderer, so the gate test runs without the CI hook, reduced motion and a plain-only fragment
 // must win even with it, and the world-mode tests admit SwiftShader through `window.__vilagProba = { szoftveres: true }` (set before any script of the page runs). What this spec
 // and a software frame prove: the static HTML ships the world-only parts hidden and the stops in order, the gate, reduced motion and a plain-only fragment keep the
-// plain page, the scroll drives the route without hijacking it, every way out (the key, the quality ladder, reduced motion) leaves a working plain page, axe passes,
+// plain page, the scroll drives the route without hijacking it, every way out (the key, the quality ladder, reduced motion, a world file that does not load, a lost
+// WebGL context) leaves a working plain page, Save-Data and a browser without WebGL2 get the plain page without a world request, axe passes,
 // nothing overflows at 360 px and every request stays same-origin. What it cannot prove: GPU frame times, the look on hardware, phones, Safari or screen readers.
 test.describe.configure({ timeout: 240_000 })
 
@@ -383,4 +384,46 @@ test('at 360 px the world page has no horizontal overflow', async ({ page }) => 
       expect(m.kilog, 'every panel inside the viewport').toEqual([])
     })
   }
+})
+
+test('a world file that does not load leaves the plain page', async ({ page }) => {
+  await page.route('**/vilag/**', (r) => r.abort())
+  await szoftveresEngedely(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await simaVege(page)
+})
+
+test('a lost WebGL context leaves the plain page', async ({ page }) => {
+  await vilagNyit(page)
+  await page.evaluate(() => {
+    const gl = document.querySelector<HTMLCanvasElement>('.vilag canvas.vilag-vaszon')!.getContext('webgl2')!
+    gl.getExtension('WEBGL_lose_context')!.loseContext()
+  })
+  await simaVege(page)
+})
+
+test('Save-Data gives the plain page and no world request', async ({ page }) => {
+  const kerelmek = vilagKerelmek(page)
+  await szoftveresEngedely(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      get: () => ({ saveData: true, effectiveType: '4g' }),
+      configurable: true,
+    })
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await simaOldal(page, kerelmek)
+})
+
+test('no WebGL2 gives the plain page and no world request', async ({ page }) => {
+  const kerelmek = vilagKerelmek(page)
+  await szoftveresEngedely(page)
+  await page.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).WebGL2RenderingContext
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await simaOldal(page, kerelmek)
 })
