@@ -44,6 +44,9 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   G.ikerOsszegzes,
   G.ikerCim,
   ...GEPADAT_SOROK,
+  // the Gépadat game control: its label, and the readout its output shows before any input (every other readout it can show has the same Ú format, KALAND.gepadat.olvasat)
+  KALAND.jatek.gepadat,
+  G.olvasat(0),
   H.minta,
   H.meretek,
   V.mondat,

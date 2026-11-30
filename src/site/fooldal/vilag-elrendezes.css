@@ -226,6 +226,26 @@
     vertical-align: top;
   }
 
+  /* The Gépadat game control: the label and the readout on one line, the range under them with a 44 px target; the focus ring is the site-wide one. */
+  :root.vilag-var .vf-jatek {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+
+  :root.vilag-var .vf-jatek output {
+    justify-self: end;
+  }
+
+  :root.vilag-var .vf-jatek input {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--kezel);
+  }
+
   :root.vilag-var #partnerek .bus,
   :root.vilag-var #partnerek .offers {
     position: static;

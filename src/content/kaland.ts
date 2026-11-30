@@ -58,6 +58,11 @@ export const KALAND = {
   },
   /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the top key that leaves the world, the names of the two stops that are not chapters. */
   fooldal: { gorgess: 'Görgess', sima: 'Sima nézet', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
+  /** Ú: the chapter games' page controls (stage 4, docs/brief/4-jatekos-reteg.md §4): the labels of the panel controls. All Ú. */
+  jatek: {
+    /** The Gépadat panel's range over the minutes of the run (§4.1). */
+    gepadat: 'Mérés ideje',
+  },
   /**
    * The contact line the world never hides (the link at the foot of every chapter), and chapter 5, "Kapcsolat" (section 4.7). J: "Levelet írok", the address, the response time, the talk request and the
    * heading question are the live page's own, imported; the chapter's name is the page's own nav word. The address is real text and a real link here and in the twin: the particles of chapter 5 only draw it.

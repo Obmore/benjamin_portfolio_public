@@ -1,6 +1,7 @@
 import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
 import { GEPADAT_SOROK } from '@/content/panelek'
+import { MINTAK } from '@/content/mintak'
 
 function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kulso?: boolean }; nev?: string }) {
   return (
@@ -11,6 +12,9 @@ function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kul
     </p>
   )
 }
+
+/** Every readout of the Gépadat range, built at build time so the browser module needs no data: index i is KALAND.gepadat.olvasat(i). */
+const GEPADAT_OLVASATOK: readonly string[] = MINTAK.gepadat.ertekek.map((_, i) => KALAND.gepadat.olvasat(i))
 
 /**
  * The four world chapter panels on the home page (stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
@@ -27,6 +31,12 @@ export function VilagMegallok() {
           <p>{G.mondat}</p>
           {/* the range sentence ends with the simulated-data notice, so the notice is said once */}
           <p className="vf-jegyzet">{G.ikerOsszegzes}</p>
+          {/* the game control, docs/brief/4-jatekos-reteg.md 4.1; the page module src/site/fooldal/jatekok.ts wires it; no pin by default, the output shows the readout of the first minute */}
+          <div className="vf-jatek" data-jatek="gepadat">
+            <label htmlFor="vilag-gepadat-ido">{KALAND.jatek.gepadat}</label>
+            <output htmlFor="vilag-gepadat-ido" aria-live="off" className="mono">{G.olvasat(0)}</output>
+            <input id="vilag-gepadat-ido" type="range" min={0} max={MINTAK.gepadat.ertekek.length - 1} step={1} defaultValue={0} aria-valuetext={G.olvasat(0)} data-olvasatok={JSON.stringify(GEPADAT_OLVASATOK)} />
+          </div>
           <details className="vf-reszlet">
             <summary>{G.ikerCim}</summary>
             <ul className="vf-lista mono">
