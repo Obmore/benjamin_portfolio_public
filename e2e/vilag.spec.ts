@@ -135,7 +135,7 @@ async function vaszonKep(page: Page): Promise<Kep> {
     for (let i = 0; i < d.length; i += 4) {
       const m = Math.max(d[i], d[i + 1], d[i + 2])
       if (m > 96) fenyes++
-      if (m < 24) sotet++
+      if (m < 40) sotet++ // dark: the Cianotípia night-blue ground (--papir #07111F, brightest channel 31) and anything darker
       szinek.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4))
     }
     const n = d.length / 4

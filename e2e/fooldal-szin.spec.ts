@@ -109,18 +109,20 @@ test.describe('light system', () => {
     await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('vilagos')
   })
 
-  test('H3: the key is one key in the selector form: empty square and 1.5 px outline in light, filled square and 2.5 px outline in dark, a hover face, 2 px down while pressed', async ({ page }) => {
+  test('H3: the key is one key in the selector form: empty square and 1.5 px outline in light, filled square, exposed face and 2.5 px outline in dark, a hover face, 2 px down while pressed', async ({ page }) => {
     await home(page)
     const key = page.locator('.tkey')
     const look = () => key.evaluate((el) => {
       const cs = getComputedStyle(el), sq = getComputedStyle(el, '::before'), lap = getComputedStyle(document.querySelector('header')!).getPropertyValue('--lap').trim()
-      return { face: cs.backgroundColor, outline: cs.borderTopWidth, inset: cs.boxShadow, square: sq.backgroundColor, squareSize: [sq.width, sq.height], transform: cs.transform, lap }
+      return { face: cs.backgroundImage, position: cs.backgroundPosition, outline: cs.borderTopWidth, inset: cs.boxShadow, square: sq.backgroundColor, squareSize: [sq.width, sq.height], transform: cs.transform, lap }
     })
     const light = await look()
     expect(light.inset).toBe('none')
     expect(light.square, 'the square is empty in light').toBe('rgba(0, 0, 0, 0)')
     expect(light.squareSize).toEqual(['8px', '8px'])
-    expect(hex(light.face), 'the face is the sheet').toBe(tok(LIGHT, 'lap'))
+    // the exposure (Cianotípia): the face is a strip twice the key's width, its unexposed (sheet) half in view in light
+    expect(light.face, 'the face is the cyanotype strip').toMatch(/linear-gradient/)
+    expect(light.position, 'the sheet half is in view').toBe('100% 0px')
     await key.hover()
     expect((await look()).face, 'a 12 % blue tint on hover').not.toBe(light.face)
     await page.mouse.move(0, 0)
@@ -129,6 +131,7 @@ test.describe('light system', () => {
     await page.mouse.move(0, 0)
     await expect.poll(async () => hex((await look()).square), { timeout: 3000 }).toBe(tok(DARK, 'kezel'))
     const dark = await look()
+    expect(dark.position, 'dark: the exposed (blue) half is in view').toBe('0px 0px')
     expect(dark.inset, 'the extra pixel of the 2.5 px outline is an inset line in ink').toMatch(/inset/)
     expect(dark.inset).toMatch(/0px 0px 0px 1px/)
     await key.hover()
