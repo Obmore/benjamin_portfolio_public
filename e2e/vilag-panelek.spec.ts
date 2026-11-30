@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { KALAND } from '../src/content/kaland'
+import { KALAND as KALAND_ALAP } from '../src/content/kaland'
 import { GEPADAT_SOROK } from '../src/content/panelek'
+import { PALYAZAT } from '../src/content/palyazat'
+// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
+const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
 // Stage 3 of the world home page: the information panels and their rhythm (docs/vilag-panelek.md §8). The stops are the stage-1 sections
 // (src/site/fooldal/VilagMegallok.tsx and the Nyitás, Partnerek, Kapcsolat sections); their layout is in the page's own stylesheet (fooldal/vilag-elrendezes.css),

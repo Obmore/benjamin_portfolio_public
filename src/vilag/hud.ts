@@ -1,13 +1,18 @@
 // The world's DOM: the root, the canvas, the loader scene, the controls, the route lane, the depth slider, the readout and the text twin. Built when the world is made, not when its module loads.
 // Every word comes from src/content/kaland.ts; every control is a real element with a name; the canvas is aria-hidden and the twin is the accessible copy of what it shows.
 import { KALAND } from '../content/kaland.ts'
+import { PALYAZAT_BE } from '../content/kapcsolok.ts'
 import { MINTAK } from '../content/mintak.ts'
+import { PALYAZAT } from '../content/palyazat.ts'
 import { FELIRAT_HORGONY, type Felirat, type Helyzet } from './feliratok.ts'
 import { GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo, type HatasNev, type RetegNev } from './hatasok.ts'
 import { FEJEZETEK, type FejezetId } from './idovonal.ts'
 import { NEZET_NEV, type NezetId } from './nezet.ts'
 import { palya } from './palya.ts'
 import CSS from './vilag.css?inline'
+
+/** A chapter's title. Pályázat's comes from its own module and only in a build that has the chapter (src/content/kapcsolok.ts). */
+const fejezetCim = (id: FejezetId): string => (id === 'palyazat' ? (PALYAZAT_BE ? PALYAZAT.cim : '') : KALAND[id].cim)
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, klassz?: string, szoveg?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
@@ -125,16 +130,18 @@ function ikerEpit(): HTMLElement {
   tabla.append(thead, tbody)
   iker.append(el('h2', undefined, e.cim), el('p', undefined, e.mondat), tabla, el('p', undefined, e.zaro))
 
-  // Chapter 4: the sentence, the sheets (title and sentence of each), the limit and the mail link.
-  const p = KALAND.palyazat
-  const lapok = el('ul')
-  for (const l of p.lapok) lapok.append(el('li', undefined, `${l.cim}: ${l.mondat}`))
-  const pl = el('a', undefined, p.level.felirat)
-  pl.href = p.level.href
-  pl.setAttribute('aria-label', p.level.nev)
-  const pp = el('p')
-  pp.append(pl)
-  iker.append(el('h2', undefined, p.cim), el('p', undefined, p.vallalas), el('h3', undefined, p.ikerCim), lapok, el('p', undefined, p.hatar), pp)
+  // Chapter 4 (only in a build that has the chapter): the sentence, the sheets (title and sentence of each), the limit and the mail link.
+  if (PALYAZAT_BE) {
+    const p = PALYAZAT
+    const lapok = el('ul')
+    for (const l of p.lapok) lapok.append(el('li', undefined, `${l.cim}: ${l.mondat}`))
+    const pl = el('a', undefined, p.level.felirat)
+    pl.href = p.level.href
+    pl.setAttribute('aria-label', p.level.nev)
+    const pp = el('p')
+    pp.append(pl)
+    iker.append(el('h2', undefined, p.cim), el('p', undefined, p.vallalas), el('h3', undefined, p.ikerCim), lapok, el('p', undefined, p.hatar), pp)
+  }
 
   // Chapter 5: the address as text and as a link (the particles of the scene only draw it), the response time, the talk request.
   const k = KALAND.kapcsolat
@@ -219,7 +226,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   const utGombok = new Map<FejezetId, HTMLButtonElement>()
   for (const f of FEJEZETEK) {
     const li = el('li')
-    const g = gomb(KALAND[f.id].cim)
+    const g = gomb(fejezetCim(f.id))
     g.dataset.fejezet = f.id
     utGombok.set(f.id, g)
     li.append(g)
@@ -300,7 +307,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
     gepadat: [KALAND.gepadat.cim, KALAND.gepadat.mondat, KALAND.gepadat.szimulalt],
     honlap: [KALAND.honlap.cim, KALAND.honlap.mondat, KALAND.honlap.minta],
     evek: [KALAND.evek.cim, KALAND.evek.mondat, KALAND.evek.zaro],
-    palyazat: [KALAND.palyazat.cim, KALAND.palyazat.vallalas, KALAND.palyazat.hatar],
+    palyazat: PALYAZAT_BE ? [PALYAZAT.cim, PALYAZAT.vallalas, PALYAZAT.hatar] : ['', '', ''],
     kapcsolat: [KALAND.kapcsolat.cim, KALAND.kapcsolat.mondat, KALAND.kapcsolat.valaszido],
   }
   for (const fe of FEJEZETEK) {

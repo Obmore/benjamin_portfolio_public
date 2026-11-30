@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { KALAND } from '../src/content/kaland'
+import { KALAND as KALAND_ALAP } from '../src/content/kaland'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak'
 import { IDOVONAL } from '../src/content/tapasztalat'
+import { PALYAZAT } from '../src/content/palyazat'
 import { evekAdat } from '../src/vilag/evek'
 import { GAZDAG_HATASOK, RETEGEK } from '../src/vilag/hatasok'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, jelenetPl } from '../src/vilag/idovonal'
@@ -12,6 +13,8 @@ import { LEPESEK } from '../src/vilag/toltes'
 import { toltesIndex } from '../src/vilag/toltoszal'
 import { ALAP_HATASOK } from '../src/vilag/utofeldolgozas'
 import type { Allapot, Beallitas, BezarOk, NezetId, Vilag } from '../src/vilag/tipusok'
+// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
+const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
 // The adventure world's engine (src/vilag/, built into dist/vilag/vilag-<hash>.js; thread V2). The home page links the bundle through its world mode (e2e/vilag-fooldal.spec.ts); this spec drives the engine directly: it imports the built
 // file into a real built page (/aszf/ stands in for the page the world will cover) and drives it through its public face (`keszit`, `Vilag`).

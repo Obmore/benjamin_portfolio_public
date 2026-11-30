@@ -8,10 +8,10 @@ import { progU, rajzol } from '../src/vilag/gl.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMasolat } from '../src/vilag/hatasok.ts'
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
-import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
+import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, fejezetLista, Halado } from '../src/vilag/idovonal.ts'
 import { hangNota } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
-import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
+import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, kulcskockaLista, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
 import { AMPY, GX, KAMERA_ELOL, LZ, PADLO, PIC_SHIFT, PICW, REPULES_VEGE, ZP, cx, palya } from '../src/vilag/palya.ts'
 import { KERET, KIND, RACS_KULCS, racs } from '../src/vilag/racs.ts'
 import { kepAtlag } from '../src/vilag/reszecskek.ts'
@@ -174,6 +174,15 @@ test('timeline: chapters take over in order, and the route lane keys point at th
   assert.equal(fejezetAt(0.9 * ELSO_SZAKASZ).id, 'honlap')
   assert.equal(fejezetAt(ELSO_SZAKASZ).id, 'honlap')
   assert.equal(fejezetAt(1).id, 'kapcsolat')
+})
+
+test('timeline without Pályázat: the four other chapters in order, each rest position inside its chapter, and Kapcsolat from Pályázat\'s hand-over on', () => {
+  const lista = fejezetLista(false)
+  assert.deepEqual(lista.map((f) => f.id), ['gepadat', 'honlap', 'evek', 'kapcsolat'])
+  for (let i = 1; i < lista.length; i++) assert.ok(lista[i].tol > lista[i - 1].tol, 'strictly increasing')
+  for (const f of lista) assert.equal(fejezetAt(f.nyugalom, lista).id, f.id, `${f.id}'s rest position is inside the chapter`)
+  assert.equal(fejezetAt(fejezetLista(true).find((f) => f.id === 'palyazat').nyugalom, lista).id, 'kapcsolat')
+  assert.equal(fejezetAt(1, lista).id, 'kapcsolat')
 })
 
 test('progress: it eases toward the target, snaps when close, clamps, and does not ease when still', () => {
@@ -505,6 +514,29 @@ test('looks: the keyframes are in order, start at the opening and finish at the 
   assert.equal(Math.abs(KULCSKOCKAK[1].p - REPULES_VEGE * ELSO_SZAKASZ) < 1e-12, true, 'the cross-fade to Áramlás is over when the flight begins')
   // the formation chapters, as the owner approved the mapping: Évek Mérőműszer, Pályázat Színpad, Kapcsolat Áramlás
   assert.deepEqual(KULCSKOCKAK.map((k) => k.nezet), ['muszer', 'aramlas', 'aramlas', 'szinpad', 'szinpad', 'muszer', 'muszer', 'szinpad', 'szinpad', 'aramlas', 'aramlas'])
+})
+
+test('kulcskockaLista without Pályázat: Évek Mérőműszer cross-fades straight to Kapcsolat Áramlás at 0.64', () => {
+  assert.deepEqual(kulcskockaLista(true), KULCSKOCKAK)
+  const E = ELSO_SZAKASZ
+  const ki = kulcskockaLista(false)
+  assert.deepEqual(ki, [
+    { p: 0, nezet: 'muszer' },
+    { p: 0.22 * E, nezet: 'aramlas' },
+    { p: 0.5 * E, nezet: 'aramlas' },
+    { p: 0.85 * E, nezet: 'szinpad' },
+    { p: E, nezet: 'szinpad' },
+    { p: 0.46, nezet: 'muszer' },
+    { p: 0.6, nezet: 'muszer' },
+    { p: 0.69, nezet: 'aramlas' },
+    { p: 1, nezet: 'aramlas' },
+  ])
+  for (let i = 1; i < ki.length; i++) assert.equal(ki[i].p > ki[i - 1].p, true)
+  assert.equal(nezetNev(0.8, ki), 'aramlas')
+  assert.equal(nezetAt(0.8, ki), NEZETEK.aramlas)
+  assert.equal(nezetNev(0.56, ki), 'muszer')
+  assert.equal(nezetAt(0.56, ki), NEZETEK.muszer)
+  for (let i = 69; i <= 100; i++) assert.equal(nezetNev(i / 100, ki), 'aramlas')
 })
 
 test('looks: Mérőműszer opens, Áramlás flies, Színpad stages, and each formation chapter has its own look at its rest position', () => {
