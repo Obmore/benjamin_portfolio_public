@@ -119,8 +119,8 @@ html:not(.jel-kesz) .tkey, html:not(.jel-kesz) .szkey { visibility: hidden; }
    the Prussian-blue half slides in from the left, and the 8 px mark turns from a square (the sheet) to a diamond (the blueprint mark). Turning back
    bleaches it. Colours are the tokens; the label keeps its ink on both faces (tokens-contrast.test.mjs, "exposure"). The slide and the turn run only
    under prefers-reduced-motion: no-preference; otherwise the face changes at once. */
-.tkey { --tk-lap: var(--lap); background: linear-gradient(to right, color-mix(in oklch, var(--kezel) 20%, var(--lap)) 50%, var(--tk-lap) 50%) 100% 0 / 200% 100% no-repeat; }
-.tkey:hover { --tk-lap: color-mix(in oklch, var(--kezel) 12%, var(--lap)); background-color: transparent; }
+.tkey { --tk-lap: var(--lap); --tk-be: color-mix(in oklch, var(--kezel) 20%, var(--lap)); background: linear-gradient(to right, var(--tk-be) 50%, var(--tk-lap) 50%) 100% 0 / 200% 100% no-repeat; }
+.tkey:hover { --tk-lap: color-mix(in oklch, var(--kezel) 12%, var(--lap)); --tk-be: color-mix(in oklch, var(--kezel) 30%, var(--lap)); background-color: transparent; }
 .tkey[aria-checked="true"] { background-position: 0 0; }
 .tkey[aria-checked="true"]::before { transform: rotate(45deg) scale(.86); }
 @media (prefers-reduced-motion: no-preference) {

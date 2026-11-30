@@ -184,12 +184,15 @@ test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pa
 const keretCss = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
 const savCss = fs.readFileSync(path.join(root, 'src/site/vilag-sav/sav.css'), 'utf8')
 test('exposure: both keys declare the ruled face (--kezel 20 % into --lap)', () => {
-  for (const css of [keretCss, savCss]) assert.ok(css.includes('color-mix(in oklch, var(--kezel) 20%, var(--lap)) 50%'))
+  for (const css of [keretCss, savCss]) {
+    assert.ok(css.includes('--tk-be: color-mix(in oklch, var(--kezel) 20%, var(--lap));'))
+    assert.ok(css.includes('--tk-be: color-mix(in oklch, var(--kezel) 30%, var(--lap));'), 'the hovered exposed face')
+  }
 })
 for (const theme of ['light', 'dark']) {
-  for (const [fg, min] of [['tinta', 4.5], ['kezel', 3]]) {
-    test(`exposure (${theme}): --${fg} on the exposed face is at least ${min}`, () => {
-      const face = mixOklab(jelToken(theme, 'kezel'), jelToken(theme, 'lap'), 0.2)
+  for (const [fg, min, share] of [['tinta', 4.5, 0.2], ['kezel', 3, 0.2], ['tinta', 4.5, 0.3]]) {
+    test(`exposure (${theme}): --${fg} on the exposed face (${share * 100} % blue) is at least ${min}`, () => {
+      const face = mixOklab(jelToken(theme, 'kezel'), jelToken(theme, 'lap'), share)
       const ratio = contrast(jelToken(theme, fg), face)
       assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
     })
