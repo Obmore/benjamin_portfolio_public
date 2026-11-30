@@ -25,3 +25,11 @@ html.vilag-fooldal .foot {
 html.vilag-fooldal .hdr .tkey {
   visibility: visible;
 }
+
+/* Stage 5: on a page turn the world's canvas is a snapshot of its own, so it can leave with its own move (src/site/lapcsere.css) instead of
+   sliding with the page. Only where motion is allowed, as the page turn itself. */
+@media (prefers-reduced-motion: no-preference) {
+  html.vilag-fooldal .vilag[data-hatter] {
+    view-transition-name: vilag;
+  }
+}
