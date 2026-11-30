@@ -3,11 +3,20 @@
 // The scene's hung labels and the old text twin (hud.ts `ikerEpit`) said the same facts; the panels are now the one accessible copy of them.
 import { JEL } from './fooldal.ts'
 import { KALAND } from './kaland.ts'
+import { PALYAZAT_BE } from './kapcsolok.ts'
 import { MINTAK } from './mintak.ts'
+import { PALYAZAT } from './palyazat.ts'
 
-/** The stops of the route in reading order (§4). `partnerek` has no scene of its own; it sits between the Pályázat rest and the hand-over into Kapcsolat. */
-export const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
-export type MegalloId = (typeof MEGALLOK)[number]
+/** The stops of the route in reading order (§4). `partnerek` has no scene of its own; it sits just before the hand-over into Kapcsolat begins (after the Pályázat rest, or after the Évek rest in a build without Pályázat; src/site/vilag-fooldal/utvonal.ts `partnerekHely`). */
+const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+export type MegalloId = (typeof MINDEN_MEGALLO)[number]
+
+/** The stops of a build; without the Pályázat chapter every other stop in the same order. */
+export function megallokLista(palyazat: boolean): readonly MegalloId[] {
+  return palyazat ? MINDEN_MEGALLO : MINDEN_MEGALLO.filter((id) => id !== 'palyazat')
+}
+
+export const MEGALLOK: readonly MegalloId[] = megallokLista(PALYAZAT_BE)
 
 const E = MINTAK.gepadat.ertekek
 const N = E.length
@@ -33,7 +42,7 @@ export const GEPADAT_INDEXEK = { ora: ORA_IDX, max: I_MAX, min: I_MIN } as const
 const G = KALAND.gepadat
 const H = KALAND.honlap
 const V = KALAND.evek
-const P = KALAND.palyazat
+const P = PALYAZAT
 
 /**
  * Every Ú string (a proposal the owner has not approved, see the header of kaland.ts) that a panel renders. Stage 7 (the live switch) is the owner's approval of exactly this list;
@@ -47,12 +56,8 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   H.minta,
   H.meretek,
   V.mondat,
-  P.cim,
-  P.vallalas,
-  P.ikerCim,
-  ...P.lapok.flatMap((l) => [l.cim, l.mondat]),
-  P.hatar,
-  P.level.nev,
+  // the Pályázat panel strings are listed only in a build that has the panel
+  ...(PALYAZAT_BE ? [P.cim, P.vallalas, P.ikerCim, ...P.lapok.flatMap((l) => [l.cim, l.mondat]), P.hatar, P.level.nev] : []),
 ]
 
 /** The approved (J) strings the world panels render: imported from the live page's content, listed so the test can tell every rendered string's status. */
@@ -69,5 +74,5 @@ export const PANEL_JOVAHAGYOTT: readonly string[] = [
   ...V.sorok.flatMap((s) => [s.ev, s.terulet]),
   V.zaro,
   JEL.munkak.mind.felirat,
-  P.level.felirat,
+  ...(PALYAZAT_BE ? [P.level.felirat] : []),
 ]

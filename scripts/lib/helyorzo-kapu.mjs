@@ -45,3 +45,8 @@ export function kapuUzenet(lista) {
 export function elesBuild(env = process.env) {
   return env.ELES_BUILD === '1'
 }
+
+/** True when the build includes the Pályázat chapter: every build that is not a production build (ELES_BUILD=1), and a production build that asks for it (VILAG_PALYAZAT=1, the preview deploy). */
+export function palyazatBuild(env = process.env) {
+  return env.ELES_BUILD !== '1' || env.VILAG_PALYAZAT === '1'
+}
