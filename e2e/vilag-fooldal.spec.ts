@@ -190,6 +190,8 @@ test('without the CI hook the gate refuses the software renderer and the page is
   const kerelmek = vilagKerelmek(page)
   // The renderer reads as SwiftShader even on a host with a GPU (as the entry-button spec did), so the refusal does not depend on the host.
   await page.addInitScript(() => {
+    // The empty hook passes the automation check in main.ts, so the gate's software-renderer refusal is what this test exercises.
+    window.__vilagProba = {}
     const eredeti = WebGL2RenderingContext.prototype.getParameter
     WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, p: GLenum): unknown {
       if (p === 0x9246) return 'Google SwiftShader'
