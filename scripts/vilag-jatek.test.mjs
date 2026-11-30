@@ -13,6 +13,7 @@ import {
   HOSSZU_NYOMAS,
   JATEK_ESEMENY,
   KIEMELES_HALVANY,
+  KIEMELES_IDO,
   KOPPINTAS_IDO,
   KOPPINTAS_MOZGAS,
   NEM_VILAG,
@@ -208,6 +209,32 @@ test('Évek: the kept lane stays bright, the others dim by the set amount, nothi
   assert.equal(kiemelesAlfa(n, 1, 0.5)[3], Math.fround(1 - KIEMELES_HALVANY * 0.5))
   // more lanes than groups: the last group is shared and stays bright when one of its lanes is kept
   assert.equal(kiemelesAlfa(12, 10, 1)[(CSOPORT_MAX - 1) * 4 + 3], 1)
+})
+
+test('Évek: the scene keeps one lane bright through its own groups, at once when asked and over KIEMELES_IDO otherwise, and the kept lane stays kept while the others brighten', () => {
+  const E = evekAdat(IDOVONAL, 2026)
+  const n = E.savok.length
+  const alfa = () => Array.from(E.csoportok(0))
+  const vart = (kept, ero) => Array.from(kiemelesAlfa(n, kept, ero))
+  assert.deepEqual(alfa(), vart(null, 0), 'nothing chosen: every group bright')
+  E.kiemel(2, true)
+  assert.deepEqual(alfa(), vart(2, 1))
+  assert.equal(E.kiemelesLep(1 / 60), false, 'at rest nothing moves')
+  E.kiemel(null, true)
+  assert.deepEqual(alfa(), vart(null, 0))
+  E.kiemel(4)
+  assert.deepEqual(alfa(), vart(4, 0), 'the dimming has not started')
+  assert.equal(E.kiemelesLep(KIEMELES_IDO / 2), true)
+  assert.deepEqual(alfa(), vart(4, 0.5))
+  E.kiemelesLep(KIEMELES_IDO)
+  assert.deepEqual(alfa(), vart(4, 1))
+  E.kiemel(null)
+  E.kiemelesLep(KIEMELES_IDO / 2)
+  assert.deepEqual(alfa(), vart(4, 0.5), 'fading out, lane 4 is still the kept one')
+  E.kiemelesLep(Infinity)
+  assert.deepEqual(alfa(), vart(null, 0))
+  assert.equal(E.kiemelesLep(1 / 60), false)
+  assert.ok(KIEMELES_IDO > 0 && KIEMELES_IDO <= 0.5, 'a short ease')
 })
 
 test('Kapcsolat: the replay starts from nothing, types the whole address in its time, never shows more than the route does, and leaves the route\'s clock alone otherwise', () => {
