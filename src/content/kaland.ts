@@ -44,7 +44,7 @@ export const KALAND = {
     /** The world's region name; the canvas itself is aria-hidden and the twin is the accessible copy. */
     nev: 'Térbeli nézet',
     /** The exit key; `billentyu` is its keyboard sign, and `nev` starts with the visible label so speech-input users can say what they see (WCAG 2.5.3). */
-    kilepes: { felirat: 'Sima oldal', nev: 'Sima oldal: kilépés a térbeli nézetből', billentyu: 'Esc' },
+    kilepes: { felirat: 'Sima nézet', nev: 'Sima nézet: kilépés a térbeli nézetből', billentyu: 'Esc' },
     hang: 'Hang',
     /** The visible state word of the sound key. */
     hangAllapot: { be: 'be', ki: 'ki' },
@@ -56,8 +56,8 @@ export const KALAND = {
     /** The way back inside the error box (distinct from the header's exit key so the two are never confused). */
     hibaKilepes: 'Vissza az oldalra',
   },
-  /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the top key that leaves the world, the names of the two stops that are not chapters. */
-  fooldal: { gorgess: 'Görgess', sima: 'Sima nézet', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
+  /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the key back into the world, the names of the two stops that are not chapters. */
+  fooldal: { gorgess: 'Görgess', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
   /**
    * The contact line the world never hides (the link at the foot of every chapter), and chapter 5, "Kapcsolat" (section 4.7). J: "Levelet írok", the address, the response time, the talk request and the
    * heading question are the live page's own, imported; the chapter's name is the page's own nav word. The address is real text and a real link here and in the twin: the particles of chapter 5 only draw it.
