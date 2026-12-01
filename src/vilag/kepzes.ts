@@ -53,6 +53,8 @@ export class KepzesProgramok {
 export class Kepzes implements Jelenet {
   readonly id: string
   readonly feliratok: readonly Felirat[]
+  /** Optional formation-clock override set by the engine for the Kapcsolat scene during a replay (docs/brief/4-jatekos-reteg.md 4.4). */
+  oraFelulir: ((ora: number) => number) | null = null
   private readonly gl: WebGL2RenderingContext
   private readonly adat: KepzesAdat
   private readonly pr: KepzesProgramok
@@ -114,7 +116,7 @@ export class Kepzes implements Jelenet {
     const pl = k.p
     const v = nez(poz.eye, poz.tgt)
     const vp = mul(persp(poz.fov, k.asp, 0.1, 200, poz.shift ?? 0), v.m)
-    const ora = A.ora(pl)
+    const ora = this.oraFelulir ? this.oraFelulir(A.ora(pl)) : A.ora(pl)
     const kesz = A.idotartam + 1
     const c01 = korl(ora / kesz, 0, 1) // how far the scene has formed, 0..1
     const n = Math.max(1000, Math.floor(k.db * A.resz))

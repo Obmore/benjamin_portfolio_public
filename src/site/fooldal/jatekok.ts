@@ -1,4 +1,4 @@
-// The page side of the world chapter games (docs/brief/4-jatekos-reteg.md §2, §4.1 and §4.3, the Gépadat and Évek games): each game's native control in its panel and the sentence it writes.
+// The page side of the world chapter games (docs/brief/4-jatekos-reteg.md §2, §4.1, §4.3 and §4.4, the Gépadat, Évek and Kapcsolat games): each game's native control in its panel and the sentence it writes.
 // The page owns the words, so the sentence never waits for the world; it talks to the world only through the event of src/site/jatek-esemeny.ts, imports
 // nothing from src/vilag/, and from src/content/ only the dependency-free formatter, so its bundle carries no sample data (the range carries the values).
 import { gepadatAdatOlvas, gepadatOlvasat } from '../../content/gepadat-olvasat.ts'
@@ -169,7 +169,24 @@ function honlap(): void {
   })
 }
 
-for (const indit of [gepadat, honlap, evek]) {
+/** Wires the Kapcsolat game (docs/brief/4-jatekos-reteg.md 4.4): highlights the real mail link for 2 s when the world replays the address. */
+function kapcsolat(): void {
+  const link = document.querySelector<HTMLAnchorElement>('#kapcsolat .cmz-linkek a[data-esemeny="email"]')
+  if (!link) return
+  let ido: number | undefined
+  document.addEventListener(JATEK_ESEMENY, (e: Event) => {
+    const d = (e as CustomEvent<JatekEsemeny>).detail
+    if (!d || d.forras !== 'vilag' || d.jatek !== 'kapcsolat') return
+    if (ido !== undefined) window.clearTimeout(ido)
+    link.classList.add('vf-kiemelt')
+    ido = window.setTimeout(() => {
+      link.classList.remove('vf-kiemelt')
+      ido = undefined
+    }, 2000)
+  })
+}
+
+for (const indit of [gepadat, honlap, evek, kapcsolat]) {
   try {
     indit()
   } catch {

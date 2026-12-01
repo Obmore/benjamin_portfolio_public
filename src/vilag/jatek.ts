@@ -188,24 +188,44 @@ export function ujragepeles(ora: number, kezdet: number | null, most: number, te
   return Math.min(ora, teljes * t)
 }
 
-/** Whether a screen point is over the drawn address: the screen box of the ink's world box (kapcsolat.ts `doboz`, on the text plane z = 0) with `res` pixels of slack. */
-export function cimTalalat(doboz: { x0: number; x1: number; y0: number; y1: number }, vp: Float32Array, sw: number, sh: number, px: number, py: number, res = 6): boolean {
+/** The replay's normalized progress in (0, 1) while it runs, or 0 outside it (the state the tests read). */
+export function ujragepelesAllas(kezdet: number | null, most: number, hossz = UJRAGEPELES_HOSSZ): number {
+  if (kezdet === null) return 0
+  const t = (most - kezdet) / hossz
+  if (t >= 1 || t < 0) return 0
+  return Math.max(0.001, t)
+}
+
+/** The screen box of the drawn address (kapcsolat.ts `doboz`, on the text plane z = 0), or null when any corner is behind the camera. */
+export function cimKeret(doboz: { x0: number; x1: number; y0: number; y1: number }, vp: Float32Array, sw: number, sh: number): { x0: number; y0: number; x1: number; y1: number } | null {
   const sarkok = [
     kepre(vp, [doboz.x0, doboz.y0, 0], sw, sh),
     kepre(vp, [doboz.x1, doboz.y0, 0], sw, sh),
     kepre(vp, [doboz.x0, doboz.y1, 0], sw, sh),
     kepre(vp, [doboz.x1, doboz.y1, 0], sw, sh),
   ]
-  if (sarkok.some((s) => s === null)) return false
+  if (sarkok.some((s) => s === null)) return null
   const xs = sarkok.map((s) => s!.x)
   const ys = sarkok.map((s) => s!.y)
-  return px >= Math.min(...xs) - res && px <= Math.max(...xs) + res && py >= Math.min(...ys) - res && py <= Math.max(...ys) + res
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
+}
+
+/** Whether a screen point is over the drawn address: the screen box of the ink's world box (kapcsolat.ts `doboz`, on the text plane z = 0) with `res` pixels of slack. */
+export function cimTalalat(doboz: { x0: number; x1: number; y0: number; y1: number }, vp: Float32Array, sw: number, sh: number, px: number, py: number, res = 6): boolean {
+  const k = cimKeret(doboz, vp, sw, sh)
+  if (!k) return false
+  return px >= k.x0 - res && px <= k.x1 + res && py >= k.y0 - res && py <= k.y1 + res
 }
 
 /** The long press: down at least this long (ms) and moved at most `KOPPINTAS_MOZGAS` pixels. A tap: up within `KOPPINTAS_IDO` ms. */
 export const HOSSZU_NYOMAS = 450
 export const KOPPINTAS_IDO = 300
 export const KOPPINTAS_MOZGAS = 8
+
+/** Whether a `contextmenu` event belongs to a press that started on the drawn address and stayed within `KOPPINTAS_MOZGAS`. */
+export function cimMenu(start: Pont | null, x: number, y: number): boolean {
+  return start !== null && Math.hypot(x - start.x, y - start.y) <= KOPPINTAS_MOZGAS
+}
 
 /** What a press was: a tap, a long press, or neither (a drag is a scroll and belongs to the page). */
 export function nyomasFajta(dx: number, dy: number, ms: number): 'koppintas' | 'hosszu' | null {
