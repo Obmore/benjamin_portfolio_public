@@ -97,9 +97,9 @@ jobs:
     # On e0471e9 `e2e (vilag 3/4)` was cancelled at 15 min 03 s with every test that had run passing. The cause is one serial group, "the chapter games
     # on one world load" in e2e/vilag-jatek.spec.ts: 18 tests on one shared world, about 50-60 s each in CI, so about 18 minutes on one worker.
     # Decision 2026-12-01 under owner decision N6 (more CI capacity on the public repo, where Actions minutes are free): 25 minutes for this job only.
-    # Playwright keeps a serial group in one shard and cuts shards as contiguous slices of the test list, so more shards did not shorten it. That group is now one world load per
-    # game (four groups of 4 to 6 tests): they still land in one shard, but its two workers share them instead of one worker running all of them. The 25 minutes stay until a run
-    # shows every shard back under 15.
+    # Playwright keeps a serial group in one shard, so more shards do not shorten it. Splitting it into one world load per game does not either (tried on d14a7e5, #24):
+    # Playwright cuts shards as contiguous slices of the test list, so the four groups stayed in shard 3, ran two at a time on its two workers, and two software-rendered
+    # worlds at once on this runner starved each other (two timing checks failed, 15.6 min). If this job nears 25 minutes, make the game tests faster instead.
     timeout-minutes: 25
     strategy:
       fail-fast: false
