@@ -10,8 +10,9 @@ import { NEM_VILAG, blokkKepponton, honlapSorozat, honlapSorrend } from '../src/
 // Stage 4b of the world home page: the chapter mini-games (docs/brief/4-jatekos-reteg.md 4; this file covers Gépadat (4.1), Honlap (4.2), Évek (4.3) and Kapcsolat (4.4)).
 // Chromium on SwiftShader with the world admitted through the CI hook as in e2e/vilag-fooldal.spec.ts.
 // CI time is the constraint (all world specs share one shard): every world-on test runs on ONE world load,
-// a serial group whose beforeAll opens the page, with a reset between tests, and later games add their tests to that group;
-// the world-off case is the only other page load.
+// a serial group whose beforeAll opens the page, with a reset between tests, and later games add their tests to that group
+// (a second running world on another worker starves both on the software renderer, so no world-on test runs outside it);
+// the only other page loads are the two cases without a running world: a world that fails to start, and a world module that never arrives.
 test.describe.configure({ timeout: 240_000 })
 
 const N = MINTAK.gepadat.ertekek.length
@@ -306,12 +307,24 @@ async function cimPont(page: Page): Promise<{ x: number; y: number }> {
   return pont!
 }
 
-/** Dispatches a 500 ms touch long press with contextmenu at (x, y) and returns what it hit and whether contextmenu was prevented. */
-function hosszuNyomas(page: Page, x: number, y: number): Promise<{ hol: 'panel' | 'vilag'; tiltva: boolean }> {
+/** What a long press hit and whether its contextmenu was prevented. */
+type Nyomas = { hol: 'panel' | 'vilag'; tiltva: boolean }
+
+/** The window while a test lags the frame clock: the page's own requestAnimationFrame, kept to restore. */
+type RafAblak = { __rafEredeti?: typeof window.requestAnimationFrame }
+
+/**
+ * Dispatches a 500 ms touch long press with contextmenu at (x, y) and returns what it hit and whether contextmenu was prevented.
+ * With `replayUtan`, the same evaluate then awaits one animation frame and also returns the Kapcsolat replay progress read in that frame's callback:
+ * the world's frame loop requested its frame before that callback, so the loop's replay end check has run by then (a read in a later evaluate races the 0.7 s replay).
+ */
+function hosszuNyomas(page: Page, x: number, y: number): Promise<Nyomas>
+function hosszuNyomas(page: Page, x: number, y: number, opciok: { replayUtan: true }): Promise<Nyomas & { replay: number }>
+function hosszuNyomas(page: Page, x: number, y: number, opciok?: { replayUtan: true }): Promise<Nyomas & { replay?: number }> {
   return page.evaluate(
-    async ({ px, py, szelekt }) => {
+    async ({ px, py, szelekt, replayUtan }) => {
       const el = document.elementFromPoint(px, py)
-      if (!el) return { hol: 'vilag' as const, tiltva: false }
+      if (!el) return replayUtan ? { hol: 'vilag' as const, tiltva: false, replay: 0 } : { hol: 'vilag' as const, tiltva: false }
       const o: PointerEventInit = {
         pointerId: 42,
         pointerType: 'touch',
@@ -334,9 +347,14 @@ function hosszuNyomas(page: Page, x: number, y: number): Promise<{ hol: 'panel' 
       })
       el.dispatchEvent(menu)
       el.dispatchEvent(new PointerEvent('pointerup', o))
-      return { hol: el.closest(szelekt) ? 'panel' : 'vilag', tiltva: menu.defaultPrevented }
+      const eredmeny = { hol: el.closest(szelekt) ? ('panel' as const) : ('vilag' as const), tiltva: menu.defaultPrevented }
+      if (!replayUtan) return eredmeny
+      const replay = await new Promise<number>((resolve) => {
+        requestAnimationFrame(() => resolve(window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? 0))
+      })
+      return { ...eredmeny, replay }
     },
-    { px: x, py: y, szelekt: PANEL_VAGY_VEZERLO },
+    { px: x, py: y, szelekt: PANEL_VAGY_VEZERLO, replayUtan: opciok?.replayUtan === true },
   )
 }
 
@@ -770,8 +788,9 @@ test.describe('the chapter games on one world load', () => {
     })
     const p = await cimPont(page)
     const link = page.locator(KAPCSOLAT_LINK)
-    expect(await hosszuNyomas(page, p.x, p.y)).toEqual({ hol: 'vilag', tiltva: true })
-    await expect.poll(async () => (await replay(page)) ?? 0).toBeGreaterThan(0)
+    const { replay: elsoKocka, ...nyomas } = await hosszuNyomas(page, p.x, p.y, { replayUtan: true })
+    expect(nyomas).toEqual({ hol: 'vilag', tiltva: true })
+    expect(elsoKocka, 'the replay in the first frame after the press').toBeGreaterThan(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
     await expect(link).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
     expect(
@@ -816,6 +835,40 @@ test.describe('the chapter games on one world load', () => {
     await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 4_000 })
   })
 
+  test('Kapcsolat long press: the replay survives a frame clock that runs behind the event clock', async () => {
+    await ugrikOda(page, 'kapcsolat')
+    // the camera at rest first: the one frame that switches clocks has a negative step, which a still camera spring ignores and a moving one overshoots
+    await cimPont(page)
+    // Chromium hands requestAnimationFrame the frame's begin time, which can be earlier than performance.now() read in an event task just before that frame
+    // (a slow software-GL frame widens the gap). Here every frame runs 200 ms behind, so a replay started in the long press's event task sees a negative elapsed time on the frame clock.
+    // The world looks requestAnimationFrame up at each request: after two frames its next frame is a lagged one. The original goes back in `finally`, so the reset and the later tests run on the normal clock.
+    await page.evaluate(
+      (keses) =>
+        new Promise<void>((resolve) => {
+          const w = window as unknown as RafAblak
+          const eredeti = w.__rafEredeti ?? window.requestAnimationFrame
+          w.__rafEredeti = eredeti
+          window.requestAnimationFrame = (cb: FrameRequestCallback): number => eredeti.call(window, (t) => cb(t - keses))
+          eredeti.call(window, () => eredeti.call(window, () => resolve()))
+        }),
+      200,
+    )
+    try {
+      // the tap point on the lagged clock, again from an address standing still
+      const p = await cimPont(page)
+      const { replay: elsoKocka, ...nyomas } = await hosszuNyomas(page, p.x, p.y, { replayUtan: true })
+      expect(nyomas).toEqual({ hol: 'vilag', tiltva: true })
+      expect(elsoKocka, 'the replay in the first frame after the press').toBeGreaterThan(0)
+      await expect(page.locator(KAPCSOLAT_LINK)).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+    } finally {
+      await page.evaluate(() => {
+        const w = window as unknown as RafAblak
+        if (w.__rafEredeti) window.requestAnimationFrame = w.__rafEredeti
+        delete w.__rafEredeti
+      })
+    }
+  })
+
   test('A tap made while the Mérés key runs is dropped, not replayed by the first frame after the run', async () => {
     const c = await percPont(page)
     const sorok = await page.evaluate(async ({ px, py }) => {
@@ -846,32 +899,6 @@ test.describe('the chapter games on one world load', () => {
     expect(await koppint(page, c.x, c.y)).toBe('vilag')
     await expect.poll(() => jatek(page)).toEqual({ id: 'gepadat', i: PERC })
   })
-})
-
-test('Kapcsolat long press: the replay survives a frame clock that runs behind the event clock', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  // Chromium hands requestAnimationFrame the frame's begin time, which can be earlier than performance.now() read in an event task just before that frame
-  // (a slow software-GL frame widens the gap). Every frame here runs 200 ms behind, so a replay started in the long press's event task sees a negative elapsed time on the frame clock.
-  await page.addInitScript((keses: number) => {
-    const raf = window.requestAnimationFrame.bind(window)
-    window.requestAnimationFrame = (cb: FrameRequestCallback): number => raf((t) => cb(t - keses))
-  }, 200)
-  await vilagNyit(page)
-  await ugrikOda(page, 'kapcsolat')
-  const p = await cimPont(page)
-  expect(await hosszuNyomas(page, p.x, p.y)).toEqual({ hol: 'vilag', tiltva: true })
-  // Read in an animation frame callback: the world's frame loop requested its frame first, so its end check has run by then.
-  // A plain read could land before the first frame after the press and see the replay that frame is about to end.
-  const replayKockaUtan = (): Promise<number> =>
-    page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          requestAnimationFrame(() => resolve(window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? 0))
-        }),
-    )
-  await expect.poll(replayKockaUtan).toBeGreaterThan(0)
-  await expect(page.locator(KAPCSOLAT_LINK)).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
 })
 
 test('A world that fails to start leaves none of its listeners on the window or the document', async ({ page }) => {
