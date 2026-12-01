@@ -14,6 +14,9 @@ html.vilag-nyitva { overflow: hidden; }
 .vilag-feliratok { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
 .vilag-felirat { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font: 500 0.75rem/1 var(--vilag-mono); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--tinta-halk); text-shadow: 0 0 8px var(--papir), 0 0 2px var(--papir); will-change: transform, opacity; }
 .vilag-felirat[data-tip="ertek"], .vilag-felirat[data-tip="cs"], .vilag-felirat[data-tip="csle"] { color: var(--tinta); }
+/* The readings on the thread (the value at an hour, the maximum, the minimum) stand on a plate of the scene's own dark: the bright ribbon runs right under them, and through them on a
+   small frame. A background with a spread shadow, so the label's box (what the collision rule in feliratok.ts estimates) does not change; the plate stays inside the clear space it keeps. */
+.vilag-felirat[data-tip="ertek"], .vilag-felirat[data-tip="cs"], .vilag-felirat[data-tip="csle"] { background: color-mix(in srgb, var(--papir) 82%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--papir) 82%, transparent); }
 .vilag-felirat[data-sor] { white-space: normal; width: max-content; max-width: calc(var(--sor) * 8.4px); line-height: 1.25; }
 .vilag-felirat[data-tip="terulet"] { text-align: right; transform-origin: 100% 50%; color: var(--tinta); }
 .vilag-felirat[data-tip="ev"] { transform-origin: 50% 0; color: var(--tinta); }
