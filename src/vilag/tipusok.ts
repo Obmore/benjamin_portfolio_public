@@ -51,6 +51,18 @@ export interface Beallitas {
   retegek?: Partial<Record<RetegNev, boolean>>
   /** Background mode: the world is the fixed backdrop of the page under it, not a dialog. No role, aria-hidden and inert (the page's own HTML is the content), the page is never made inert, no focus moves, no loader screen, no input of its own except the pointer's position; the page moves the camera with `allit` from its own scroll. It closes itself (reason 'mozgas') when the visitor asks for reduced motion. */
   hatter?: boolean
+  /**
+   * Background mode: called after a drawn frame whenever the screen boxes of the objects the page's labels name have changed (the label layer, src/vilag/cimkek.ts): each object with the page stop
+   * its label belongs to, its box and the point the label's leader line ends at, in CSS px of the viewport. An empty list: none of them is on screen (the page then lays its panels out as before).
+   */
+  targyak?: (lista: readonly TargyHely[]) => void
+}
+
+/** An object of the scene a page label names (src/site/vilag-fooldal/): the stop id, its screen box and its anchor, CSS px of the viewport. */
+export interface TargyHely {
+  id: string
+  doboz: { x0: number; y0: number; x1: number; y1: number }
+  horgony: { x: number; y: number } | null
 }
 
 /** A loading stage the loader scene counts. */
@@ -102,6 +114,10 @@ export interface Allapot {
     cim: { x0: number; y0: number; x1: number; y1: number } | null
     savok: readonly ({ x0: number; y0: number; x1: number; y1: number } | null)[] | null
   }
+  /** The object boxes the page's label layer got last (Beallitas.targyak), CSS px of the viewport; empty while none is on screen. A test aid: the e2e spec checks that a label never covers its object. */
+  targyak: readonly TargyHely[]
+  /** The part of the screen the scenes are drawn into right now (the camera director, `Vilag.keret`, eased), CSS px of the viewport; null: the whole canvas. */
+  keret: { x0: number; y0: number; x1: number; y1: number } | null
 }
 
 export interface Vilag {
@@ -127,6 +143,11 @@ export interface Vilag {
   nezet(id: NezetId | null): void
   /** Draws the loader scene at a fixed progress (0 to 1 of the run) instead of the world, or `null` to let the world be drawn again. A test and the review build use it to look at the loader without waiting for one. */
   toltesKep(arany: number | null): void
+  /**
+   * Background mode, the camera director: the free part of the screen beside the page's label (CSS px of the viewport; src/vilag/cimkek.ts `szabadTer`), or null for the whole canvas. The scenes
+   * are drawn for that area and their pictures placed in it (eased, at once while the world is still); the picture still runs on behind the label, only its object moves out from under it.
+   */
+  keret(d: { x0: number; y0: number; x1: number; y1: number } | null): void
   /** A copy of the current state (the CI reads it; nothing is global). */
   allapot(): Allapot
   /** The "Mérés" key: the median synchronous GPU cost of one frame for eight fixed configurations, as printed lines. A few seconds; the review build calls it, the visitor never does. */

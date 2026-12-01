@@ -156,6 +156,12 @@ Rules:
 
 ### Rhythm
 
+> **Superseded on 2026-12-01** (owner decision "A munkák a világban": the world itself is the interface, not a backdrop under cards). The panels are now the stops'
+> labels: the current stop's label is pinned in a room of its own (a column at the left from 900 px, a band at the bottom below that and for Kapcsolat), the world's camera
+> director draws the scene into the rest of the screen, and the label stands level with the chapter's object with a thin leader line to it
+> (`src/vilag/cimkek.ts`, `src/site/vilag-fooldal/cimkek-lap.ts`, `Vilag.keret`). The gap without a panel is gone; the rule now is that a label never covers its object.
+> `e2e/vilag-fooldal.spec.ts` checks it at every stop. The bullets below are the stage 3 history.
+
 - Each stop is one `section.megallo` whose block size gives the camera its stretch of the route (stage 1 owns the
   scroll-to-route mapping; take the stop boundaries from it, never hard-code `vh` offsets twice).
 - Inside its stop the panel is `position: sticky`, so it holds still while the camera moves through that chapter, then

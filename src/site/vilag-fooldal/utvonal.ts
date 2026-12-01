@@ -1,9 +1,13 @@
 // Pure scroll-to-route math for the world home page: turns the measured stop positions and scroll offset into anchor y values,
 // the camera's normalized route position (0..1), and the current stop id. Kept free of DOM globals so it runs directly in Node tests.
 import { PALYAZAT_BE } from '../../content/kapcsolok.ts'
-import { ATMENET_FEL, atmenetLista, fejezetLista, type FejezetId } from '../../vilag/idovonal.ts'
+import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
+import { ATMENET_FEL, atmenetLista, fejezetLista, munkaPl, szakaszLista, type FejezetId } from '../../vilag/idovonal.ts'
 
-const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+/** The works station's stops, one per work in the station's order (src/content/munkak.ts `ALLOMAS_MUNKAK`). */
+export const MUNKA_MEGALLOK = ALLOMAS_MUNKAK.map((id) => `munka-${id}` as const)
+export type MunkaMegalloId = (typeof MUNKA_MEGALLOK)[number]
+const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', ...MUNKA_MEGALLOK, 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
 export type MegalloId = (typeof MINDEN_MEGALLO)[number]
 
 /** The home page's stops for the given Pályázat build switch (the same rule as src/content/panelek.ts `megallokLista`; scripts/vilag-panelek.test.mjs keeps the two lists equal). */
@@ -16,11 +20,19 @@ export const MEGALLOK: readonly MegalloId[] = megallokLista(PALYAZAT_BE)
 // A chapter's rest position on the full route; the chapters before Pályázat keep every number in a build without it, so this one list serves both builds.
 const nyugalom = (id: FejezetId): number => fejezetLista(true).find((f) => f.id === id)!.nyugalom
 const kapcsolatAtmenetKezdet = (palyazat: boolean): number => atmenetLista(palyazat).at(-1)! - ATMENET_FEL
-const PARTNEREK_RES = kapcsolatAtmenetKezdet(true) - 0.8
+const PARTNEREK_RES = kapcsolatAtmenetKezdet(true) - 0.84
 
-/** Route position of `partnerek`: the full build keeps the literal 0.8 because the computed value is 0.7999999999999999; without Pályázat it sits the same gap before Kapcsolat's hand-over start. */
+/** Route position of `partnerek`: a hair before Kapcsolat's hand-over begins (0.84 in the full build; without Pályázat the same gap before that build's hand-over start). */
 export function partnerekHely(palyazat: boolean): number {
-  return palyazat ? 0.8 : kapcsolatAtmenetKezdet(false) - PARTNEREK_RES
+  return palyazat ? 0.84 : kapcsolatAtmenetKezdet(false) - PARTNEREK_RES
+}
+
+/** The works station's stretch of the route (the same in both builds: it comes before Pályázat). */
+const MUNKA_SZAKASZ = szakaszLista(true).find((s) => s.jelenet === 'munkak')!
+
+/** Route position of a work's stop: where the station's camera rests at that work's screen (idovonal.ts `munkaPl`). */
+export function munkaHely(k: number): number {
+  return MUNKA_SZAKASZ.tol + (MUNKA_SZAKASZ.ig - MUNKA_SZAKASZ.tol) * munkaPl(k, MUNKA_MEGALLOK.length)
 }
 
 /** Where on the world's route (0..1) each stop puts the camera. */
@@ -28,6 +40,7 @@ export const MEGALLO_P: Readonly<Record<MegalloId, number>> = {
   nyitas: 0,
   gepadat: 0.15,
   honlap: nyugalom('honlap'),
+  ...(Object.fromEntries(MUNKA_MEGALLOK.map((id, k) => [id, munkaHely(k)])) as Record<MunkaMegalloId, number>),
   evek: nyugalom('evek'),
   palyazat: nyugalom('palyazat'),
   partnerek: partnerekHely(PALYAZAT_BE),

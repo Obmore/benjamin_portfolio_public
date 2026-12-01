@@ -55,6 +55,23 @@ export function celTomb(lista: readonly Cel[]): { adat: Float32Array; db: number
   return { adat, db }
 }
 
+/** The eight corners of the box that holds every target (each segment's both ends): what the camera director frames and the page's label stands beside (src/vilag/cimkek.ts). */
+export function celSarkok(lista: readonly Cel[]): V3[] {
+  if (lista.length === 0) return []
+  const lo = [Infinity, Infinity, Infinity]
+  const hi = [-Infinity, -Infinity, -Infinity]
+  for (const c of lista) {
+    const d = c.d ?? [0, 0, 0]
+    for (let k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k], c.a[k], c.a[k] + d[k])
+      hi[k] = Math.max(hi[k], c.a[k], c.a[k] + d[k])
+    }
+  }
+  const ki: V3[] = []
+  for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) ki.push([x, y, z])
+  return ki
+}
+
 /** The layers of the static lines, in the order the look's gains apply: the floor (`gr`), guides and drop lines (`gr2`), frames and crop marks (`fr`), the thread (the look's thread gain). */
 export const VONAL_RETEG = { padlo: 0, vezeto: 1, keret: 2, szal: 3 } as const
 /** The colour class of a line: 0 the neutral structure token, 1 the data pen, 2 the hot pen. */

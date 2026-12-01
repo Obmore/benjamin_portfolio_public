@@ -51,6 +51,12 @@ export const TENYEK = [
 
 export type MunkaId = (typeof TENYEK)[number]['id']
 
+/**
+ * A világ munkák-állomásának képernyői, sorrendben (2026-12-01, „A munkák a világban”): a főoldal munkái a vezérlő sorrendjében (fooldal.ts FOOLDAL_MUNKAK kulcsai). A főoldali útvonal ebből
+ * képzi a munkák megállóit, a src/content/munka-mintak.ts ebből méri a képeket; a scripts/munka-mintak.test.mjs tartja egyezésben a hármat.
+ */
+export const ALLOMAS_MUNKAK = ['kezikonyv', 'lapszabaszat', 'adatgyujto', 'rollin', 'lelek-es-nyelv'] as const satisfies readonly MunkaId[]
+
 export function teny(id: MunkaId): Forras {
   const t = (TENYEK as readonly Forras[]).find((x) => x.id === id)
   if (!t) throw new Error(`Ismeretlen munka: ${id}`)

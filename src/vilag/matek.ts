@@ -22,10 +22,26 @@ export function mul(a: Float32Array, b: Float32Array): Float32Array {
   return o
 }
 
-/** A perspective projection. `ys` is a lens shift: the picture moves up by `ys` in normalised device coordinates (the camera stays level, so verticals stay vertical). */
-export function persp(fov: number, asp: number, n: number, f: number, ys = 0): Float32Array {
+/**
+ * Where a scene's picture goes on the canvas (the camera director, src/vilag/cimkek.ts `keretezes`): the picture is drawn for a virtual viewport (the free part of the screen beside the page's
+ * label) and that viewport is scaled by `sx`, `sy` and moved by `tx`, `ty`, all in normalised device coordinates of the canvas. The whole canvas: 1, 1, 0, 0.
+ */
+export interface Keretezes {
+  sx: number
+  sy: number
+  tx: number
+  ty: number
+}
+
+export const TELJES_KERET: Keretezes = { sx: 1, sy: 1, tx: 0, ty: 0 }
+
+/**
+ * A perspective projection. `ys` is a lens shift: the picture moves up by `ys` in normalised device coordinates (the camera stays level, so verticals stay vertical). `kr` places the picture on
+ * the canvas (`asp` is then the virtual viewport's aspect): every clip-space point (x, y, z, w) becomes (sx x + tx w, sy y + ty w, z, w), so depth and the cut-off behind the camera do not change.
+ */
+export function persp(fov: number, asp: number, n: number, f: number, ys = 0, kr: Keretezes = TELJES_KERET): Float32Array {
   const t = 1 / Math.tan(fov / 2)
-  return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, -ys, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0])
+  return new Float32Array([kr.sx * (t / asp), 0, 0, 0, 0, kr.sy * t, 0, 0, -kr.tx, -(kr.sy * ys + kr.ty), (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0])
 }
 
 const nrm = (v: V3): V3 => {
