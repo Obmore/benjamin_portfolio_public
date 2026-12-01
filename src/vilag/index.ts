@@ -759,7 +759,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       burst = still ? 0 : burstErtek((now - burstT0) / 1000)
       if (burst === 0) burstT0 = null
     }
-    if (replayKezdet !== null && (still || ujragepelesAllas(replayKezdet, now / 1000) === 0)) replayVege()
+    // on performance.now(), the clock replayKezdet was taken on: the frame's timestamp can lag the event that started the replay, and a negative elapsed time would end it at once
+    if (replayKezdet !== null && (still || ujragepelesAllas(replayKezdet, performance.now() / 1000) === 0)) replayVege()
     if (!still) t += dt
     // the pointer: eased, a force for 1.2 s after the last move (a response to input, never idle motion); none at all while the world is still
     const aktiv = !still && now - mutatoIdo < 1200
