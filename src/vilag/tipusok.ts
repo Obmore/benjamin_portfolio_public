@@ -93,8 +93,8 @@ export interface Allapot {
   db: number
   /** The size the canvas really has, in device pixels. */
   vaszon: { w: number; h: number }
-  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still), and replay (Kapcsolat) stays 0 until its game lands. */
-  jatek: { id: JatekId | null; i: number | null; burst: number; replay: number }
+  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still); replay is the Kapcsolat replay's progress (0 when none runs, also while the world is still); cim is the drawn address' screen box in CSS px of the viewport while the Kapcsolat scene is on screen, else null (a test aid: the e2e helper `cimPont` reads it). */
+  jatek: { id: JatekId | null; i: number | null; burst: number; replay: number; cim: { x0: number; y0: number; x1: number; y1: number } | null }
 }
 
 export interface Vilag {

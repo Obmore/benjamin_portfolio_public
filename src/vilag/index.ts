@@ -17,7 +17,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo
 import { hudEpit } from './hud.ts'
 import { evekAdat, type EvekAdat } from './evek.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
-import { JATEK_ESEMENY, NEM_VILAG, burstErosseg, burstErtek, gepadatPont, honlapCella, honlapCellaKozep, kepre, savAt, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
+import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, kepre, nyomasFajta, savAt, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
@@ -140,6 +140,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   // the formation scenes' data the readouts and the twin name (chapter 3's lanes and years)
   let evekD: EvekAdat | null = null
   let kepProg: KepzesProgramok | null = null
+  let kapcsolatKepzes: Kepzes | null = null
+  let kapcsolatDoboz: { x0: number; x1: number; y0: number; y1: number } | null = null
+  let kapcsolatTeljes = 1
   /** Where each scene's labels start in the one list the DOM layer holds, and the whole list. */
   const felirOffset = new Map<string, number>()
   let osszesFelirat: Felirat[] = []
@@ -163,6 +166,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let burst = 0
   let burstT0: number | null = null
   let burstPont = { x: 0, y: 0 }
+  /** Start time of the active Kapcsolat replay in seconds (`performance.now() / 1000`), or null. */
+  let replayKezdet: number | null = null
+  /** A primary button-0 press that started on the drawn address: pointerId, client px, `e.timeStamp`, and `kesz` once its long press was handled. */
+  let cimNyomas: { id: number; x: number; y: number; t: number; kesz: boolean } | null = null
   const honlapGeo = () =>
     elsoPalya ? { oszlop: MINTAK.honlap.racs.oszlop, sor: MINTAK.honlap.racs.sor, hp: elsoPalya.hp, picY: elsoPalya.picY } : null
   /** The game state the tests read. */
@@ -324,7 +331,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const betutipus = getComputedStyle(root).getPropertyValue('--vilag-mono').trim() || 'monospace'
     const raszter = await betuRaszter(cimSorok(KALAND.kapcsolat.adat), betutipus)
     evekD = evekAdat(IDOVONAL, EPITES_EV)
-    const uj = [new Kepzes(g, evekD, kp), ...(PALYAZAT_BE ? [new Kepzes(g, palyazatAdat(PALYAZAT.lapok), kp)] : []), new Kepzes(g, kapcsolatAdat(raszter), kp)]
+    const kAdat = kapcsolatAdat(raszter)
+    const kJelenet = new Kepzes(g, kAdat, kp)
+    kapcsolatKepzes = kJelenet
+    kapcsolatDoboz = kAdat.doboz
+    kapcsolatTeljes = 1 + kAdat.idotartam
+    const uj = [new Kepzes(g, evekD, kp), ...(PALYAZAT_BE ? [new Kepzes(g, palyazatAdat(PALYAZAT.lapok), kp)] : []), kJelenet]
     kesz('chapters')
     post = p
     jelenetek.set(sz.id, sz)
@@ -561,6 +573,49 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     keres()
   }
 
+  /** Clears an active Kapcsolat replay and restores the route's own formation clock. */
+  function replayVege(): void {
+    replayKezdet = null
+    if (kapcsolatKepzes) kapcsolatKepzes.oraFelulir = null
+  }
+
+  /** Starts a Kapcsolat address replay (when motion is allowed) and, when triggered from the world, notifies the page. */
+  function kapcsolatUjra(vilagbol: boolean): void {
+    jatek = { id: 'kapcsolat', i: null }
+    if (!mozdulatlan() && kapcsolatKepzes) {
+      replayKezdet = performance.now() / 1000
+      kapcsolatKepzes.oraFelulir = (ora) => ujragepeles(ora, replayKezdet, performance.now() / 1000, kapcsolatTeljes)
+    }
+    if (vilagbol) {
+      document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'kapcsolat', i: null, forras: 'vilag' } }))
+    }
+    keres()
+  }
+
+  /** Whether the viewport client point `(cx, cy)` hits the drawn Kapcsolat address in the last drawn frame (never call inside `rajz()`). */
+  function cimAlatt(cx: number, cy: number): boolean {
+    if (!kapcsolatDoboz) return false
+    const w = vetitesek.find((m) => m.id === 'kapcsolat')
+    if (!w || w.gain <= 0.5) return false
+    const sw = Math.max(1, root.clientWidth)
+    const sh = Math.max(1, root.clientHeight)
+    const r = root.getBoundingClientRect()
+    return cimTalalat(kapcsolatDoboz, w.v.vp, sw, sh, cx - r.left, cy - r.top)
+  }
+
+  /** The drawn Kapcsolat address box in viewport CSS px for the last drawn frame, or null when off screen. */
+  function cimEkran(): { x0: number; y0: number; x1: number; y1: number } | null {
+    if (!kapcsolatDoboz) return null
+    const w = vetitesek.find((m) => m.id === 'kapcsolat')
+    if (!w || w.gain <= 0.5) return null
+    const sw = Math.max(1, root.clientWidth)
+    const sh = Math.max(1, root.clientHeight)
+    const k = cimKeret(kapcsolatDoboz, w.v.vp, sw, sh)
+    if (!k) return null
+    const r = root.getBoundingClientRect()
+    return { x0: k.x0 + r.left, y0: k.y0 + r.top, x1: k.x1 + r.left, y1: k.y1 + r.top }
+  }
+
   /** The probe: the sample nearest to a resting mouse, or the pinned minute, while the thread is what the scene shows (it yields as the picture forms, like the labels). */
   function szondaFrissit(v: Vetites, jelenet: Jelenet, sw: number, sh: number, gain: number, kop: { x: number; y: number } | null): void {
     const o = (1 - sm(0.3, 0.7, v.forma)) * giris * gain
@@ -682,6 +737,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       burst = still ? 0 : burstErtek((now - burstT0) / 1000)
       if (burst === 0) burstT0 = null
     }
+    if (replayKezdet !== null && (still || ujragepelesAllas(replayKezdet, now / 1000) === 0)) replayVege()
     if (!still) t += dt
     // the pointer: eased, a force for 1.2 s after the last move (a response to input, never idle motion); none at all while the world is still
     const aktiv = !still && now - mutatoIdo < 1200
@@ -721,7 +777,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         if (!nyitott) return
       }
     } else if (still) letra.nullaz()
-    if (!still || mozog || kiemelMozog || mutato.er > 0.01 || burst > 0) keres()
+    if (!still || mozog || kiemelMozog || mutato.er > 0.01 || burst > 0 || replayKezdet !== null) keres()
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
@@ -796,9 +852,18 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   /** Records the start of a primary pointer press on the world in background mode. */
   const onHatterLe = (e: PointerEvent): void => {
     nyomas = e.isPrimary && vilagCel(e) ? { id: e.pointerId, tipus: e.pointerType, x: e.clientX, y: e.clientY, t: e.timeStamp } : null
+    cimNyomas =
+      e.isPrimary && e.button === 0 && vilagCel(e) && cimAlatt(e.clientX, e.clientY)
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, kesz: false }
+        : null
   }
   /** Turns a completed world click or tap into a pending hit test for the next frame. */
   const onHatterFel = (e: PointerEvent): void => {
+    const c = cimNyomas
+    cimNyomas = null
+    if (c && e.pointerId === c.id && !c.kesz && nyomasFajta(e.clientX - c.x, e.clientY - c.y, e.timeStamp - c.t) === 'hosszu') {
+      kapcsolatUjra(true)
+    }
     const n = nyomas
     nyomas = null
     if (!n || e.pointerId !== n.id) return
@@ -811,6 +876,17 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   /** Clears an active press when the browser cancels the pointer gesture. */
   const onHatterMegszakit = (): void => {
     nyomas = null
+    cimNyomas = null
+  }
+  /** Suppresses the browser context menu on a long press that started on the drawn Kapcsolat address and triggers the replay when due. */
+  const onHatterMenu = (e: MouseEvent): void => {
+    if (vilagCel(e) && cimNyomas && cimMenu(cimNyomas, e.clientX, e.clientY)) {
+      e.preventDefault()
+      if (!cimNyomas.kesz && e.timeStamp - cimNyomas.t >= HOSSZU_NYOMAS) {
+        cimNyomas.kesz = true
+        kapcsolatUjra(true)
+      }
+    }
   }
   /** Applies an Évek lane chosen on the page (the range, or a table row under the mouse): null always clears; a lane only while the Évek scene is on screen. */
   function evekLaprol(i: number | null): void {
@@ -820,10 +896,14 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     } else return
     evekKiemel(false)
   }
-  /** Applies a game choice sent by the page: a Gépadat minute, or an Évek lane. */
+  /** Applies a game choice sent by the page: a Kapcsolat replay, an Évek lane, a Honlap block, or a Gépadat minute. */
   const onJatek = (e: Event): void => {
     const d = (e as CustomEvent<JatekEsemeny>).detail
     if (!d || d.forras !== 'lap') return
+    if (d.jatek === 'kapcsolat') {
+      if (vetitesek.some((w) => w.id === 'kapcsolat' && w.gain > 0.5)) kapcsolatUjra(false)
+      return
+    }
     if (d.jatek === 'evek') {
       evekLaprol(d.i)
       return
@@ -1070,6 +1150,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       window.addEventListener('pointerdown', onHatterLe, { passive: true })
       window.addEventListener('pointerup', onHatterFel, { passive: true })
       window.addEventListener('pointercancel', onHatterMegszakit, { passive: true })
+      window.addEventListener('contextmenu', onHatterMenu)
       document.addEventListener(JATEK_ESEMENY, onJatek)
       ro?.observe(root)
       try {
@@ -1171,6 +1252,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       window.removeEventListener('pointerdown', onHatterLe)
       window.removeEventListener('pointerup', onHatterFel)
       window.removeEventListener('pointercancel', onHatterMegszakit)
+      window.removeEventListener('contextmenu', onHatterMenu)
       document.removeEventListener(JATEK_ESEMENY, onJatek)
     }
     nyomas = null
@@ -1180,6 +1262,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     honlapBlokk = null
     burst = 0
     burstT0 = null
+    cimNyomas = null
+    replayVege()
     savRogzitett = null
     savMutatott = null
     savKiemelt = null
@@ -1261,7 +1345,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
         db,
         vaszon: { w: W, h: H },
-        jatek: { id: jatek.id, i: jatek.i, burst, replay: 0 },
+        jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran() },
       }
     },
   }

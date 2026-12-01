@@ -300,6 +300,12 @@
     display: none;
   }
 
+  /* Kapcsolat game: highlights the real mail link while the world replays the address (never moves focus) */
+  :root.vilag-var #kapcsolat .cmz-linkek a.vf-kiemelt {
+    outline: 2px solid var(--jel);
+    outline-offset: 4px;
+  }
+
   :root.vilag-var #partnerek .bus,
   :root.vilag-var #partnerek .offers {
     position: static;
