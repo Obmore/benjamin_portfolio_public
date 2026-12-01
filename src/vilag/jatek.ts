@@ -2,7 +2,7 @@
 // same true fact. This file holds the hit tests and the numbers, as functions of the data the chapters already draw; the event the two sides talk through is src/site/jatek-esemeny.ts (re-exported
 // here). The page module never imports this file. Pure: no DOM, no GL (the node tests import it). Nothing imports it yet: the wiring is phase 4b, after stages 1 to 3.
 import { blokkRacs, type BlokkTeglalap } from '../content/mintak.ts'
-import { CSOPORT_MAX, hash01 } from './cel.ts'
+import { CSOPORT_MAX } from './cel.ts'
 import { EV } from './evek.ts'
 import { korl, type V3 } from './matek.ts'
 import { AMPY, PICW, ZP, cx, type Palya } from './palya.ts'
@@ -89,26 +89,21 @@ export function blokkKepponton(sor: number, oszlop: number, szelesseg: number, m
   return blokkRacs(szelesseg, magassag, oszlopDb).blokk(sor, oszlop)
 }
 
-/**
- * The blocks the page's button shows, in its order: every block whose mean differs from the grid's most common block mean (the screenshot's own background), so that each press lands on
- * content, in a fixed order shuffled by the integer hash (no randomness: the same order on every visit). `rgba` is the grid's bytes as `honlapRGBA()` gives them.
- */
-export function honlapSorrend(rgba: Uint8Array, oszlop: number, sor: number): readonly { sor: number; oszlop: number }[] {
-  const kulcs = (i: number): number => (rgba[i * 4] << 16) | (rgba[i * 4 + 1] << 8) | rgba[i * 4 + 2]
-  const db = new Map<number, number>()
-  for (let i = 0; i < oszlop * sor; i++) db.set(kulcs(i), (db.get(kulcs(i)) ?? 0) + 1)
-  let hatter = -1
-  let legtobb = 0
-  for (const [k, n] of db) {
-    if (n > legtobb) {
-      legtobb = n
-      hatter = k
-    }
-  }
-  const ki: { sor: number; oszlop: number; h: number }[] = []
-  for (let i = 0; i < oszlop * sor; i++) if (kulcs(i) !== hatter) ki.push({ sor: Math.floor(i / oszlop), oszlop: i % oszlop, h: hash01(i, 7) })
-  ki.sort((a, b) => a.h - b.h)
-  return ki.map(({ sor: s, oszlop: o }) => ({ sor: s, oszlop: o }))
+export { honlapSorrend } from '../content/mintak.ts'
+
+/** How fast a Honlap burst fades: strength = exp(-BURST_LECSENGES * seconds since the hit). */
+export const BURST_LECSENGES = 3
+
+/** The burst strength `eltelt` seconds after the hit: 1 at the hit (and for a negative time), exp(-3 * eltelt) after, 0 once that is below 0.001. */
+export function burstErtek(eltelt: number): number {
+  if (eltelt <= 0) return 1
+  const v = Math.exp(-BURST_LECSENGES * eltelt)
+  return v < 0.001 ? 0 : v
+}
+
+/** The pointer strength the particle shader gets (uniform u_d.z): Math.min(4, Math.max(er, 4 * burst)) (4 cancels the formed picture's 0.75 damping). */
+export function burstErosseg(er: number, burst: number): number {
+  return Math.min(4, Math.max(er, 4 * burst))
 }
 
 /** The k-th press of the button (k from 0); the order repeats after the last block. Null only for a picture that is all background. */

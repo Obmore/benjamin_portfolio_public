@@ -15,7 +15,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo
 import { hudEpit } from './hud.ts'
 import { evekAdat, type EvekAdat } from './evek.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
-import { JATEK_ESEMENY, NEM_VILAG, gepadatPont, savAt, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
+import { JATEK_ESEMENY, NEM_VILAG, burstErosseg, burstErtek, gepadatPont, honlapCella, honlapCellaKozep, kepre, savAt, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
@@ -155,6 +155,14 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let elsoPalya: Palya | null = null
   /** The pinned Gépadat minute. */
   let szondaRogzitett: number | null = null
+  /** The chosen Honlap block index (`sor * oszlop + oszlop`), or null. */
+  let honlapBlokk: number | null = null
+  /** The current Honlap burst strength (0 when none), its start time in ms, and its centre in NDC. */
+  let burst = 0
+  let burstT0: number | null = null
+  let burstPont = { x: 0, y: 0 }
+  const honlapGeo = () =>
+    elsoPalya ? { oszlop: MINTAK.honlap.racs.oszlop, sor: MINTAK.honlap.racs.sor, hp: elsoPalya.hp, picY: elsoPalya.picY } : null
   /** The game state the tests read. */
   let jatek: { id: JatekId | null; i: number | null } = { id: null, i: null }
   /** A press that started on the world. */
@@ -415,7 +423,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       const poz = jelenet.poz(l.pl, asp, nz.kamera)
       const eye: [number, number, number] = [poz.eye[0] + mutato.x * 0.6 * mutato.er, poz.eye[1] + mutato.y * 0.35 * mutato.er, poz.eye[2]]
       const k = H / (2 * Math.tan(poz.fov / 2))
-      const keret: Kocka = { gl, w: W, h: H, k, t, kocka, asp, p: l.pl, gain: l.gain, mutato, szinek, szint: letra.szint, db, dbRef: DB.teljes, nezet: nz, maxPont, giris }
+      const keretMutato: Mutato =
+        l.jelenet === 'reszecskek' && burst > 0 ? { x: burstPont.x, y: burstPont.y, er: burstErosseg(mutato.er, burst) } : mutato
+      const keret: Kocka = { gl, w: W, h: H, k, t, kocka, asp, p: l.pl, gain: l.gain, mutato: keretMutato, szinek, szint: letra.szint, db, dbRef: DB.teljes, nezet: nz, maxPont, giris }
       ki.push({ id: l.jelenet, v: jelenet.rajz(keret, { eye, tgt: poz.tgt, fov: poz.fov, shift: poz.shift }), gain: l.gain, pl: l.pl })
     }
     vetitesek = ki
@@ -467,6 +477,22 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       hud.szondaIr(null)
       if (szondaRogzitett !== null) gepadatRogzit(null, true)
     }
+    const geo = elso && elso.v.forma > 0.7 && elso.gain > 0.5 ? honlapGeo() : null
+    if (elso && geo) {
+      if (kop) {
+        const cella = honlapCella(elso.v.vp, sw, sh, kop.x, kop.y, geo)
+        if (cella) {
+          honlapValaszt(cella.sor * geo.oszlop + cella.oszlop, true, {
+            x: sw > 0 ? (kop.x / sw) * 2 - 1 : 0,
+            y: sh > 0 ? 1 - (kop.y / sh) * 2 : 0,
+          })
+        } else if (honlapBlokk !== null) {
+          honlapValaszt(null, true, null)
+        }
+      }
+    } else if (honlapBlokk !== null) {
+      honlapValaszt(null, true, null)
+    }
     // the Évek lanes: hit-tested only while that scene is the one on screen, with the same tap or click as the probe; leaving the scene clears the highlight
     const ev = vetitesek.find((w) => w.id === 'evek')
     if (ev && ev.gain > 0.5 && evekD) {
@@ -485,6 +511,37 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     jatek = { id: 'gepadat', i }
     if (vilagbol) {
       document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'gepadat', i, forras: 'vilag' } }))
+    }
+    keres()
+  }
+
+  /** Selects or clears block `i` of the Honlap grid, starts a particle burst when the world is not still, and notifies the page when the choice came from the world. */
+  function honlapValaszt(i: number | null, vilagbol: boolean, pont: { x: number; y: number } | null): void {
+    honlapBlokk = i
+    jatek = { id: 'honlap', i }
+    if (i !== null && !mozdulatlan()) {
+      burst = 1
+      burstT0 = performance.now()
+      if (pont) {
+        burstPont = pont
+      } else {
+        // a choice from the page has no tap point: the burst centres on the block, projected with the canvas size read as `feliratFrissit` reads it
+        const sw = Math.max(1, root.clientWidth)
+        const sh = Math.max(1, root.clientHeight)
+        const elso = vetitesek.find((w) => w.id === 'reszecskek')
+        const geo = honlapGeo()
+        const k =
+          elso && geo && sw > 0 && sh > 0
+            ? kepre(elso.v.vp, honlapCellaKozep(Math.floor(i / geo.oszlop), i % geo.oszlop, geo), sw, sh)
+            : null
+        burstPont = k ? { x: (k.x / sw) * 2 - 1, y: 1 - (k.y / sh) * 2 } : { x: 0, y: 0 }
+      }
+    } else if (mozdulatlan()) {
+      burst = 0
+      burstT0 = null
+    }
+    if (vilagbol) {
+      document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'honlap', i, forras: 'vilag' } }))
     }
     keres()
   }
@@ -517,7 +574,19 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       const p = gepadatPont(elsoPalya, i, v.vp, sw, sh)
       if (p && p.x >= 0 && p.x <= sw && p.y >= 0 && p.y <= sh) c = { x: p.x, y: p.y, i }
     }
-    hud.szondaIr(c ? { x: c.x, y: c.y, o, szoveg: KALAND.gepadat.olvasat(c.i) } : null)
+    if (c) {
+      hud.szondaIr({ x: c.x, y: c.y, o, szoveg: KALAND.gepadat.olvasat(c.i) })
+      return
+    }
+    const geo = honlapBlokk !== null && v.forma > 0.7 && gain > 0.5 ? honlapGeo() : null
+    if (geo && honlapBlokk !== null) {
+      const p = kepre(v.vp, honlapCellaKozep(Math.floor(honlapBlokk / geo.oszlop), honlapBlokk % geo.oszlop, geo), sw, sh)
+      if (p && p.x >= 0 && p.x <= sw && p.y >= 0 && p.y <= sh) {
+        hud.szondaIr({ x: p.x, y: p.y, o: giris * gain, szoveg: '' })
+        return
+      }
+    }
+    hud.szondaIr(null)
   }
 
   /** The synchronous cost of one frame at the current state (a draw plus a one-pixel readback): independent of the display's refresh rate and of any requestAnimationFrame throttle. */
@@ -607,6 +676,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const mozog = halado.lep(dt, still) || giris < 1
     // the Évek dimming eases toward its target, at once while the world is still
     const kiemelMozog = evekD ? evekD.kiemelesLep(still ? Infinity : dt) : false
+    if (burstT0 !== null) {
+      burst = still ? 0 : burstErtek((now - burstT0) / 1000)
+      if (burst === 0) burstT0 = null
+    }
     if (!still) t += dt
     // the pointer: eased, a force for 1.2 s after the last move (a response to input, never idle motion); none at all while the world is still
     const aktiv = !still && now - mutatoIdo < 1200
@@ -646,7 +719,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         if (!nyitott) return
       }
     } else if (still) letra.nullaz()
-    if (!still || mozog || kiemelMozog || mutato.er > 0.01) keres()
+    if (!still || mozog || kiemelMozog || mutato.er > 0.01 || burst > 0) keres()
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
@@ -751,6 +824,24 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (!d || d.forras !== 'lap') return
     if (d.jatek === 'evek') {
       evekLaprol(d.i)
+      return
+    }
+    if (d.jatek === 'honlap') {
+      if (d.i === null) {
+        honlapValaszt(null, false, null)
+        return
+      }
+      const elso = vetitesek.find((w) => w.id === 'reszecskek')
+      const geo = elso && elso.v.forma > 0.7 && elso.gain > 0.5 ? honlapGeo() : null
+      if (
+        geo &&
+        typeof d.i === 'number' &&
+        Number.isInteger(d.i) &&
+        d.i >= 0 &&
+        d.i < geo.oszlop * geo.sor
+      ) {
+        honlapValaszt(d.i, false, null)
+      }
       return
     }
     if (d.jatek !== 'gepadat') return
@@ -1069,6 +1160,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     koppintas = null
     szondaPoz = null
     szondaRogzitett = null
+    honlapBlokk = null
+    burst = 0
+    burstT0 = null
     savRogzitett = null
     savMutatott = null
     savKiemelt = null
@@ -1150,7 +1244,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
         db,
         vaszon: { w: W, h: H },
-        jatek: { id: jatek.id, i: jatek.i, burst: 0, replay: 0 },
+        jatek: { id: jatek.id, i: jatek.i, burst, replay: 0 },
       }
     },
   }

@@ -15,6 +15,12 @@ import { IDOVONAL, evSzoveg } from './tapasztalat.ts'
 
 const NBSP = '\u{a0}'
 
+const HONLAP_BLOKK_SABLON = '{sor}. sor, {oszlop}. oszlop: az eredeti kép {x0}\u{2013}{x1}. és {y0}\u{2013}{y1}. képpontja közötti terület átlagszíne.'
+
+function sablonTolt(sablon: string, ertekek: Record<string, number>): string {
+  return sablon.replace(/\{(\w+)\}/g, (_, k: string) => String(ertekek[k] ?? ''))
+}
+
 const HONLAP_PAR = JEL.nyito.parok.find((p) => p.id === 'honlap')
 const GEPADAT_PAR = JEL.nyito.parok.find((p) => p.id === 'gepadat')
 const GEPADAT_MUNKA = JEL.munkak.tetelek.find((m) => m.id === 'adatgyujto')
@@ -64,6 +70,15 @@ export const KALAND = {
       felirat: 'Időszak',
       nincs: 'Nincs kiemelve',
       sor: (ev: string, terulet: string): string => `${ev} \u{b7} ${terulet}`,
+    },
+    /** The Honlap panel's sample button, original picture disclosure and block sentence (§4.2). All Ú. */
+    honlap: {
+      gomb: 'Mutass egy mintát',
+      kep: 'Az eredeti kép',
+      sablon: HONLAP_BLOKK_SABLON,
+      /** The block sentence: `sablon` filled with sor + 1, oszlop + 1 (rows and columns count from 1), t.x0, t.x1 - 1, t.y0, t.y1 - 1 (the first and last pixel). */
+      blokk: (sor: number, oszlop: number, t: { x0: number; x1: number; y0: number; y1: number }): string =>
+        sablonTolt(HONLAP_BLOKK_SABLON, { sor: sor + 1, oszlop: oszlop + 1, x0: t.x0, x1: t.x1 - 1, y0: t.y0, y1: t.y1 - 1 }),
     },
   },
   /**

@@ -91,7 +91,7 @@ export interface Allapot {
   db: number
   /** The size the canvas really has, in device pixels. */
   vaszon: { w: number; h: number }
-  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst (Honlap) and replay (Kapcsolat) stay 0 until their games land. */
+  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still), and replay (Kapcsolat) stays 0 until its game lands. */
   jatek: { id: JatekId | null; i: number | null; burst: number; replay: number }
 }
 

@@ -2,7 +2,7 @@ import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
 import { gepadatAdatok } from '@/content/gepadat-olvasat'
 import { GEPADAT_SOROK } from '@/content/panelek'
-import { MINTAK } from '@/content/mintak'
+import { MINTAK, blokkRacs, honlapRGBA, honlapSorrend } from '@/content/mintak'
 
 function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kulso?: boolean }; nev?: string }) {
   return (
@@ -16,6 +16,13 @@ function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kul
 
 /** The value texts of the Évek range: index 0 is no row, index k is row k of the years table (the range's value is the index). */
 const EVEK_SZOVEGEK: readonly string[] = [KALAND.jatek.evek.nincs, ...KALAND.evek.sorok.map((s) => KALAND.jatek.evek.sor(s.ev, s.terulet))]
+const HONLAP_RACS = blokkRacs(MINTAK.honlap.kep.szelesseg, MINTAK.honlap.kep.magassag, MINTAK.honlap.racs.oszlop)
+/** The column and row pixel edges of the Honlap block grid, and the non-background block indices in the sample button's order. */
+const HONLAP_X = [...Array.from({ length: HONLAP_RACS.oszlop }, (_, c) => HONLAP_RACS.blokk(0, c).x0), MINTAK.honlap.kep.szelesseg].join(' ')
+const HONLAP_Y = [...Array.from({ length: HONLAP_RACS.sor }, (_, r) => HONLAP_RACS.blokk(r, 0).y0), MINTAK.honlap.kep.magassag].join(' ')
+const HONLAP_SORREND = honlapSorrend(honlapRGBA(), MINTAK.honlap.racs.oszlop, MINTAK.honlap.racs.sor)
+  .map((b) => b.sor * MINTAK.honlap.racs.oszlop + b.oszlop)
+  .join(' ')
 
 /**
  * The four world chapter panels on the home page (stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
@@ -55,6 +62,27 @@ export function VilagMegallok() {
           <p>{H.mondat}</p>
           <p className="vf-jegyzet">{H.minta}</p>
           <p className="vf-jegyzet">{H.meretek}</p>
+          {/* The Honlap game control: the sample button, the block readout, and the original picture with the block outline. */}
+          <div className="vf-honlap" data-jatek="honlap" data-x={HONLAP_X} data-y={HONLAP_Y} data-sorrend={HONLAP_SORREND}>
+            <button type="button" className="lnk tlnk" id="vilag-honlap-minta">
+              {KALAND.jatek.honlap.gomb}
+            </button>
+            <output htmlFor="vilag-honlap-minta" aria-live="polite" data-sablon={KALAND.jatek.honlap.sablon} />
+            <details className="vf-reszlet">
+              <summary>{KALAND.jatek.honlap.kep}</summary>
+              <div className="vf-kep">
+                <img
+                  src={MINTAK.honlap.kep.utvonal}
+                  width={MINTAK.honlap.kep.szelesseg}
+                  height={MINTAK.honlap.kep.magassag}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="vf-kep-keret" aria-hidden="true" hidden />
+              </div>
+            </details>
+          </div>
           <FejezetLink link={H.link} />
         </div>
       </section>

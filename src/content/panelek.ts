@@ -51,6 +51,10 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   KALAND.jatek.evek.felirat,
   KALAND.jatek.evek.nincs,
   ...V.sorok.map((s) => KALAND.jatek.evek.sor(s.ev, s.terulet)),
+  // the Honlap game control: its button, the original picture summary, and the template of every sentence its output can show
+  KALAND.jatek.honlap.gomb,
+  KALAND.jatek.honlap.kep,
+  KALAND.jatek.honlap.sablon,
   H.minta,
   H.meretek,
   V.mondat,

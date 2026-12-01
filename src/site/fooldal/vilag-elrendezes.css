@@ -255,6 +255,56 @@
     box-shadow: -0.25rem 0 0 var(--jel);
   }
 
+  /* The Honlap game control: sample button and readout in the first column, original picture with the block outline in the second from 700 px. */
+  :root.vilag-var .vf-honlap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: start;
+  }
+
+  :root.vilag-var .vf-honlap button {
+    justify-self: start;
+    min-height: 44px;
+  }
+
+  @media (min-width: 700px) {
+    :root.vilag-var .vf-honlap {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    :root.vilag-var .vf-honlap button,
+    :root.vilag-var .vf-honlap output {
+      grid-column: 1;
+    }
+
+    :root.vilag-var .vf-honlap .vf-reszlet {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  :root.vilag-var .vf-kep {
+    position: relative;
+  }
+
+  :root.vilag-var .vf-kep img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  :root.vilag-var .vf-kep-keret {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid var(--jel);
+    pointer-events: none;
+  }
+
+  :root.vilag-var .vf-kep-keret[hidden] {
+    display: none;
+  }
+
   :root.vilag-var #partnerek .bus,
   :root.vilag-var #partnerek .offers {
     position: static;

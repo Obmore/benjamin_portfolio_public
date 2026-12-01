@@ -7,6 +7,7 @@
 //
 // What this file does NOT say: no string here is page copy. Names such as "CNC-1" and "Orsóhőmérséklet" are the demo's own labels; every sentence the world speaks is decided elsewhere (docs, `[copy: owner]`).
 import { GEPADAT_EGYSEG, percOra } from './gepadat-olvasat.ts'
+import { hash01 } from '../vilag/cel.ts'
 
 // <generated:gepadat>
 const GEPADAT_ERTEKEK: readonly number[] = [
@@ -213,6 +214,28 @@ export function blokkRacs(szelesseg: number, magassag: number, oszlop: number): 
       }
     },
   }
+}
+
+/**
+ * The blocks the page's button shows, in its order: every block whose mean differs from the grid's most common block mean (the screenshot's own background), so that each press lands on
+ * content, in a fixed order shuffled by the integer hash (no randomness: the same order on every visit). `rgba` is the grid's bytes as `honlapRGBA()` gives them.
+ */
+export function honlapSorrend(rgba: Uint8Array, oszlop: number, sor: number): readonly { sor: number; oszlop: number }[] {
+  const kulcs = (i: number): number => (rgba[i * 4] << 16) | (rgba[i * 4 + 1] << 8) | rgba[i * 4 + 2]
+  const db = new Map<number, number>()
+  for (let i = 0; i < oszlop * sor; i++) db.set(kulcs(i), (db.get(kulcs(i)) ?? 0) + 1)
+  let hatter = -1
+  let legtobb = 0
+  for (const [k, n] of db) {
+    if (n > legtobb) {
+      legtobb = n
+      hatter = k
+    }
+  }
+  const ki: { sor: number; oszlop: number; h: number }[] = []
+  for (let i = 0; i < oszlop * sor; i++) if (kulcs(i) !== hatter) ki.push({ sor: Math.floor(i / oszlop), oszlop: i % oszlop, h: hash01(i, 7) })
+  ki.sort((a, b) => a.h - b.h)
+  return ki.map(({ sor: s, oszlop: o }) => ({ sor: s, oszlop: o }))
 }
 
 /**
