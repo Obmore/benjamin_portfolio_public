@@ -384,7 +384,7 @@ test('at 360 px the world page has no horizontal overflow', async ({ page }) => 
             .map((el) => `${el.closest('section')?.id ?? '?'} .${el.className}`),
         }
       })
-      expect(m.db, 'four panels and three sections').toBe(FEJEZETEK.length + 3)
+      expect(m.db, 'four chapter panels, one label per work and three sections').toBe(FEJEZETEK.length + MUNKA_MEGALLOK.length + 3)
       expect(m.gorgetes, 'no horizontal scroll').toBeLessThanOrEqual(m.w)
       expect(m.kilog, 'every panel inside the viewport').toEqual([])
     })

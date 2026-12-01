@@ -252,7 +252,7 @@ test('opening a made world counts its real stages, then shows it as a dialog wit
   await expect(iker).toContainText('48,5')
   await expect(iker).toContainText('54,2')
   expect([GEPADAT_MIN, GEPADAT_MAX], 'the twin quotes the series; if the data changed, update the two literals above').toEqual([48.5, 54.2])
-  await expect(dialog(page).getByRole('heading', { name: KALAND.gepadat.cim })).toHaveCount(1)
+  await expect(dialog(page).getByRole('heading', { name: KALAND.gepadat.cim, exact: true })).toHaveCount(1)
   await expect(dialog(page).getByRole('heading', { name: KALAND.honlap.cim })).toHaveCount(1)
   await expect(dialog(page).getByRole('link', { name: KALAND.kapcsolat.felirat, exact: true })).toHaveAttribute('href', KALAND.kapcsolat.href)
   await expect(iker.getByRole('link', { name: KALAND.gepadat.link.felirat })).toHaveAttribute('href', KALAND.gepadat.link.href)
@@ -1019,7 +1019,7 @@ test.describe('chapters 0 to 2 as a scene', () => {
     expect(await o(g)).toBeLessThan(0.05)
     expect(await o(h)).toBeGreaterThan(0.9)
     // the headings are in the twin once, not twice: the caption is a picture of the words
-    await expect(dialog(page).getByRole('heading', { name: KALAND.gepadat.cim })).toHaveCount(1)
+    await expect(dialog(page).getByRole('heading', { name: KALAND.gepadat.cim, exact: true })).toHaveCount(1)
   })
 
   test('the probe names the sample nearest to a resting mouse with its real time and value, and nothing else; it leaves with the pointer and yields to the picture', async ({ page }) => {

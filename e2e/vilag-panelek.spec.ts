@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { KALAND as KALAND_ALAP } from '../src/content/kaland'
 import { GEPADAT_SOROK } from '../src/content/panelek'
 import { PALYAZAT } from '../src/content/palyazat'
-import { MEGALLOK } from '../src/site/vilag-fooldal/utvonal'
+import { MEGALLOK, MUNKA_MEGALLOK } from '../src/site/vilag-fooldal/utvonal'
 // the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
 const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
@@ -12,7 +12,7 @@ const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 // so it is there from the first paint. Chromium on SwiftShader, the world admitted through the CI hook, as in e2e/vilag-fooldal.spec.ts.
 test.describe.configure({ timeout: 240_000 })
 
-/** The panels: the four chapter panels and the two page sections that are panels in world mode (the opening is a first screen, not a sticky panel). */
+/** The panels: the four chapter panels, the works' labels and the two page sections that are panels in world mode (the opening is a first screen, not a sticky panel). */
 const PANEL = '.vf-panel, #partnerek > .in, #kapcsolat > .in'
 
 // Window.__vilagProba and Window.__vilagFooldal are declared by e2e/vilag-fooldal.spec.ts (one global declaration for the e2e project).
@@ -41,7 +41,8 @@ async function panelekFedok(page: Page): Promise<void> {
       return { hatter: s.backgroundColor, szuro: s.backdropFilter, tulcsord: s.overflow, attetszo: s.opacity }
     }),
   )
-  expect(panelek).toHaveLength(6)
+  // the four chapter panels, the two page sections, and one label per work (each work's label is a panel while the label layer does not pin it)
+  expect(panelek).toHaveLength(6 + MUNKA_MEGALLOK.length)
   for (const p of panelek) {
     expect(p.hatter).toMatch(/^rgb\(/) // rgb(), not rgba(): alpha 1
     expect(p.szuro === 'none' || p.szuro === '').toBe(true)
@@ -83,8 +84,13 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     for (const id of ['gepadat', 'honlap', 'evek', 'palyazat'] as const) {
       await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
       await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { timeout: 30_000 }).toBe(id)
-      const r = await page.locator(`#vilag-${id} .vf-panel`).boundingBox()
-      expect(r && r.y >= 0 && r.y + r.height <= 720, `the ${id} panel is in view`).toBe(true)
+      // the stop is current as soon as the smooth scroll passes the midpoint; the panel is in view once the scroll has ended
+      await expect
+        .poll(async () => {
+          const r = await page.locator(`#vilag-${id} .vf-panel`).boundingBox()
+          return r !== null && r.y >= 0 && r.y + r.height <= 720
+        }, { timeout: 30_000, message: `the ${id} panel is in view` })
+        .toBe(true)
     }
   })
 
