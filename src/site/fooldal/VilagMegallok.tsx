@@ -112,10 +112,12 @@ export function VilagMegallok() {
               </tbody>
             </table>
           </details>
-          {/* the game control, docs/brief/4-jatekos-reteg.md 4.3; src/site/fooldal/jatekok.ts wires it: 0 = no row, k = row k of the table; nothing highlighted by default */}
+          {/* the game control, docs/brief/4-jatekos-reteg.md 4.3; src/site/fooldal/jatekok.ts wires it: 0 = no row, k = row k of the table; nothing highlighted by default.
+              The output under the range says the chosen row (the range's own value text), so a choice made in the world is visible while the table stays closed; not live, the range announces it. */}
           <div className="vf-jatek" data-jatek="evek">
             <label htmlFor="vilag-evek-idoszak">{KALAND.jatek.evek.felirat}</label>
             <input id="vilag-evek-idoszak" type="range" min={0} max={E.sorok.length} step={1} defaultValue={0} aria-valuetext={KALAND.jatek.evek.nincs} data-szovegek={JSON.stringify(EVEK_SZOVEGEK)} />
+            <output htmlFor="vilag-evek-idoszak" aria-live="off">{KALAND.jatek.evek.nincs}</output>
           </div>
           <p className="vf-jegyzet">{E.zaro}</p>
           <FejezetLink link={JEL.munkak.mind} />

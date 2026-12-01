@@ -3,11 +3,16 @@
 
 export type JatekId = 'gepadat' | 'honlap' | 'evek' | 'kapcsolat'
 
-/** One game state change: which game, which item (`null`: nothing chosen, the chapter's default fact), and which side made it (each side ignores its own, so nothing echoes). */
+/**
+ * One game state change: which game, which item (`null`: nothing chosen, the chapter's default fact), and which side made it (each side ignores its own, so nothing echoes).
+ * `elonezet`: a preview, not a choice (the world only, Gépadat only: a mouse resting on the ribbon names item `i`; `i: null` ends the preview). The page shows the preview's fact and keeps
+ * its control's value; when the preview ends it shows the control's own fact again.
+ */
 export interface JatekEsemeny {
   jatek: JatekId
   i: number | null
   forras: 'lap' | 'vilag'
+  elonezet?: true
 }
 
 /** The name of the DOM event (a CustomEvent on `document` whose `detail` is a `JatekEsemeny`). */
