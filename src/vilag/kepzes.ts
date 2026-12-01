@@ -9,7 +9,7 @@ import { CEL_SZEL, CSOPORT_MAX, VONAL_KULCS, celSarkok, celTomb, type KepzesAdat
 import type { Felirat } from './feliratok.ts'
 import { programAsync, progU, rajzol, texRGBA32F, type Prog } from './gl.ts'
 import type { Jelenet, Kocka, Poz, Vetites } from './jelenet.ts'
-import { korl, mul, nez, persp, projekt, sm, type V3 } from './matek.ts'
+import { TELJES_KERET, korl, mul, nez, persp, projekt, sm, type V3 } from './matek.ts'
 import type { Kamera } from './nezet.ts'
 
 /** The mirror draws at most this many strands (it is dim and soft anyway). */
@@ -17,7 +17,7 @@ const TUKOR_MAX = 25000
 /** The particle count the brightness is calibrated for (the first scene's reference: the density compensation keeps a picture the same on every tier). */
 const REF_DB = 60000
 
-const RESZ = ['u_cel', 'u_vp', 'u_eye', 'u_right', 'u_up', 'u_a', 'u_b', 'u_c', 'u_d', 'u_f', 'u_g', 'u_h', 'u_n', 'u_grp', 'u_pen', 'u_hot'] as const
+const RESZ = ['u_cel', 'u_vp', 'u_eye', 'u_right', 'u_up', 'u_a', 'u_b', 'u_c', 'u_d', 'u_kr', 'u_f', 'u_g', 'u_h', 'u_n', 'u_grp', 'u_pen', 'u_hot'] as const
 type Egyenruha = (typeof RESZ)[number]
 const VONAL = ['u_vp', 'u_eye', 'u_l', 'u_n', 'u_grp', 'u_ink', 'u_pen', 'u_hot'] as const
 
@@ -118,7 +118,8 @@ export class Kepzes implements Jelenet {
     const N = k.nezet
     const pl = k.p
     const v = nez(poz.eye, poz.tgt)
-    const vp = mul(persp(poz.fov, k.asp, 0.1, 200, poz.shift ?? 0, poz.keret), v.m)
+    const kr = poz.keret ?? TELJES_KERET
+    const vp = mul(persp(poz.fov, k.asp, 0.1, 200, poz.shift ?? 0, kr), v.m)
     const ora = this.oraFelulir ? this.oraFelulir(A.ora(pl)) : A.ora(pl)
     const kesz = A.idotartam + 1
     const c01 = korl(ora / kesz, 0, 1) // how far the scene has formed, 0..1
@@ -145,6 +146,7 @@ export class Kepzes implements Jelenet {
       gl.uniform4f(u.u_b, A.erkezes[0], A.erkezes[1], A.erkezes[2], A.tavolsag)
       gl.uniform4f(u.u_c, k.k, maxPont, A.szoras, farok)
       gl.uniform4f(u.u_d, k.mutato.x, k.mutato.y, k.mutato.er, k.asp)
+      gl.uniform4f(u.u_kr, kr.sx, kr.sy, kr.tx, kr.ty)
       gl.uniform4f(u.u_f, fokusz, N.ap, N.bok * k.k, N.ap > 0 ? 1 : 0)
       gl.uniform4f(u.u_g, ((REF_DB * A.resz) / n) * g, ln, A.ero * N.ex * 2.5, k.giris) // the same brightness whatever the particle count; the look's comet gain decides what arrives as a comet
       gl.uniform4f(u.u_h, N.sp, N.sz, N.tail, 0)

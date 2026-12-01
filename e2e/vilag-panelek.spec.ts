@@ -130,6 +130,7 @@ test('dark theme: opaque, unclipped panels pass axe contrast', async ({ page }) 
 async function telefonCimke(page: Page, id: MegalloId) {
   type D = { x0: number; y0: number; x1: number; y1: number }
   let ki: { cimke: D; doboz: D | null; keret: D | null; savAlja: number } | null = null
+  let elozo = ''
   await expect
     .poll(
       async () => {
@@ -145,7 +146,11 @@ async function telefonCimke(page: Page, id: MegalloId) {
           },
           { m: id, cel: MEGALLO_P[id] },
         )
-        return ki ? 'kitett' : 'meg nem'
+        // at rest: the same answer on two reads (the label is placed one frame after the world's boxes change)
+        const most = JSON.stringify(ki)
+        const all = ki !== null && most === elozo
+        elozo = most
+        return all ? 'kitett' : 'meg nem'
       },
       { timeout: 45_000, message: `the label of ${id} is pinned` },
     )

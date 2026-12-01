@@ -9,6 +9,8 @@ import type { TargyHely } from '../../vilag/tipusok.ts'
 /** The margins of the label layer, CSS px: the side margin and the gap between an object and its label. */
 const SZEL = 16
 const RES = 24
+/** Below this viewport height (CSS px) the pinned label takes the tighter type also in the column. */
+const TOMOR_ALATT = 600
 
 export interface CimkeReteg {
   /** The world's latest object boxes (an empty list: none on screen). */
@@ -42,6 +44,8 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
   let emelt: HTMLElement | null = null
   let raf: number | null = null
   let keretUtolso = ''
+  // the pinned label's own size changes (details opened or closed, a game readout filled in, the fonts arriving): its place and the world's frame change with it
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => kerj()) : null
 
   /** Hands the free area to the world when it changed (whole px). */
   const keretKuld = (d: Doboz | null): void => {
@@ -56,11 +60,15 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
 
   const lerak = (): void => {
     if (emelt) {
+      ro?.unobserve(emelt)
       emelt.removeAttribute('data-cimke')
       emelt.style.removeProperty('left')
       emelt.style.removeProperty('top')
+      emelt.style.removeProperty('max-height')
+      emelt.style.removeProperty('overflow-y')
       emelt = null
     }
+    root.removeAttribute('data-cimke-tomor')
     svg.style.display = 'none'
   }
 
@@ -75,18 +83,32 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     if (emelt !== el) {
       lerak()
       emelt = el
+      ro?.observe(el)
     }
-    // lifted first, then measured: the pinned label has its own width (vilag-elrendezes.css)
+    const k: Keret = { sw: root.clientWidth, sh: window.innerHeight, fent: Math.max(0, fent()), lent: 0, szel: SZEL, res: RES }
+    // the tighter type (vilag-elrendezes.css) in the band at the bottom and on a short screen; it follows the sizes the layout uses, so the two never disagree
+    root.toggleAttribute('data-cimke-tomor', elonyOldal(k.sw, k.sh) === 'alatt' || k.sh < TOMOR_ALATT)
+    // lifted first, then measured at its full height: the pinned label has its own width (vilag-elrendezes.css)
     el.setAttribute('data-cimke', 'be')
+    el.style.removeProperty('max-height')
+    el.style.removeProperty('overflow-y')
     const w = el.offsetWidth
     const h = el.offsetHeight
-    const k: Keret = { sw: root.clientWidth, sh: window.innerHeight, fent: Math.max(0, fent()), lent: 0, szel: SZEL, res: RES }
     const alul = el.hasAttribute('data-cimke-alul')
+    const oldal = elonyOldal(k.sw, k.sh, alul)
     const szabad = szabadTer(k, w, h, Math.max(0, jobb()), alul)
     keretKuld(szabad)
+    // the label's own room: the column's height, or the band under the free area. A taller label (a short screen, a large zoom) is held to it and scrolls in itself, so it never covers its
+    // object, never goes under the control bar and is never cut off below the screen
+    const hMax = Math.floor(oldal === 'bal' ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - SZEL - szabad.y1 - RES)
+    const hFer = Math.max(3 * SZEL, Math.min(h, hMax))
+    if (hFer < h) {
+      el.style.maxHeight = `${hFer}px`
+      el.style.overflowY = 'auto'
+    }
     // in the label's own room, level with its object while the world shows it (with the leader line to it), else at the start of the room
     const t = dobozok.get(aktualisId)
-    const hely = zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, h, k, elonyOldal(k.sw, alul))
+    const hely = zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
     el.style.left = `${hely.x}px`
     el.style.top = `${hely.y}px`
     el.setAttribute('data-oldal', hely.oldal)
@@ -106,8 +128,8 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
   }
   svg.style.display = 'none'
   root.classList.add('vf-cimkek')
-  // a label's details opened or closed: its size changed, so its place and the world's frame change with it ('toggle' does not bubble, so it is caught on the way down)
-  document.addEventListener('toggle', kerj, true)
+  // without a ResizeObserver: a label's details opened or closed ('toggle' does not bubble, so it is caught on the way down)
+  if (!ro) document.addEventListener('toggle', kerj, true)
 
   return {
     targyak(lista) {
@@ -127,6 +149,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       raf = null
       lerak()
       keretKuld(null)
+      ro?.disconnect()
       document.removeEventListener('toggle', kerj, true)
       root.classList.remove('vf-cimkek')
       svg.remove()

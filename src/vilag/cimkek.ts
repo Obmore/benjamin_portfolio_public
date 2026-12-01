@@ -48,14 +48,18 @@ export interface Pont {
   y: number
 }
 
-/** From this canvas width (CSS px) a pinned label stands in a column at the left of its object; below it, in a band at the bottom of the screen. */
+/** From this canvas width (CSS px) a pinned label stands in a column at the left of its object; below it, in a band at the bottom of the screen (unless the screen lies on its side: FEKVO). */
 export const OLDALT_MIN = 900
+/** A screen narrower than OLDALT_MIN still takes the column when it lies on its side (a phone turned, a small laptop window): at least FEKVO_MIN wide and FEKVO times as wide as it is high. */
+export const FEKVO_MIN = 640
+export const FEKVO = 1.3
 /** The free area never gets smaller than this share of the room it is cut from (a very large label may then overlap the room's edge: its backing is solid). */
 export const SZABAD_MIN = 1 / 3
 
 /**
  * The free part of the canvas beside a w x h label (the camera director, owner decision 2026-12-01: the world frames its object into it, so the label beside the object never covers it):
- * from OLDALT_MIN wide, everything right of a label column at the left (`k.szel` + w + `k.res`); narrower (or `alul`: a label that stands under its object at any width), everything above a
+ * from OLDALT_MIN wide (or on a screen on its side, `elonyOldal`), everything right of a label column at the left (`k.szel` + w + `k.res`); otherwise (or `alul`: a label that stands under its
+ * object at any width), everything above a
  * band at the bottom (h + `k.szel` + `k.res`). `jobb` px at the right
  * are taken (the chapter rail where it stands at the side), `k.fent` at the top (the control bar), `k.lent` at the bottom. Whole px.
  */
@@ -63,14 +67,14 @@ export function szabadTer(k: Keret, w: number, h: number, jobb = 0, alul = false
   const y0 = Math.round(k.fent)
   const yAlj = k.sh - k.lent
   const x1 = Math.round(Math.max(1, k.sw - Math.max(0, jobb)))
-  if (elonyOldal(k.sw, alul) === 'bal') {
+  if (elonyOldal(k.sw, k.sh, alul) === 'bal') {
     return { x0: Math.round(Math.min(k.szel + w + k.res, x1 * (1 - SZABAD_MIN))), y0, x1, y1: Math.round(yAlj) }
   }
   return { x0: 0, y0, x1, y1: Math.round(Math.max(y0 + SZABAD_MIN * (yAlj - y0), yAlj - k.szel - h - k.res)) }
 }
 
 /** The side of its object a pinned label prefers: the side of the room `szabadTer` keeps free for it (the column at the left, the band at the bottom). */
-export const elonyOldal = (sw: number, alul = false): Oldal => (alul || sw < OLDALT_MIN ? 'alatt' : 'bal')
+export const elonyOldal = (sw: number, sh: number, alul = false): Oldal => (alul || (sw < OLDALT_MIN && !(sw >= FEKVO_MIN && sw >= FEKVO * sh)) ? 'alatt' : 'bal')
 
 /** The framing that draws a picture made for the area `d` (CSS px of a sw x sh canvas) into that area (matek.ts `persp`); null: the whole canvas. */
 export function keretezes(d: Doboz | null, sw: number, sh: number): Keretezes {

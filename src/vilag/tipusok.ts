@@ -63,6 +63,8 @@ export interface TargyHely {
   id: string
   doboz: { x0: number; y0: number; x1: number; y1: number }
   horgony: { x: number; y: number } | null
+  /** The object's whole screen box where `doboz` is only its part inside the free area (Honlap, Évek, Pályázat, Kapcsolat); left out where `doboz` is the whole object or, for Gépadat, the free area itself. A test aid: the e2e spec checks that the world frames the object inside the free area. */
+  teljes?: { x0: number; y0: number; x1: number; y1: number }
 }
 
 /** A loading stage the loader scene counts. */

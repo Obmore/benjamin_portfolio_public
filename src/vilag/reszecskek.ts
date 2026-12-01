@@ -15,7 +15,7 @@ import { GRID_FS, GRID_VS, LINE_FS, PART_FS, PART_VS, PART_VS_L } from './arnyek
 import { feliratok, szondaMinta, type Felirat, type FeliratSzovegek } from './feliratok.ts'
 import { programAsync, progU, rajzol, texR32F, texRGBA8, type Prog } from './gl.ts'
 import type { Jelenet, Kocka, Poz, Vetites } from './jelenet.ts'
-import { korl, mul, nez, persp, sm, type V3 } from './matek.ts'
+import { TELJES_KERET, korl, mul, nez, persp, sm, type V3 } from './matek.ts'
 import type { Kamera } from './nezet.ts'
 import { AMPY, FOV, LZ, PADLO, PICW, PPC, ZP, palya, type Palya } from './palya.ts'
 import { RACS_KULCS, racs, type Racs } from './racs.ts'
@@ -37,7 +37,7 @@ export interface ReszecskekAdat {
   feliratok: FeliratSzovegek
 }
 
-const RESZ = ['u_ser', 'u_pic', 'u_vp', 'u_eye', 'u_right', 'u_up', 'u_a', 'u_b', 'u_c', 'u_d', 'u_e', 'u_f', 'u_g', 'u_h', 'u_k', 'u_l', 'u_n', 'u_o', 'u_pen', 'u_hot'] as const
+const RESZ = ['u_ser', 'u_pic', 'u_vp', 'u_eye', 'u_right', 'u_up', 'u_a', 'u_b', 'u_c', 'u_d', 'u_kr', 'u_e', 'u_f', 'u_g', 'u_h', 'u_k', 'u_l', 'u_n', 'u_o', 'u_pen', 'u_hot'] as const
 type Egyenruha = (typeof RESZ)[number]
 const RACS_U = ['u_vp', 'u_eye', 'u_col', 'u_pen', 'u_s', 'u_t'] as const
 
@@ -147,7 +147,8 @@ export class Reszecskek implements Jelenet {
     const N = k.nezet
     const asp = k.asp
     const v = nez(poz.eye, poz.tgt)
-    const vp = mul(persp(poz.fov, asp, 0.1, 200, poz.shift ?? 0, poz.keret), v.m)
+    const kr = poz.keret ?? TELJES_KERET
+    const vp = mul(persp(poz.fov, asp, 0.1, 200, poz.shift ?? 0, kr), v.m)
     const forma = sm(0.55, 0.97, k.p)
     const { ertekek, oszlop, sor } = this.adat
     const P = this.palya
@@ -175,6 +176,7 @@ export class Reszecskek implements Jelenet {
       gl.uniform4f(u.u_b, LZ, AMPY, forma, k.k)
       gl.uniform4f(u.u_c, oszlop, sor, PPC, ZP)
       gl.uniform4f(u.u_d, k.mutato.x, k.mutato.y, k.mutato.er, asp)
+      gl.uniform4f(u.u_kr, kr.sx, kr.sy, kr.tx, kr.ty)
       gl.uniform4f(u.u_e, PICW, mod, z, maxPont)
       gl.uniform4f(u.u_f, fokusz, N.ap * (1 - 0.85 * forma), N.bok * k.k, N.ap > 0 ? 1 : 0) // focus on what the camera looks at; the picture is always sharp
       gl.uniform4f(u.u_g, (k.dbRef - nPic) / Math.max(k.db - nPic, 1000), g, P.picY, k.giris) // the same brightness whatever the particle count; the picture's centre height

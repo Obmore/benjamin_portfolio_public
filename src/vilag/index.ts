@@ -147,10 +147,11 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let targyakKulcs = ''
   let targyakUtolso: readonly TargyHely[] = []
   /**
-   * The camera director (owner decision 2026-12-01: the world frames its object beside the page's label, never under it): the free part of the screen the page asked for (Vilag.keret), as
-   * fractions of the canvas, or null for the whole canvas; the frame as it is now, eased toward it; and the framing and the aspect the last frame was drawn with.
+   * The camera director (owner decision 2026-12-01: the world frames its object beside the page's label, never under it): the free part of the screen the page asked for (Vilag.keret), in CSS px
+   * of the viewport as the page sent it (made fractions of the canvas each frame, so an area sent before the canvas has its size, or across a resize, still lands), or null for the whole canvas;
+   * the frame as it is now in fractions of the canvas, eased toward it; and the framing and the aspect the last frame was drawn with.
    */
-  let keretCel: Doboz | null = null
+  let keretPx: Doboz | null = null
   const keretMost: Doboz = { x0: 0, y0: 0, x1: 1, y1: 1 }
   let keretKi: Keretezes = TELJES_KERET
   let aspKi = 1
@@ -560,15 +561,18 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const szabad: Doboz = { x0: keretMost.x0 * sw, y0: keretMost.y0 * sh, x1: keretMost.x1 * sw, y1: keretMost.y1 * sh }
     if (elso && elsoPalya && elso.gain > 0.5) {
       if (elso.v.forma < 0.3) {
+        // the line ends at the pinned minute; with none pinned, at the minute under the camera, else at the minute the page's readout names by default (the first): the first of these in the free area
         const sz = jelenetek.get('reszecskek')
-        const i = szondaRogzitett ?? sz?.minta(elso.pl, aspKi) ?? null
-        const h = i !== null ? gepadatPont(elsoPalya, i, elso.v.vp, sw, sh) : null
-        targyak.push({ id: 'gepadat', doboz: szabad, horgony: h && h.x >= szabad.x0 && h.x <= szabad.x1 && h.y >= szabad.y0 && h.y <= szabad.y1 ? h : null })
+        const palya = elsoPalya
+        const jeloltek = szondaRogzitett !== null ? [szondaRogzitett] : [sz?.minta(elso.pl, aspKi) ?? null, 0]
+        const benn = (h: { x: number; y: number } | null): boolean => !!h && h.x >= szabad.x0 && h.x <= szabad.x1 && h.y >= szabad.y0 && h.y <= szabad.y1
+        const h = jeloltek.map((i) => (i !== null ? gepadatPont(palya, i, elso.v.vp, sw, sh) : null)).find(benn) ?? null
+        targyak.push({ id: 'gepadat', doboz: szabad, horgony: h })
       } else if (geo) {
         const d = targyDoboz(honlapSarkok(geo), elso.v.vp, sw, sh)
         const c = d ? metszet(d, szabad) : null
         const h = honlapBlokk !== null ? kepre(elso.v.vp, honlapCellaKozep(Math.floor(honlapBlokk / geo.oszlop), honlapBlokk % geo.oszlop, geo), sw, sh) : null
-        if (c) targyak.push({ id: 'honlap', doboz: c, horgony: h })
+        if (c && d) targyak.push({ id: 'honlap', doboz: c, horgony: h, teljes: d })
       }
     }
     for (const w of vetitesek) {
@@ -576,14 +580,16 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       const j = jelenetek.get(w.id)
       const d = j instanceof Kepzes ? targyDoboz(j.sarkok, w.v.vp, sw, sh) : null
       const c = d ? metszet(d, szabad) : null
-      if (c) targyak.push({ id: w.id, doboz: c, horgony: null })
+      if (c && d) targyak.push({ id: w.id, doboz: c, horgony: null, teljes: d })
     }
     targyakKozol(targyak)
   }
 
   /** Hands the object boxes to the page's labels when they changed since the last frame (whole px: a sub-pixel drift writes nothing). */
   function targyakKozol(lista: TargyHely[]): void {
-    const kulcs = lista.map((t) => `${t.id}:${Math.round(t.doboz.x0)},${Math.round(t.doboz.y0)},${Math.round(t.doboz.x1)},${Math.round(t.doboz.y1)}`).join('|')
+    // the anchor too: a chapter's box can stay while its anchor moves (the pinned Gépadat minute, the chosen Honlap block), and the leader line follows the anchor
+    const px = (d: { x0: number; y0: number; x1: number; y1: number } | undefined): string => (d ? [d.x0, d.y0, d.x1, d.y1].map(Math.round).join(',') : '-')
+    const kulcs = lista.map((t) => `${t.id}:${px(t.doboz)}:${t.horgony ? `${Math.round(t.horgony.x)},${Math.round(t.horgony.y)}` : '-'}:${px(t.teljes)}`).join('|')
     if (kulcs === targyakKulcs) return
     targyakKulcs = kulcs
     targyakUtolso = lista
@@ -829,7 +835,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
 
   /** Eases the frame toward the free area the page asked for (time constant 0.2 s, the last half pixel or so at once; `dt` Infinity: at once) and sets the framing; true while it moves. */
   function keretLep(dt: number): boolean {
-    const cel = keretCel ?? { x0: 0, y0: 0, x1: 1, y1: 1 }
+    const cel = keretCel()
     const a = dt === Infinity ? 1 : 1 - Math.exp(-dt / 0.2)
     let mozog = false
     for (const n of ['x0', 'y0', 'x1', 'y1'] as const) {
@@ -844,14 +850,22 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     return mozog
   }
 
-  /** The page's free area (CSS px of the viewport), or null for the whole canvas; an area under a tenth of the canvas either way is taken as none. */
+  /** The frame the page's free area asks for, in fractions of the canvas as it is now; the whole canvas when there is none, before the canvas has a size, or when the area is under a tenth of it. */
+  function keretCel(): Doboz {
+    const sw = root.clientWidth
+    const sh = root.clientHeight
+    const d = keretPx
+    if (!d || sw < 1 || sh < 1) return { x0: 0, y0: 0, x1: 1, y1: 1 }
+    const f = { x0: korl(d.x0 / sw, 0, 1), y0: korl(d.y0 / sh, 0, 1), x1: korl(d.x1 / sw, 0, 1), y1: korl(d.y1 / sh, 0, 1) }
+    return f.x1 - f.x0 >= 0.1 && f.y1 - f.y0 >= 0.1 ? f : { x0: 0, y0: 0, x1: 1, y1: 1 }
+  }
+
+  /** The page's free area (CSS px of the viewport), or null for the whole canvas. */
   function keretAllit(d: Doboz | null): void {
-    const sw = Math.max(1, root.clientWidth)
-    const sh = Math.max(1, root.clientHeight)
-    const f = d ? { x0: korl(d.x0 / sw, 0, 1), y0: korl(d.y0 / sh, 0, 1), x1: korl(d.x1 / sw, 0, 1), y1: korl(d.y1 / sh, 0, 1) } : null
-    const uj = f && f.x1 - f.x0 >= 0.1 && f.y1 - f.y0 >= 0.1 ? f : null
-    if (uj === keretCel || (uj && keretCel && uj.x0 === keretCel.x0 && uj.y0 === keretCel.y0 && uj.x1 === keretCel.x1 && uj.y1 === keretCel.y1)) return
-    keretCel = uj
+    const uj = d ? { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 } : null
+    const regi = keretPx
+    if (uj === regi || (uj && regi && uj.x0 === regi.x0 && uj.y0 === regi.y0 && uj.x1 === regi.x1 && uj.y1 === regi.y1)) return
+    keretPx = uj
     keres()
   }
 
@@ -1504,7 +1518,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran(), savok: savEkran() },
-        targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null })),
+        targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null, ...(t.teljes ? { teljes: { ...t.teljes } } : {}) })),
         keret:
           keretMost.x0 === 0 && keretMost.y0 === 0 && keretMost.x1 === 1 && keretMost.y1 === 1
             ? null

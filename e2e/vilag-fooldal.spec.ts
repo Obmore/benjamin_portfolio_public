@@ -638,6 +638,8 @@ async function cimkeAllas(page: Page, id: MegalloId) {
   let ki: {
     cimke: Doboz
     doboz: Doboz | null
+    teljes: Doboz | null
+    horgony: { x: number; y: number } | null
     keret: Doboz | null
     vonal: { x1: number; y1: number; x2: number; y2: number } | null
     oldal: string | null
@@ -663,6 +665,8 @@ async function cimkeAllas(page: Page, id: MegalloId) {
             return {
               cimke: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom },
               doboz: t ? t.doboz : null,
+              teljes: t?.teljes ?? null,
+              horgony: t?.horgony ?? null,
               keret: a.keret,
               vonal: vonal ? { x1: Number(vonal.getAttribute('x1')), y1: Number(vonal.getAttribute('y1')), x2: Number(vonal.getAttribute('x2')), y2: Number(vonal.getAttribute('y2')) } : null,
               oldal: el.dataset.oldal ?? null,
@@ -686,18 +690,25 @@ async function cimkeAllas(page: Page, id: MegalloId) {
 }
 
 const fedi = (a: Doboz, b: Doboz) => a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5
+/** The share of `a`'s area that lies inside `b`. */
+const bentArany = (a: Doboz, b: Doboz) => {
+  const t = (d: Doboz) => Math.max(0, d.x1 - d.x0) * Math.max(0, d.y1 - d.y0)
+  return t({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) }) / Math.max(1e-9, t(a))
+}
 
 test('every stop\'s label is pinned in its own room, level with its object, never over it, with a line to it, and the world is framed beside it', async ({ page }) => {
-  test.setTimeout(2 * 300_000) // two world loads and every stop
+  test.setTimeout(3 * 300_000) // three world loads and every stop
   for (const meret of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
+    { width: 844, height: 390 }, // a phone on its side: the column, and a label taller than its room scrolls in itself
   ]) {
     await test.step(`${meret.width}x${meret.height}`, async () => {
       await page.setViewportSize(meret)
       await page.goto('about:blank')
       await vilagNyit(page)
-      const szeles = meret.width >= 900
+      // the column at the left from 900 px, or on a screen on its side (src/vilag/cimkek.ts elonyOldal); else the band at the bottom
+      const oszlop = meret.width >= 900 || (meret.width >= 640 && meret.width >= 1.3 * meret.height)
       for (const id of MEGALLOK.filter((x) => x !== 'nyitas')) {
         await test.step(id, async () => {
           await ugrikOda(page, id)
@@ -710,19 +721,32 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
           expect(k.y1, `inside the bottom edge: ${ki}`).toBeLessThanOrEqual(c.h + 0.5)
           // the camera director: the world draws into the room beside the label (a column at the left on a wide screen; above a band at the bottom on a phone and for Kapcsolat)
           const f = c.keret!
-          if (szeles && id !== 'kapcsolat') {
+          if (oszlop && id !== 'kapcsolat') {
+            expect(c.oldal, `the label stands in the column: ${ki}`).toBe('bal')
             expect(k.x1, `the label is left of the world's frame: ${ki}`).toBeLessThanOrEqual(f.x0 + 0.5)
             expect(f.y1 - f.y0, `the frame takes the height under the bar: ${ki}`).toBeGreaterThan(0.9 * (c.h - c.savAlja))
           } else {
+            expect(c.oldal, `the label stands in the band: ${ki}`).toBe('alatt')
             expect(k.y0, `the label is under the world's frame: ${ki}`).toBeGreaterThanOrEqual(f.y1 - 0.5)
             expect(f.y1 - f.y0, `the world keeps at least a third of the room under the bar: ${ki}`).toBeGreaterThanOrEqual((c.h - c.savAlja) / 3 - 1)
           }
           if (c.doboz) {
-            const d = c.doboz
+            // the object as a whole (the world publishes only its part inside the frame), framed into the free area beside the label: Gépadat's object is the frame itself (the thread runs
+            // on past the screen), so there the line's end, the minute it names, must be in the frame
+            const d = c.teljes ?? c.doboz
             expect(fedi(k, d), `the label does not cover its object: ${ki}`).toBe(false)
+            if (id === 'gepadat') {
+              expect(c.horgony, `the Gépadat line names a minute in the frame: ${ki}`).not.toBeNull()
+            } else {
+              expect(bentArany(d, f), `the world frames its object inside the free area: ${ki}`).toBeGreaterThanOrEqual(0.9)
+            }
             expect(c.vonal, 'a leader line runs from the label to its object').not.toBeNull()
             const v = c.vonal!
-            expect(v.x2 >= d.x0 - 1 && v.x2 <= d.x1 + 1 && v.y2 >= d.y0 - 1 && v.y2 <= d.y1 + 1, `the line ends on the object: ${ki}`).toBe(true)
+            if (c.horgony) {
+              expect(Math.hypot(v.x2 - c.horgony.x, v.y2 - c.horgony.y), `the line ends at the object's anchor: ${ki}`).toBeLessThanOrEqual(1)
+            } else {
+              expect(v.x2 >= d.x0 - 1 && v.x2 <= d.x1 + 1 && v.y2 >= d.y0 - 1 && v.y2 <= d.y1 + 1, `the line ends on the object: ${ki}`).toBe(true)
+            }
           } else {
             expect(c.vonal, `no object, no line: ${ki}`).toBeNull()
           }

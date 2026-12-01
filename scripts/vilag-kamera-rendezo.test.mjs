@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { celSarkok } from '../src/vilag/cel.ts'
-import { OLDALT_MIN, SZABAD_MIN, cimkeHely, elonyOldal, keretezes, metszet, szabadTer, targyDoboz, zonaHely } from '../src/vilag/cimkek.ts'
+import { FEKVO, FEKVO_MIN, OLDALT_MIN, SZABAD_MIN, cimkeHely, elonyOldal, keretezes, metszet, szabadTer, targyDoboz, zonaHely } from '../src/vilag/cimkek.ts'
 import { honlapSarkok } from '../src/vilag/jatek.ts'
 import { TELJES_KERET, mul, nez, persp, projekt } from '../src/vilag/matek.ts'
 import { PICW, ZP } from '../src/vilag/palya.ts'
@@ -36,12 +36,21 @@ test('szabadTer: the room never shrinks below a third of what it is cut from (a 
   assert.equal(s.x0, Math.round((1138 * 2) / 3))
 })
 
-test('elonyOldal: the column at the left from OLDALT_MIN, the band at the bottom under it or for a label that asks for it', () => {
-  assert.equal(elonyOldal(1280), 'bal')
-  assert.equal(elonyOldal(900), 'bal')
-  assert.equal(elonyOldal(899), 'alatt')
-  assert.equal(elonyOldal(390), 'alatt')
-  assert.equal(elonyOldal(1280, true), 'alatt')
+test('elonyOldal: the column at the left from OLDALT_MIN or on a screen on its side, the band at the bottom otherwise or for a label that asks for it', () => {
+  assert.deepEqual([FEKVO_MIN, FEKVO], [640, 1.3])
+  assert.equal(elonyOldal(1280, 800), 'bal')
+  assert.equal(elonyOldal(900, 1200), 'bal', 'from OLDALT_MIN whatever the height')
+  assert.equal(elonyOldal(899, 1200), 'alatt')
+  assert.equal(elonyOldal(390, 844), 'alatt')
+  assert.equal(elonyOldal(768, 1024), 'alatt', 'a tablet upright')
+  assert.equal(elonyOldal(844, 390), 'bal', 'a phone on its side')
+  assert.equal(elonyOldal(800, 600), 'bal', 'a small window on its side')
+  assert.equal(elonyOldal(639, 300), 'alatt', 'too narrow for a column and a third of the room')
+  assert.equal(elonyOldal(700, 600), 'alatt', 'not enough on its side')
+  assert.equal(elonyOldal(1280, 800, true), 'alatt')
+  // szabadTer follows the same rule
+  const fekvo = { sw: 844, sh: 390, fent: 56, lent: 0, szel: 16, res: 24 }
+  assert.deepEqual(szabadTer(fekvo, 384, 500, 133), { x0: 424, y0: 56, x1: 711, y1: 390 })
 })
 
 test('keretezes: the whole canvas is the identity; an area maps the scene\'s own device coordinates onto it', () => {
