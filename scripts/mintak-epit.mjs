@@ -5,6 +5,7 @@
 //
 // GÉPADAT: the demo's own run in Node (scripts/lib/demo-futtatas.mjs), each reading rounded to the one decimal the demo displays.
 // HONLAP: the picture file's pixels as a browser decodes them (an <img> drawn to a canvas: the same path a visitor's browser takes), cut into block means by `blokkAtlag` (src/content/mintak.ts).
+// MUNKÁK: the same measurement for each work's own detail picture (src/content/munkak.ts `teny(id).kep`), written into src/content/munka-mintak.ts (the works station of the world).
 // The browser is Playwright's Chromium; on the owner's PC (Smart App Control blocks Playwright's own build) run it with CHANNEL=msedge, in a cloud container with CHROMIUM=<binary path>.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -12,12 +13,24 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { blokkAtlag } from '../src/content/mintak.ts'
+import { teny } from '../src/content/munkak.ts'
 import { demoKijelzes, gepadatFuttatas } from './lib/demo-futtatas.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CEL = path.join(root, 'src/content/mintak.ts')
 const KEP = 'public/work/lelek-es-nyelv-telefon.webp'
 const OSZLOP = 40 // the world's grid width (M0b): 40 columns, rows follow from the picture's aspect
+const MUNKA_CEL = path.join(root, 'src/content/munka-mintak.ts')
+/** The works station's screens, in the order of the home page's controller keys (src/content/fooldal.ts FOOLDAL_MUNKAK; scripts/munka-mintak.test.mjs keeps the two equal). */
+const MUNKA_SORREND = ['kezikonyv', 'lapszabaszat', 'adatgyujto', 'rollin', 'lelek-es-nyelv']
+/** The works station's grid width: 32 columns, so a 16:10 picture gives 20 rows. */
+const MUNKA_OSZLOP = 32
+/** The file a work's detail picture is served from (the larger one where there are two sizes). */
+const munkaFajl = (id) => {
+  const k = teny(id).kep
+  if (!k) throw new Error(`mintak-epit: the work ${id} has no picture`)
+  return `public${k.alap}${k.egyfajl ? '' : '-1200'}.webp`
+}
 
 const idezet = (s) => `'${s.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`
 
@@ -82,24 +95,60 @@ async function honlapRegio() {
   ].join('\n')
 }
 
-function csere(szoveg, nev, tartalom) {
+async function munkakRegio() {
+  const kepek = []
+  for (const id of MUNKA_SORREND) {
+    const fajl = munkaFajl(id)
+    const bajtok = fs.readFileSync(path.join(root, fajl))
+    const { szelesseg, magassag, rgba } = await kepPixelek(bajtok)
+    for (let i = 3; i < rgba.length; i += 4) if (rgba[i] !== 255) throw new Error(`${fajl} is not opaque: blokkAtlag ignores alpha`)
+    const b = blokkAtlag(rgba, szelesseg, magassag, MUNKA_OSZLOP)
+    const sorok = Array.from({ length: b.sor }, (_, r) => `      '${Buffer.from(b.rgb.subarray(r * MUNKA_OSZLOP * 3, (r + 1) * MUNKA_OSZLOP * 3)).toString('base64')}',`)
+    kepek.push(
+      [
+        `  {`,
+        `    id: ${idezet(id)},`,
+        `    fajl: ${idezet(fajl)},`,
+        `    sha256: '${crypto.createHash('sha256').update(bajtok).digest('hex')}',`,
+        `    szelesseg: ${szelesseg},`,
+        `    magassag: ${magassag},`,
+        `    oszlop: ${MUNKA_OSZLOP},`,
+        `    sorok: [`,
+        sorok.join('\n'),
+        `    ],`,
+        `  },`,
+      ].join('\n'),
+    )
+  }
+  return [`const MUNKA_KEP_ADAT: readonly MunkaKepAdat[] = [`, kepek.join('\n'), `]`].join('\n')
+}
+
+function csere(szoveg, nev, tartalom, fajl) {
   const re = new RegExp(`(// <generated:${nev}>\\n)[\\s\\S]*?(\\n// </generated:${nev}>)`)
-  if (!re.test(szoveg)) throw new Error(`src/content/mintak.ts has no <generated:${nev}> region`)
+  if (!re.test(szoveg)) throw new Error(`${fajl} has no <generated:${nev}> region`)
   return szoveg.replace(re, (_, a, z) => `${a}${tartalom}${z}`)
 }
 
 const ellenoriz = process.argv.includes('--ellenoriz')
-const eredeti = fs.readFileSync(CEL, 'utf8')
-const crlf = eredeti.includes('\r\n') // a Windows checkout may have converted the line ends: work on LF text and write the file's own form back
-const regi = eredeti.replaceAll('\r\n', '\n')
-const uj = csere(csere(regi, 'gepadat', gepadatRegio()), 'honlap', await honlapRegio())
-if (ellenoriz) {
-  if (uj !== regi) {
-    console.error('src/content/mintak.ts differs from what its sources give: run `node scripts/mintak-epit.mjs`')
-    process.exit(1)
+let elter = false
+/** Rewrites the generated regions of one file (or, with --ellenoriz, only compares them). */
+async function regiok(cel, regio) {
+  const nev = path.relative(root, cel).replaceAll('\\', '/')
+  const eredeti = fs.readFileSync(cel, 'utf8')
+  const crlf = eredeti.includes('\r\n') // a Windows checkout may have converted the line ends: work on LF text and write the file's own form back
+  const regi = eredeti.replaceAll('\r\n', '\n')
+  const uj = await regio(regi, nev)
+  if (ellenoriz) {
+    if (uj !== regi) {
+      console.error(`${nev} differs from what its sources give: run \`node scripts/mintak-epit.mjs\``)
+      elter = true
+    } else console.log(`${nev} matches its sources`)
+  } else {
+    fs.writeFileSync(cel, crlf ? uj.replaceAll('\n', '\r\n') : uj)
+    console.log(uj === regi ? `${nev} unchanged` : `${nev} written (${uj.length} bytes)`)
   }
-  console.log('src/content/mintak.ts matches its sources')
-} else {
-  fs.writeFileSync(CEL, crlf ? uj.replaceAll('\n', '\r\n') : uj)
-  console.log(uj === regi ? 'src/content/mintak.ts unchanged' : `src/content/mintak.ts written (${uj.length} bytes)`)
 }
+
+await regiok(CEL, async (s, nev) => csere(csere(s, 'gepadat', gepadatRegio(), nev), 'honlap', await honlapRegio(), nev))
+await regiok(MUNKA_CEL, async (s, nev) => csere(s, 'munkak', await munkakRegio(), nev))
+if (elter) process.exit(1)
