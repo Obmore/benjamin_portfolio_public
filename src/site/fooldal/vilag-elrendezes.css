@@ -241,6 +241,12 @@
     accent-color: var(--kezel);
   }
 
+  /* The Évek readout sits under its range on a row of its own (the row text is long). */
+  :root.vilag-var .vf-jatek input + output {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
   /* The Évek game: the row the range, a mouse over the row, or the world highlights: a --jel rule just left of the row and --tinta text; no fill, so the text contrast is unchanged, and nothing moves. */
   :root.vilag-var .vf-evek tr[data-kiemelt] > * {
     color: var(--tinta);

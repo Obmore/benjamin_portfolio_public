@@ -17,7 +17,7 @@ import { feliratHelyzet, feliratUtkozes, type Felirat, type Helyzet } from './fe
 import { Hang } from './hang.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo, type HatasNev, type RetegNev } from './hatasok.ts'
 import { hudEpit } from './hud.ts'
-import { evekAdat, type EvekAdat } from './evek.ts'
+import { EV, evekAdat, type EvekAdat } from './evek.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
 import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, UJRAGEPELES_HOSSZ, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, honlapSarkok, kepre, nyomasFajta, savAt, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
@@ -175,6 +175,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let elsoPalya: Palya | null = null
   /** The pinned Gépadat minute. */
   let szondaRogzitett: number | null = null
+  /** The Gépadat minute a resting mouse names, as last told to the page (a preview, never a pin), or null. */
+  let gepadatElonezet: number | null = null
   /** The chosen Honlap block index (`sor * oszlop + oszlop`), or null. */
   let honlapBlokk: number | null = null
   /** The current Honlap burst strength (0 when none), its start time in ms, and its centre in NDC. */
@@ -504,7 +506,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     }
     helyzetek = feliratUtkozes(osszesFelirat, mind)
     hud.feliratok.ir(helyzetek)
-    // the probe belongs to the first scene (the thread of true samples), and only while that scene is the one on screen
+    // the probe belongs to the first scene (the thread of true samples), and only while that scene is the one on screen.
+    // A scene leaving the screen hides only the world's own drawing (the ring, the outline, the highlight) and tells the page nothing: the visitor's choices stay, and show again when the scene comes back.
     const kop = koppintas
     koppintas = null
     const elso = vetitesek.find((w) => w.id === 'reszecskek')
@@ -512,31 +515,26 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (elso && j) szondaFrissit(elso.v, j, sw, sh, elso.gain, kop)
     else {
       hud.szondaIr(null)
-      if (szondaRogzitett !== null) gepadatRogzit(null, true)
+      gepadatMutat(null)
     }
     const geo = elso && elso.v.forma > 0.7 && elso.gain > 0.5 ? honlapGeo() : null
-    if (elso && geo) {
-      if (kop) {
-        const cella = honlapCella(elso.v.vp, sw, sh, kop.x, kop.y, geo)
-        if (cella) {
-          honlapValaszt(cella.sor * geo.oszlop + cella.oszlop, true, {
-            x: sw > 0 ? (kop.x / sw) * 2 - 1 : 0,
-            y: sh > 0 ? 1 - (kop.y / sh) * 2 : 0,
-          })
-        } else if (honlapBlokk !== null) {
-          honlapValaszt(null, true, null)
-        }
+    if (elso && geo && kop) {
+      const cella = honlapCella(elso.v.vp, sw, sh, kop.x, kop.y, geo)
+      if (cella) {
+        honlapValaszt(cella.sor * geo.oszlop + cella.oszlop, true, {
+          x: sw > 0 ? (kop.x / sw) * 2 - 1 : 0,
+          y: sh > 0 ? 1 - (kop.y / sh) * 2 : 0,
+        })
+      } else if (honlapBlokk !== null) {
+        honlapValaszt(null, true, null)
       }
-    } else if (honlapBlokk !== null) {
-      honlapValaszt(null, true, null)
     }
-    // the Évek lanes: hit-tested only while that scene is the one on screen, with the same tap or click as the probe; leaving the scene clears the highlight
+    // the Évek lanes: hit-tested only while that scene is the one on screen, with the same tap or click as the probe; leaving the scene ends a hover and keeps the pin
     const ev = vetitesek.find((w) => w.id === 'evek')
     if (ev && ev.gain > 0.5 && evekD) {
       if (kop) savRogzitett = savAt(evekD.savok, ev.v.vp, sw, sh, kop.x, kop.y)
       savMutatott = szondaPoz ? savAt(evekD.savok, ev.v.vp, sw, sh, szondaPoz.x, szondaPoz.y) : null
     } else {
-      savRogzitett = null
       savMutatott = null
     }
     evekKiemel(true)
@@ -608,11 +606,19 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     keres()
   }
 
-  /** Selects or clears block `i` of the Honlap grid, starts a particle burst when the world is not still, and notifies the page when the choice came from the world. */
+  /** Tells the page the minute a resting mouse names on the ribbon, or that no mouse names one, when that changed: a preview (`elonezet`), never a pin, so the range and `jatek` stay. */
+  function gepadatMutat(i: number | null): void {
+    if (i === gepadatElonezet) return
+    gepadatElonezet = i
+    document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'gepadat', i, forras: 'vilag', elonezet: true } }))
+  }
+
+  /** Selects or clears block `i` of the Honlap grid, starts a particle burst when the world is not still and the picture is formed on screen, and notifies the page when the choice came from the world. */
   function honlapValaszt(i: number | null, vilagbol: boolean, pont: { x: number; y: number } | null): void {
     honlapBlokk = i
     jatek = { id: 'honlap', i }
-    if (i !== null && !mozdulatlan()) {
+    const kepen = vetitesek.some((w) => w.id === 'reszecskek' && w.v.forma > 0.7 && w.gain > 0.5)
+    if (i !== null && !mozdulatlan() && kepen) {
       burst = 1
       burstT0 = performance.now()
       if (pont) {
@@ -695,6 +701,21 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     return { x0: k.x0 + r.left, y0: k.y0 + r.top, x1: k.x1 + r.left, y1: k.y1 + r.top }
   }
 
+  /** The Évek lanes' high channels as segments in viewport CSS px for the last drawn frame (an entry is null when an end is behind the camera), or null while that scene is off screen: a test aid. */
+  function savEkran(): ({ x0: number; y0: number; x1: number; y1: number } | null)[] | null {
+    if (!evekD) return null
+    const w = vetitesek.find((m) => m.id === 'evek')
+    if (!w || w.gain <= 0.5) return null
+    const sw = Math.max(1, root.clientWidth)
+    const sh = Math.max(1, root.clientHeight)
+    const r = root.getBoundingClientRect()
+    return evekD.savok.map((s) => {
+      const a = kepre(w.v.vp, [s.xA, EV.mag, s.z], sw, sh)
+      const b = kepre(w.v.vp, [s.xB, EV.mag, s.z], sw, sh)
+      return a && b ? { x0: a.x + r.left, y0: a.y + r.top, x1: b.x + r.left, y1: b.y + r.top } : null
+    })
+  }
+
   /** The probe: the sample nearest to a resting mouse, or the pinned minute, while the thread is what the scene shows (it yields as the picture forms, like the labels). */
   function szondaFrissit(v: Vetites, jelenet: Jelenet, sw: number, sh: number, gain: number, kop: { x: number; y: number } | null): void {
     const o = (1 - sm(0.3, 0.7, v.forma)) * giris * gain
@@ -704,6 +725,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       else if (szondaRogzitett !== null) gepadatRogzit(null, true)
     }
     const m = szondaPoz && o > 0.02 && jelenet.szonda ? jelenet.szonda(v, sw, sh, szondaPoz.x, szondaPoz.y) : null
+    gepadatMutat(m ? m.i : null)
     let c: { x: number; y: number; i: number } | null = m
     if (!c && szondaRogzitett !== null && o > 0.02 && elsoPalya) {
       const i = szondaRogzitett
@@ -848,7 +870,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       burst = still ? 0 : burstErtek((now - burstT0) / 1000)
       if (burst === 0) burstT0 = null
     }
-    if (replayKezdet !== null && (still || ujragepelesAllas(replayKezdet, now / 1000) === 0)) replayVege()
+    // on performance.now(), the clock replayKezdet was taken on: the frame's timestamp can lag the event that started the replay, and a negative elapsed time would end it at once
+    if (replayKezdet !== null && (still || ujragepelesAllas(replayKezdet, performance.now() / 1000) === 0)) replayVege()
     if (!still) t += dt
     // the pointer: eased, a force for 1.2 s after the last move (a response to input, never idle motion); none at all while the world is still
     const aktiv = !still && now - mutatoIdo < 1200
@@ -954,6 +977,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   }
   /** Whether the event target belongs to the world (outside page controls and panel boxes). */
   const vilagCel = (e: Event): boolean => !(e.target instanceof Element && e.target.closest(NEM_VILAG))
+  /** Whether a press may become a game gesture now: only on the open world, and never while the Mérés key draws its fixed configurations (a tap queued while loading or measuring would be replayed later by the first frame). */
+  const jatszhato = (): boolean => fazis === 'nyitva' && !merjFut
   /** Moves the camera pointer and updates the mouse probe position in background mode. */
   const onHatterPointer = (e: PointerEvent): void => {
     const r = root.getBoundingClientRect()
@@ -962,9 +987,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   }
   /** Records the start of a primary pointer press on the world in background mode. */
   const onHatterLe = (e: PointerEvent): void => {
-    nyomas = e.isPrimary && vilagCel(e) ? { id: e.pointerId, tipus: e.pointerType, x: e.clientX, y: e.clientY, t: e.timeStamp } : null
+    const ok = jatszhato()
+    nyomas = ok && e.isPrimary && vilagCel(e) ? { id: e.pointerId, tipus: e.pointerType, x: e.clientX, y: e.clientY, t: e.timeStamp } : null
     cimNyomas =
-      e.isPrimary && e.button === 0 && vilagCel(e) && cimAlatt(e.clientX, e.clientY)
+      ok && e.isPrimary && e.button === 0 && vilagCel(e) && cimAlatt(e.clientX, e.clientY)
         ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, kesz: false }
         : null
   }
@@ -972,11 +998,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   const onHatterFel = (e: PointerEvent): void => {
     const c = cimNyomas
     cimNyomas = null
+    const n = nyomas
+    nyomas = null
+    if (!jatszhato()) return
     if (c && e.pointerId === c.id && !c.kesz && nyomasFajta(e.clientX - c.x, e.clientY - c.y, e.timeStamp - c.t) === 'hosszu') {
       kapcsolatUjra(true)
     }
-    const n = nyomas
-    nyomas = null
     if (!n || e.pointerId !== n.id) return
     if (vilagKattintas(n.tipus, e.clientX - n.x, e.clientY - n.y, e.timeStamp - n.t, e.button)) {
       const r = root.getBoundingClientRect()
@@ -989,6 +1016,27 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     nyomas = null
     cimNyomas = null
   }
+  /** The mouse left the window (a `pointerout` with no element to go to): it no longer rests on the world, so a lane highlight or a hover reading does not stay. */
+  const onHatterKi = (e: PointerEvent): void => {
+    if (e.relatedTarget === null) onElhagy()
+  }
+  /** The window lost the pointer or the focus: forget the resting mouse and let the next frame drop what it showed. */
+  const onElhagy = (): void => {
+    if (szondaPoz === null) return
+    szondaPoz = null
+    keres()
+  }
+  /** Removes every listener background mode adds when it opens: a close and a failed open both call it, so a world that never opened leaves nothing on the window or the document. */
+  const hatterLeszed = (): void => {
+    window.removeEventListener('pointermove', onHatterPointer)
+    window.removeEventListener('pointerdown', onHatterLe)
+    window.removeEventListener('pointerup', onHatterFel)
+    window.removeEventListener('pointercancel', onHatterMegszakit)
+    window.removeEventListener('contextmenu', onHatterMenu)
+    window.removeEventListener('blur', onElhagy)
+    document.removeEventListener('pointerout', onHatterKi)
+    document.removeEventListener(JATEK_ESEMENY, onJatek)
+  }
   /** Suppresses the browser context menu on a long press that started on the drawn Kapcsolat address and triggers the replay when due. */
   const onHatterMenu = (e: MouseEvent): void => {
     if (vilagCel(e) && cimNyomas && cimMenu(cimNyomas, e.clientX, e.clientY)) {
@@ -999,15 +1047,15 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       }
     }
   }
-  /** Applies an Évek lane chosen on the page (the range, or a table row under the mouse): null always clears; a lane only while the Évek scene is on screen. */
+  /** Applies an Évek lane chosen on the page (the range, or a table row under the mouse): null always clears; a lane is kept also while the Évek scene is off screen, and shows when it comes. */
   function evekLaprol(i: number | null): void {
     if (i === null) savRogzitett = null
-    else if (Number.isInteger(i) && evekD && i >= 0 && i < evekD.savok.length && vetitesek.some((w) => w.id === 'evek' && w.gain > 0.5)) {
+    else if (Number.isInteger(i) && evekD && i >= 0 && i < evekD.savok.length) {
       savRogzitett = i
     } else return
     evekKiemel(false)
   }
-  /** Applies a game choice sent by the page: a Kapcsolat replay, an Évek lane, a Honlap block, or a Gépadat minute. */
+  /** Applies a game choice sent by the page: a Kapcsolat replay, an Évek lane, a Honlap block, or a Gépadat minute. The world keeps a choice whether or not its scene is on screen and draws it while it is. */
   const onJatek = (e: Event): void => {
     const d = (e as CustomEvent<JatekEsemeny>).detail
     if (!d || d.forras !== 'lap') return
@@ -1024,15 +1072,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         honlapValaszt(null, false, null)
         return
       }
-      const elso = vetitesek.find((w) => w.id === 'reszecskek')
-      const geo = elso && elso.v.forma > 0.7 && elso.gain > 0.5 ? honlapGeo() : null
-      if (
-        geo &&
-        typeof d.i === 'number' &&
-        Number.isInteger(d.i) &&
-        d.i >= 0 &&
-        d.i < geo.oszlop * geo.sor
-      ) {
+      if (typeof d.i === 'number' && Number.isInteger(d.i) && d.i >= 0 && d.i < MINTAK.honlap.racs.oszlop * MINTAK.honlap.racs.sor) {
         honlapValaszt(d.i, false, null)
       }
       return
@@ -1042,13 +1082,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       gepadatRogzit(null, false)
       return
     }
-    if (
-      typeof d.i === 'number' &&
-      Number.isInteger(d.i) &&
-      d.i >= 0 &&
-      d.i < MINTAK.gepadat.ertekek.length &&
-      vetitesek.some((w) => w.id === 'reszecskek')
-    ) {
+    if (typeof d.i === 'number' && Number.isInteger(d.i) && d.i >= 0 && d.i < MINTAK.gepadat.ertekek.length) {
       gepadatRogzit(d.i, false)
     }
   }
@@ -1278,6 +1312,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       window.addEventListener('pointerup', onHatterFel, { passive: true })
       window.addEventListener('pointercancel', onHatterMegszakit, { passive: true })
       window.addEventListener('contextmenu', onHatterMenu)
+      window.addEventListener('blur', onElhagy)
+      document.addEventListener('pointerout', onHatterKi, { passive: true })
       document.addEventListener(JATEK_ESEMENY, onJatek)
       ro?.observe(root)
       try {
@@ -1288,7 +1324,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
           nyitott = false
           document.removeEventListener('visibilitychange', onLathatosag)
           rmValtas.removeEventListener('change', onMotion)
-          window.removeEventListener('pointermove', onHatterPointer)
+          hatterLeszed()
           ro?.unobserve(root)
         }
         throw e
@@ -1374,17 +1410,11 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (!hatter) document.documentElement.classList.remove('vilag-nyitva')
     document.removeEventListener('visibilitychange', onLathatosag)
     rmValtas.removeEventListener('change', onMotion)
-    if (hatter) {
-      window.removeEventListener('pointermove', onHatterPointer)
-      window.removeEventListener('pointerdown', onHatterLe)
-      window.removeEventListener('pointerup', onHatterFel)
-      window.removeEventListener('pointercancel', onHatterMegszakit)
-      window.removeEventListener('contextmenu', onHatterMenu)
-      document.removeEventListener(JATEK_ESEMENY, onJatek)
-    }
+    if (hatter) hatterLeszed()
     nyomas = null
     koppintas = null
     szondaPoz = null
+    gepadatMutat(null)
     szondaRogzitett = null
     honlapBlokk = null
     burst = 0
@@ -1473,7 +1503,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
         db,
         vaszon: { w: W, h: H },
-        jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran() },
+        jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran(), savok: savEkran() },
         targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null })),
         keret:
           keretMost.x0 === 0 && keretMost.y0 === 0 && keretMost.x1 === 1 && keretMost.y1 === 1

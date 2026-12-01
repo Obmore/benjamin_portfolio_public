@@ -33,17 +33,29 @@ function gepadat(): void {
     const d = (e as CustomEvent<JatekEsemeny>).detail
     if (!d || d.forras !== 'vilag' || d.jatek !== 'gepadat') return
     if (d.i !== null && !Number.isInteger(d.i)) return
+    if (d.elonezet === true) {
+      // a mouse resting on the ribbon: the output names that minute; the range keeps the pin (a hover is not a choice), and the end of the hover gives the range's own reading back
+      const ertek = d.i === null ? undefined : adat.ertekek[d.i]
+      if (d.i === null || ertek === undefined) {
+        ir()
+        return
+      }
+      const szoveg = gepadatOlvasat(d.i, ertek, adat.kezdetPerc)
+      if (kimenet.textContent !== szoveg) kimenet.textContent = szoveg
+      return
+    }
     csuszka.value = d.i === null ? alap : String(d.i)
     ir()
   })
 }
 
-/** The Évek range and the years table rows, docs/brief/4-jatekos-reteg.md 4.3: the range or a row under a mouse highlights a row and tells the world; the world's choice sets the range. */
+/** The Évek range and the years table rows, docs/brief/4-jatekos-reteg.md 4.3: the range or a row under a mouse highlights a row and tells the world; the world's choice sets the range and its output. */
 function evek(): void {
   const doboz = document.querySelector<HTMLElement>('[data-jatek="evek"]')
   const csuszka = doboz?.querySelector<HTMLInputElement>('input[type="range"]')
+  const kimenet = doboz?.querySelector<HTMLOutputElement>('output')
   const panel = doboz?.closest('[data-vilag-megallo]')
-  if (!doboz || !csuszka || !panel) return
+  if (!doboz || !csuszka || !kimenet || !panel) return
   const sorok = Array.from(panel.querySelectorAll<HTMLTableRowElement>('.vf-evek tbody tr'))
   const nyers: unknown = JSON.parse(csuszka.dataset.szovegek ?? '[]')
   if (!Array.isArray(nyers) || nyers.length !== sorok.length + 1 || !nyers.every((s): s is string => typeof s === 'string')) return
@@ -62,8 +74,10 @@ function evek(): void {
   }
   const ir = (): void => {
     const szoveg = szovegek[csuszka.valueAsNumber]
-    if (typeof szoveg === 'string' && csuszka.getAttribute('aria-valuetext') !== szoveg) {
-      csuszka.setAttribute('aria-valuetext', szoveg)
+    if (typeof szoveg === 'string') {
+      if (csuszka.getAttribute('aria-valuetext') !== szoveg) csuszka.setAttribute('aria-valuetext', szoveg)
+      // the visible copy of the value text: a lane chosen in the world shows here while the table stays closed (no disclosure opens, no focus moves)
+      if (kimenet.textContent !== szoveg) kimenet.textContent = szoveg
     }
     jelol(mutatott ?? valasztott())
   }

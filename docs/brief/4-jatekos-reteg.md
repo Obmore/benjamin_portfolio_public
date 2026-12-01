@@ -54,14 +54,16 @@ Minden új szöveg javaslat (Ú): az előnézeten látszhat, élesre csak Benjá
 ```ts
 // src/site/jatek-esemeny.ts (no imports; src/vilag/jatek.ts re-exports it)
 export type JatekId = 'gepadat' | 'honlap' | 'evek' | 'kapcsolat'
-export interface JatekEsemeny { jatek: JatekId; i: number | null; forras: 'lap' | 'vilag' }
+export interface JatekEsemeny { jatek: JatekId; i: number | null; forras: 'lap' | 'vilag'; elonezet?: true }
 export const JATEK_ESEMENY = 'vilag:jatek'
 ```
 
-- Page to world: the control changed. `document.dispatchEvent(new CustomEvent(JATEK_ESEMENY, { detail: { jatek, i, forras: 'lap' } }))`. The world draws its part if it is running and that chapter's scene is on screen; otherwise it ignores the event.
+- Page to world: the control changed. `document.dispatchEvent(new CustomEvent(JATEK_ESEMENY, { detail: { jatek, i, forras: 'lap' } }))`. If the world is running it keeps the value whether or not that chapter's scene is on screen, draws its part while the scene is on screen, and shows it again when the scene comes back (a value that arrives before the world has built its scenes is dropped).
 - World to page: a gesture hit something. Same event with `forras: 'vilag'`. The page sets the control's value and writes the sentence.
+- A scene leaving the screen hides only the world's own drawing (the ring, the outline, the highlight): the world sends nothing and keeps the last value per game, from either side. Only an explicit `i: null` (a page control back to its default, or a world tap off the target while its scene is on screen) clears it.
+- `elonezet: true` marks a preview, not a choice; only the world sends one, for Gépadat (§4.1): a mouse resting on the ribbon names minute `i`, and `i: null` ends the preview. The page shows the previewed fact in its output and keeps its control's value; at the end of the preview it shows the control's own fact again.
 - Each side ignores its own `forras` (no echo loop). `i: null` means "nothing selected" (the default fact).
-- The world exposes the current game state for the tests: add `jatek: { id: JatekId | null; i: number | null; burst: number; replay: number }` to `Allapot` (`src/vilag/tipusok.ts`, read by `e2e/vilag.spec.ts` through `window.__v.allapot()`).
+- The world exposes the current game state for the tests: add `jatek: { id: JatekId | null; i: number | null; burst: number; replay: number }` to `Allapot` (`src/vilag/tipusok.ts`, read by `e2e/vilag.spec.ts` through `window.__v.allapot()`), plus the screen boxes the e2e taps need (`cim`, the drawn address; `savok`, the Évek lanes' channels).
 
 **What the page module may import.** Nothing from `src/vilag/`: the world bundle is lazy and built on its own, and the home entry must not pull it in (the +3 KB home JS limit, `check:static`). The page's facts come from `src/content/` directly: `KALAND.gepadat.olvasat` and the run length (`MINTAK.gepadat`), `blokkRacs` (`src/content/mintak.ts`) for a block's pixels, `IDOVONAL` and `evSzoveg` for the rows, `honlapRGBA()` for the button's order. The button's order function (`honlapSorrend`, about 20 lines) moves to `src/content/mintak.ts` in 4b, next to `blokkRacs`, if the page needs it; the minute step is the native range's own behaviour. The hit tests (`honlapCella`, `savAt`, `cimTalalat`, `gepadatPont`) are world-only.
 
@@ -102,7 +104,8 @@ Nothing new is measured, typed or fetched.
 - `gepadatPont(P: Palya, i: number, vp, sw, sh): { x: number; y: number } | null`: the screen point of minute `i` (the same projection `szondaMinta` uses; a node test holds the two together, so `feliratok.ts` stays untouched in 4a; behind the camera: `null`).
 
 **What 4b wires.**
-- A pinned probe: `szondaRogzitett: number | null` in `index.ts`. A tap on the ribbon (the sample `szondaMinta` returns for the tap point) or a page event pins it; a tap elsewhere, or leaving the first scene, clears it. `szondaFrissit()` shows the pinned sample when no mouse rests on the picture (a resting mouse wins while it rests).
+- A pinned probe: `szondaRogzitett: number | null` in `index.ts`. A tap on the ribbon (the sample `szondaMinta` returns for the tap point) or a page event pins it; a tap elsewhere clears it; leaving the first scene only hides the ring, which comes back with the scene (§2.2). `szondaFrissit()` shows the pinned sample when no mouse rests on the picture (a resting mouse wins while it rests).
+- The page names the minute under a resting mouse too: when that minute changes the world sends a preview (`elonezet: true`, §2.2), and `i: null` when the mouse leaves the ribbon, the scene or the window (or the window loses the focus); the output shows that minute and then the range's own reading again. A hover is never a pin: the range value and `allapot().jatek` change only on a tap or click.
 - The ring uses `gepadatPont()` for a pinned index. If the minute is off screen (the camera is elsewhere on the ribbon), no ring; the panel still says the fact. Do **not** move the camera to the minute: the scroll owns the camera.
 - Page: `<label>` + `<input type="range" min="0" step="1">` with `max` = `MINTAK.gepadat.ertekek.length - 1` (479 today, set from the data, not typed) with `aria-valuetext` = `KALAND.gepadat.olvasat(i)`, and a visible `<output aria-live="off">` with the same text (the range already announces its value text; a live output would say it twice). Default value: the readout under the camera today, i.e. no pin, the output shows the chapter's current readout.
 
