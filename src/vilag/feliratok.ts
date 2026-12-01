@@ -1,6 +1,7 @@
 // The labels of the particle scene: real times and real values of the run, placed in the scene's own space and drawn as DOM text (the site's own type; the canvas has no text), `aria-hidden`.
 // Every fact in a label is also in the text twin (hud.ts builds the twin from the same strings), and a label carries no value that is not a sample of the series.
 // Pure: no DOM, no GL (the node tests import it). The strings come in from outside (src/content/kaland.ts), so this file holds geometry and rules only.
+import type { Doboz } from './cimkek.ts'
 import type { Vetites } from './jelenet.ts'
 import { korl, sm, type V3 } from './matek.ts'
 import { AMPY, GX, PADLO, PICW, ZP, cx, type Palya } from './palya.ts'
@@ -98,9 +99,11 @@ const REF_TAV: Readonly<Record<FeliratTip, number>> = { ora: 18, ertek: 15, cs: 
 /**
  * Projects a label with the matrix and the eye of the frame that was drawn. `lb` is the look's label gain: 0 none, 1 hours and the extremes, 2 also the value at each hour (so a look that
  * goes from 2 to 1 fades the values out, continuously). A label is dim when the camera is very near it or far from it, behind the camera it is hidden, and all of them yield to the
- * picture as it forms. `fr` is the look's gain for the picture's frame: the picture's own labels (its dimension lines) are drawn only where its frame is.
+ * picture as it forms. `fr` is the look's gain for the picture's frame: the picture's own labels (its dimension lines) are drawn only where its frame is. `ter` is the part of the canvas the
+ * world frames its picture into (CSS px; the camera director keeps the rest for the page's own label and the chapter rail): a label fades out before it reaches that area's edges, as it does
+ * at the screen's, so it never prints under the page's label; null: the whole canvas, with the strips of the controls.
  */
-export function feliratHelyzet(f: Felirat, v: Vetites, lb: number, sw: number, sh: number, fr = 1): Helyzet {
+export function feliratHelyzet(f: Felirat, v: Vetites, lb: number, sw: number, sh: number, fr = 1, ter: Doboz | null = null): Helyzet {
   const kep = f.tip === 'meret' || f.tip === 'meretf'
   const szinter = SZINTER.has(f.tip)
   const nyer = (f.tip === 'ertek' ? korl(lb - 1, 0, 1) : korl(lb, 0, 1)) * (kep ? korl(fr, 0, 1) : 1)
@@ -121,22 +124,35 @@ export function feliratHelyzet(f: Felirat, v: Vetites, lb: number, sw: number, s
   const sy = (0.5 - ny * 0.5) * sh
   const sx = (nx * 0.5 + 0.5) * sw
   const ss = korl((REF_TAV[f.tip] / d) ** 0.6, 0.8, 1.35)
-  // The strips where the page's own controls stand (the toggles on top, the caption, the slider and the readout at the bottom) and the screen's own edges: a label fades out before it reaches
-  // them, so it never prints over a control and is never cut off by the edge. The picture's own labels are composed with the picture, so they keep their place.
+  // The strips where the page's own controls stand (the toggles on top, the caption, the slider and the readout at the bottom) and the screen's own edges, or the edges of the area the world
+  // frames its picture into: a label fades out before it reaches them, so it never prints over a control or the page's label and is never cut off by the edge. The picture's own labels are
+  // composed with the picture, so they keep their place.
   let szel = 1
   let hx = sx
   if (!kep) {
-    const dar = sw <= DAR
-    const fent = dar ? UI_FENT_DAR : UI_FENT
-    const lent = dar ? UI_LENT_DAR : UI_LENT
+    const x0 = ter ? ter.x0 : 0
+    const x1 = ter ? ter.x1 : sw
     const w = feliratSorok(f).betu * betuSzel(f) * ss
     const ora = f.tip === 'ora'
     const bal = f.tip === 'terulet'
     // a label that hangs centred on its point is slid back inside the screen (it stays near the point it names); one that would have to slide far fades out instead. The hours hang to the right of their point and
     // fade; a lane's name ends at its point and fades toward the left edge.
-    hx = ora || bal ? sx : korl(sx, w / 2 + 8, Math.max(w / 2 + 8, sw - w / 2 - 8))
-    const szeli = ora ? sm(4, 28, sx) * (1 - sm(sw - 28, sw - 4, sx + w + 4)) : bal ? sm(4, 28, sx - w) * (1 - sm(sw - 28, sw - 4, sx)) : 1 - sm(40, 110, Math.abs(hx - sx))
-    szel = sm(fent, fent + 46, sy) * (1 - sm(sh - lent - 50, sh - lent, sy)) * szeli
+    hx = ora || bal ? sx : korl(sx, x0 + w / 2 + 8, Math.max(x0 + w / 2 + 8, x1 - w / 2 - 8))
+    const szeli = ora
+      ? sm(x0 + 4, x0 + 28, sx) * (1 - sm(x1 - 28, x1 - 4, sx + w + 4))
+      : bal
+        ? sm(x0 + 4, x0 + 28, sx - w) * (1 - sm(x1 - 28, x1 - 4, sx))
+        : 1 - sm(40, 110, Math.abs(hx - sx))
+    if (ter) {
+      // in the framed area the label's own box (by how it hangs) fades out before it reaches the area's top or bottom edge
+      const b = felirDoboz(f, { o: 1, x: hx, y: sy, s: ss })
+      szel = sm(ter.y0 + 2, ter.y0 + 30, b.y0) * (1 - sm(ter.y1 - 30, ter.y1 - 2, b.y1)) * szeli
+    } else {
+      const dar = sw <= DAR
+      const fent = dar ? UI_FENT_DAR : UI_FENT
+      const alja = sh - (dar ? UI_LENT_DAR : UI_LENT)
+      szel = sm(fent, fent + 46, sy) * (1 - sm(alja - 50, alja, sy)) * szeli
+    }
   }
   const oo = o * szel
   if (oo < 0.02) return REJTETT
@@ -167,24 +183,30 @@ function felirDoboz(f: Felirat, h: Helyzet): { x0: number; x1: number; y0: numbe
   }
 }
 
+/** The clear space every label keeps around it, CSS px at scale 1 per side: a label fades as another comes nearer than this, and is gone once the two would touch. */
+const FELIRAT_RES = 4
+
 /**
- * Two labels never print over each other: the nearer one (the larger, then the stronger) keeps its place and the other fades by how much of it the first covers (continuously, so a label
- * that a moving camera brings under another does not pop). Returns the positions with the opacity changed; `lista` and `h` correspond by index.
+ * Two labels never print over each other or run into each other: the nearer one (the larger, then the stronger) keeps its place and the other fades as it comes within the clear space of it
+ * (FELIRAT_RES on each side; by how far the two boxes reach into that space, along the axis they reach least), so it is gone before the words touch. Continuous, so a label that a moving
+ * camera brings near another does not pop. Returns the positions with the opacity changed; `lista` and `h` correspond by index.
  */
 export function feliratUtkozes(lista: readonly Felirat[], h: readonly Helyzet[]): Helyzet[] {
   const ki = h.map((p) => ({ ...p }))
   const sor = ki.map((_, i) => i).filter((i) => ki[i].o > 0).sort((a, b) => ki[b].s * ki[b].o - ki[a].s * ki[a].o)
-  const tart: { x0: number; x1: number; y0: number; y1: number }[] = []
+  // the labels kept so far, each box with its own clear space around it (so two spaces add up: the words touch when the boxes reach r + t.r into each other)
+  const tart: { x0: number; x1: number; y0: number; y1: number; r: number }[] = []
   for (const i of sor) {
-    const d = felirDoboz(lista[i], ki[i])
-    const terulet = Math.max(1e-6, (d.x1 - d.x0) * (d.y1 - d.y0))
-    let fed = 0
+    const r = FELIRAT_RES * ki[i].s
+    const b = felirDoboz(lista[i], ki[i])
+    const d = { x0: b.x0 - r, x1: b.x1 + r, y0: b.y0 - r, y1: b.y1 + r, r }
+    let fakul = 0
     for (const t of tart) {
-      const ix = Math.max(0, Math.min(d.x1, t.x1) - Math.max(d.x0, t.x0))
-      const iy = Math.max(0, Math.min(d.y1, t.y1) - Math.max(d.y0, t.y0))
-      fed = Math.max(fed, (ix * iy) / terulet)
+      const ix = Math.min(d.x1, t.x1) - Math.max(d.x0, t.x0)
+      const iy = Math.min(d.y1, t.y1) - Math.max(d.y0, t.y0)
+      if (ix > 0 && iy > 0) fakul = Math.max(fakul, sm(0, r + t.r, Math.min(ix, iy)))
     }
-    ki[i].o *= 1 - sm(0.05, 0.4, fed)
+    ki[i].o *= 1 - fakul
     if (ki[i].o < 0.02) ki[i] = { ...REJTETT }
     else tart.push(d)
   }

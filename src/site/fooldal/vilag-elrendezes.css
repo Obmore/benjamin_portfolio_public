@@ -410,8 +410,9 @@
     line-height: 1.15;
   }
 
-  /* Tighter in the band at the bottom and on a short screen (the label layer sets data-cimke-tomor on the root from the sizes its layout uses, src/vilag/cimkek.ts elonyOldal: a media
-     query would count the scrollbar), so the world keeps more of the screen; the touch targets keep their 44 px. */
+  /* Tighter in the narrow band layout (a screen with no room for the column, where every label stands in the band at the bottom) and on a short screen (the label layer sets
+     data-cimke-tomor on the root from the sizes its layout uses, src/vilag/cimkek.ts elonyOldal: a media query would count the scrollbar), so the world keeps more of the screen; a label
+     that stands under its object on a wide screen (data-cimke-alul) keeps its full type, it has the width. The touch targets keep their 44 px. */
   :root.vilag-var[data-cimke-tomor] .vf-cimke[data-cimke='be']:not(#nyitas) {
     gap: 0.375rem;
     padding: 0.75rem 1rem;

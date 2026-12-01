@@ -803,6 +803,33 @@ test('labels: they fade out before the strips where the page\'s own controls sta
   assert.equal(kep.every((x) => feliratHelyzet(x, vet, 2, sw, 800).o === 0), true, 'the picture\'s labels are not there while it has not formed')
 })
 
+test('labels: inside the area the world frames its picture into, a label fades out at that area\'s edges (never under the page\'s own label), and the strips give way to it', () => {
+  const f = feliratok(P, G.ertekek.length, SZ)
+  const vet = nyitoVetites()
+  const [sw, sh] = [1280, 800]
+  const egesz = f.map((x) => [x, feliratHelyzet(x, vet, 2, sw, sh)]).filter(([, p]) => p.o > 0)
+  // the left part of the screen belongs to the page's label: whatever the whole screen shows there is gone in the framed one, and what stays is whole inside the area
+  const ter = { x0: 560, y0: 120, x1: 1150, y1: 560 }
+  const keretben = f.map((x) => [x, feliratHelyzet(x, vet, 2, sw, sh, 1, ter)]).filter(([, p]) => p.o > 0)
+  assert.equal(egesz.some(([x, p]) => p.x + (x.tip === 'ora' ? 0 : x.szoveg.length * 4.2 * p.s) < ter.x0), true, 'the whole screen shows a label left of the area')
+  assert.equal(keretben.length > 0 && keretben.length < egesz.length, true, 'the framed screen keeps the labels in the area and only those')
+  for (const [x, p] of keretben) {
+    const w = x.szoveg.length * 8.4 * p.s
+    const bal = x.tip === 'ora' ? p.x : p.x - w / 2
+    const jobb = x.tip === 'ora' ? p.x + w : p.x + w / 2
+    assert.equal(bal >= ter.x0 && jobb <= ter.x1, true, `"${x.szoveg}" (${Math.round(bal)}..${Math.round(jobb)}) leaves the area`)
+    // the hours hang level with their point, the extremes above or below it: the whole label is inside the area
+    const m = 12 * p.s
+    const fel = x.tip === 'ora' ? m / 2 : x.tip === 'csle' ? 0 : m
+    const le = x.tip === 'ora' ? m / 2 : x.tip === 'csle' ? m : 0
+    assert.equal(p.y - fel >= ter.y0 && p.y + le <= ter.y1, true, `"${x.szoveg}" at y ${p.y} reaches outside the area`)
+  }
+  // the frame reaches the bottom of the screen: no control strip there, so a label low in the area is drawn
+  const alacsony = { ...vet }
+  const lent = f.map((x) => feliratHelyzet(x, alacsony, 2, sw, 260, 1, { x0: 0, y0: 56, x1: sw, y1: 260 })).filter((h) => h.o > 0)
+  assert.equal(lent.some((h) => h.y > 260 - 150), true, 'a label below the old bottom strip is drawn inside a frame that reaches there')
+})
+
 test('labels: none is cut by the screen\'s edge, the strips are taller on a narrow screen, and the picture\'s dimension lines are drawn only where the look draws its frame', () => {
   const f = feliratok(P, G.ertekek.length, SZ)
   const vet = nyitoVetites()
@@ -825,7 +852,7 @@ test('labels: none is cut by the screen\'s edge, the strips are taller on a narr
   assert.equal(kep.every((x) => feliratHelyzet(x, nagy, 1, 1280, 800, 0.5).o > 0 && feliratHelyzet(x, nagy, 1, 1280, 800, 0.5).o < feliratHelyzet(x, nagy, 1, 1280, 800, 1).o), true, 'continuous')
 })
 
-test('labels: two never print over each other (the nearer keeps its place, the other fades with the overlap, continuously); apart they are untouched', () => {
+test('labels: two never print over or run into each other (the nearer keeps its place, the other fades with the overlap, continuously); apart they are untouched', () => {
   const a = { szoveg: 'aaaaaaaa', pont: [0, 0, 0], tip: 'cs' }
   const b = { szoveg: 'bbbbbbbb', pont: [0, 0, 0], tip: 'ertek' }
   const h = (x, s) => [{ o: 0.9, x: 100, y: 100, s: 1.2 }, { o: 0.9, x, y: 100, s }]
@@ -836,10 +863,14 @@ test('labels: two never print over each other (the nearer keeps its place, the o
   assert.deepEqual(eredeti, h(100, 1), 'the input is not changed')
   const messze = feliratUtkozes([a, b], h(400, 1))
   assert.deepEqual(messze.map((x) => x.o), [0.9, 0.9], 'apart they do not touch')
-  const fele = feliratUtkozes([a, b], h(100 + 55, 1))
-  assert.equal(fele[1].o > 0 && fele[1].o < 0.9, true, 'a partial overlap is a partial fade')
-  const kozelebb = feliratUtkozes([a, b], h(100 + 45, 1))
-  assert.equal(kozelebb[1].o <= fele[1].o, true, 'more overlap, less opacity')
+  // a is x 59.7..140.3 with 4.8 px of clear space, b is 67.2 px wide with 4: b at x c is c - 33.6 .. c + 33.6
+  assert.deepEqual(feliratUtkozes([a, b], h(100 + 86, 1)).map((x) => x.o), [0.9, 0.9], 'beyond the two clear spaces they do not touch')
+  const fele = feliratUtkozes([a, b], h(100 + 80, 1))
+  assert.equal(fele[1].o > 0 && fele[1].o < 0.9, true, 'six pixels apart, inside the clear space: a partial fade')
+  const kozelebb = feliratUtkozes([a, b], h(100 + 77, 1))
+  assert.equal(kozelebb[1].o > 0 && kozelebb[1].o < fele[1].o, true, 'nearer, less opacity')
+  assert.equal(feliratUtkozes([a, b], h(100 + 74, 1))[1].o, 0, 'gone before the words touch')
+  assert.equal(feliratUtkozes([a, b], h(100 + 60, 1))[1].o, 0, 'any overlap takes it away')
   assert.deepEqual(feliratUtkozes([a, b], [{ o: 0, x: 0, y: 0, s: 1 }, { o: 0, x: 0, y: 0, s: 1 }]).map((x) => x.o), [0, 0], 'a hidden label stays hidden')
 })
 

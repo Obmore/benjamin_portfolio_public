@@ -9,10 +9,10 @@ import { NEM_VILAG, blokkKepponton, honlapSorozat, honlapSorrend } from '../src/
 
 // Stage 4b of the world home page: the chapter mini-games (docs/brief/4-jatekos-reteg.md 4; this file covers Gépadat (4.1), Honlap (4.2), Évek (4.3) and Kapcsolat (4.4)).
 // Chromium on SwiftShader with the world admitted through the CI hook as in e2e/vilag-fooldal.spec.ts.
-// CI time is the constraint (all world specs share one shard): every world-on test runs on ONE world load,
-// a serial group whose beforeAll opens the page, with a reset between tests, and later games add their tests to that group
-// (a second running world on another worker starves both on the software renderer, so no world-on test runs outside it);
-// the only other page loads are the two cases without a running world: a world that fails to start, and a world module that never arrives.
+// CI time is the constraint: each game's world-on tests run on ONE world load of their own, a serial group whose beforeAll opens the page, with a reset between tests
+// (egyVilag); a game's new tests join its group. One group per game, not one for all: a serial group runs on one worker, and the four games on one load took about 18 minutes of one
+// worker in CI; four loads let the shard's two workers share them. The only other page loads are the two cases without a running world: a world that fails to start, and a world module
+// that never arrives.
 test.describe.configure({ timeout: 240_000 })
 
 const N = MINTAK.gepadat.ertekek.length
@@ -451,10 +451,13 @@ async function savPont(page: Page): Promise<{ k: number; x: number; y: number }>
   return pont!
 }
 
-test.describe('the chapter games on one world load', () => {
+// The page of the running world in the current group (each group below opens its own: egyVilag).
+let context: BrowserContext
+let page: Page
+
+/** Makes the current group one world load: serial, its beforeAll opens the page, a reset between its tests, and the page closes after its last test. */
+function egyVilag(): void {
   test.describe.configure({ mode: 'serial' })
-  let context: BrowserContext
-  let page: Page
 
   test.beforeAll(async ({ browser }) => {
     context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' })
@@ -469,6 +472,10 @@ test.describe('the chapter games on one world load', () => {
   test.beforeEach(async () => {
     await alaphelyzet(page)
   })
+}
+
+test.describe('Gépadat on one world load', () => {
+  egyVilag()
 
   test('Gépadat: the range runs over the minutes of the run, set from the data, and starts on the first minute with nothing pinned', async () => {
     const csuszka = page.getByLabel(KALAND.jatek.gepadat)
@@ -584,6 +591,41 @@ test.describe('the chapter games on one world load', () => {
     await expect(csuszka).toHaveValue('0')
   })
 
+  test('A tap made while the Mérés key runs is dropped, not replayed by the first frame after the run', async () => {
+    const c = await percPont(page)
+    const sorok = await page.evaluate(async ({ px, py }) => {
+      const v = window.__vilagFooldal!.vilag()!
+      // the shortest run that still measures every row (each row keeps the frames after the sixth); the tap lands while it runs
+      const meres = v.merj(7)
+      const el = document.elementFromPoint(px, py)
+      if (el) {
+        const o: PointerEventInit = { pointerId: 43, pointerType: 'touch', isPrimary: true, clientX: px, clientY: py, bubbles: true, cancelable: true, composed: true }
+        el.dispatchEvent(new PointerEvent('pointerdown', o))
+        el.dispatchEvent(new PointerEvent('pointerup', o))
+      }
+      return (await meres).length
+    }, { px: c.x, py: c.y })
+    expect(sorok).toBeGreaterThan(0)
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => resolve())
+          })
+        }),
+    )
+    expect(await jatek(page)).toEqual({ id: 'gepadat', i: null })
+    await expect(page.locator(CSUSZKA)).toHaveValue('0')
+    await expect(page.locator(KIIRAS)).toHaveText(KALAND.gepadat.olvasat(0))
+    // the same tap after the run pins the minute, so the point was a ribbon point
+    expect(await koppint(page, c.x, c.y)).toBe('vilag')
+    await expect.poll(() => jatek(page)).toEqual({ id: 'gepadat', i: PERC })
+  })
+})
+
+test.describe('Évek on one world load', () => {
+  egyVilag()
+
   test('Évek: the range runs over the periods from the data; at 4 it highlights row 4 and lane 3, and the table keeps its text', async () => {
     await ugrikOda(page, 'evek')
     const sorok = page.locator(EVEK_SOROK)
@@ -688,6 +730,10 @@ test.describe('the chapter games on one world load', () => {
     await expect.poll(() => gyuru(page)).not.toBeNull()
     await expect(page.locator(EVEK_CSUSZKA)).toHaveValue('3')
   })
+})
+
+test.describe('Honlap on one world load', () => {
+  egyVilag()
 
   test('Honlap button: each press shows the next block in the order, outlines its pixel box on the picture and pins it in the world', async () => {
     await ugrikOda(page, 'honlap')
@@ -786,6 +832,10 @@ test.describe('the chapter games on one world load', () => {
     expect(await jatek(page)).toEqual(valasztott)
     await expect.poll(() => gyuru(page)).not.toBeNull()
   })
+})
+
+test.describe('Kapcsolat on one world load', () => {
+  egyVilag()
 
   test('Kapcsolat long press: a long press on the drawn address replays the typing and highlights the mail link without moving focus, while a panel long press stays the browser\'s', async () => {
     await ugrikOda(page, 'kapcsolat')
@@ -873,37 +923,6 @@ test.describe('the chapter games on one world load', () => {
         delete w.__rafEredeti
       })
     }
-  })
-
-  test('A tap made while the Mérés key runs is dropped, not replayed by the first frame after the run', async () => {
-    const c = await percPont(page)
-    const sorok = await page.evaluate(async ({ px, py }) => {
-      const v = window.__vilagFooldal!.vilag()!
-      // the shortest run that still measures every row (each row keeps the frames after the sixth); the tap lands while it runs
-      const meres = v.merj(7)
-      const el = document.elementFromPoint(px, py)
-      if (el) {
-        const o: PointerEventInit = { pointerId: 43, pointerType: 'touch', isPrimary: true, clientX: px, clientY: py, bubbles: true, cancelable: true, composed: true }
-        el.dispatchEvent(new PointerEvent('pointerdown', o))
-        el.dispatchEvent(new PointerEvent('pointerup', o))
-      }
-      return (await meres).length
-    }, { px: c.x, py: c.y })
-    expect(sorok).toBeGreaterThan(0)
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => resolve())
-          })
-        }),
-    )
-    expect(await jatek(page)).toEqual({ id: 'gepadat', i: null })
-    await expect(page.locator(CSUSZKA)).toHaveValue('0')
-    await expect(page.locator(KIIRAS)).toHaveText(KALAND.gepadat.olvasat(0))
-    // the same tap after the run pins the minute, so the point was a ribbon point
-    expect(await koppint(page, c.x, c.y)).toBe('vilag')
-    await expect.poll(() => jatek(page)).toEqual({ id: 'gepadat', i: PERC })
   })
 })
 

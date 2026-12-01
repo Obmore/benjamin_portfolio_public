@@ -65,6 +65,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       emelt.style.removeProperty('left')
       emelt.style.removeProperty('top')
       emelt.style.removeProperty('max-height')
+      emelt.style.removeProperty('max-width')
       emelt.style.removeProperty('overflow-y')
       emelt = null
     }
@@ -86,17 +87,19 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       ro?.observe(el)
     }
     const k: Keret = { sw: root.clientWidth, sh: window.innerHeight, fent: Math.max(0, fent()), lent: 0, szel: SZEL, res: RES }
-    // the tighter type (vilag-elrendezes.css) in the band at the bottom and on a short screen; it follows the sizes the layout uses, so the two never disagree
+    // the tighter type (vilag-elrendezes.css) in the narrow band layout and on a short screen; it follows the sizes the layout uses, so the two never disagree
     root.toggleAttribute('data-cimke-tomor', elonyOldal(k.sw, k.sh) === 'alatt' || k.sh < TOMOR_ALATT)
-    // lifted first, then measured at its full height: the pinned label has its own width (vilag-elrendezes.css)
+    // lifted first, then measured at its full height: the pinned label has its own width (vilag-elrendezes.css), never wider than the screen left of the chapter rail where it stands at the side
+    const sav = Math.max(0, jobb())
     el.setAttribute('data-cimke', 'be')
     el.style.removeProperty('max-height')
     el.style.removeProperty('overflow-y')
+    el.style.maxWidth = `${Math.max(10 * SZEL, k.sw - sav - 2 * SZEL)}px`
     const w = el.offsetWidth
     const h = el.offsetHeight
     const alul = el.hasAttribute('data-cimke-alul')
     const oldal = elonyOldal(k.sw, k.sh, alul)
-    const szabad = szabadTer(k, w, h, Math.max(0, jobb()), alul)
+    const szabad = szabadTer(k, w, h, sav, alul)
     keretKuld(szabad)
     // the label's own room: the column's height, or the band under the free area. A taller label (a short screen, a large zoom) is held to it and scrolls in itself, so it never covers its
     // object, never goes under the control bar and is never cut off below the screen

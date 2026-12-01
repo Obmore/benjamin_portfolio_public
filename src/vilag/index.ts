@@ -496,12 +496,15 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const sw = Math.max(1, root.clientWidth)
     const sh = Math.max(1, root.clientHeight)
     const mind: Helyzet[] = osszesFelirat.map(() => ({ o: 0, x: 0, y: 0, s: 1 }))
+    // the area the picture is framed into (the camera director): the labels stay inside it, so none prints under the page's own label or the chapter rail
+    const teljes = keretMost.x0 === 0 && keretMost.y0 === 0 && keretMost.x1 === 1 && keretMost.y1 === 1
+    const ter: Doboz | null = teljes ? null : { x0: keretMost.x0 * sw, y0: keretMost.y0 * sh, x1: keretMost.x1 * sw, y1: keretMost.y1 * sh }
     for (const w of vetitesek) {
       const jelenet = jelenetek.get(w.id)
       const off = felirOffset.get(w.id)
       if (!jelenet || off === undefined) continue
       jelenet.feliratok.forEach((f, i) => {
-        const h = feliratHelyzet(f, w.v, lb, sw, sh, nzKi.fr)
+        const h = feliratHelyzet(f, w.v, lb, sw, sh, nzKi.fr, ter)
         mind[off + i] = { ...h, o: h.o * w.gain * giris }
       })
     }
