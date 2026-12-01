@@ -5,7 +5,7 @@
 // meaning is where the targets and the lines are, and that comes from the data builders, never from here.
 // The scene draws what the LOOK says (nezet.ts), with the same gains as the first scene: the mirror, the comets and the points, the floor, the guides, the frames, the thread.
 import { GRID_FS, KEPZES_VS, KEPZES_VS_L, LINE_FS, PART_FS, VONAL_VS } from './arnyekolok.ts'
-import { CEL_SZEL, CSOPORT_MAX, VONAL_KULCS, celTomb, type KepzesAdat } from './cel.ts'
+import { CEL_SZEL, CSOPORT_MAX, VONAL_KULCS, celSarkok, celTomb, type KepzesAdat } from './cel.ts'
 import type { Felirat } from './feliratok.ts'
 import { programAsync, progU, rajzol, texRGBA32F, type Prog } from './gl.ts'
 import type { Jelenet, Kocka, Poz, Vetites } from './jelenet.ts'
@@ -53,6 +53,8 @@ export class KepzesProgramok {
 export class Kepzes implements Jelenet {
   readonly id: string
   readonly feliratok: readonly Felirat[]
+  /** The corners of the box that holds every target (cel.ts `celSarkok`): the scene's object, which the camera director frames and the page's label stands beside. */
+  readonly sarkok: readonly V3[]
   /** Optional formation-clock override set by the engine for the Kapcsolat scene during a replay (docs/brief/4-jatekos-reteg.md 4.4). */
   oraFelulir: ((ora: number) => number) | null = null
   private readonly gl: WebGL2RenderingContext
@@ -71,6 +73,7 @@ export class Kepzes implements Jelenet {
     this.pr = pr
     this.id = adat.id
     this.feliratok = adat.feliratok
+    this.sarkok = celSarkok(adat.celok)
     const { adat: rec, db } = celTomb(adat.celok)
     this.nCel = db
     // the targets as a float texture, padded to whole rows
@@ -115,7 +118,7 @@ export class Kepzes implements Jelenet {
     const N = k.nezet
     const pl = k.p
     const v = nez(poz.eye, poz.tgt)
-    const vp = mul(persp(poz.fov, k.asp, 0.1, 200, poz.shift ?? 0), v.m)
+    const vp = mul(persp(poz.fov, k.asp, 0.1, 200, poz.shift ?? 0, poz.keret), v.m)
     const ora = this.oraFelulir ? this.oraFelulir(A.ora(pl)) : A.ora(pl)
     const kesz = A.idotartam + 1
     const c01 = korl(ora / kesz, 0, 1) // how far the scene has formed, 0..1

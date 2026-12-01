@@ -1,6 +1,6 @@
 // What a scene is. The world is ONE persistent canvas and a list of scenes; a chapter names the scene that draws it (idovonal.ts). A scene knows its own geometry, so it gives the camera pose for a
 // route position and draws itself; the engine (index.ts) owns the context, the post stack, the clock and the ladder, and hands every frame to the scene as a `Kocka`.
-import type { V3 } from './matek.ts'
+import type { Keretezes, V3 } from './matek.ts'
 import type { Felirat } from './feliratok.ts'
 import type { Kamera, Nezet } from './nezet.ts'
 import type { Szint } from './tipusok.ts'
@@ -32,6 +32,8 @@ export interface Poz {
   fov: number
   /** A lens shift (the picture moves up by this much in normalised device coordinates; 0 or left out: none). */
   shift?: number
+  /** Where the picture goes on the canvas (matek.ts `Keretezes`; left out: the whole canvas). The engine sets it, a scene's own `poz` never does. */
+  keret?: Keretezes
 }
 
 /** What a frame leaves behind for the layers drawn in the DOM and for the post stack: the matrix and the eye the picture was drawn with, how far the picture has formed, and where the light is. */
@@ -53,12 +55,12 @@ export interface Kocka {
   /** The canvas size in device pixels (after the render scale). */
   w: number
   h: number
-  /** Pixels per world unit at distance 1: h / (2 tan(fov / 2)). */
+  /** Pixels per world unit at distance 1: h sy / (2 tan(fov / 2)), `sy` the framing's vertical scale (the picture is smaller when it is drawn into the free part of the screen). */
   k: number
   /** Seconds of idle animation (0 and frozen under reduced motion). */
   t: number
   kocka: number
-  /** Viewport aspect (CSS pixels). */
+  /** The aspect of the viewport the scene draws for (CSS pixels): the whole canvas, or the free part of it beside the page's label (`Poz.keret` puts it there). */
   asp: number
   /** The scene's own progress, 0..1 over its stretch of the route (idovonal.ts `SZAKASZOK`): the first scene's own numbers are written in it, a formation scene's camera and clock too. */
   p: number

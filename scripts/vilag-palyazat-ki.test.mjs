@@ -35,7 +35,8 @@ test('the define reaches the switch: PALYAZAT_BE is strictly false', () => {
 })
 
 test('stops omit palyazat in panelek.ts and utvonal.ts', () => {
-  const elvart = ['nyitas', 'gepadat', 'honlap', 'evek', 'partnerek', 'kapcsolat']
+  const elvart = ['nyitas', 'gepadat', 'honlap', ...utvonal.MUNKA_MEGALLOK, 'evek', 'partnerek', 'kapcsolat']
+  assert.equal(utvonal.MUNKA_MEGALLOK.length, 5)
   assert.deepEqual(panelek.MEGALLOK, elvart)
   assert.deepEqual(utvonal.MEGALLOK, elvart)
 })
@@ -43,13 +44,13 @@ test('stops omit palyazat in panelek.ts and utvonal.ts', () => {
 test('chapters omit palyazat in idovonal.ts', () => {
   assert.deepEqual(
     FEJEZETEK.map((f) => f.id),
-    ['gepadat', 'honlap', 'evek', 'kapcsolat'],
+    ['gepadat', 'honlap', 'munkak', 'evek', 'kapcsolat'],
   )
 })
 
-test('Partnerek stop position matches partnerekHely(false) at 0.6', () => {
+test('Partnerek stop position matches partnerekHely(false) at 0.72', () => {
   assert.strictEqual(utvonal.MEGALLO_P.partnerek, utvonal.partnerekHely(false))
-  assert.ok(Math.abs(utvonal.MEGALLO_P.partnerek - 0.6) < 1e-12)
+  assert.ok(Math.abs(utvonal.MEGALLO_P.partnerek - 0.72) < 1e-12)
 })
 
 test('camera look keyframes match kulcskockaLista(false)', () => {
@@ -60,9 +61,10 @@ test('camera look keyframes match kulcskockaLista(false)', () => {
     { p: 0.5 * ELSO_SZAKASZ, nezet: 'aramlas' },
     { p: 0.85 * ELSO_SZAKASZ, nezet: 'szinpad' },
     { p: ELSO_SZAKASZ, nezet: 'szinpad' },
-    { p: 0.46, nezet: 'muszer' },
-    { p: 0.6, nezet: 'muszer' },
-    { p: 0.69, nezet: 'aramlas' },
+    { p: 0.62, nezet: 'szinpad' },
+    { p: 0.67, nezet: 'muszer' },
+    { p: 0.74, nezet: 'muszer' },
+    { p: 0.78, nezet: 'aramlas' },
     { p: 1, nezet: 'aramlas' },
   ])
 })
@@ -70,7 +72,7 @@ test('camera look keyframes match kulcskockaLista(false)', () => {
 test('rendered VilagMegallok omits palyazat panel and all chapter strings', () => {
   const html = renderToStaticMarkup(createElement(VilagMegallok))
   const megallok = [...html.matchAll(/data-vilag-megallo="([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual(megallok, ['gepadat', 'honlap', 'evek'])
+  assert.deepEqual(megallok, ['gepadat', 'honlap', ...utvonal.MUNKA_MEGALLOK, 'evek'])
   assert.ok(!html.includes('data-vilag-megallo="palyazat"'))
   assert.ok(!html.includes('id="vilag-palyazat"'))
   const tiltott = [

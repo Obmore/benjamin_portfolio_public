@@ -337,10 +337,11 @@
     content: none;
   }
 
+  /* the partners as one wrapped line of names (the plain page's bus stations, a column of 56 px rows under 700 px, would make the label as tall as the screen) */
   :root.vilag-var #partnerek .slots {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
+    flex-flow: row wrap;
+    gap: 0.25rem 1rem;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -350,13 +351,110 @@
   :root.vilag-var #partnerek .slot {
     position: static;
     display: inline;
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
+    text-align: left;
   }
 
   :root.vilag-var #partnerek .offtxt {
     margin: 0;
+  }
+
+  /* The works station (owner decision 2026-12-01): one stop per work, shorter than a chapter's stop and with no gap between them, so the five works are a walk of a few screens; the
+     last one keeps the half-screen gap before the next chapter. The h3 of a work reads as a panel heading. */
+  :root.vilag-var .vf-munkak {
+    display: block;
+  }
+
+  /* :not(#nyitas) only to outweigh the chapter stop's own rule above (an id in :not() counts as an id) */
+  :root.vilag-var [data-vilag-megallo].vf-munka:not(#nyitas) {
+    min-height: 70svh;
+    margin-block-end: 0;
+  }
+
+  :root.vilag-var [data-vilag-megallo].vf-munka:not(#nyitas):last-of-type {
+    margin-block-end: 50svh;
+  }
+
+  :root.vilag-var .vf-panel h3 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+
+  /* The label layer (src/site/vilag-fooldal/cimkek-lap.ts): the current stop's label is pinned (the script sets left and top): beside the chapter's object while the world shows it
+     (src/vilag/cimkek.ts keeps it off the object; the world frames the object into the rest of the screen), with a thin leader line; every other label of the layer is faded out in the flow,
+     still focusable: focusing one shows it and scrolls the page to its stop. Without the class the labels are the panels above. Opaque like every panel (contrast against what is really behind
+     the text). :not(#nyitas) only to outweigh the Kapcsolat box's own rules above (an id in :not() counts as an id). The Kapcsolat label stands under the address, so it may be wider. */
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) {
+    position: fixed;
+    inset: auto;
+    z-index: 2;
+    width: min(24rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: none;
+    margin: 0;
+  }
+
+  :root.vilag-var .vf-cimke[data-cimke='be'][data-cimke-alul]:not(#nyitas) {
+    width: min(40rem, calc(100vw - 2rem));
+  }
+
+  /* The Kapcsolat heading as a label's heading, not the plain page's section title. */
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) .h2 {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.15;
+  }
+
+  /* Tighter in the band at the bottom (below 900 px: src/vilag/cimkek.ts OLDALT_MIN), so the world keeps more of the screen; the touch targets keep their 44 px. */
+  @media (max-width: 899px) {
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) {
+      gap: 0.375rem;
+      padding: 0.75rem 1rem;
+    }
+
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) :is(p, li, label, output, td, th) {
+      font-size: 0.9375rem;
+      line-height: 1.375rem;
+    }
+
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) .vf-jegyzet {
+      font-size: 0.8125rem;
+      line-height: 1.125rem;
+    }
+
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) :is(h2, .h2) {
+      font-size: 1.25rem;
+      line-height: 1.625rem;
+    }
+  }
+
+  /* out of sight and out of the way of a click on the world (an invisible label would still catch it), but still in the page for the keyboard */
+  :root.vf-cimkek .vf-cimke:not([data-cimke='be']):not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :root.vf-cimkek .vf-cimke {
+    transition: opacity 0.2s ease-out;
+  }
+
+  .vf-vezeto {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .vf-vezeto line {
+    stroke: var(--tinta-halk);
+    stroke-width: 1;
   }
 }
