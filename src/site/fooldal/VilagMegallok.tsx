@@ -5,6 +5,7 @@ import { PALYAZAT_BE } from '@/content/kapcsolok'
 import { PALYAZAT } from '@/content/palyazat'
 import { GEPADAT_SOROK } from '@/content/panelek'
 import { MINTAK, blokkRacs, honlapRGBA, honlapSorrend } from '@/content/mintak'
+import { ALLOMAS_MUNKAK } from '@/content/munkak'
 
 function FejezetLink({ link, nev }: { link: { href: string; felirat: string; kulso?: boolean }; nev?: string }) {
   return (
@@ -32,7 +33,12 @@ const HONLAP_SORREND = honlapSorrend(honlapRGBA(), MINTAK.honlap.racs.oszlop, MI
  * that place them are in the page's own stylesheet (fooldal/vilag-elrendezes.css), so the world layout is there from the first paint.
  */
 export function VilagMegallok() {
-  const { gepadat: G, honlap: H, evek: E } = KALAND
+  const { gepadat: G, honlap: H, munkak: M, evek: E } = KALAND
+  const munkak = ALLOMAS_MUNKAK.map((id) => {
+    const t = M.tetelek.find((x) => x.id === id)
+    if (!t) throw new Error(`VilagMegallok: the works station names ${id}, the home page's works do not`)
+    return t
+  })
   return (
     <div className="vf-megallok" data-vilag-csak="" hidden>
       <section className="vf-megallo" id="vilag-gepadat" data-vilag-megallo="gepadat" data-vilag-cim={G.cim} aria-labelledby="h-vilag-gepadat">
@@ -87,6 +93,30 @@ export function VilagMegallok() {
           </div>
           <FejezetLink link={H.link} />
         </div>
+      </section>
+      {/* The works station (owner decision 2026-12-01): one stop per work, in the station's order. Each stop's box is the label the label layer pins beside that work's screen
+          (src/site/vilag-fooldal/cimkek-lap.ts); without the world's boxes it is laid out as a panel. The five stops are one key of the rail (data-vilag-fejezet). */}
+      <section className="vf-munkak" aria-labelledby="h-vilag-munkak">
+        <h2 id="h-vilag-munkak" className="sr">
+          {M.cim}
+        </h2>
+        {munkak.map((t) => (
+          <article
+            className="vf-megallo vf-munka"
+            key={t.id}
+            id={`vilag-munka-${t.id}`}
+            data-vilag-megallo={`munka-${t.id}`}
+            data-vilag-cim={M.cim}
+            data-vilag-fejezet="munkak"
+            aria-labelledby={`h-vilag-munka-${t.id}`}
+          >
+            <div className="vf-panel vf-cimke">
+              <h3 id={`h-vilag-munka-${t.id}`}>{t.cim}</h3>
+              <p>{t.mondat}</p>
+              <FejezetLink link={t.link} />
+            </div>
+          </article>
+        ))}
       </section>
       <section className="vf-megallo" id="vilag-evek" data-vilag-megallo="evek" data-vilag-cim={E.cim} aria-labelledby="h-vilag-evek">
         <div className="vf-panel">

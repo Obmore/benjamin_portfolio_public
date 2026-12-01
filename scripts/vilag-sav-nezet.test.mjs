@@ -68,3 +68,24 @@ test('savNezet: motion, sound and theme switch views', () => {
   assert.equal(sotet.hang.szo, 'ki')
   assert.deepEqual(sotet.tema, { be: true, szo: 'be' })
 })
+
+test('savNezet: stops that share a chapter are one key, the first of them, and any of them makes it current', () => {
+  const megallok = [
+    { id: 'honlap', cim: 'Honlap' },
+    { id: 'munka-a', cim: 'Munkák', fejezet: 'munkak' },
+    { id: 'munka-b', cim: 'Munkák', fejezet: 'munkak' },
+    { id: 'munka-c', cim: 'Munkák', fejezet: 'munkak' },
+    { id: 'evek', cim: 'Évek' },
+  ]
+  const alap = { megallok, szunetel: false, hangBe: false, sotet: null }
+  const elso = savNezet({ ...alap, aktualis: 'munka-a' })
+  assert.deepEqual(elso.fejezetek.map((f) => f.id), ['honlap', 'munka-a', 'evek'], 'the key goes to the chapter\'s first stop')
+  assert.equal(elso.aktualisIndex, 1)
+  assert.equal(elso.haladas, 0.5)
+  for (const id of ['munka-b', 'munka-c']) {
+    const v = savNezet({ ...alap, aktualis: id })
+    assert.equal(v.aktualisIndex, 1, id)
+    assert.deepEqual(v.fejezetek.map((f) => f.aktualis), [false, true, false], id)
+  }
+  assert.equal(savNezet({ ...alap, aktualis: 'evek' }).haladas, 1)
+})

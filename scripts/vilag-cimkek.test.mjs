@@ -119,3 +119,27 @@ test('szetvalaszt: labels on one side end apart and inside the bounds; other sid
   assert.deepEqual(ki3, vegyes)
   assert.notEqual(ki3[0], vegyes[0], 'a new array of new objects')
 })
+
+test('targyDoboz: the same projection and cut-off as the world\'s own point-to-screen (jatek.ts kepre), so a label and a click find the same place', async () => {
+  const { kepre } = await import('../src/vilag/jatek.ts')
+  for (const [sw, sh] of [[1280, 800], [390, 844]]) {
+    const vp = mul(persp((44 * Math.PI) / 180, sw / sh, 0.1, 200, 0), nez([1.2, 0.8, 6], [0.4, 0.2, 0]).m)
+    for (const s of [teglalap(0, 0, 0, 2, 1.25), teglalap(-1.5, 0.6, -2, 1.6, 1), teglalap(0.5, -0.4, 1.5, 0.8, 0.5)]) {
+      const d = targyDoboz(s, vp, sw, sh)
+      const p = s.map((c) => kepre(vp, c, sw, sh))
+      if (p.some((x) => x === null)) {
+        assert.equal(d, null)
+        continue
+      }
+      assert.ok(d)
+      assert.equal(Math.abs(d.x0 - Math.min(...p.map((x) => x.x))) < 1e-6, true)
+      assert.equal(Math.abs(d.x1 - Math.max(...p.map((x) => x.x))) < 1e-6, true)
+      assert.equal(Math.abs(d.y0 - Math.min(...p.map((x) => x.y))) < 1e-6, true)
+      assert.equal(Math.abs(d.y1 - Math.max(...p.map((x) => x.y))) < 1e-6, true)
+    }
+    // a corner just past kepre's cut-off is behind the camera for both
+    const mogott = [[1.2, 0.8, 6.2]]
+    assert.equal(kepre(vp, mogott[0], sw, sh), null)
+    assert.equal(targyDoboz(mogott, vp, sw, sh), null)
+  }
+})

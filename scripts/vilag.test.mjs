@@ -163,7 +163,7 @@ test('warm-up: only an unmetered, visible, gate-passing visitor downloads ahead 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the chapter timeline and the progress
 test('timeline: chapters take over in order, and the route lane keys point at the place where a chapter reads best', () => {
-  assert.deepEqual(FEJEZETEK.map((f) => f.id), ['gepadat', 'honlap', 'evek', 'palyazat', 'kapcsolat'])
+  assert.deepEqual(FEJEZETEK.map((f) => f.id), ['gepadat', 'honlap', 'munkak', 'evek', 'palyazat', 'kapcsolat'])
   for (let i = 1; i < FEJEZETEK.length; i++) assert.ok(FEJEZETEK[i].tol > FEJEZETEK[i - 1].tol, 'strictly increasing')
   assert.equal(FEJEZETEK[0].tol, 0)
   for (const f of FEJEZETEK) assert.equal(fejezetAt(f.nyugalom).id, f.id, `${f.id}'s rest position is inside the chapter`)
@@ -176,9 +176,9 @@ test('timeline: chapters take over in order, and the route lane keys point at th
   assert.equal(fejezetAt(1).id, 'kapcsolat')
 })
 
-test('timeline without Pályázat: the four other chapters in order, each rest position inside its chapter, and Kapcsolat from Pályázat\'s hand-over on', () => {
+test('timeline without Pályázat: the five other chapters in order, each rest position inside its chapter, and Kapcsolat from Pályázat\'s hand-over on', () => {
   const lista = fejezetLista(false)
-  assert.deepEqual(lista.map((f) => f.id), ['gepadat', 'honlap', 'evek', 'kapcsolat'])
+  assert.deepEqual(lista.map((f) => f.id), ['gepadat', 'honlap', 'munkak', 'evek', 'kapcsolat'])
   for (let i = 1; i < lista.length; i++) assert.ok(lista[i].tol > lista[i - 1].tol, 'strictly increasing')
   for (const f of lista) assert.equal(fejezetAt(f.nyugalom, lista).id, f.id, `${f.id}'s rest position is inside the chapter`)
   assert.equal(fejezetAt(fejezetLista(true).find((f) => f.id === 'palyazat').nyugalom, lista).id, 'kapcsolat')
@@ -512,11 +512,11 @@ test('looks: the keyframes are in order, start at the opening and finish at the 
   assert.equal(ps.at(-1), 1)
   // the first scene's keyframes are written in its own progress and scaled onto the route
   assert.equal(Math.abs(KULCSKOCKAK[1].p - REPULES_VEGE * ELSO_SZAKASZ) < 1e-12, true, 'the cross-fade to Áramlás is over when the flight begins')
-  // the formation chapters, as the owner approved the mapping: Évek Mérőműszer, Pályázat Színpad, Kapcsolat Áramlás
-  assert.deepEqual(KULCSKOCKAK.map((k) => k.nezet), ['muszer', 'aramlas', 'aramlas', 'szinpad', 'szinpad', 'muszer', 'muszer', 'szinpad', 'szinpad', 'aramlas', 'aramlas'])
+  // the formation chapters, as the owner approved the mapping: Évek Mérőműszer, Pályázat Színpad, Kapcsolat Áramlás; the works station keeps chapter 2's Színpad
+  assert.deepEqual(KULCSKOCKAK.map((k) => k.nezet), ['muszer', 'aramlas', 'aramlas', 'szinpad', 'szinpad', 'szinpad', 'muszer', 'muszer', 'szinpad', 'szinpad', 'aramlas', 'aramlas'])
 })
 
-test('kulcskockaLista without Pályázat: Évek Mérőműszer cross-fades straight to Kapcsolat Áramlás at 0.64', () => {
+test('kulcskockaLista without Pályázat: Évek Mérőműszer cross-fades straight to Kapcsolat Áramlás at 0.76', () => {
   assert.deepEqual(kulcskockaLista(true), KULCSKOCKAK)
   const E = ELSO_SZAKASZ
   const ki = kulcskockaLista(false)
@@ -526,24 +526,26 @@ test('kulcskockaLista without Pályázat: Évek Mérőműszer cross-fades straig
     { p: 0.5 * E, nezet: 'aramlas' },
     { p: 0.85 * E, nezet: 'szinpad' },
     { p: E, nezet: 'szinpad' },
-    { p: 0.46, nezet: 'muszer' },
-    { p: 0.6, nezet: 'muszer' },
-    { p: 0.69, nezet: 'aramlas' },
+    { p: 0.62, nezet: 'szinpad' },
+    { p: 0.67, nezet: 'muszer' },
+    { p: 0.74, nezet: 'muszer' },
+    { p: 0.78, nezet: 'aramlas' },
     { p: 1, nezet: 'aramlas' },
   ])
   for (let i = 1; i < ki.length; i++) assert.equal(ki[i].p > ki[i - 1].p, true)
   assert.equal(nezetNev(0.8, ki), 'aramlas')
   assert.equal(nezetAt(0.8, ki), NEZETEK.aramlas)
-  assert.equal(nezetNev(0.56, ki), 'muszer')
-  assert.equal(nezetAt(0.56, ki), NEZETEK.muszer)
-  for (let i = 69; i <= 100; i++) assert.equal(nezetNev(i / 100, ki), 'aramlas')
+  assert.equal(nezetNev(0.717, ki), 'muszer')
+  assert.equal(nezetAt(0.717, ki), NEZETEK.muszer)
+  assert.equal(nezetNev(0.5, ki), 'szinpad')
+  for (let i = 78; i <= 100; i++) assert.equal(nezetNev(i / 100, ki), 'aramlas')
 })
 
 test('looks: Mérőműszer opens, Áramlás flies, Színpad stages, and each formation chapter has its own look at its rest position', () => {
   const E = ELSO_SZAKASZ
   for (const [p, nev] of [[0, 'muszer'], [0.05 * E, 'muszer'], [0.22 * E, 'aramlas'], [0.35 * E, 'aramlas'], [0.5 * E, 'aramlas'], [0.85 * E, 'szinpad'], [E, 'szinpad']]) assert.equal(nezetNev(p), nev, `p ${p}`)
   for (const f of FEJEZETEK) {
-    const nev = { gepadat: 'muszer', honlap: 'szinpad', evek: 'muszer', palyazat: 'szinpad', kapcsolat: 'aramlas' }[f.id]
+    const nev = { gepadat: 'muszer', honlap: 'szinpad', munkak: 'szinpad', evek: 'muszer', palyazat: 'szinpad', kapcsolat: 'aramlas' }[f.id]
     if (f.id !== 'gepadat') assert.equal(nezetNev(f.nyugalom), nev, `${f.id} at its rest position`)
   }
   assert.equal(nezetAt(0), NEZETEK.muszer)

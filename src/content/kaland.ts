@@ -10,6 +10,7 @@ import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
 import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat.ts'
 import { EVEK } from './munkaim.ts'
+import { RETEG } from './retegek.ts'
 import { IDOVONAL, evSzoveg } from './tapasztalat.ts'
 
 const NBSP = '\u{a0}'
@@ -127,7 +128,18 @@ export const KALAND = {
     link: HONLAP_MUNKA.link,
   },
   /**
-   * Chapter 3, "Évek" (section 4.5): the live page's timing diagram as a scene. The title, the table heads, the rows and the closing sentence are J (imported: the page's own words and data);
+   * Chapter 3, "Munkák": the works station (owner decision 2026-12-01, "A munkák a világban"). All J: the home page's own works in the controller's order (title, sentence, picture alt, the
+   * "Próbálja ki" or live-site link: fooldal.ts FOOLDAL_MUNKAK), the section's own words, and the Rétegek sheet names for the layers a screen peels into.
+   */
+  munkak: {
+    cim: JEL.nav.munkak,
+    mondat: JEL.munkak.cim,
+    tetelek: JEL.munkak.tetelek,
+    retegek: RETEG.nevek,
+    mind: JEL.munkak.mind,
+  },
+  /**
+   * Chapter 4, "Évek" (section 4.5): the live page's timing diagram as a scene. The title, the table heads, the rows and the closing sentence are J (imported: the page's own words and data);
    * the sentence under the title and the readout formats are Ú. A number in a readout is data (the years of the axis, how many periods run in a year), never typed.
    */
   evek: {

@@ -103,11 +103,12 @@ test('the page drives the route with allit', async ({ page }) => {
   await keszit(page)
   await page.evaluate(() => window.__v.megnyit())
 
-  await page.evaluate(() => window.__v.allit(0.56, true))
+  // Évek's rest position (src/vilag/idovonal.ts)
+  await page.evaluate(() => window.__v.allit(0.717, true))
   await expect
     .poll(async () => {
       const a = await allapot(page)
-      return Math.abs(a.p - 0.56) < 0.001 && a.fejezet === 'evek'
+      return Math.abs(a.p - 0.717) < 0.001 && a.fejezet === 'evek'
     })
     .toBe(true)
 

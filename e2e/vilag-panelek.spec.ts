@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { KALAND as KALAND_ALAP } from '../src/content/kaland'
 import { GEPADAT_SOROK } from '../src/content/panelek'
 import { PALYAZAT } from '../src/content/palyazat'
+import { MEGALLOK } from '../src/site/vilag-fooldal/utvonal'
 // the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
 const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
@@ -11,7 +12,6 @@ const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 // so it is there from the first paint. Chromium on SwiftShader, the world admitted through the CI hook, as in e2e/vilag-fooldal.spec.ts.
 test.describe.configure({ timeout: 240_000 })
 
-const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
 /** The panels: the four chapter panels and the two page sections that are panels in world mode (the opening is a first screen, not a sticky panel). */
 const PANEL = '.vf-panel, #partnerek > .in, #kapcsolat > .in'
 
@@ -73,7 +73,8 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     const ids = await page.locator('main#tartalom [data-vilag-megallo]').evaluateAll((els) => els.map((e) => e.getAttribute('data-vilag-megallo')))
     expect(ids).toEqual([...MEGALLOK])
     await expect(page.locator('h1')).toHaveCount(1)
-    for (const id of MEGALLOK.slice(1)) await expect(page.locator(`[data-vilag-megallo="${id}"] h2`)).toHaveCount(1)
+    // a work's stop is one article of the works section (its h2 is the section's): its heading is an h3
+    for (const id of MEGALLOK.slice(1)) await expect(page.locator(`[data-vilag-megallo="${id}"] ${id.startsWith('munka-') ? 'h3' : 'h2'}`)).toHaveCount(1)
   })
 
   await test.step('opaque, unclipped panels pass axe contrast (light)', () => panelekFedok(page))

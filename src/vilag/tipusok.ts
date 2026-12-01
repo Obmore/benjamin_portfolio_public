@@ -51,6 +51,18 @@ export interface Beallitas {
   retegek?: Partial<Record<RetegNev, boolean>>
   /** Background mode: the world is the fixed backdrop of the page under it, not a dialog. No role, aria-hidden and inert (the page's own HTML is the content), the page is never made inert, no focus moves, no loader screen, no input of its own except the pointer's position; the page moves the camera with `allit` from its own scroll. It closes itself (reason 'mozgas') when the visitor asks for reduced motion. */
   hatter?: boolean
+  /**
+   * Background mode: called after a drawn frame whenever the screen boxes of the objects the page's labels name have changed (the label layer, src/vilag/cimkek.ts): each object with the page stop
+   * its label belongs to, its box and the point the label's leader line ends at, in CSS px of the viewport. An empty list: none of them is on screen (the page then lays its panels out as before).
+   */
+  targyak?: (lista: readonly TargyHely[]) => void
+}
+
+/** An object of the scene a page label names (src/site/vilag-fooldal/): the stop id, its screen box and its anchor, CSS px of the viewport. */
+export interface TargyHely {
+  id: string
+  doboz: { x0: number; y0: number; x1: number; y1: number }
+  horgony: { x: number; y: number } | null
 }
 
 /** A loading stage the loader scene counts. */
@@ -95,6 +107,8 @@ export interface Allapot {
   vaszon: { w: number; h: number }
   /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still); replay is the Kapcsolat replay's progress (0 when none runs, also while the world is still); cim is the drawn address' screen box in CSS px of the viewport while the Kapcsolat scene is on screen, else null (a test aid: the e2e helper `cimPont` reads it). */
   jatek: { id: JatekId | null; i: number | null; burst: number; replay: number; cim: { x0: number; y0: number; x1: number; y1: number } | null }
+  /** The object boxes the page's label layer got last (Beallitas.targyak), CSS px of the viewport; empty while none is on screen. A test aid: the e2e spec checks that a label never covers its object. */
+  targyak: readonly TargyHely[]
 }
 
 export interface Vilag {

@@ -1,8 +1,7 @@
 // The world's label layer, the geometry part: where a short real-HTML label (a title, one line, a button) goes on screen next to the scene object it names, so that it never covers that
 // object, and where its thin leader line runs. The functional world puts its words on its objects this way instead of on opaque cards over the scene. Pure: no DOM, no GL (the node tests
-// import it); the DOM side places the labels it returns.
-import { kepre } from './jatek.ts'
-import type { V3 } from './matek.ts'
+// import it); the world measures the boxes, the page (src/site/vilag-fooldal/cimkek-lap.ts) places its labels with them. It imports only matek.ts, so the page's bundle stays small.
+import { projekt, type V3 } from './matek.ts'
 
 /** A screen rectangle in CSS px, x0 <= x1, y0 <= y1. */
 export interface Doboz {
@@ -53,7 +52,7 @@ export interface Pont {
 const korlat = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v))
 
 /**
- * The screen box of an object from its world-space corners: every corner through `kepre`; null when any corner is behind the camera, or when the box lies entirely outside [0, sw] x [0, sh].
+ * The screen box of an object from its world-space corners: every corner to CSS px from the canvas' top left (the same projection and cut-off as jatek.ts `kepre`); null when any corner is behind the camera, or when the box lies entirely outside [0, sw] x [0, sh].
  * Otherwise the axis-aligned box of the projected corners (NOT clipped to the canvas).
  */
 export function targyDoboz(sarkok: readonly V3[], vp: Float32Array, sw: number, sh: number): Doboz | null {
@@ -63,12 +62,14 @@ export function targyDoboz(sarkok: readonly V3[], vp: Float32Array, sw: number, 
   let x1 = -Infinity
   let y1 = -Infinity
   for (const s of sarkok) {
-    const q = kepre(vp, s, sw, sh)
-    if (!q) return null
-    x0 = Math.min(x0, q.x)
-    y0 = Math.min(y0, q.y)
-    x1 = Math.max(x1, q.x)
-    y1 = Math.max(y1, q.y)
+    const uv = projekt(vp, s)
+    if (!uv) return null
+    const x = uv[0] * sw
+    const y = (1 - uv[1]) * sh
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    x1 = Math.max(x1, x)
+    y1 = Math.max(y1, y)
   }
   if (x1 < 0 || x0 > sw || y1 < 0 || y0 > sh) return null
   return { x0, y0, x1, y1 }
@@ -132,7 +133,7 @@ export function szetvalaszt(helyek: readonly CimkeHely[], meretek: readonly { w:
   const oszlopKozos = (a: number, b: number): boolean => ki[a].x < ki[b].x + meretek[b].w && ki[b].x < ki[a].x + meretek[a].w
   for (const oldal of ['jobb', 'bal', 'alatt', 'felett'] as const) {
     const sor = ki
-      .map((h, i) => i)
+      .map((_, i) => i)
       .filter((i) => ki[i].lathato && ki[i].oldal === oldal)
       .sort((a, b) => ki[a].y - ki[b].y || a - b)
     // down: each label below every label above it that shares its columns

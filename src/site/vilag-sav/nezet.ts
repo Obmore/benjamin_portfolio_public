@@ -13,10 +13,21 @@ function kulcs(be: boolean): KulcsNezet {
 }
 
 export function savNezet(a: SavAllapot): SavNezet {
-  const n = a.megallok.length
+  // one key per chapter: stops that share a `fejezet` (the works station's five works) are the key of the first of them, and any of them makes that key current
+  const kulcsok: SavMegallo[] = []
+  const kulcsIndex = a.megallok.map((m) => {
+    const f = m.fejezet ?? m.id
+    let i = kulcsok.findIndex((k) => (k.fejezet ?? k.id) === f)
+    if (i < 0) {
+      kulcsok.push(m)
+      i = kulcsok.length - 1
+    }
+    return i
+  })
+  const n = kulcsok.length
   const talalt = a.megallok.findIndex((m) => m.id === a.aktualis)
-  const aktualisIndex = n === 0 ? -1 : talalt >= 0 ? talalt : 0
-  const fejezetek: FejezetNezet[] = a.megallok.map((m, i) => ({
+  const aktualisIndex = n === 0 ? -1 : talalt >= 0 ? kulcsIndex[talalt]! : 0
+  const fejezetek: FejezetNezet[] = kulcsok.map((m, i) => ({
     id: m.id,
     cim: m.cim,
     aktualis: i === aktualisIndex,

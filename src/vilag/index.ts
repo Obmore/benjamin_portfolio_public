@@ -7,10 +7,12 @@
 //      draws one frame, counting each real stage for the loader scene; `megnyit()` shows the world (and runs `elokeszit()` first if the visitor was faster than the preparation).
 // Nothing leaves the site's own origin, no renderer string is sent anywhere, and nothing is stored in the browser.
 import { honlapRGBA, MINTAK } from '../content/mintak.ts'
+import { MUNKA_KEPEK, munkaRGB } from '../content/munka-mintak.ts'
 import { KALAND } from '../content/kaland.ts'
 import { PALYAZAT_BE } from '../content/kapcsolok.ts'
 import { PALYAZAT } from '../content/palyazat.ts'
 import { IDOVONAL } from '../content/tapasztalat.ts'
+import { targyDoboz } from './cimkek.ts'
 import { feliratHelyzet, feliratUtkozes, type Felirat, type Helyzet } from './feliratok.ts'
 import { Hang } from './hang.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo, type HatasNev, type RetegNev } from './hatasok.ts'
@@ -26,6 +28,7 @@ import { palyazatAdat } from './palyazat.ts'
 import { kapuIndok, rendererNev } from './kapu.ts'
 import { kontextus } from './gl.ts'
 import { Letra, type LetraLepes } from './letra.ts'
+import { munkaAllomasAdat, munkaTalalat, type MunkaAllomasAdat } from './munkaallomas.ts'
 import { korl, sm } from './matek.ts'
 import { NEZET_NEV, NEZETEK, hatasos, nezetAt, nezetNev, type NezetId } from './nezet.ts'
 import type { Palya } from './palya.ts'
@@ -33,9 +36,9 @@ import { Reszecskek } from './reszecskek.ts'
 import { Toltoszal, toltesIndex } from './toltoszal.ts'
 import { LEPESEK, Lepesek } from './toltes.ts'
 import { Utofeldolgozas } from './utofeldolgozas.ts'
-import type { Allapot, Beallitas, BezarOk, Vilag } from './tipusok.ts'
+import type { Allapot, Beallitas, BezarOk, TargyHely, Vilag } from './tipusok.ts'
 
-export type { Allapot, Beallitas, BezarOk, Proba, Vilag } from './tipusok.ts'
+export type { Allapot, Beallitas, BezarOk, Proba, TargyHely, Vilag } from './tipusok.ts'
 export { bemelegitesIndok, kapuProba } from './kapu.ts'
 
 /** The tiers' particle budgets: the full tier with the "sok" effect on has 150,000, without it 60,000 (the density compensation keeps the picture the same), the light tier 30,000. */
@@ -139,6 +142,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let vetitesek: Meszet[] = []
   // the formation scenes' data the readouts and the twin name (chapter 3's lanes and years)
   let evekD: EvekAdat | null = null
+  /** The works station's data (its screens, its walk, the hit test), and the last object boxes handed to the page's labels (a key, so an unchanged frame writes nothing). */
+  let munkaD: MunkaAllomasAdat | null = null
+  let targyakKulcs = ''
+  let targyakUtolso: readonly TargyHely[] = []
   let kepProg: KepzesProgramok | null = null
   let kapcsolatKepzes: Kepzes | null = null
   let kapcsolatDoboz: { x0: number; x1: number; y0: number; y1: number } | null = null
@@ -327,16 +334,18 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       return
     }
     kepProg = kp
-    // chapter 5's address, drawn into a bitmap in the site's own mono face (the one place the world asks the browser to draw text); chapters 3 to 5 then build their targets and lines from true data
+    // the Kapcsolat chapter's address, drawn into a bitmap in the site's own mono face (the one place the world asks the browser to draw text); the formation scenes (the works station, Évek,
+    // Pályázat, Kapcsolat) then build their targets and lines from true data
     const betutipus = getComputedStyle(root).getPropertyValue('--vilag-mono').trim() || 'monospace'
     const raszter = await betuRaszter(cimSorok(KALAND.kapcsolat.adat), betutipus)
     evekD = evekAdat(IDOVONAL, EPITES_EV)
+    munkaD = munkaAllomasAdat(MUNKA_KEPEK.map((k) => ({ id: k.id, oszlop: k.racs.oszlop, sor: k.racs.sor, rgb: munkaRGB(k) })))
     const kAdat = kapcsolatAdat(raszter)
     const kJelenet = new Kepzes(g, kAdat, kp)
     kapcsolatKepzes = kJelenet
     kapcsolatDoboz = kAdat.doboz
     kapcsolatTeljes = 1 + kAdat.idotartam
-    const uj = [new Kepzes(g, evekD, kp), ...(PALYAZAT_BE ? [new Kepzes(g, palyazatAdat(PALYAZAT.lapok), kp)] : []), kJelenet]
+    const uj = [new Kepzes(g, munkaD, kp), new Kepzes(g, evekD, kp), ...(PALYAZAT_BE ? [new Kepzes(g, palyazatAdat(PALYAZAT.lapok), kp)] : []), kJelenet]
     kesz('chapters')
     post = p
     jelenetek.set(sz.id, sz)
@@ -517,6 +526,39 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       savMutatott = null
     }
     evekKiemel(true)
+    // the works station: a click on a screen asks the page to scroll to that work's stop (the page owns the scroll, and the route follows it); the screens' boxes go to the page's labels
+    const mu = vetitesek.find((w) => w.id === 'munkak')
+    const targyak: TargyHely[] = []
+    const A = munkaD
+    if (mu && A && mu.gain > 0.5 && mu.v.forma > 0.6) {
+      if (kop) {
+        const k = munkaTalalat(A, mu.v.vp, sw, sh, mu.pl, kop.x, kop.y)
+        if (k !== null) {
+          jatek = { id: 'munkak', i: k }
+          document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'munkak', i: k, forras: 'vilag' } }))
+        }
+      }
+      A.kepernyok.forEach((e, k) => {
+        const doboz = targyDoboz(A.sarkok(k, mu.pl), mu.v.vp, sw, sh)
+        if (doboz) targyak.push({ id: `munka-${e.id}`, doboz, horgony: kepre(mu.v.vp, A.horgony(k, mu.pl), sw, sh) })
+      })
+    }
+    targyakKozol(targyak)
+  }
+
+  /** Hands the object boxes to the page's labels when they changed since the last frame (whole px: a sub-pixel drift writes nothing). */
+  function targyakKozol(lista: TargyHely[]): void {
+    const kulcs = lista.map((t) => `${t.id}:${Math.round(t.doboz.x0)},${Math.round(t.doboz.y0)},${Math.round(t.doboz.x1)},${Math.round(t.doboz.y1)}`).join('|')
+    if (kulcs === targyakKulcs) return
+    targyakKulcs = kulcs
+    targyakUtolso = lista
+    const cb = beallitas.targyak
+    if (!cb) return
+    try {
+      cb(lista)
+    } catch {
+      /* the page's own error never stops the world */
+    }
   }
 
   /** Pins or clears minute `i` of the Gépadat run, and notifies the page when the change came from the world. */
@@ -710,6 +752,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         return i !== null ? KALAND.gepadat.olvasat(i) : KALAND.honlap.olvasat
       case 'honlap':
         return KALAND.honlap.olvasat
+      case 'munkak':
+        // the screen in front of the camera, by its own id (the station's order is the pictures' order, MUNKA_KEPEK)
+        return i !== null ? (KALAND.munkak.tetelek.find((t) => t.id === munkaD?.kepernyok[i]?.id)?.cim ?? '') : KALAND.munkak.cim
       case 'evek': {
         const e = evekD
         if (!e) return ''
@@ -1362,6 +1407,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran() },
+        targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null })),
       }
     },
   }

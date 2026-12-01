@@ -1,7 +1,7 @@
 // Public contract between the world home page controller and the unified control bar.
 
-/** One stop of the home page's route, in document order. */
-export interface SavMegallo { id: string; cim: string }
+/** One stop of the home page's route, in document order. Stops that name the same `fejezet` (the works station's five works) are one key of the rail: the first of them. */
+export interface SavMegallo { id: string; cim: string; fejezet?: string }
 /** What the bar needs from the world home page (the page's controller implements it). */
 export interface SavVezerlo {
   megallok(): readonly SavMegallo[]

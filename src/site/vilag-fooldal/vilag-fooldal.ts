@@ -6,7 +6,9 @@ import type { Beallitas, Vilag } from '../../vilag/tipusok.ts'
 import { bongeszoSzin, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
 import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
+import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
+import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
+import { MEGALLOK, MUNKA_MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
@@ -16,7 +18,7 @@ interface VilagModul {
 }
 
 export interface VilagFooldal {
-  megallok(): readonly { id: MegalloId; cim: string }[]
+  megallok(): readonly { id: MegalloId; cim: string; fejezet?: string }[]
   aktualis(): MegalloId
   ugrik(id: MegalloId | string): void
   simaNezet(): void
@@ -69,6 +71,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let stilus: HTMLStyleElement | null = null
   let ro: ResizeObserver | null = null
   let sav: Sav | null = null
+  let cimkek: CimkeReteg | null = null
   let rafId: number | null = null
   let aktualisHorgonyok: Horgony[] = []
   let jelenlegiMegallo: MegalloId = 'nyitas'
@@ -133,6 +136,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           /* the page carries on */
         }
       }
+      cimkek?.megsemmisit()
+      cimkek = null
       root.style.removeProperty('--vf-sav-magassag')
       if (root.getAttribute('style') === '') root.removeAttribute('style')
       ac.abort()
@@ -247,6 +252,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     const ujMegallo = aktualisMegallo(y, aktualisHorgonyok)
     if (ujMegallo !== jelenlegiMegallo) {
       jelenlegiMegallo = ujMegallo
+      cimkek?.aktualis(ujMegallo)
       ertesit()
     }
   }
@@ -255,14 +261,15 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     if (lezart) return
     merHorgonyok()
     frissitPozicio()
+    cimkek?.frissit()
   }
 
   const vezerlo: VilagFooldal = {
     megallok() {
-      return megalloElemek().map((el) => ({
-        id: el.getAttribute('data-vilag-megallo') as MegalloId,
-        cim: el.getAttribute('data-vilag-cim') ?? '',
-      }))
+      return megalloElemek().map((el) => {
+        const fejezet = el.getAttribute('data-vilag-fejezet')
+        return { id: el.getAttribute('data-vilag-megallo') as MegalloId, cim: el.getAttribute('data-vilag-cim') ?? '', ...(fejezet ? { fejezet } : {}) }
+      })
     },
     aktualis() {
       return jelenlegiMegallo
@@ -344,6 +351,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       ugras?.parentNode instanceof Element ? { szulo: ugras.parentNode, elott: ugras.nextSibling } : undefined,
     )
     kovesdARendszert(temaAlkalmaz, signal)
+    cimkek = cimkeRetegEpit(() => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0))
 
     merHorgonyok()
     let hashId = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
@@ -372,7 +380,19 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       }
     }
     jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
+    cimkek.aktualis(jelenlegiMegallo)
     ertesit()
+    // a click on a work's screen in the world: the page scrolls to that work's stop (the page owns the scroll; the route, and with it the camera, follows)
+    document.addEventListener(
+      JATEK_ESEMENY,
+      (e: Event) => {
+        const d = (e as CustomEvent<JatekEsemeny>).detail
+        if (!d || d.forras !== 'vilag' || d.jatek !== 'munkak' || d.i === null) return
+        const id = MUNKA_MEGALLOK[d.i]
+        if (id) vezerlo.ugrik(id)
+      },
+      { signal },
+    )
     window.addEventListener('vilagfooldal:horgony', () => kilep('horgony'), { signal })
     window.addEventListener(
       'hashchange',
@@ -428,6 +448,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         const v = m.keszit({
           hatter: true,
           proba: window.__vilagProba,
+          targyak: (lista) => cimkek?.targyak(lista),
           bezarva: () => {
             queueMicrotask(() => kilep('hiba'))
           },
@@ -474,10 +495,11 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           simaNezet()
           return
         }
+        // the works are in the world now: a link to the plain page's works (or their layers) goes to the works station's first stop
         if (cel.closest('a[href="#munkak"], a[href="#retegek"]')) {
           if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
           e.preventDefault()
-          location.assign('/munkaim/')
+          vezerlo.ugrik(MUNKA_MEGALLOK[0]!)
         }
       },
       { capture: true, signal },

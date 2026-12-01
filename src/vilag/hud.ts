@@ -3,6 +3,7 @@
 import { KALAND } from '../content/kaland.ts'
 import { PALYAZAT_BE } from '../content/kapcsolok.ts'
 import { MINTAK } from '../content/mintak.ts'
+import { ALLOMAS_MUNKAK } from '../content/munkak.ts'
 import { PALYAZAT } from '../content/palyazat.ts'
 import { FELIRAT_HORGONY, type Felirat, type Helyzet } from './feliratok.ts'
 import { GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo, type HatasNev, type RetegNev } from './hatasok.ts'
@@ -109,7 +110,20 @@ function ikerEpit(): HTMLElement {
   hp.append(hl)
   iker.append(hp)
 
-  // Chapter 3: the page's own table (the years and the areas, row for row) and its closing sentence: everything the lanes and the cells of the scene show.
+  // Chapter 3: the works the station's screens show, in the station's order, each with the home page's own title, sentence and link (the screens only draw their pictures).
+  const m = KALAND.munkak
+  iker.append(el('h2', undefined, m.cim), el('p', undefined, m.mondat))
+  for (const id of ALLOMAS_MUNKAK) {
+    const t = m.tetelek.find((x) => x.id === id)
+    if (!t) continue
+    const ml = el('a', undefined, t.link.felirat)
+    ml.href = t.link.href
+    const mp = el('p')
+    mp.append(ml)
+    iker.append(el('h3', undefined, t.cim), el('p', undefined, t.mondat), mp)
+  }
+
+  // Chapter 4: the page's own table (the years and the areas, row for row) and its closing sentence: everything the lanes and the cells of the scene show.
   const e = KALAND.evek
   const tabla = el('table')
   tabla.append(el('caption', undefined, e.tablazat.felirat))
@@ -130,7 +144,7 @@ function ikerEpit(): HTMLElement {
   tabla.append(thead, tbody)
   iker.append(el('h2', undefined, e.cim), el('p', undefined, e.mondat), tabla, el('p', undefined, e.zaro))
 
-  // Chapter 4 (only in a build that has the chapter): the sentence, the sheets (title and sentence of each), the limit and the mail link.
+  // Chapter 5 (only in a build that has the chapter): the sentence, the sheets (title and sentence of each), the limit and the mail link.
   if (PALYAZAT_BE) {
     const p = PALYAZAT
     const lapok = el('ul')
@@ -143,7 +157,7 @@ function ikerEpit(): HTMLElement {
     iker.append(el('h2', undefined, p.cim), el('p', undefined, p.vallalas), el('h3', undefined, p.ikerCim), lapok, el('p', undefined, p.hatar), pp)
   }
 
-  // Chapter 5: the address as text and as a link (the particles of the scene only draw it), the response time, the talk request.
+  // Chapter 6: the address as text and as a link (the particles of the scene only draw it), the response time, the talk request.
   const k = KALAND.kapcsolat
   const ap = el('p')
   const al = el('a', undefined, k.adat)
@@ -306,6 +320,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   const cimek: Readonly<Record<FejezetId, readonly [string, string, string]>> = {
     gepadat: [KALAND.gepadat.cim, KALAND.gepadat.mondat, KALAND.gepadat.szimulalt],
     honlap: [KALAND.honlap.cim, KALAND.honlap.mondat, KALAND.honlap.minta],
+    munkak: [KALAND.munkak.cim, KALAND.munkak.mondat, ''],
     evek: [KALAND.evek.cim, KALAND.evek.mondat, KALAND.evek.zaro],
     palyazat: PALYAZAT_BE ? [PALYAZAT.cim, PALYAZAT.vallalas, PALYAZAT.hatar] : ['', '', ''],
     kapcsolat: [KALAND.kapcsolat.cim, KALAND.kapcsolat.mondat, KALAND.kapcsolat.valaszido],
