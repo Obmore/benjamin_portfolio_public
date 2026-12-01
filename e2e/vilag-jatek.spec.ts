@@ -227,22 +227,81 @@ async function kepPont(page: Page): Promise<{ c: { x: number; y: number }; i: nu
   throw new Error('no uncovered Honlap block found within 20 presses')
 }
 
-/** Polls until the Kapcsolat address box is on screen and returns an uncovered world point on its horizontal midline. */
-async function cimPont(page: Page): Promise<{ x: number; y: number }> {
+/** A screen segment or box in viewport CSS px, as the world's test aids report it (`allapot().jatek.cim` and `.savok`). */
+type Szakasz = { x0: number; y0: number; x1: number; y1: number }
+
+/**
+ * Polls until the world reports the Kapcsolat address box (`cim`) or the Évek lanes' high channels (`savok`) and that reading stands still:
+ * read in two consecutive animation frames inside one evaluate, every coordinate agreeing within 0.5 px, like `allo` does for the probe ring.
+ * The camera may still glide when `ugrikOda` returns and a pause can move it once, and a tap is hit-tested a frame later, so a point taken from a moving reading can miss.
+ * Returns the second reading as a list: one box for `cim`, one entry per lane for `savok` (null for a lane with an end behind the camera).
+ */
+async function alloGeo(page: Page, mezo: 'cim' | 'savok'): Promise<(Szakasz | null)[]> {
+  let geo: (Szakasz | null)[] | null = null
   await expect
-    .poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.cim ?? null))
-    .not.toBeNull()
-  const pont = await page.evaluate((szelekt) => {
-    const cim = window.__vilagFooldal?.vilag()?.allapot().jatek.cim
-    if (!cim) return null
-    const y = (cim.y0 + cim.y1) / 2
-    for (let k = 1; k <= 19; k++) {
-      const x = cim.x0 + ((cim.x1 - cim.x0) * k) / 20
-      const el = document.elementFromPoint(x, y)
-      if (el && !el.closest(szelekt)) return { x, y }
-    }
-    return null
-  }, PANEL_VAGY_VEZERLO)
+    .poll(
+      async () => {
+        geo = await page.evaluate(async (m) => {
+          const olvas = (): (Szakasz | null)[] | null => {
+            const j = window.__vilagFooldal?.vilag()?.allapot().jatek
+            if (!j) return null
+            if (m === 'cim') return j.cim ? [j.cim] : null
+            return j.savok ? [...j.savok] : null
+          }
+          const elotte = olvas()
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve())
+            })
+          })
+          const utana = olvas()
+          if (!elotte || !utana || elotte.length !== utana.length) return null
+          for (const [k, b] of utana.entries()) {
+            const a = elotte[k]
+            if (!a || !b) {
+              if (a !== b) return null
+              continue
+            }
+            if (Math.max(Math.abs(a.x0 - b.x0), Math.abs(a.y0 - b.y0), Math.abs(a.x1 - b.x1), Math.abs(a.y1 - b.y1)) > 0.5) return null
+          }
+          return utana
+        }, mezo)
+        return geo !== null
+      },
+      // the same bound as ugrikOda's wait for the camera: on the software renderer two frames can take a good part of a second
+      { timeout: 30_000, message: `the world's ${mezo} reading standing still across two frames` },
+    )
+    .toBe(true)
+  return geo!
+}
+
+/** Distance in CSS px from (px, py) to the segment s, measured like the engine's lane hit test (`szakaszTav` in src/vilag/jatek.ts). */
+function szakaszTav(px: number, py: number, s: Szakasz): number {
+  const dx = s.x1 - s.x0
+  const dy = s.y1 - s.y0
+  const l2 = dx * dx + dy * dy
+  const t = l2 > 0 ? Math.min(1, Math.max(0, ((px - s.x0) * dx + (py - s.y0) * dy) / l2)) : 0
+  return Math.hypot(px - (s.x0 + t * dx), py - (s.y0 + t * dy))
+}
+
+/** How much nearer, in CSS px, a tap point must be to its own lane than to any other lane: the engine's `savAt` takes the nearest lane. */
+const SAV_ELONY = 4
+
+/** Waits until the Kapcsolat address box is on screen and stands still, and returns an uncovered world point on its horizontal midline. */
+async function cimPont(page: Page): Promise<{ x: number; y: number }> {
+  const [cim] = await alloGeo(page, 'cim')
+  const pont = await page.evaluate(
+    ({ c, szelekt }) => {
+      const y = (c.y0 + c.y1) / 2
+      for (let k = 1; k <= 19; k++) {
+        const x = c.x0 + ((c.x1 - c.x0) * k) / 20
+        const el = document.elementFromPoint(x, y)
+        if (el && !el.closest(szelekt)) return { x, y }
+      }
+      return null
+    },
+    { c: cim!, szelekt: PANEL_VAGY_VEZERLO },
+  )
   expect(pont, 'an uncovered world point on the drawn address').not.toBeNull()
   return pont!
 }
@@ -343,27 +402,34 @@ async function szelPont(page: Page): Promise<{ x: number; y: number }> {
   return pont!
 }
 
-/** Polls until the world reports the Évek lanes' screen segments, and returns an uncovered on-screen world point on one lane's high channel with that lane's index. */
+/**
+ * Waits until the world reports the Évek lanes' screen segments and they stand still, and returns an uncovered on-screen world point on one lane's high channel with that lane's index.
+ * A point counts only when it is at least SAV_ELONY px nearer its own lane than every other reported lane, so the engine's nearest-lane hit test picks that lane.
+ */
 async function savPont(page: Page): Promise<{ k: number; x: number; y: number }> {
-  await expect
-    .poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.savok ?? null))
-    .not.toBeNull()
-  const pont = await page.evaluate((szelekt) => {
-    const savok = window.__vilagFooldal?.vilag()?.allapot().jatek.savok
-    if (!savok) return null
-    for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-      for (const [k, s] of savok.entries()) {
-        if (!s) continue
-        const x = s.x0 + (s.x1 - s.x0) * t
-        const y = s.y0 + (s.y1 - s.y0) * t
-        if (x < 2 || y < 2 || x > innerWidth - 2 || y > innerHeight - 2) continue
-        const el = document.elementFromPoint(x, y)
-        if (el && !el.closest(szelekt)) return { k, x, y }
-      }
+  const savok = await alloGeo(page, 'savok')
+  const jeloltek: { k: number; x: number; y: number }[] = []
+  for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+    for (const [k, s] of savok.entries()) {
+      if (!s) continue
+      const x = s.x0 + (s.x1 - s.x0) * t
+      const y = s.y0 + (s.y1 - s.y0) * t
+      const sajat = szakaszTav(x, y, s)
+      if (savok.every((m, j) => j === k || !m || szakaszTav(x, y, m) - sajat >= SAV_ELONY)) jeloltek.push({ k, x, y })
     }
-    return null
-  }, PANEL_VAGY_VEZERLO)
-  expect(pont, 'an uncovered world point on an Évek lane').not.toBeNull()
+  }
+  const pont = await page.evaluate(
+    ({ lista, szelekt }) => {
+      for (const p of lista) {
+        if (p.x < 2 || p.y < 2 || p.x > innerWidth - 2 || p.y > innerHeight - 2) continue
+        const el = document.elementFromPoint(p.x, p.y)
+        if (el && !el.closest(szelekt)) return p
+      }
+      return null
+    },
+    { lista: jeloltek, szelekt: PANEL_VAGY_VEZERLO },
+  )
+  expect(pont, 'an uncovered world point on an Évek lane, clearly nearer that lane than any other').not.toBeNull()
   return pont!
 }
 
