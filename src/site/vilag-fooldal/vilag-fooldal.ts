@@ -72,6 +72,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let ro: ResizeObserver | null = null
   let sav: Sav | null = null
   let cimkek: CimkeReteg | null = null
+  /** The free area the label layer asked for last (the world may not exist yet when it asks; it gets it when it is made). */
+  let keretUtolso: { x0: number; y0: number; x1: number; y1: number } | null = null
   let rafId: number | null = null
   let aktualisHorgonyok: Horgony[] = []
   let jelenlegiMegallo: MegalloId = 'nyitas'
@@ -351,7 +353,20 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       ugras?.parentNode instanceof Element ? { szulo: ugras.parentNode, elott: ugras.nextSibling } : undefined,
     )
     kovesdARendszert(temaAlkalmaz, signal)
-    cimkek = cimkeRetegEpit(() => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0))
+    cimkek = cimkeRetegEpit(
+      () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0),
+      // the chapter rail, where it stands at the right side of the screen (from 700 px), with a margin: the world's object stays clear of it
+      () => {
+        const sin = sav?.gyoker.querySelector<HTMLElement>('.vsav-fejezetek')
+        if (!sin || getComputedStyle(sin).position !== 'fixed') return 0
+        const r = sin.getBoundingClientRect()
+        return r.width > 0 ? Math.max(0, root.clientWidth - r.left + 16) : 0
+      },
+      (d) => {
+        keretUtolso = d
+        ;(vilagObj ?? induloVilag)?.keret(d)
+      },
+    )
 
     merHorgonyok()
     let hashId = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
@@ -462,6 +477,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           return
         }
         induloVilag = v
+        v.keret(keretUtolso)
         v.allit(utvonalHely(window.scrollY, aktualisHorgonyok), true)
         await v.megnyit()
         if (lezart) {

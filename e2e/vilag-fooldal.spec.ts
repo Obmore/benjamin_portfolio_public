@@ -626,55 +626,69 @@ test('in world mode every stop is in view when the page stops there', async ({ p
   }
 })
 
-/** The pinned label of a work's stop, its leader line and the screen box the world gave the page for it (CSS px of the viewport), once the label is pinned and the camera has come to rest (the box the same on two reads). */
-async function munkaCimke(page: Page, id: MegalloId) {
+type Doboz = { x0: number; y0: number; x1: number; y1: number }
+
+/**
+ * The pinned label of a stop, its leader line, the object box the world gave the page for it (null for a stop with no object of its own: Partnerek) and the world's frame (the free area the
+ * camera director draws into), CSS px of the viewport, once the label is pinned and everything has come to rest: the camera at the stop, the frame eased all the way to the area the page asked
+ * for (the page asks in whole px, and an easing frame is never whole), and the same answer on two reads.
+ */
+async function cimkeAllas(page: Page, id: MegalloId) {
   let elozo = ''
   let ki: {
-    cimke: { x0: number; y0: number; x1: number; y1: number }
-    doboz: { x0: number; y0: number; x1: number; y1: number }
+    cimke: Doboz
+    doboz: Doboz | null
+    keret: Doboz | null
     vonal: { x1: number; y1: number; x2: number; y2: number } | null
     oldal: string | null
     savAlja: number
     w: number
     h: number
-    tobbi: { id: string; doboz: { x0: number; y0: number; x1: number; y1: number } }[]
+    tobbi: { id: string; doboz: Doboz }[]
   } | null = null
   await expect
     .poll(
       async () => {
-        ki = await page.evaluate(({ m, cel }) => {
-          const a = window.__vilagFooldal?.vilag()?.allapot()
-          const t = a?.targyak.find((x) => x.id === m)
-          const el = document.querySelector<HTMLElement>(`[data-vilag-megallo="${m}"] .vf-cimke`)
-          if (!a || !t || !el || el.dataset.cimke !== 'be' || !document.documentElement.classList.contains('vf-cimkek')) return null
-          if (Math.abs(a.p - cel) > 1e-3) return null
-          const r = el.getBoundingClientRect()
-          const svg = document.querySelector<SVGSVGElement>('svg.vf-vezeto')
-          const vonal = svg && getComputedStyle(svg).display !== 'none' ? svg.querySelector('line') : null
-          return {
-            cimke: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom },
-            doboz: t.doboz,
-            vonal: vonal ? { x1: Number(vonal.getAttribute('x1')), y1: Number(vonal.getAttribute('y1')), x2: Number(vonal.getAttribute('x2')), y2: Number(vonal.getAttribute('y2')) } : null,
-            oldal: el.dataset.oldal ?? null,
-            savAlja: document.querySelector('[data-vilag-sav]')?.getBoundingClientRect().bottom ?? 0,
-            w: document.documentElement.clientWidth,
-            h: window.innerHeight,
-            tobbi: a.targyak.filter((x) => x.id !== m).map((x) => ({ id: x.id, doboz: x.doboz })),
-          }
-        }, { m: id, cel: MEGALLO_P[id] })
+        ki = await page.evaluate(
+          ({ m, cel, targyas }) => {
+            const a = window.__vilagFooldal?.vilag()?.allapot()
+            const t = a?.targyak.find((x) => x.id === m) ?? null
+            const el = document.querySelector<HTMLElement>(`[data-vilag-megallo="${m}"] .vf-cimke`)
+            if (!a || !el || el.dataset.cimke !== 'be' || !document.documentElement.classList.contains('vf-cimkek')) return null
+            if ((targyas && !t) || Math.abs(a.p - cel) > 1e-3) return null
+            if (!a.keret || Object.values(a.keret).some((v) => Math.abs(v - Math.round(v)) > 1e-6)) return null
+            const r = el.getBoundingClientRect()
+            const svg = document.querySelector<SVGSVGElement>('svg.vf-vezeto')
+            const vonal = svg && getComputedStyle(svg).display !== 'none' ? svg.querySelector('line') : null
+            return {
+              cimke: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom },
+              doboz: t ? t.doboz : null,
+              keret: a.keret,
+              vonal: vonal ? { x1: Number(vonal.getAttribute('x1')), y1: Number(vonal.getAttribute('y1')), x2: Number(vonal.getAttribute('x2')), y2: Number(vonal.getAttribute('y2')) } : null,
+              oldal: el.dataset.oldal ?? null,
+              savAlja: document.querySelector('[data-vilag-sav]')?.getBoundingClientRect().bottom ?? 0,
+              w: document.documentElement.clientWidth,
+              h: window.innerHeight,
+              tobbi: a.targyak.filter((x) => x.id !== m).map((x) => ({ id: x.id, doboz: x.doboz })),
+            }
+          },
+          { m: id, cel: MEGALLO_P[id], targyas: id !== 'partnerek' },
+        )
         const most = JSON.stringify(ki)
         const all = ki !== null && most === elozo
         elozo = most
         return all ? 'kitett' : 'meg nem'
       },
-      { timeout: 30_000, message: `the label of ${id} is pinned beside its screen` },
+      { timeout: 45_000, message: `the label of ${id} is pinned and the world framed beside it` },
     )
     .toBe('kitett')
   return ki!
 }
 
-test('the works station: at each work\'s stop its label is pinned beside its screen, on the screen, never over it, with a line to it', async ({ page }) => {
-  test.setTimeout(2 * 240_000) // two world loads
+const fedi = (a: Doboz, b: Doboz) => a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5
+
+test('every stop\'s label is pinned in its own room, level with its object, never over it, with a line to it, and the world is framed beside it', async ({ page }) => {
+  test.setTimeout(2 * 300_000) // two world loads and every stop
   for (const meret of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
@@ -683,33 +697,52 @@ test('the works station: at each work\'s stop its label is pinned beside its scr
       await page.setViewportSize(meret)
       await page.goto('about:blank')
       await vilagNyit(page)
-      for (const id of MUNKA_MEGALLOK) {
+      const szeles = meret.width >= 900
+      for (const id of MEGALLOK.filter((x) => x !== 'nyitas')) {
         await test.step(id, async () => {
           await ugrikOda(page, id)
-          const c = await munkaCimke(page, id)
+          const c = await cimkeAllas(page, id)
           const k = c.cimke
-          const d = c.doboz
-          const fedi = k.x0 < d.x1 - 0.5 && d.x0 < k.x1 - 0.5 && k.y0 < d.y1 - 0.5 && d.y0 < k.y1 - 0.5
-          expect(fedi, `the label does not cover its screen: ${JSON.stringify(c)}`).toBe(false)
-          expect(k.x0, `inside the left edge: ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(-0.5)
-          expect(k.x1, `inside the right edge: ${JSON.stringify(c)}`).toBeLessThanOrEqual(c.w + 0.5)
-          expect(k.y0, `below the control bar: ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(c.savAlja - 0.5)
-          expect(k.y1, `inside the bottom edge: ${JSON.stringify(c)}`).toBeLessThanOrEqual(c.h + 0.5)
-          expect(c.vonal, 'a leader line runs from the label to its screen').not.toBeNull()
-          const v = c.vonal!
-          expect(v.x2 >= d.x0 - 1 && v.x2 <= d.x1 + 1 && v.y2 >= d.y0 - 1 && v.y2 <= d.y1 + 1, `the line ends on the screen: ${JSON.stringify(c)}`).toBe(true)
-          // the other works' labels are out of sight and out of the way of a click, but stay in the page for the keyboard
-          for (const masik of MUNKA_MEGALLOK.filter((x) => x !== id)) {
-            const st = await page.locator(`[data-vilag-megallo="${masik}"] .vf-cimke`).evaluate((el) => ({ o: getComputedStyle(el).opacity, pe: getComputedStyle(el).pointerEvents, be: el.getAttribute('data-cimke') }))
-            expect(st, masik).toEqual({ o: '0', pe: 'none', be: null })
+          const ki = JSON.stringify(c)
+          expect(k.x0, `inside the left edge: ${ki}`).toBeGreaterThanOrEqual(-0.5)
+          expect(k.x1, `inside the right edge: ${ki}`).toBeLessThanOrEqual(c.w + 0.5)
+          expect(k.y0, `below the control bar: ${ki}`).toBeGreaterThanOrEqual(c.savAlja - 0.5)
+          expect(k.y1, `inside the bottom edge: ${ki}`).toBeLessThanOrEqual(c.h + 0.5)
+          // the camera director: the world draws into the room beside the label (a column at the left on a wide screen; above a band at the bottom on a phone and for Kapcsolat)
+          const f = c.keret!
+          if (szeles && id !== 'kapcsolat') {
+            expect(k.x1, `the label is left of the world's frame: ${ki}`).toBeLessThanOrEqual(f.x0 + 0.5)
+            expect(f.y1 - f.y0, `the frame takes the height under the bar: ${ki}`).toBeGreaterThan(0.9 * (c.h - c.savAlja))
+          } else {
+            expect(k.y0, `the label is under the world's frame: ${ki}`).toBeGreaterThanOrEqual(f.y1 - 0.5)
+            expect(f.y1 - f.y0, `the world keeps at least a third of the room under the bar: ${ki}`).toBeGreaterThanOrEqual((c.h - c.savAlja) / 3 - 1)
           }
+          if (c.doboz) {
+            const d = c.doboz
+            expect(fedi(k, d), `the label does not cover its object: ${ki}`).toBe(false)
+            expect(c.vonal, 'a leader line runs from the label to its object').not.toBeNull()
+            const v = c.vonal!
+            expect(v.x2 >= d.x0 - 1 && v.x2 <= d.x1 + 1 && v.y2 >= d.y0 - 1 && v.y2 <= d.y1 + 1, `the line ends on the object: ${ki}`).toBe(true)
+          } else {
+            expect(c.vonal, `no object, no line: ${ki}`).toBeNull()
+          }
+          // every other label is out of sight and out of the way of a click, but stays in the page for the keyboard
+          const masok = await page.locator('.vf-cimke').evaluateAll(
+            (els, m) =>
+              els
+                .filter((el) => el.closest('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') !== m)
+                .map((el) => ({ o: getComputedStyle(el).opacity, pe: getComputedStyle(el).pointerEvents, be: el.getAttribute('data-cimke') })),
+            id,
+          )
+          expect(masok.length).toBe(MEGALLOK.length - 2)
+          for (const st of masok) expect(st).toEqual({ o: '0', pe: 'none', be: null })
         })
       }
-      // leaving the station puts the labels back into the flow and hides the line
-      await ugrikOda(page, 'evek')
-      await expect(html(page)).not.toHaveClass(osztaly('vf-cimkek'))
+      // the opening has no label: none is pinned, the line is hidden and the world has the whole screen again
+      await ugrikOda(page, 'nyitas')
       await expect(page.locator('[data-cimke]')).toHaveCount(0)
       await expect(page.locator('svg.vf-vezeto')).toBeHidden()
+      await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().keret ?? null), { timeout: 30_000 }).toBeNull()
     })
   }
 })
@@ -717,7 +750,7 @@ test('the works station: at each work\'s stop its label is pinned beside its scr
 test('the works station: a click on another work\'s screen scrolls the page to that work\'s stop, and a page link to the works goes to the first one', async ({ page }) => {
   await vilagNyit(page)
   await ugrikOda(page, MUNKA_MEGALLOK[0])
-  const c = await munkaCimke(page, MUNKA_MEGALLOK[0])
+  const c = await cimkeAllas(page, MUNKA_MEGALLOK[0])
   // a point on another screen that is neither on the current screen nor under the label nor under a control of the page
   const pont = await page.evaluate(
     ({ c }) => {
@@ -729,7 +762,7 @@ test('the works station: a click on another work\'s screen scrolls the page to t
             const x = d.x0 + (d.x1 - d.x0) * fx
             const y = d.y0 + (d.y1 - d.y0) * fy
             if (x < 2 || y < 2 || x > c.w - 2 || y > c.h - 2) continue
-            if (benne(c.doboz, x, y) || benne(c.cimke, x, y)) continue
+            if (benne(c.doboz!, x, y) || benne(c.cimke, x, y)) continue
             const el = document.elementFromPoint(x, y)
             if (el && el.closest('a, button, input, .vf-panel, .vsav, [data-vilag-sav], .hdr')) continue
             return { id: t.id, x, y }

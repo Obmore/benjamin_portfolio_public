@@ -30,7 +30,8 @@ const HONLAP_SORREND = honlapSorrend(honlapRGBA(), MINTAK.honlap.racs.oszlop, MI
 /**
  * The four world chapter panels on the home page (three in a build without the Pályázat chapter, src/content/kapcsolok.ts; stage 3, docs/vilag-panelek.md §4): the accessible copy of what the scene shows, as real HTML.
  * Every string comes from src/content/ (src/content/panelek.ts lists the unapproved ones). Hidden in plain mode, shown in world mode; the layout rules
- * that place them are in the page's own stylesheet (fooldal/vilag-elrendezes.css), so the world layout is there from the first paint.
+ * that place them are in the page's own stylesheet (fooldal/vilag-elrendezes.css), so the world layout is there from the first paint. Each panel is its stop's label (`.vf-cimke`): the label
+ * layer (src/site/vilag-fooldal/cimkek-lap.ts) pins it beside the chapter's object in the world while the visitor is at that stop.
  */
 export function VilagMegallok() {
   const { gepadat: G, honlap: H, munkak: M, evek: E } = KALAND
@@ -42,7 +43,7 @@ export function VilagMegallok() {
   return (
     <div className="vf-megallok" data-vilag-csak="" hidden>
       <section className="vf-megallo" id="vilag-gepadat" data-vilag-megallo="gepadat" data-vilag-cim={G.cim} aria-labelledby="h-vilag-gepadat">
-        <div className="vf-panel">
+        <div className="vf-panel vf-cimke">
           <h2 id="h-vilag-gepadat">{G.cim}</h2>
           <p>{G.mondat}</p>
           {/* the range sentence ends with the simulated-data notice, so the notice is said once */}
@@ -65,7 +66,7 @@ export function VilagMegallok() {
         </div>
       </section>
       <section className="vf-megallo" id="vilag-honlap" data-vilag-megallo="honlap" data-vilag-cim={H.cim} aria-labelledby="h-vilag-honlap">
-        <div className="vf-panel">
+        <div className="vf-panel vf-cimke">
           <h2 id="h-vilag-honlap">{H.cim}</h2>
           <p>{H.mondat}</p>
           <p className="vf-jegyzet">{H.minta}</p>
@@ -119,7 +120,7 @@ export function VilagMegallok() {
         ))}
       </section>
       <section className="vf-megallo" id="vilag-evek" data-vilag-megallo="evek" data-vilag-cim={E.cim} aria-labelledby="h-vilag-evek">
-        <div className="vf-panel">
+        <div className="vf-panel vf-cimke">
           <h2 id="h-vilag-evek">{E.cim}</h2>
           <p>{E.mondat}</p>
           <details className="vf-reszlet">
@@ -153,7 +154,7 @@ export function VilagMegallok() {
       </section>
       {PALYAZAT_BE && (
         <section className="vf-megallo" id="vilag-palyazat" data-vilag-megallo="palyazat" data-vilag-cim={PALYAZAT.cim} aria-labelledby="h-vilag-palyazat">
-          <div className="vf-panel">
+          <div className="vf-panel vf-cimke">
             <h2 id="h-vilag-palyazat">{PALYAZAT.cim}</h2>
             <p>{PALYAZAT.vallalas}</p>
             <h3 className="vf-alcim">{PALYAZAT.ikerCim}</h3>

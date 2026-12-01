@@ -109,6 +109,8 @@ export interface Allapot {
   jatek: { id: JatekId | null; i: number | null; burst: number; replay: number; cim: { x0: number; y0: number; x1: number; y1: number } | null }
   /** The object boxes the page's label layer got last (Beallitas.targyak), CSS px of the viewport; empty while none is on screen. A test aid: the e2e spec checks that a label never covers its object. */
   targyak: readonly TargyHely[]
+  /** The part of the screen the scenes are drawn into right now (the camera director, `Vilag.keret`, eased), CSS px of the viewport; null: the whole canvas. */
+  keret: { x0: number; y0: number; x1: number; y1: number } | null
 }
 
 export interface Vilag {
@@ -134,6 +136,11 @@ export interface Vilag {
   nezet(id: NezetId | null): void
   /** Draws the loader scene at a fixed progress (0 to 1 of the run) instead of the world, or `null` to let the world be drawn again. A test and the review build use it to look at the loader without waiting for one. */
   toltesKep(arany: number | null): void
+  /**
+   * Background mode, the camera director: the free part of the screen beside the page's label (CSS px of the viewport; src/vilag/cimkek.ts `szabadTer`), or null for the whole canvas. The scenes
+   * are drawn for that area and their pictures placed in it (eased, at once while the world is still); the picture still runs on behind the label, only its object moves out from under it.
+   */
+  keret(d: { x0: number; y0: number; x1: number; y1: number } | null): void
   /** A copy of the current state (the CI reads it; nothing is global). */
   allapot(): Allapot
   /** The "Mérés" key: the median synchronous GPU cost of one frame for eight fixed configurations, as printed lines. A few seconds; the review build calls it, the visitor never does. */

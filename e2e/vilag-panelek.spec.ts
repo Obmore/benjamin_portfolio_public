@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { KALAND as KALAND_ALAP } from '../src/content/kaland'
 import { GEPADAT_SOROK } from '../src/content/panelek'
 import { PALYAZAT } from '../src/content/palyazat'
-import { MEGALLOK, MUNKA_MEGALLOK } from '../src/site/vilag-fooldal/utvonal'
+import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 // the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
 const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
@@ -33,8 +33,20 @@ const fooSzoveg = (page: Page) => page.locator('main#tartalom').evaluate((m) => 
 const ny = (s: string) => s.replace(/\s+/g, ' ')
 const elofordul = (szoveg: string, minta: string) => szoveg.split(ny(minta)).length - 1
 
-/** Opacity, no backdrop filter, no clipping, and axe colour contrast of every panel in the theme the page is in. */
+/**
+ * Opacity, no backdrop filter, no clipping, and axe colour contrast of every panel in the theme the page is in. Every panel is a stop's label now: the label layer fades the labels of the
+ * stops the visitor is not at (that opacity is the layer's, not the label's), so the check takes the fading off while it reads, and puts it back.
+ */
 async function panelekFedok(page: Page): Promise<void> {
+  await page.evaluate(() => document.documentElement.classList.remove('vf-cimkek'))
+  try {
+    await panelekFedokMost(page)
+  } finally {
+    await page.evaluate(() => document.documentElement.classList.add('vf-cimkek'))
+  }
+}
+
+async function panelekFedokMost(page: Page): Promise<void> {
   const panelek = await page.locator(PANEL).evaluateAll((els) =>
     els.map((e) => {
       const s = getComputedStyle(e)
@@ -94,29 +106,8 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     }
   })
 
-  await test.step('between two stops there is a stretch where no panel is in the reading zone', async () => {
-    const reses = await page.evaluate(async (sel) => {
-      const h = innerHeight
-      const zona = [0.2 * h, 0.6 * h]
-      const kezd = document.getElementById('vilag-gepadat')!.offsetTop
-      const vege = document.getElementById('kapcsolat')!.offsetTop
-      const panelek = [...document.querySelectorAll(sel)]
-      const res: number[] = []
-      for (let y = kezd; y < vege; y += 60) {
-        scrollTo({ top: y, behavior: 'instant' })
-        // layout only: the boxes are read synchronously after the scroll, no frame needed
-        const ures = panelek.every((e) => {
-          const r = e.getBoundingClientRect()
-          return r.bottom <= zona[0] || r.top >= zona[1]
-        })
-        if (ures) res.push(y)
-      }
-      let db = 0
-      for (let i = 0; i < res.length; i++) if (i === 0 || res[i] - res[i - 1] > 60) db++
-      return db
-    }, PANEL)
-    expect(reses, 'a gap after each of the five panels before Kapcsolat').toBeGreaterThanOrEqual(5)
-  })
+  // The old rhythm (a gap after each panel where no panel is in view) gave way on 2026-12-01 to the label layer (owner decision "A munkák a világban"): the current stop's label is pinned
+  // in a room of its own and the world draws its object beside it, never under it. e2e/vilag-fooldal.spec.ts checks that at every stop.
 
   await test.step('one fact, one place: the range sentence and the simulated-data notice once, every hung label in the panels', async () => {
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
@@ -135,21 +126,55 @@ test('dark theme: opaque, unclipped panels pass axe contrast', async ({ page }) 
   await panelekFedok(page)
 })
 
-test('on a phone each panel takes at most 45 % of the screen, the details are closed, links are 44 px tall, nothing overflows', async ({ page }) => {
+/** Waits until the stop's label is pinned, the world has the stop's object on screen (Partnerek has none) and the camera is at the stop; returns the label, the object and the world's frame. */
+async function telefonCimke(page: Page, id: MegalloId) {
+  type D = { x0: number; y0: number; x1: number; y1: number }
+  let ki: { cimke: D; doboz: D | null; keret: D | null; savAlja: number } | null = null
+  await expect
+    .poll(
+      async () => {
+        ki = await page.evaluate(
+          ({ m, cel }) => {
+            const a = window.__vilagFooldal?.vilag()?.allapot()
+            const el = document.querySelector<HTMLElement>(`[data-vilag-megallo="${m}"] .vf-cimke`)
+            const t = a?.targyak.find((x) => x.id === m) ?? null
+            if (!a || !el || el.dataset.cimke !== 'be' || (m !== 'partnerek' && !t) || Math.abs(a.p - cel) > 1e-3) return null
+            if (!a.keret || Object.values(a.keret).some((v) => Math.abs(v - Math.round(v)) > 1e-6)) return null
+            const r = el.getBoundingClientRect()
+            return { cimke: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }, doboz: t ? t.doboz : null, keret: a.keret, savAlja: document.querySelector('[data-vilag-sav]')?.getBoundingClientRect().bottom ?? 0 }
+          },
+          { m: id, cel: MEGALLO_P[id] },
+        )
+        return ki ? 'kitett' : 'meg nem'
+      },
+      { timeout: 45_000, message: `the label of ${id} is pinned` },
+    )
+    .toBe('kitett')
+  return ki!
+}
+
+test('on a phone each label stands in the band at the bottom, off its object, the world keeps the room above it, the details are closed, links are 44 px tall, nothing overflows', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await vilagNyit(page)
   for (const d of await page.locator('.vf-reszlet').all()) expect(await d.evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false)
-  for (const id of ['gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const) {
-    const panel = page.locator(id === 'partnerek' || id === 'kapcsolat' ? `#${id} > .in` : `#vilag-${id} .vf-panel`)
-    await panel.scrollIntoViewIfNeeded()
-    const r = (await panel.boundingBox())!
-    expect(r.height, `${id} panel height`).toBeLessThanOrEqual(0.45 * 740 + 1)
+  for (const id of ['gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'].filter((x) => MEGALLOK.includes(x as MegalloId)) as MegalloId[]) {
+    await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
+    const c = await telefonCimke(page, id)
+    const ki = JSON.stringify(c)
+    expect(Math.abs(c.cimke.y1 - (740 - 16)), `${id}: the label ends 16 px above the bottom: ${ki}`).toBeLessThanOrEqual(1)
+    expect(c.cimke.y0, `${id}: below the control bar: ${ki}`).toBeGreaterThanOrEqual(c.savAlja - 0.5)
+    const f = c.keret!
+    expect(f.y1 - f.y0, `${id}: the world keeps at least a third of the room under the bar: ${ki}`).toBeGreaterThanOrEqual((740 - c.savAlja) / 3 - 1)
+    if (c.doboz) {
+      const d = c.doboz
+      const fedi = c.cimke.x0 < d.x1 - 0.5 && d.x0 < c.cimke.x1 - 0.5 && c.cimke.y0 < d.y1 - 0.5 && d.y0 < c.cimke.y1 - 0.5
+      expect(fedi, `${id}: the label does not cover its object: ${ki}`).toBe(false)
+    }
   }
   for (const a of await page.locator('.vf-link a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   const m = await page.evaluate(() => ({ g: document.documentElement.scrollWidth, s: document.documentElement.clientWidth }))
   expect(m.g).toBeLessThanOrEqual(m.s)
 })
-
 test('the plain page keeps the panels out of sight and shows the plain sections', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')

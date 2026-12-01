@@ -331,10 +331,11 @@
     content: none;
   }
 
+  /* the partners as one wrapped line of names (the plain page's bus stations, a column of 56 px rows under 700 px, would make the label as tall as the screen) */
   :root.vilag-var #partnerek .slots {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
+    flex-flow: row wrap;
+    gap: 0.25rem 1rem;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -344,10 +345,14 @@
   :root.vilag-var #partnerek .slot {
     position: static;
     display: inline;
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
+    text-align: left;
   }
 
   :root.vilag-var #partnerek .offtxt {
@@ -375,16 +380,51 @@
     line-height: 1.75rem;
   }
 
-  /* The label layer (src/site/vilag-fooldal/cimkek-lap.ts): while the world shows the object of the current stop, that stop's label is pinned beside the object (the script sets left and
-     top; src/vilag/cimkek.ts keeps it off the object) with a thin leader line, and every other label of the layer is faded out in the flow, still focusable: focusing one shows it and scrolls
-     the page to its stop. Without the class the labels are the panels above. Opaque like every panel (contrast against what is really behind the text). */
-  :root.vf-cimkek .vf-cimke[data-cimke='be'] {
+  /* The label layer (src/site/vilag-fooldal/cimkek-lap.ts): the current stop's label is pinned (the script sets left and top): beside the chapter's object while the world shows it
+     (src/vilag/cimkek.ts keeps it off the object; the world frames the object into the rest of the screen), with a thin leader line; every other label of the layer is faded out in the flow,
+     still focusable: focusing one shows it and scrolls the page to its stop. Without the class the labels are the panels above. Opaque like every panel (contrast against what is really behind
+     the text). :not(#nyitas) only to outweigh the Kapcsolat box's own rules above (an id in :not() counts as an id). The Kapcsolat label stands under the address, so it may be wider. */
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) {
     position: fixed;
     inset: auto;
     z-index: 2;
-    width: min(22rem, calc(100vw - 2rem));
+    width: min(24rem, calc(100vw - 2rem));
+    max-width: none;
     max-height: none;
     margin: 0;
+  }
+
+  :root.vilag-var .vf-cimke[data-cimke='be'][data-cimke-alul]:not(#nyitas) {
+    width: min(40rem, calc(100vw - 2rem));
+  }
+
+  /* The Kapcsolat heading as a label's heading, not the plain page's section title. */
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) .h2 {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.15;
+  }
+
+  /* Tighter in the band at the bottom (below 900 px: src/vilag/cimkek.ts OLDALT_MIN), so the world keeps more of the screen; the touch targets keep their 44 px. */
+  @media (max-width: 899px) {
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) {
+      gap: 0.375rem;
+      padding: 0.75rem 1rem;
+    }
+
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) :is(p, li, label, output, td, th) {
+      font-size: 0.9375rem;
+      line-height: 1.375rem;
+    }
+
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) .vf-jegyzet {
+      font-size: 0.8125rem;
+      line-height: 1.125rem;
+    }
+
+    :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas) :is(h2, .h2) {
+      font-size: 1.25rem;
+      line-height: 1.625rem;
+    }
   }
 
   /* out of sight and out of the way of a click on the world (an invisible label would still catch it), but still in the page for the keyboard */

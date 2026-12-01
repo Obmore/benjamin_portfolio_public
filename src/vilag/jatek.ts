@@ -58,6 +58,18 @@ export function honlapCellaKozep(sor: number, oszlop: number, geo: HonlapGeo): V
   return [((oszlop + 0.5) / geo.oszlop - 0.5) * PICW, (0.5 - (sor + 0.5) / geo.sor) * geo.hp + geo.picY, ZP]
 }
 
+/** The four corners of the Honlap picture in the world (the page's label stands beside it). */
+export function honlapSarkok(geo: HonlapGeo): V3[] {
+  const y0 = geo.picY - geo.hp / 2
+  const y1 = geo.picY + geo.hp / 2
+  return [
+    [-PICW / 2, y0, ZP],
+    [PICW / 2, y0, ZP],
+    [-PICW / 2, y1, ZP],
+    [PICW / 2, y1, ZP],
+  ]
+}
+
 /**
  * The block of the picture under a screen point: the pointer's ray met with the picture's plane z = ZP (a 2 x 2 solve: on a plane the projection is a ratio of linear functions), then the grid.
  * Null when the plane is behind the camera, the ray runs along it, or the point is outside the picture.

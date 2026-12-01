@@ -147,7 +147,7 @@ export class Reszecskek implements Jelenet {
     const N = k.nezet
     const asp = k.asp
     const v = nez(poz.eye, poz.tgt)
-    const vp = mul(persp(poz.fov, asp, 0.1, 200, poz.shift ?? 0), v.m)
+    const vp = mul(persp(poz.fov, asp, 0.1, 200, poz.shift ?? 0, poz.keret), v.m)
     const forma = sm(0.55, 0.97, k.p)
     const { ertekek, oszlop, sor } = this.adat
     const P = this.palya

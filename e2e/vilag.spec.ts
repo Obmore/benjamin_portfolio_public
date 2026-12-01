@@ -255,7 +255,8 @@ test('opening a made world counts its real stages, then shows it as a dialog wit
   await expect(dialog(page).getByRole('heading', { name: KALAND.gepadat.cim, exact: true })).toHaveCount(1)
   await expect(dialog(page).getByRole('heading', { name: KALAND.honlap.cim })).toHaveCount(1)
   await expect(dialog(page).getByRole('link', { name: KALAND.kapcsolat.felirat, exact: true })).toHaveAttribute('href', KALAND.kapcsolat.href)
-  await expect(iker.getByRole('link', { name: KALAND.gepadat.link.felirat })).toHaveAttribute('href', KALAND.gepadat.link.href)
+  // the works' own links share Gépadat's wording; Gépadat's comes first in route order
+  await expect(iker.getByRole('link', { name: KALAND.gepadat.link.felirat }).first()).toHaveAttribute('href', KALAND.gepadat.link.href)
   await iker.getByRole('link').first().focus()
   const doboz = await iker.boundingBox()
   expect(doboz?.width, 'the twin is a visible panel while it holds the focus').toBeGreaterThan(300)
