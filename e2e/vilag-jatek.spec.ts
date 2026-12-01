@@ -848,6 +848,32 @@ test.describe('the chapter games on one world load', () => {
   })
 })
 
+test('Kapcsolat long press: the replay survives a frame clock that runs behind the event clock', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // Chromium hands requestAnimationFrame the frame's begin time, which can be earlier than performance.now() read in an event task just before that frame
+  // (a slow software-GL frame widens the gap). Every frame here runs 200 ms behind, so a replay started in the long press's event task sees a negative elapsed time on the frame clock.
+  await page.addInitScript((keses: number) => {
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (cb: FrameRequestCallback): number => raf((t) => cb(t - keses))
+  }, 200)
+  await vilagNyit(page)
+  await ugrikOda(page, 'kapcsolat')
+  const p = await cimPont(page)
+  expect(await hosszuNyomas(page, p.x, p.y)).toEqual({ hol: 'vilag', tiltva: true })
+  // Read in an animation frame callback: the world's frame loop requested its frame first, so its end check has run by then.
+  // A plain read could land before the first frame after the press and see the replay that frame is about to end.
+  const replayKockaUtan = (): Promise<number> =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          requestAnimationFrame(() => resolve(window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? 0))
+        }),
+    )
+  await expect.poll(replayKockaUtan).toBeGreaterThan(0)
+  await expect(page.locator(KAPCSOLAT_LINK)).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+})
+
 test('A world that fails to start leaves none of its listeners on the window or the document', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.addInitScript((esemeny: string) => {
