@@ -884,13 +884,14 @@ test('A world that fails to start leaves none of its listeners on the window or 
       if (tipus === 'webgl2' && this.classList.contains('vilag-vaszon')) return null
       return (getContext as (this: HTMLCanvasElement, ...a: unknown[]) => unknown).call(this, tipus, ...tobbi)
     } as unknown as typeof HTMLCanvasElement.prototype.getContext
-    // Every listener the world module (its own file, vilag/vilag-<hash>.js) adds to the window or the document for the event types it opens with, until it is removed.
+    // Every listener the world module adds to the window or the document for the event types it opens with, until it is removed.
+    // The built page imports that module from a blob: URL made from its own file, vilag/vilag-<hash>.js (the only blob: script on the page); the dev server serves it from src/vilag/.
     const figyelt = new Set(['pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'pointerout', 'contextmenu', 'blur', esemeny])
     const elo: { cel: EventTarget; tipus: string; fn: EventListenerOrEventListenerObject }[] = []
     let osszes = 0
     const hozzaad = EventTarget.prototype.addEventListener
     const levesz = EventTarget.prototype.removeEventListener
-    const vilagbol = (): boolean => /\/vilag\/vilag-[^/]*\.js|\/src\/vilag\//.test(new Error().stack ?? '')
+    const vilagbol = (): boolean => /\bblob:|\/vilag\/vilag-[^/]*\.js|\/src\/vilag\//.test(new Error().stack ?? '')
     EventTarget.prototype.addEventListener = function (this: EventTarget, tipus: string, fn: EventListenerOrEventListenerObject | null, opciok?: boolean | AddEventListenerOptions) {
       if (fn && (this === window || this === document) && figyelt.has(tipus) && vilagbol()) {
         elo.push({ cel: this, tipus, fn })
