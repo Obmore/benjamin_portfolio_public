@@ -1,9 +1,10 @@
-// Stage 6 hardening report over dist/ (run after `npm run build`): `node scripts/check-hardening.mjs`. It is NOT part of `npm run check` yet (adding it is a package.json change for the stage 6 PR).
+// Stage 6 hardening check over dist/ (run after `npm run build`): `node scripts/check-hardening.mjs`, part of `npm run check` (`check:hardening`) since stage 6.
 // check-budgets.mjs owns the per-file budgets (entry JS, CSS, fonts, world JS 250 KB gzip, world assets 2 MB). This one adds what it does not look at:
 //   1. the FIRST LOAD of the home page as a whole (HTML + entry scripts + stylesheets + preloaded fonts, all gzip level 9 except fonts raw) and its estimated time on slow-network models;
 //   2. what a visitor downloads when the world opens (first load + world JS + world assets);
 //   3. the world is not in the first load (no tag under /vilag/ in any built page, and the entry script names the connection rules it must keep).
-// The limits below are PROPOSED regression guards just above the measured values of 2026-11-30 (see HARDENING_LIMITS); a raise needs an owner decision, like the budgets of check-budgets.mjs.
+// The limits below are guide marks just above the values measured in stage 6 (see HARDENING_LIMITS). A row over its mark WARNS, it does not fail (owner, 2026-11-30: a spectacular site
+// is the goal, sizes are weighed, not obeyed). What fails is functional: the world must not be in the first load, and the connection rules (saveData, effectiveType) must stay in the code.
 // `--json` prints the rows as JSON, `--report-only` never fails (for the manual look before stage 6 starts).
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,12 +19,12 @@ const dist = path.join(root, 'dist')
 const json = process.argv.includes('--json')
 const csakJelent = process.argv.includes('--report-only')
 
-// PROPOSED (2026-11-30, thread "Prepare stage 6 hardening checks"), to be confirmed or tightened by the owner when stage 6 runs. null = report only.
-// firstLoadGzip is filled from the measured value + ~8 % slack on the first real run after the world home page lands (see docs/hardening-kezi-lista.md step 1); until then it only reports.
+// Stage 6 (2026-11-30), measured on main aabedc9 + stage 6: first load of / 201.0 KB (205,835 B), slow-3g model 4.9 s. The limits are that plus about 8 % slack, rounded
+// (docs/hardening-kezi-lista.md step 1). Warnings only: going over prints OVER and the PR says why. null = report only.
 export const HARDENING_LIMITS = {
-  firstLoadGzip: null,
+  firstLoadGzip: 217 * 1024,
   worldOpenTotal: 250 * 1024 + 2 * 1024 * 1024 + 200 * 1024,
-  slow3gFirstLoadSeconds: null,
+  slow3gFirstLoadSeconds: 5.5,
 }
 
 const gz = (file) => zlib.gzipSync(fs.readFileSync(file), { level: 9 }).length
@@ -125,10 +126,11 @@ if (json) {
   console.log('\nHardening report (gzip level 9 for JS/CSS/HTML, raw bytes for fonts and world assets; times are MODELS, not measurements)\n')
   console.log('| Row | Value | Limit | Status |')
   console.log('| --- | ---: | ---: | --- |')
-  for (const s of sorok) console.log(`| ${s.nev} | ${formaz(s.ertek, s.egyseg)} | ${s.limit === null ? 'report only' : formaz(s.limit, s.egyseg)} | ${s.limit === null ? '-' : s.ok ? 'OK' : 'FAIL'} |`)
+  for (const s of sorok) console.log(`| ${s.nev} | ${formaz(s.ertek, s.egyseg)} | ${s.limit === null ? 'report only' : formaz(s.limit, s.egyseg)} | ${s.limit === null ? '-' : s.ok ? 'OK' : 'OVER (warning)'} |`)
   for (const p of problemak) console.error(`PROBLEM: ${p}`)
 }
-if ((rosszak.length || problemak.length) && !csakJelent) {
+for (const s of rosszak) console.warn(`WARNING: over the guide mark: ${s.nev}. Not a failure; say in the PR why the growth is worth it.`)
+if (problemak.length && !csakJelent) {
   console.error('\nHardening check failed.')
   process.exit(1)
 }

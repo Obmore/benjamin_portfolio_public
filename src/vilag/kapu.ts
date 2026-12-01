@@ -4,6 +4,18 @@
 // What the gate protects: a visitor on a weak, software-rendered or metered setup never gets a button, never downloads the world and never sees a half-working one. The ordinary page is
 // always complete, so a refusal costs nothing but the world itself.
 
+/**
+ * The connections on which the world home page does not start at all (stage 6): the page is the plain page there, as with Save-Data. A decision of stage 6, not a measurement: the world JS is
+ * about 50 KB gzip, a minute of 2G radio and battery for a decoration, while the plain page carries every fact. `navigator.connection.effectiveType` exists only in Chromium; elsewhere the rule
+ * does not apply and the download deadline of the home page (src/site/vilag-fooldal/hatarido.ts) is the guard. The head script of index.html tests the same pattern.
+ */
+export const LASSU_KAPCSOLAT = /^(slow-)?2g$/
+
+/** Does this effectiveType keep the world home page out? */
+export function lassuKapcsolat(tipus: string | undefined): boolean {
+  return tipus !== undefined && LASSU_KAPCSOLAT.test(tipus)
+}
+
 /** Software renderers the gate refuses (a CPU draws every frame: far too slow, and it heats a laptop). */
 export const SZOFTVERES = /swiftshader|llvmpipe|softpipe|basic render|microsoft basic|warp/i
 

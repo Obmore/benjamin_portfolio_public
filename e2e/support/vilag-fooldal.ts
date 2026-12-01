@@ -18,7 +18,7 @@ export const VILAG_INDITO = '[data-vilag-belepo], [data-vilag-inditas]'
 /** The plain-page button of stage 1 (PR #14: `data-vilag-sima`). */
 export const SIMA_GOMB = '[data-vilag-sima]'
 
-/** The link or button that switches to the plain page (the fallback). Assumed accessible name; change here if the approved wording differs ("Sima nézet" vs "Sima oldal" is still undecided). */
+/** The link or button that switches to the plain page (the fallback). The approved wording is "Sima nézet" (owner, 2026-11-30). */
 export const SIMA_NEZET_NEV = /sima (nézet|oldal)/i
 
 export async function vilagFooldalBe(page: Page): Promise<boolean> {

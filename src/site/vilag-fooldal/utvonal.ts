@@ -1,18 +1,36 @@
 // Pure scroll-to-route math for the world home page: turns the measured stop positions and scroll offset into anchor y values,
 // the camera's normalized route position (0..1), and the current stop id. Kept free of DOM globals so it runs directly in Node tests.
-import { FEJEZETEK } from '../../vilag/idovonal.ts'
+import { PALYAZAT_BE } from '../../content/kapcsolok.ts'
+import { ATMENET_FEL, atmenetLista, fejezetLista, type FejezetId } from '../../vilag/idovonal.ts'
 
-export const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
-export type MegalloId = (typeof MEGALLOK)[number]
+const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+export type MegalloId = (typeof MINDEN_MEGALLO)[number]
+
+/** The home page's stops for the given Pályázat build switch (the same rule as src/content/panelek.ts `megallokLista`; scripts/vilag-panelek.test.mjs keeps the two lists equal). */
+export function megallokLista(palyazat: boolean): readonly MegalloId[] {
+  return palyazat ? MINDEN_MEGALLO : MINDEN_MEGALLO.filter((id) => id !== 'palyazat')
+}
+
+export const MEGALLOK: readonly MegalloId[] = megallokLista(PALYAZAT_BE)
+
+// A chapter's rest position on the full route; the chapters before Pályázat keep every number in a build without it, so this one list serves both builds.
+const nyugalom = (id: FejezetId): number => fejezetLista(true).find((f) => f.id === id)!.nyugalom
+const kapcsolatAtmenetKezdet = (palyazat: boolean): number => atmenetLista(palyazat).at(-1)! - ATMENET_FEL
+const PARTNEREK_RES = kapcsolatAtmenetKezdet(true) - 0.8
+
+/** Route position of `partnerek`: the full build keeps the literal 0.8 because the computed value is 0.7999999999999999; without Pályázat it sits the same gap before Kapcsolat's hand-over start. */
+export function partnerekHely(palyazat: boolean): number {
+  return palyazat ? 0.8 : kapcsolatAtmenetKezdet(false) - PARTNEREK_RES
+}
 
 /** Where on the world's route (0..1) each stop puts the camera. */
 export const MEGALLO_P: Readonly<Record<MegalloId, number>> = {
   nyitas: 0,
   gepadat: 0.15,
-  honlap: FEJEZETEK[1].nyugalom,
-  evek: FEJEZETEK[2].nyugalom,
-  palyazat: FEJEZETEK[3].nyugalom,
-  partnerek: 0.8,
+  honlap: nyugalom('honlap'),
+  evek: nyugalom('evek'),
+  palyazat: nyugalom('palyazat'),
+  partnerek: partnerekHely(PALYAZAT_BE),
   kapcsolat: 1,
 }
 
@@ -28,13 +46,19 @@ export interface Horgony {
   p: number
 }
 
-export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number): Horgony[] {
+export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number, fent = 0): Horgony[] {
   if (m.length === 0) return []
   const celMax = Math.max(0, max)
+  const felso = Math.max(0, fent)
+  const szabad = Math.max(0, nezet - felso)
   const ki: Horgony[] = []
   for (let i = 0; i < m.length; i++) {
     const elem = m[i]!
-    let y = Math.min(celMax, Math.max(0, elem.teteje + elem.magassag / 2 - nezet / 2))
+    const nyers =
+      elem.magassag <= szabad
+        ? elem.teteje + elem.magassag / 2 - (felso + szabad / 2)
+        : elem.teteje - felso
+    let y = Math.min(celMax, Math.max(0, nyers))
     if (i === 0) y = 0
     if (i > 0) {
       const elozo = ki[i - 1]!.y

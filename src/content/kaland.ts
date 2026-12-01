@@ -6,7 +6,6 @@
 //      before the site's production switch.
 // A number that is data is never typed in a sentence: the readouts, the shift's clock times and the twin's range sentence are functions of src/content/mintak.ts.
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
-import { szolgaltatasLevel } from './csomagok.ts'
 import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
 import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat.ts'
@@ -29,13 +28,6 @@ if (!HONLAP_PAR || !GEPADAT_PAR || !GEPADAT_MUNKA || !HONLAP_MUNKA) throw new Er
 
 if (typeof VALASZIDO !== 'string') throw new Error('kaland: the response time is no longer a plain sentence')
 
-/**
- * The one sentence of chapter 4 that can be swapped (kaland-szovegek.md 4.6, D2): he writes and submits the application and carries the technical part and the documentation through the whole path.
- * If his EV's registered activities turn out not to cover writing and submitting, the narrow sentence below takes its place, and the sheets "Megírás" and "Beadás" go with it.
- */
-export const PALYAZAT_VALLALAS = 'Pályázatnál az egész utat vállalom: megírom a pályázatot, beadom, és a műszaki részt meg a dokumentációt végigviszem.'
-export const PALYAZAT_VALLALAS_SZUK = 'Pályázatnál a műszaki részt és a dokumentációt viszem végig az egész úton. A pályázatot nem én írom, és nem én adom be.'
-
 const { gepadat, honlap } = MINTAK
 const EGYSEG = `${NBSP}${gepadat.egyseg}`
 /** The shift as the demo labels it: from the first reading to the demo's own shift-change announcement. */
@@ -47,7 +39,7 @@ export const KALAND = {
     /** The world's region name; the canvas itself is aria-hidden and the twin is the accessible copy. */
     nev: 'Térbeli nézet',
     /** The exit key; `billentyu` is its keyboard sign, and `nev` starts with the visible label so speech-input users can say what they see (WCAG 2.5.3). */
-    kilepes: { felirat: 'Sima oldal', nev: 'Sima oldal: kilépés a térbeli nézetből', billentyu: 'Esc' },
+    kilepes: { felirat: 'Sima nézet', nev: 'Sima nézet: kilépés a térbeli nézetből', billentyu: 'Esc' },
     hang: 'Hang',
     /** The visible state word of the sound key. */
     hangAllapot: { be: 'be', ki: 'ki' },
@@ -59,8 +51,8 @@ export const KALAND = {
     /** The way back inside the error box (distinct from the header's exit key so the two are never confused). */
     hibaKilepes: 'Vissza az oldalra',
   },
-  /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the top key that leaves the world, the names of the two stops that are not chapters. */
-  fooldal: { gorgess: 'Görgess', sima: 'Sima nézet', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
+  /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the key back into the world, the names of the two stops that are not chapters. */
+  fooldal: { gorgess: 'Görgess', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
   /** Ú: the chapter games' page controls (stage 4, docs/brief/4-jatekos-reteg.md §4): the labels of the panel controls. All Ú. */
   jatek: {
     /** The Gépadat panel's range over the minutes of the run (§4.1). */
@@ -151,25 +143,5 @@ export const KALAND = {
     olvasat: (ev: number, futnak: number): string => `${ev} \u{b7} ${futnak}${NBSP}időszak`,
     /** The readout once the whole diagram is in view: the span of the axis and the number of periods (Ú format). */
     osszkep: (elso: number, utolso: number, db: number): string => `${elso}\u{2013}${utolso} \u{b7} ${db}${NBSP}időszak`,
-  },
-  /**
-   * Chapter 4, "Pályázat" (section 4.6). All Ú: it is released only when the owner has checked his EV's activities and approved these strings (D9). One sentence is the swap (`PALYAZAT_VALLALAS`);
-   * the narrow fallback is `PALYAZAT_VALLALAS_SZUK`. The sheets follow the sentence's own order (writing, submitting, the technical part, the documentation); there is no sheet for anything he did not name,
-   * no call, no sum, no odds, no fee, no price, nothing about outside help.
-   */
-  palyazat: {
-    cim: 'Pályázat',
-    vallalas: PALYAZAT_VALLALAS,
-    lapok: [
-      { cim: 'Megírás', mondat: 'Megírom a pályázatot.' },
-      { cim: 'Beadás', mondat: 'Beadom a pályázatot.' },
-      { cim: 'Műszaki rész', mondat: 'A műszaki részt elkészítem.' },
-      { cim: 'Dokumentáció', mondat: 'A műszaki dokumentációt az egész úton elkészítem.' },
-    ],
-    hatar: 'Hogy a pályázat nyer-e, azt a kiíró dönti. Nyerést nem ígérek.',
-    /** The mail link of the chapter: the page's "Levelet írok" with the subject pattern of the service cards ("Érdeklődés: …"). */
-    level: { felirat: JEL.kapcsolat.link, nev: 'Levelet írok a pályázatról', href: levelCim(szolgaltatasLevel('pályázat')) },
-    /** The twin's heading of the list of sheets. */
-    ikerCim: 'A pályázat lapjai',
   },
 } as const

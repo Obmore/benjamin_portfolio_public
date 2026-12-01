@@ -266,6 +266,53 @@ test('every Playwright project is selected in exactly one job, matrix and shards
   assert.deepEqual(checkWorkflow(workflow, configs), [])
 })
 
+test('playwright.config.ts splits chromium and vilag across one 2-shard matrix job', () => {
+  assert.deepEqual(configs[MAIN_CONFIG], ['chromium', 'vilag'])
+  const mainJobs = parseWorkflow(workflow).filter((job) => job.selections.some((s) => s.config === MAIN_CONFIG))
+  assert.equal(mainJobs.length, 1)
+  const [job] = mainJobs
+  assert.deepEqual(job.matrix.project, ['chromium', 'vilag'])
+  assert.deepEqual(job.matrix.shard, ['1', '2'])
+  assert.deepEqual(
+    job.selections.filter((s) => s.config === MAIN_CONFIG).map((s) => ({ project: s.project, shard: s.shard })),
+    [
+      { project: 'chromium', shard: { index: '${{ matrix.shard }}', total: 2 } },
+      { project: 'vilag', shard: { index: '${{ matrix.shard }}', total: 2 } },
+    ],
+  )
+})
+
+test('the world-spec regex constant in playwright.config.ts matches only the world specs in e2e/ and drives testIgnore/testMatch', () => {
+  const mainConfig = read(MAIN_CONFIG)
+  const decl = mainConfig.match(/^export const (\w+)\s*=\s*\/(.+)\/([dgimsuvy]*)\s*$/m)
+  assert.ok(decl, `expected an exported single-line regex literal in ${MAIN_CONFIG}`)
+  const [, constName, source, flags] = decl
+  const worldRe = new RegExp(source, flags)
+  const code = mainConfig
+    .split('\n')
+    .filter((line) => !/^\s*\/\//.test(line))
+    .join('\n')
+  assert.match(code, new RegExp(String.raw`^\s*testIgnore:\s*${constName}\s*,?\s*$`, 'm'))
+  assert.match(code, new RegExp(String.raw`^\s*testMatch:\s*${constName}\s*,?\s*$`, 'm'))
+
+  const specs = fs
+    .readdirSync(new URL('../e2e', import.meta.url), { recursive: true })
+    .map((entry) => String(entry).replaceAll('\\', '/'))
+    .filter((entry) => entry.endsWith('.spec.ts'))
+    .sort()
+  const expectedWorld = specs.filter((name) => /^(?:vilag|hardening-)/.test(name))
+  const expectedOther = specs.filter((name) => !/^(?:vilag|hardening-)/.test(name))
+  assert.ok(expectedWorld.length >= 1, 'no world specs found in e2e/')
+  assert.ok(expectedOther.length >= 1, 'no non-world specs found in e2e/')
+  for (const name of specs) {
+    const isWorld = /^(?:vilag|hardening-)/.test(name)
+    const posixPath = `e2e/${name}`
+    const winPath = `e2e\\${name.replaceAll('/', '\\')}`
+    assert.equal(worldRe.test(posixPath), isWorld, `${posixPath} match should be ${isWorld}`)
+    assert.equal(worldRe.test(winPath), isWorld, `${winPath} match should be ${isWorld}`)
+  }
+})
+
 test('Playwright container image tags in verify.yml match @playwright/test in package-lock.json', () => {
   const locked = lock.packages?.['node_modules/@playwright/test']?.version
   assert.ok(locked, 'package-lock.json has no packages["node_modules/@playwright/test"].version')

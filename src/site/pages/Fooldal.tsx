@@ -14,11 +14,6 @@ import { JelLablec } from '../fooldal/Lablec'
 export function Fooldal() {
   return (
     <div className="page" id="top" data-vilag-fooldal="">
-      <div className="vf-sima" data-vilag-csak="" hidden>
-        <button type="button" className="lnk tlnk" data-vilag-sima="">
-          {KALAND.fooldal.sima}
-        </button>
-      </div>
       <JelFejlec />
       <div className="vf-vissza" hidden>
         <button type="button" className="lnk tlnk" data-vilag-vissza="">

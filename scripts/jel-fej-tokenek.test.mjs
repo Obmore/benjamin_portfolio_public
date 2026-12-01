@@ -7,9 +7,9 @@ const real = fs.readFileSync(new URL('../src/site/fooldal/jel-tokens.css', impor
 
 const LIGHT = ':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]'
 const DARK = ':root[data-tema="sotet"],:root [data-tema="sotet"]'
-const rule = (sel, v) => `${sel}{--papir:${v[0]};--lap:${v[1]};--tinta:${v[2]};--kezel:${v[3]};--jel:#D92320}`
-const LV = ['#F2F0E7', '#FBFAF6', '#0E141D', '#1C3CB2']
-const DV = ['#0B0F14', '#1E242A', '#E8EBF1', '#8DAFFE']
+const rule = (sel, v) => `${sel}{--papir:${v[0]};--lap:${v[1]};--tinta:${v[2]};--kezel:${v[3]};--jel:#D2430F}`
+const LV = ['#EEF1EF', '#F9FBFA', '#0A1A33', '#1D46B8']
+const DV = ['#07111F', '#16253B', '#E5EEF8', '#86B8FF']
 const want = {
   vilagos: { papir: LV[0], lap: LV[1], tinta: LV[2], kezel: LV[3] },
   sotet: { papir: DV[0], lap: DV[1], tinta: DV[2], kezel: DV[3] },
@@ -58,15 +58,15 @@ test('a missing or non-hex token throws and names the theme and token', () => {
 test('a value is never picked silently: a different hex in an earlier at-rule block or twice in one block throws; a nested rule is not the block', () => {
   const dark = rule(DARK, DV)
   const earlier = `@media (min-width:1px){${LIGHT}{--papir:#AAAAAA}}${rule(LIGHT, LV)}${dark}`
-  assert.throws(() => temaErtekek(earlier), /--papir \(vilagos\).*#AAAAAA, #F2F0E7/)
+  assert.throws(() => temaErtekek(earlier), /--papir \(vilagos\).*#AAAAAA, #EEF1EF/)
   const nested = `${LIGHT}{&:hover{--papir:#AAAAAA} --papir:${LV[0]};--lap:${LV[1]};--tinta:${LV[2]};--kezel:${LV[3]}}${dark}`
   assert.deepEqual(temaErtekek(nested), want)
   const twice = `${LIGHT}{--papir:${LV[0]};--papir:#AAAAAA;--lap:${LV[1]};--tinta:${LV[2]};--kezel:${LV[3]}}${dark}`
-  assert.throws(() => temaErtekek(twice), /--papir \(vilagos\).*#F2F0E7, #AAAAAA/)
+  assert.throws(() => temaErtekek(twice), /--papir \(vilagos\).*#EEF1EF, #AAAAAA/)
 })
 
 test('an identical restatement passes', () => {
-  assert.deepEqual(temaErtekek(`${rule(LIGHT, LV)}${rule(DARK, DV)}@media all{${LIGHT}{--papir:#f2f0e7}}`), want)
+  assert.deepEqual(temaErtekek(`${rule(LIGHT, LV)}${rule(DARK, DV)}@media all{${LIGHT}{--papir:#eef1ef}}`), want)
 })
 
 test('strings are text: braces, comment openers and escaped quotes inside them do not break the scan', () => {

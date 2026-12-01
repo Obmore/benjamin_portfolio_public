@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, megallokLista, partnerekHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { ATMENET_FEL, atmenetLista, fejezetLista } from '../src/vilag/idovonal.ts'
 
 const EPS = 1e-12
 
@@ -86,4 +87,64 @@ test('csakSimaHorgony: plain-only anchors and non-matching fragments', () => {
     false,
     '#h-munkak is a child id inside #munkak and returns false in Node because document is undefined',
   )
+})
+
+test('horgonyok with a top inset centres short panels in the free area and places tall panels at the inset', () => {
+  const nezet = 740
+  const fent = 114
+  const max = 6000
+  const szabadKozep = fent + (nezet - fent) / 2
+  const m = [
+    { id: 'nyitas', teteje: 114, magassag: 320 },
+    { id: 'gepadat', teteje: 1000, magassag: 300 },
+    { id: 'honlap', teteje: 2000, magassag: 700 },
+    { id: 'evek', teteje: 2000, magassag: 700 },
+    { id: 'palyazat', teteje: 3200, magassag: 360 },
+    { id: 'partnerek', teteje: 4200, magassag: 340 },
+    { id: 'kapcsolat', teteje: 5200, magassag: 280 },
+  ]
+  const h = horgonyok(m, nezet, max, fent)
+
+  assert.equal(h.length, MEGALLOK.length)
+  assert.equal(h[0].y, 0)
+  assert.ok(Math.abs(m[1].teteje + m[1].magassag / 2 - h[1].y - szabadKozep) < EPS)
+  assert.ok(Math.abs(m[2].teteje - h[2].y - fent) < EPS)
+  for (let i = 1; i < h.length; i++) {
+    assert.ok(h[i].y > h[i - 1].y)
+  }
+  const utolso = h[h.length - 1]
+  assert.ok(utolso.y < max)
+  assert.ok(Math.abs(m[6].teteje + m[6].magassag / 2 - utolso.y - szabadKozep) < EPS)
+})
+
+test('stops without Pályázat: the six other stops in order, at the same route positions', () => {
+  const nelkul = megallokLista(false)
+  assert.deepEqual(nelkul, ['nyitas', 'gepadat', 'honlap', 'evek', 'partnerek', 'kapcsolat'])
+  assert.deepEqual(megallokLista(true), [...MEGALLOK])
+  const teljes = fejezetLista(true)
+  for (const id of ['honlap', 'evek', 'palyazat']) {
+    assert.equal(MEGALLO_P[id], teljes.find((f) => f.id === id).nyugalom)
+  }
+  const ertekek = nelkul.map((id) => MEGALLO_P[id])
+  for (let i = 1; i < ertekek.length; i++) {
+    assert.ok(ertekek[i] > ertekek[i - 1], `not strictly increasing at ${i}`)
+  }
+  const h = horgonyok(
+    nelkul.map((id, i) => ({ id, teteje: i * 800, magassag: 800 })),
+    800,
+    4000,
+  )
+  assert.deepEqual(h.map((x) => x.id), nelkul)
+  assert.deepEqual(h.map((x) => x.y), [0, 800, 1600, 2400, 3200, 4000])
+})
+
+test('Partnerek without Pályázat: just before the hand-over into Kapcsolat, after the Évek rest', () => {
+  assert.equal(partnerekHely(true), 0.8)
+  assert.equal(MEGALLO_P.partnerek, 0.8)
+  const kezdet = atmenetLista(false).at(-1) - ATMENET_FEL
+  const evek = fejezetLista(false).find((f) => f.id === 'evek')
+  assert.ok(partnerekHely(false) < kezdet)
+  assert.ok(partnerekHely(false) > evek.nyugalom)
+  assert.ok(Math.abs(partnerekHely(false) - 0.6) < EPS)
+  assert.ok(Math.abs((kezdet - partnerekHely(false)) - (atmenetLista(true).at(-1) - ATMENET_FEL - 0.8)) < EPS)
 })

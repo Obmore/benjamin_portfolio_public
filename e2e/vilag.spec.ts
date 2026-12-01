@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { KALAND } from '../src/content/kaland'
+import { KALAND as KALAND_ALAP } from '../src/content/kaland'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak'
 import { IDOVONAL } from '../src/content/tapasztalat'
+import { PALYAZAT } from '../src/content/palyazat'
 import { evekAdat } from '../src/vilag/evek'
 import { GAZDAG_HATASOK, RETEGEK } from '../src/vilag/hatasok'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, jelenetPl } from '../src/vilag/idovonal'
@@ -12,6 +13,8 @@ import { LEPESEK } from '../src/vilag/toltes'
 import { toltesIndex } from '../src/vilag/toltoszal'
 import { ALAP_HATASOK } from '../src/vilag/utofeldolgozas'
 import type { Allapot, Beallitas, BezarOk, NezetId, Vilag } from '../src/vilag/tipusok'
+// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
+const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
 // The adventure world's engine (src/vilag/, built into dist/vilag/vilag-<hash>.js; thread V2). The home page links the bundle through its world mode (e2e/vilag-fooldal.spec.ts); this spec drives the engine directly: it imports the built
 // file into a real built page (/aszf/ stands in for the page the world will cover) and drives it through its public face (`keszit`, `Vilag`).
@@ -135,7 +138,7 @@ async function vaszonKep(page: Page): Promise<Kep> {
     for (let i = 0; i < d.length; i += 4) {
       const m = Math.max(d[i], d[i + 1], d[i + 2])
       if (m > 96) fenyes++
-      if (m < 24) sotet++
+      if (m < 40) sotet++ // dark: the Cianotípia night-blue ground (--papir #07111F, brightest channel 31) and anything darker
       szinek.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4))
     }
     const n = d.length / 4
@@ -394,7 +397,7 @@ test('the picture is drawn, differs along the route and keeps its colours to the
   }
   for (const k of kepek) {
     expect(k.fenyes, 'particles are lit').toBeGreaterThan(0.0005)
-    expect(k.sotet, 'the ground is dark (the Grafit set; the glow, the floor and the mirror light part of it)').toBeGreaterThan(0.15)
+    expect(k.sotet, 'the ground is dark (the dark token set; the glow, the floor and the mirror light part of it)').toBeGreaterThan(0.15)
     expect(k.szinek, 'more than a flat fill').toBeGreaterThan(8)
   }
   expect(Buffer.compare(kepek[0].png, kepek[1].png)).not.toBe(0)

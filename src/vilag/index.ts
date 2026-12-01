@@ -8,6 +8,8 @@
 // Nothing leaves the site's own origin, no renderer string is sent anywhere, and nothing is stored in the browser.
 import { honlapRGBA, MINTAK } from '../content/mintak.ts'
 import { KALAND } from '../content/kaland.ts'
+import { PALYAZAT_BE } from '../content/kapcsolok.ts'
+import { PALYAZAT } from '../content/palyazat.ts'
 import { IDOVONAL } from '../content/tapasztalat.ts'
 import { feliratHelyzet, feliratUtkozes, type Felirat, type Helyzet } from './feliratok.ts'
 import { Hang } from './hang.ts'
@@ -322,7 +324,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const betutipus = getComputedStyle(root).getPropertyValue('--vilag-mono').trim() || 'monospace'
     const raszter = await betuRaszter(cimSorok(KALAND.kapcsolat.adat), betutipus)
     evekD = evekAdat(IDOVONAL, EPITES_EV)
-    const uj = [new Kepzes(g, evekD, kp), new Kepzes(g, palyazatAdat(KALAND.palyazat.lapok), kp), new Kepzes(g, kapcsolatAdat(raszter), kp)]
+    const uj = [new Kepzes(g, evekD, kp), ...(PALYAZAT_BE ? [new Kepzes(g, palyazatAdat(PALYAZAT.lapok), kp)] : []), new Kepzes(g, kapcsolatAdat(raszter), kp)]
     kesz('chapters')
     post = p
     jelenetek.set(sz.id, sz)
@@ -660,7 +662,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         return i !== null ? KALAND.evek.olvasat(c[i], e.futnak(i)) : KALAND.evek.osszkep(c[0], c[c.length - 1], e.savok.length)
       }
       case 'palyazat':
-        return i !== null ? (KALAND.palyazat.lapok[i]?.cim ?? '') : ''
+        return PALYAZAT_BE && i !== null ? (PALYAZAT.lapok[i]?.cim ?? '') : ''
       case 'kapcsolat':
         return KALAND.kapcsolat.valaszido
     }
@@ -885,6 +887,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       return false
     }
     const ok = await hangObj.be()
+    if (!nyitott || megsemmisitve) {
+      hangObj.ki()
+      hangObj.szuntet()
+      hud.hang.setAttribute('aria-pressed', 'false')
+      return false
+    }
     hud.hang.setAttribute('aria-pressed', String(ok))
     return ok
   }
@@ -992,9 +1000,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       { cim: 'nézet így', igy: true, s: 1, p: 0.9 * E },
       { cim: 'nézet így', igy: true, s: 0.7, p: 0.9 * E },
       // the formation scenes at the place where each chapter reads best, and the hand-over where two scenes are drawn at once
-      { cim: 'nézet így', igy: true, s: 1, p: FEJEZETEK[2].nyugalom },
-      { cim: 'nézet így', igy: true, s: 1, p: FEJEZETEK[3].nyugalom },
-      { cim: 'nézet így', igy: true, s: 1, p: FEJEZETEK[4].nyugalom },
+      ...FEJEZETEK.slice(2).map((f): Sor => ({ cim: 'nézet így', igy: true, s: 1, p: f.nyugalom })),
       { cim: 'nézet így, két jelenet', igy: true, s: 1, p: ATMENET_KOZEP[1] },
     ]
     try {
@@ -1066,8 +1072,19 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       window.addEventListener('pointercancel', onHatterMegszakit, { passive: true })
       document.addEventListener(JATEK_ESEMENY, onJatek)
       ro?.observe(root)
-      if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
-      await elokeszit()
+      try {
+        if (fazis === 'hiba') throw new Error(hiba ?? 'the world failed')
+        await elokeszit()
+      } catch (e) {
+        if (sajat === nyitasSzam) {
+          nyitott = false
+          document.removeEventListener('visibilitychange', onLathatosag)
+          rmValtas.removeEventListener('change', onMotion)
+          window.removeEventListener('pointermove', onHatterPointer)
+          ro?.unobserve(root)
+        }
+        throw e
+      }
       if (!nyitott || sajat !== nyitasSzam) return
       hud.nyitva(true)
       fazis = 'nyitva'
