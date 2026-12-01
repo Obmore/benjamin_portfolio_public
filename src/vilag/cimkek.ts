@@ -175,13 +175,14 @@ export function cimkeHely(doboz: Doboz | null, horgony: Pont | null, w: number, 
  * Where the current stop's label goes while the camera director keeps a room free for it (`szabad`: the rest of the screen, `szabadTer`): in that room on side `elony`, level with its object
  * (`doboz`; across from it in the band at the bottom), so labels keep one place on the screen and never land on what the scene draws around its object (its own words, its other objects);
  * the leader line runs to `horgony`, else to the object's point nearest the label. With no object on screen (`doboz` null) the label stands at the start of its room, with no line.
+ * The label never reaches right of the room (`szabad.x1`: where the chapter rail stands at the side), in the band at the bottom too.
  */
 export function zonaHely(szabad: Doboz, doboz: Doboz | null, horgony: Pont | null, w: number, h: number, k: Keret, elony: Oldal): CimkeHely {
   const oldalt = elony === 'bal' || elony === 'jobb'
   const hely: Doboz = oldalt
     ? { x0: szabad.x0, x1: szabad.x1, y0: doboz?.y0 ?? szabad.y0, y1: doboz?.y1 ?? szabad.y1 }
     : { x0: doboz?.x0 ?? szabad.x0, x1: doboz?.x1 ?? szabad.x1, y0: szabad.y0, y1: szabad.y1 }
-  const c = cimkeHely(hely, null, w, h, k, elony)
+  const c = cimkeHely(hely, null, w, h, { ...k, sw: Math.min(k.sw, szabad.x1) }, elony)
   if (!doboz) return { ...c, vonal: null }
   return { ...c, vonal: vezeto(c.x, c.y, w, h, c.oldal, horgony ?? legkozelebbi(doboz, { x: c.x + w / 2, y: c.y + h / 2 })) }
 }

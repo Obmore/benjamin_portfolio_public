@@ -146,6 +146,14 @@ test('zonaHely: the label in its room level with its object, never on the object
   assert.deepEqual([t.vonal.x1, t.vonal.y1], [16 + 179, 844 - 16 - 300])
   const tu = zonaHely(tsz, null, null, 358, 300, TELEFON, 'alatt')
   assert.deepEqual([tu.x, tu.y, tu.vonal], [16, 844 - 16 - 300, null])
+  // a phone on its side with the rail at the right, a wide label under its object (Kapcsolat): it stays left of the rail, across from an object that reaches right of where it could start
+  const fekvo = { sw: 844, sh: 390, fent: 56, lent: 0, szel: 16, res: 24 }
+  const fsz = szabadTer(fekvo, 640, 150, 133, true)
+  assert.equal(fsz.x1, 711)
+  const f = zonaHely(fsz, { x0: 190, y0: 80, x1: 420, y1: 160 }, null, 640, 150, fekvo, 'alatt')
+  assert.equal(f.oldal, 'alatt')
+  assert.equal(f.x + 640 <= fsz.x1 - 16, true, `the label ends at ${f.x + 640}, the rail starts at ${fsz.x1}`)
+  assert.equal(f.x >= 16, true)
 })
 
 test('celSarkok: the eight corners of the box that holds every target, segment ends included; none for no targets', () => {

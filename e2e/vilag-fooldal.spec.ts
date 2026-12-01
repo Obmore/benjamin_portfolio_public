@@ -730,6 +730,8 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
             expect(k.y0, `the label is under the world's frame: ${ki}`).toBeGreaterThanOrEqual(f.y1 - 0.5)
             expect(f.y1 - f.y0, `the world keeps at least a third of the room under the bar: ${ki}`).toBeGreaterThanOrEqual((c.h - c.savAlja) / 3 - 1)
           }
+          // the label never reaches under the chapter rail where it stands at the side (the frame ends where the rail begins), in the band too
+          expect(k.x1, `the label ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
           if (c.doboz) {
             // the object as a whole (the world publishes only its part inside the frame), framed into the free area beside the label: Gépadat's object is the frame itself (the thread runs
             // on past the screen), so there the line's end, the minute it names, must be in the frame
@@ -749,6 +751,18 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
             }
           } else {
             expect(c.vonal, `no object, no line: ${ki}`).toBeNull()
+          }
+          // the scene's own words stay inside the frame too, so none prints under the page's label, the rail or the bar
+          const feliratok = await page.locator('.vilag-felirat').evaluateAll((els) =>
+            els
+              .filter((e) => Number(getComputedStyle(e).opacity) > 0.3)
+              .map((e) => {
+                const r = e.getBoundingClientRect()
+                return { t: e.textContent ?? '', x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }
+              }),
+          )
+          for (const b of feliratok) {
+            expect(b.x0 >= f.x0 - 3 && b.x1 <= f.x1 + 3 && b.y0 >= f.y0 - 3 && b.y1 <= f.y1 + 3, `the scene label "${b.t}" (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)}) is inside the world's frame: ${ki}`).toBe(true)
           }
           // every other label is out of sight and out of the way of a click, but stays in the page for the keyboard
           const masok = await page.locator('.vf-cimke').evaluateAll(
