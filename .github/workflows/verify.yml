@@ -7,7 +7,8 @@ name: Verify portfolio
 #   - Why the split: on pull request #118 (run 43963807503) `compatibility` was cancelled at its 15-minute job limit (test step
 #     14 min 06 s) and the single chromium job passed in 14 min 09 s (test step 13 min 21 s). The owner decided on 2026-11-17 to split
 #     the compatibility job by browser and to shard chromium in two (about +3 billed minutes per run) instead of raising a timeout
-#     or cutting a test. `fail-fast: false` keeps a failing sibling from cancelling the other jobs and hiding their results.
+#     or cutting a test. The world job (`e2e-vilag`) is the one exception: 25 minutes, see the note at that job. `fail-fast: false`
+#     keeps a failing sibling from cancelling the other jobs and hiding their results.
 #   - A push to main does not start this workflow (every job ran on the pull request; the Deploy workflow builds on main).
 # The `labeled` pull_request type is left out on purpose: a run started by an unrelated label (claude-review) would post
 # skipped check runs with the same names on the same head commit and could hide an earlier failure.
@@ -93,7 +94,11 @@ jobs:
   e2e-vilag:
     name: e2e (vilag ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # On e0471e9 `e2e (vilag 3/4)` was cancelled at 15 min 03 s with every test that had run passing. The cause is one serial group, "the chapter games
+    # on one world load" in e2e/vilag-jatek.spec.ts: 18 tests on one shared world, about 50-60 s each in CI, so about 18 minutes on one worker.
+    # Decision 2026-12-01 under owner decision N6 (more CI capacity on the public repo, where Actions minutes are free): 25 minutes for this job only.
+    # Playwright keeps a serial group in one shard, so more shards do not shorten it: if this job nears 25 minutes, split that group (one world load per game).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
