@@ -459,3 +459,29 @@ test('Honlap sentence: formats 1-indexed row and column numbers and inclusive pi
   assert.ok(utolso.includes(`${H.kep.magassag - 1}.`))
   assert.ok(!utolso.includes('{'))
 })
+
+test('Évek panel: a visible output under the range names the chosen row, the same text as the range value text, and starts on "nothing highlighted"', async () => {
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { VilagMegallok } = await vite.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
+  const html = renderToStaticMarkup(createElement(VilagMegallok))
+  const nyito = html.match(/<div\b[^>]*\bdata-jatek="evek"[^>]*>/)
+  assert.notEqual(nyito, null)
+  const blokk = html.slice(nyito.index, html.indexOf('</div>', nyito.index))
+  const input = blokk.match(/<input\b[^>]*>/)
+  assert.notEqual(input, null)
+  const output = blokk.match(/<output\b([^>]*)>([^<]*)<\/output>/)
+  assert.notEqual(output, null, 'the Évek control has an output')
+  assert.ok(blokk.indexOf(output[0]) > blokk.indexOf(input[0]), 'the output sits under the range')
+  const attr = (tag, nev) => {
+    const m = tag.match(new RegExp(`\\b${nev}="([^"]*)"`))
+    return m ? m[1] : null
+  }
+  assert.equal(attr(output[0], 'aria-live'), 'off')
+  assert.equal(attr(output[0], 'for'), attr(input[0], 'id'))
+  assert.equal(output[2], KALAND.jatek.evek.nincs)
+  assert.equal(attr(input[0], 'aria-valuetext'), KALAND.jatek.evek.nincs)
+  const szovegek = JSON.parse(attr(input[0], 'data-szovegek').replaceAll('&quot;', '"'))
+  assert.equal(szovegek[0], KALAND.jatek.evek.nincs)
+  assert.equal(szovegek.length, IDOVONAL.length + 1)
+})
