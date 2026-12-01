@@ -487,13 +487,19 @@ test.describe('the chapter games on one world load', () => {
   test('Gépadat by keyboard: Home, then ArrowRight × 102, names minute 102 in the panel and pins it in the world', async () => {
     const csuszka = page.locator(CSUSZKA)
     await csuszka.focus()
-    await page.keyboard.press('Home')
-    for (let k = 0; k < PERC; k++) {
-      await page.keyboard.press('ArrowRight')
+    // Two software-GL worlds on two workers starve each other: 102 presses on a continuously drawing world took about 2 s each.
+    await page.evaluate(() => window.__vilagFooldal!.szunet(true))
+    try {
+      await page.keyboard.press('Home')
+      for (let k = 0; k < PERC; k++) {
+        await page.keyboard.press('ArrowRight')
+      }
+      const szoveg = KALAND.gepadat.olvasat(PERC)
+      await expect(page.locator(KIIRAS)).toHaveText(szoveg)
+      await expect(csuszka).toHaveAttribute('aria-valuetext', szoveg)
+    } finally {
+      await page.evaluate(() => window.__vilagFooldal!.szunet(false))
     }
-    const szoveg = KALAND.gepadat.olvasat(PERC)
-    await expect(page.locator(KIIRAS)).toHaveText(szoveg)
-    await expect(csuszka).toHaveAttribute('aria-valuetext', szoveg)
     await expect.poll(() => jatek(page)).toEqual({ id: 'gepadat', i: PERC })
     await expect.poll(() => gyuru(page)).not.toBeNull()
   })
