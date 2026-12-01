@@ -8,14 +8,18 @@
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
 import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
+import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat.ts'
 import { EVEK } from './munkaim.ts'
+import { RETEG } from './retegek.ts'
 import { IDOVONAL, evSzoveg } from './tapasztalat.ts'
 
 const NBSP = '\u{a0}'
-/** The decimal comma and the true minus sign of the site's numbers (the demo prints "51,5"). */
-const szam = (x: number): string => x.toFixed(1).replace('.', ',').replace('-', '\u{2212}')
-/** A demo minute counted from midnight as the demo's own clock prints it ("6:00"). */
-const ora = (perc: number): string => `${Math.floor(perc / 60) % 24}:${String(perc % 60).padStart(2, '0')}`
+
+const HONLAP_BLOKK_SABLON = '{sor}. sor, {oszlop}. oszlop: az eredeti kép {x0}\u{2013}{x1}. és {y0}\u{2013}{y1}. képpontja közötti terület átlagszíne.'
+
+function sablonTolt(sablon: string, ertekek: Record<string, number>): string {
+  return sablon.replace(/\{(\w+)\}/g, (_, k: string) => String(ertekek[k] ?? ''))
+}
 
 const HONLAP_PAR = JEL.nyito.parok.find((p) => p.id === 'honlap')
 const GEPADAT_PAR = JEL.nyito.parok.find((p) => p.id === 'gepadat')
@@ -28,7 +32,7 @@ if (typeof VALASZIDO !== 'string') throw new Error('kaland: the response time is
 const { gepadat, honlap } = MINTAK
 const EGYSEG = `${NBSP}${gepadat.egyseg}`
 /** The shift as the demo labels it: from the first reading to the demo's own shift-change announcement. */
-const MUSZAK = `${ora(gepadat.kezdetPerc)}\u{2013}${ora(gepadat.muszakValtas.perc)}`
+const MUSZAK = `${percOra(gepadat.kezdetPerc)}\u{2013}${percOra(gepadat.muszakValtas.perc)}`
 
 export const KALAND = {
   /** Controls and states (section 4.1). All Ú. */
@@ -50,6 +54,26 @@ export const KALAND = {
   },
   /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the key back into the world, the names of the two stops that are not chapters. */
   fooldal: { gorgess: 'Görgess', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
+  /** Ú: the chapter games' page controls (stage 4, docs/brief/4-jatekos-reteg.md §4): the labels of the panel controls. All Ú. */
+  jatek: {
+    /** The Gépadat panel's range over the minutes of the run (§4.1). */
+    gepadat: 'Mérés ideje',
+    /** The Évek panel's range over the periods (§4.3): its label, the value text of 0 (no row chosen), and the value text of a row: the row as the table shows it ("2023–2025 · Szoftverfejlesztés: …"). */
+    evek: {
+      felirat: 'Időszak',
+      nincs: 'Nincs kiemelve',
+      sor: (ev: string, terulet: string): string => `${ev} \u{b7} ${terulet}`,
+    },
+    /** The Honlap panel's sample button, original picture disclosure and block sentence (§4.2). All Ú. */
+    honlap: {
+      gomb: 'Mutass egy mintát',
+      kep: 'Az eredeti kép',
+      sablon: HONLAP_BLOKK_SABLON,
+      /** The block sentence: `sablon` filled with sor + 1, oszlop + 1 (rows and columns count from 1), t.x0, t.x1 - 1, t.y0, t.y1 - 1 (the first and last pixel). */
+      blokk: (sor: number, oszlop: number, t: { x0: number; x1: number; y0: number; y1: number }): string =>
+        sablonTolt(HONLAP_BLOKK_SABLON, { sor: sor + 1, oszlop: oszlop + 1, x0: t.x0, x1: t.x1 - 1, y0: t.y0, y1: t.y1 - 1 }),
+    },
+  },
   /**
    * The contact line the world never hides (the link at the foot of every chapter), and chapter 5, "Kapcsolat" (section 4.7). J: "Levelet írok", the address, the response time, the talk request and the
    * heading question are the live page's own, imported; the chapter's name is the page's own nav word. The address is real text and a real link here and in the twin: the particles of chapter 5 only draw it.
@@ -71,7 +95,7 @@ export const KALAND = {
     szimulalt: JEL.nyito.gepadat.szimulalt,
     mondat: `A bemutató ${gepadat.gep} gépének orsóhőmérséklete a délelőtti műszakban (${MUSZAK}), percenként.`,
     /** The live readout under the camera, "7:42 · 52,3 °C": the clock and the number come from the series. */
-    olvasat: (i: number): string => `${gepadatIdo(i)} \u{b7} ${szam(gepadat.ertekek[i])}${EGYSEG}`,
+    olvasat: (i: number): string => gepadatOlvasat(i, gepadat.ertekek[i], gepadat.kezdetPerc),
     /**
      * The labels hung in the scene (all Ú): the clock of an hour, the value at an hour, the maximum and the minimum with their times, and the end of the run where the demo announces the
      * shift change. Every one is a function of the series; the twin lists the same strings (`ikerCim` and the lines hud.ts builds from these), so a label's fact is never only in the picture.
@@ -81,7 +105,7 @@ export const KALAND = {
       ertek: (i: number): string => `${szam(gepadat.ertekek[i])}${EGYSEG}`,
       csucs: (i: number): string => `csúcs ${szam(gepadat.ertekek[i])}${EGYSEG} \u{b7} ${gepadatIdo(i)}`,
       melypont: (i: number): string => `mélypont ${szam(gepadat.ertekek[i])}${EGYSEG} \u{b7} ${gepadatIdo(i)}`,
-      muszakvaltas: `${ora(gepadat.muszakValtas.perc)} műszakváltás`,
+      muszakvaltas: `${percOra(gepadat.muszakValtas.perc)} műszakváltás`,
       /** The picture's dimension lines (they are the chapter 2 labels, kept with the others because they hang in the same scene): the blocks across and down. */
       szeles: `${honlap.racs.oszlop}${NBSP}blokk`,
       magas: `${honlap.racs.sor}${NBSP}blokk`,
@@ -104,7 +128,18 @@ export const KALAND = {
     link: HONLAP_MUNKA.link,
   },
   /**
-   * Chapter 3, "Évek" (section 4.5): the live page's timing diagram as a scene. The title, the table heads, the rows and the closing sentence are J (imported: the page's own words and data);
+   * Chapter 3, "Munkák": the works station (owner decision 2026-12-01, "A munkák a világban"). All J: the home page's own works in the controller's order (title, sentence, picture alt, the
+   * "Próbálja ki" or live-site link: fooldal.ts FOOLDAL_MUNKAK), the section's own words, and the Rétegek sheet names for the layers a screen peels into.
+   */
+  munkak: {
+    cim: JEL.nav.munkak,
+    mondat: JEL.munkak.cim,
+    tetelek: JEL.munkak.tetelek,
+    retegek: RETEG.nevek,
+    mind: JEL.munkak.mind,
+  },
+  /**
+   * Chapter 4, "Évek" (section 4.5): the live page's timing diagram as a scene. The title, the table heads, the rows and the closing sentence are J (imported: the page's own words and data);
    * the sentence under the title and the readout formats are Ú. A number in a readout is data (the years of the axis, how many periods run in a year), never typed.
    */
   evek: {

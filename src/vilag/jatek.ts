@@ -2,7 +2,7 @@
 // same true fact. This file holds the hit tests and the numbers, as functions of the data the chapters already draw; the event the two sides talk through is src/site/jatek-esemeny.ts (re-exported
 // here). The page module never imports this file. Pure: no DOM, no GL (the node tests import it). Nothing imports it yet: the wiring is phase 4b, after stages 1 to 3.
 import { blokkRacs, type BlokkTeglalap } from '../content/mintak.ts'
-import { CSOPORT_MAX, hash01 } from './cel.ts'
+import { CSOPORT_MAX } from './cel.ts'
 import { EV } from './evek.ts'
 import { korl, type V3 } from './matek.ts'
 import { AMPY, PICW, ZP, cx, type Palya } from './palya.ts'
@@ -58,6 +58,18 @@ export function honlapCellaKozep(sor: number, oszlop: number, geo: HonlapGeo): V
   return [((oszlop + 0.5) / geo.oszlop - 0.5) * PICW, (0.5 - (sor + 0.5) / geo.sor) * geo.hp + geo.picY, ZP]
 }
 
+/** The four corners of the Honlap picture in the world (the page's label stands beside it). */
+export function honlapSarkok(geo: HonlapGeo): V3[] {
+  const y0 = geo.picY - geo.hp / 2
+  const y1 = geo.picY + geo.hp / 2
+  return [
+    [-PICW / 2, y0, ZP],
+    [PICW / 2, y0, ZP],
+    [-PICW / 2, y1, ZP],
+    [PICW / 2, y1, ZP],
+  ]
+}
+
 /**
  * The block of the picture under a screen point: the pointer's ray met with the picture's plane z = ZP (a 2 x 2 solve: on a plane the projection is a ratio of linear functions), then the grid.
  * Null when the plane is behind the camera, the ray runs along it, or the point is outside the picture.
@@ -89,26 +101,21 @@ export function blokkKepponton(sor: number, oszlop: number, szelesseg: number, m
   return blokkRacs(szelesseg, magassag, oszlopDb).blokk(sor, oszlop)
 }
 
-/**
- * The blocks the page's button shows, in its order: every block whose mean differs from the grid's most common block mean (the screenshot's own background), so that each press lands on
- * content, in a fixed order shuffled by the integer hash (no randomness: the same order on every visit). `rgba` is the grid's bytes as `honlapRGBA()` gives them.
- */
-export function honlapSorrend(rgba: Uint8Array, oszlop: number, sor: number): readonly { sor: number; oszlop: number }[] {
-  const kulcs = (i: number): number => (rgba[i * 4] << 16) | (rgba[i * 4 + 1] << 8) | rgba[i * 4 + 2]
-  const db = new Map<number, number>()
-  for (let i = 0; i < oszlop * sor; i++) db.set(kulcs(i), (db.get(kulcs(i)) ?? 0) + 1)
-  let hatter = -1
-  let legtobb = 0
-  for (const [k, n] of db) {
-    if (n > legtobb) {
-      legtobb = n
-      hatter = k
-    }
-  }
-  const ki: { sor: number; oszlop: number; h: number }[] = []
-  for (let i = 0; i < oszlop * sor; i++) if (kulcs(i) !== hatter) ki.push({ sor: Math.floor(i / oszlop), oszlop: i % oszlop, h: hash01(i, 7) })
-  ki.sort((a, b) => a.h - b.h)
-  return ki.map(({ sor: s, oszlop: o }) => ({ sor: s, oszlop: o }))
+export { honlapSorrend } from '../content/mintak.ts'
+
+/** How fast a Honlap burst fades: strength = exp(-BURST_LECSENGES * seconds since the hit). */
+export const BURST_LECSENGES = 3
+
+/** The burst strength `eltelt` seconds after the hit: 1 at the hit (and for a negative time), exp(-3 * eltelt) after, 0 once that is below 0.001. */
+export function burstErtek(eltelt: number): number {
+  if (eltelt <= 0) return 1
+  const v = Math.exp(-BURST_LECSENGES * eltelt)
+  return v < 0.001 ? 0 : v
+}
+
+/** The pointer strength the particle shader gets (uniform u_d.z): Math.min(4, Math.max(er, 4 * burst)) (4 cancels the formed picture's 0.75 damping). */
+export function burstErosseg(er: number, burst: number): number {
+  return Math.min(4, Math.max(er, 4 * burst))
 }
 
 /** The k-th press of the button (k from 0); the order repeats after the last block. Null only for a picture that is all background. */
@@ -173,6 +180,9 @@ export function kiemelesAlfa(n: number, kiemelt: number | null, ero: number): Fl
   return ki
 }
 
+/** How long the dimming takes to come or to go, in seconds (a still world switches it at once). */
+export const KIEMELES_IDO = 0.25
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Kapcsolat: the address types itself again
 
@@ -190,18 +200,33 @@ export function ujragepeles(ora: number, kezdet: number | null, most: number, te
   return Math.min(ora, teljes * t)
 }
 
-/** Whether a screen point is over the drawn address: the screen box of the ink's world box (kapcsolat.ts `doboz`, on the text plane z = 0) with `res` pixels of slack. */
-export function cimTalalat(doboz: { x0: number; x1: number; y0: number; y1: number }, vp: Float32Array, sw: number, sh: number, px: number, py: number, res = 6): boolean {
+/** The replay's normalized progress in (0, 1) while it runs, or 0 outside it (the state the tests read). */
+export function ujragepelesAllas(kezdet: number | null, most: number, hossz = UJRAGEPELES_HOSSZ): number {
+  if (kezdet === null) return 0
+  const t = (most - kezdet) / hossz
+  if (t >= 1 || t < 0) return 0
+  return Math.max(0.001, t)
+}
+
+/** The screen box of the drawn address (kapcsolat.ts `doboz`, on the text plane z = 0), or null when any corner is behind the camera. */
+export function cimKeret(doboz: { x0: number; x1: number; y0: number; y1: number }, vp: Float32Array, sw: number, sh: number): { x0: number; y0: number; x1: number; y1: number } | null {
   const sarkok = [
     kepre(vp, [doboz.x0, doboz.y0, 0], sw, sh),
     kepre(vp, [doboz.x1, doboz.y0, 0], sw, sh),
     kepre(vp, [doboz.x0, doboz.y1, 0], sw, sh),
     kepre(vp, [doboz.x1, doboz.y1, 0], sw, sh),
   ]
-  if (sarkok.some((s) => s === null)) return false
+  if (sarkok.some((s) => s === null)) return null
   const xs = sarkok.map((s) => s!.x)
   const ys = sarkok.map((s) => s!.y)
-  return px >= Math.min(...xs) - res && px <= Math.max(...xs) + res && py >= Math.min(...ys) - res && py <= Math.max(...ys) + res
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
+}
+
+/** Whether a screen point is over the drawn address: the screen box of the ink's world box (kapcsolat.ts `doboz`, on the text plane z = 0) with `res` pixels of slack. */
+export function cimTalalat(doboz: { x0: number; x1: number; y0: number; y1: number }, vp: Float32Array, sw: number, sh: number, px: number, py: number, res = 6): boolean {
+  const k = cimKeret(doboz, vp, sw, sh)
+  if (!k) return false
+  return px >= k.x0 - res && px <= k.x1 + res && py >= k.y0 - res && py <= k.y1 + res
 }
 
 /** The long press: down at least this long (ms) and moved at most `KOPPINTAS_MOZGAS` pixels. A tap: up within `KOPPINTAS_IDO` ms. */
@@ -209,10 +234,24 @@ export const HOSSZU_NYOMAS = 450
 export const KOPPINTAS_IDO = 300
 export const KOPPINTAS_MOZGAS = 8
 
+/** Whether a `contextmenu` event belongs to a press that started on the drawn address and stayed within `KOPPINTAS_MOZGAS`. */
+export function cimMenu(start: Pont | null, x: number, y: number): boolean {
+  return start !== null && Math.hypot(x - start.x, y - start.y) <= KOPPINTAS_MOZGAS
+}
+
 /** What a press was: a tap, a long press, or neither (a drag is a scroll and belongs to the page). */
 export function nyomasFajta(dx: number, dy: number, ms: number): 'koppintas' | 'hosszu' | null {
   if (Math.hypot(dx, dy) > KOPPINTAS_MOZGAS) return null
   if (ms >= HOSSZU_NYOMAS) return 'hosszu'
   if (ms <= KOPPINTAS_IDO) return 'koppintas'
   return null
+}
+
+/** A pointer event whose target is inside one of these (a control, a panel box, or the home page's control bar `.vsav`, src/site/vilag-sav/, whose opaque strip and rail cover the world) belongs to the page and is never world input; a stop section itself (`section[data-vilag-megallo]`, taller than the screen) is the stretch of the route and stays the world input. */
+export const NEM_VILAG = 'a, button, input, select, textarea, label, details, .vf-panel, [data-vilag-megallo] > .in, .vsav'
+
+/** A pick in the world: a mouse primary click within `KOPPINTAS_MOZGAS` at any duration, or a touch/pen tap (`nyomasFajta` is `'koppintas'`). */
+export function vilagKattintas(tipus: string, dx: number, dy: number, ms: number, gomb = 0): boolean {
+  if (tipus === 'mouse') return gomb === 0 && Math.hypot(dx, dy) <= KOPPINTAS_MOZGAS
+  return nyomasFajta(dx, dy, ms) === 'koppintas'
 }

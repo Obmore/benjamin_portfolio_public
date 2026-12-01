@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // Stage 2 fixed control bar on the world home page (contract K1-K10).
 // Chromium on SwiftShader: world mode is admitted via `window.__vilagProba = { szoftveres: true }`.
 test.describe.configure({ timeout: 240_000 })
 
-const MEGALLOK = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
-type MegalloId = (typeof MEGALLOK)[number]
-const MEGALLO_P: Readonly<Record<MegalloId, number>> = { nyitas: 0, gepadat: 0.15, honlap: 0.39, evek: 0.56, palyazat: 0.76, partnerek: 0.8, kapcsolat: 1 }
+/** The rail's keys: one per stop, except the works station's five works, which are one key (the first work's stop). */
+const SIN = MEGALLOK.filter((id) => !id.startsWith('munka-') || id === MUNKA_MEGALLOK[0])
 
 const html = (page: Page) => page.locator('html')
 const osztaly = (nev: string) => new RegExp(`(^|\\s)${nev}(\\s|$)`)
@@ -129,15 +129,21 @@ test('K3: the bar replaces the header navigation in world mode and Kapcsolat mov
   expect(await fazis(page)).toBe('nyitva')
 })
 
-test('K6: the chapter rail lists the stops in order, jumps on click and tracks scroll', async ({ page }) => {
+test('K6: the chapter rail lists the stops in order, the five works as one key, jumps on click and tracks scroll', async ({ page }) => {
   await vilagNyit(page)
   const gombok = page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet')
   const ids = await gombok.evaluateAll((els) => els.map((el) => el.getAttribute('data-megallo')))
   const megallokIds = await page.evaluate(() => window.__vilagFooldal!.megallok().map((m) => m.id))
-  expect(ids).toEqual([...MEGALLOK])
-  expect(ids).toEqual(megallokIds)
+  expect(megallokIds).toEqual([...MEGALLOK])
+  expect(ids).toEqual(SIN)
 
-  const harmadikId = MEGALLOK[2]
+  // any work's stop makes the works key current
+  await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), MUNKA_MEGALLOK[2])
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe(MUNKA_MEGALLOK[2])
+  await expect(page.locator(`[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="${MUNKA_MEGALLOK[0]}"]`)).toHaveAttribute('aria-current', 'step')
+  await expect(page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[aria-current="step"]')).toHaveCount(1)
+
+  const harmadikId = SIN[2]
   const harmadik = gombok.nth(2)
   await harmadik.click()
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe(harmadikId)
@@ -178,7 +184,7 @@ test('K7: the pause and sound switches drive the world controller and reflect it
 test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does not scroll back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await vilagNyit(page)
-  const id = MEGALLOK[3]
+  const id: MegalloId = 'evek'
   const gomb = page.locator(`[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="${id}"]`)
   await gomb.focus()
   await page.keyboard.press('Enter')

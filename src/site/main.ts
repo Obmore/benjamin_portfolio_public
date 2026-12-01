@@ -2,6 +2,7 @@
 // behaviour (a lazy chunk) and the small standalone scripts a page may need.
 // Why `?worker&url`: it bundles each *-futtat.ts on its own, so no chunk is shared with another page entry and no new head tag appears. The files must not rely on worker globals.
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url'
+import jatekokUrl from './fooldal/jatekok.ts?worker&url'
 import meresUrl from './meres-futtat.ts?worker&url'
 import retegekUrl from './retegek-futtat.ts?worker&url'
 import vilagFooldalUrl from './vilag-fooldal-futtat.ts?worker&url'
@@ -153,6 +154,10 @@ function meresBetoltes() {
 function retegekBetoltes() {
   if (document.querySelector('[data-kij], [data-rt]')) onalloModul(retegekUrl)
 }
+// The world chapters' games, page side (src/site/fooldal/jatekok.ts): appended only on a page that carries a game control.
+function jatekokBetoltes() {
+  if (document.querySelector('[data-jatek]')) onalloModul(jatekokUrl)
+}
 
 const NEZET_KULCS = 'vilag-nezet'
 
@@ -209,7 +214,7 @@ if (vilagEngedelyezett) {
 if (vilagEngedelyezett && !simaValasztott) {
   // the world layout of the page's own stylesheet (fooldal/vilag-elrendezes.css) from now on, before the world's files arrive: no plain-then-world jump
   root.classList.add('vilag-var')
-  for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes]) {
+  for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes, jatekokBetoltes]) {
     try { init() } catch { /* each init is independent */ }
   }
   window.addEventListener('vilagfooldal:sima', simaIndit, { once: true })

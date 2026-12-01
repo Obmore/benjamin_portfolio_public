@@ -7,6 +7,8 @@ import type { Idoszak } from '../content/tapasztalat.ts'
 import { CSOPORT_MAX, VONAL_RETEG, VONAL_SZIN, VonalEpito, type Cel, type KepzesAdat } from './cel.ts'
 import type { Felirat } from './feliratok.ts'
 import { korl, kevP, sm, type V3 } from './matek.ts'
+// jatek.ts imports EV from this file; neither module uses the other's exports while it loads, so the cycle is safe, keep it that way.
+import { KIEMELES_IDO, kiemelesAlfa } from './jatek.ts'
 
 /** The size of a cell and of a lane, the height of a high channel, and the floor (the channels' low state) in world units. */
 export const EV = { cella: 2.8, sav: 2.2, mag: 1.3, padlo: 0, fov: (46 * Math.PI) / 180 } as const
@@ -39,6 +41,10 @@ export interface EvekAdat extends KepzesAdat {
   futnak(c: number): number
   /** The year cell under the camera while the cursor sweeps, or null once the whole diagram is in view. */
   cella(pl: number): number | null
+  /** The lane kept bright while the others dim, docs/brief/4-jatekos-reteg.md 4.3, or null for none; `azonnal` switches the dimming at once, for a still world. */
+  kiemel(i: number | null, azonnal?: boolean): void
+  /** Moves the dimming toward its target by `dt` seconds, KIEMELES_IDO for the whole way, Infinity lands at once; true while it still changed. */
+  kiemelesLep(dt: number): boolean
 }
 
 /** The scene for the periods and the build year. */
@@ -101,6 +107,11 @@ export function evekAdat(idoszakok: readonly Idoszak[], epitesEv: number): EvekA
   const dur = 0.3
   const csoportok = new Float32Array(CSOPORT_MAX * 4)
   for (let i = 0; i < CSOPORT_MAX; i++) csoportok[i * 4 + 3] = 1
+  // `kiemelt` is the lane kept bright and stays while the dimming fades out, `celSav` the lane asked for, `ero` the dimming strength 0..1; the group array is rewritten only when one of them changes
+  let kiemelt: number | null = null
+  let celSav: number | null = null
+  let ero = 0
+  const kiemelesIr = (): void => csoportok.set(kiemelesAlfa(lanes, kiemelt, ero))
   const cellaAt = (x: number): number => korl(Math.floor(x / EV.cella), 0, n - 1)
   const futnak = (c: number): number => g.csatornak.filter((k) => c >= k.kezd && c < k.vege).length
   const ora = (pl: number): number => (1 + dur) * sm(0.02, 0.5, pl)
@@ -136,6 +147,22 @@ export function evekAdat(idoszakok: readonly Idoszak[], epitesEv: number): EvekA
     },
     ora,
     csoportok: () => csoportok,
+    kiemel(i, azonnal = false) {
+      celSav = i
+      if (i !== null) kiemelt = i
+      if (azonnal) ero = i === null ? 0 : 1
+      if (i === null && ero === 0) kiemelt = null
+      kiemelesIr()
+    },
+    kiemelesLep(dt) {
+      const cel = celSav === null ? 0 : 1
+      if (ero === cel) return false
+      const lepes = dt / KIEMELES_IDO
+      ero = cel > ero ? Math.min(cel, ero + lepes) : Math.max(cel, ero - lepes)
+      if (ero === 0 && celSav === null) kiemelt = null
+      kiemelesIr()
+      return true
+    },
     minta: (pl) => (pl < 0.36 ? cellaAt(pose(pl, 1.6).tgt[0]) : null),
     ertek: (pl) => (pl < 0.36 ? futnak(cellaAt(pose(pl, 1.6).tgt[0])) / Math.max(1, lanes) : 0.5),
     feny: () => null,

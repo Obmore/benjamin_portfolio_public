@@ -99,7 +99,9 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   fejezetekNav.setAttribute('aria-label', VILAG_SAV.fejezetekNev)
   const fejezetLista = document.createElement('ol')
   const fejezetGombok: HTMLButtonElement[] = []
-  for (const m of vezerlo.megallok()) {
+  // one key per chapter (savNezet groups the works station's five stops into one)
+  const fejezetKulcsok = savNezet({ megallok: vezerlo.megallok(), aktualis: '', szunetel: false, hangBe: false, sotet: null }).fejezetek
+  for (const m of fejezetKulcsok) {
     const li = document.createElement('li')
     const gomb = document.createElement('button')
     gomb.type = 'button'

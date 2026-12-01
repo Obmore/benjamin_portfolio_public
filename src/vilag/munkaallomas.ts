@@ -6,6 +6,7 @@
 // out from the picture's background; brighter when it stands out more, in the hot pen when the picture's own colour there is saturated, e.g. a button). What is dressing: the two layer frames and their
 // contents (rows and a grid that say nothing: they are what rules and data look like), the light, the path and the floor.
 import { CSOPORT_MAX, VONAL_RETEG, VONAL_SZIN, VonalEpito, type Cel, type KepzesAdat } from './cel.ts'
+import { MUNKA_SETA, munkaPl } from './idovonal.ts'
 import { kepre } from './jatek.ts'
 import { korl, kevP, sm, type V3 } from './matek.ts'
 
@@ -25,8 +26,8 @@ export const TELIT = 0.5
 /** A block is drawn in the hot pen when its colour is at least this saturated (HSV saturation of the stored bytes) and stands at least `HOT_KUSZOB` from the background. */
 export const HOT_TELITETTSEG = 0.35
 export const HOT_KUSZOB = 0.08
-/** Where the walk along the screens starts and ends on the scene's progress (the first screen is reached at `SETA.a`, the last at `SETA.b`). */
-export const SETA = { a: 0.3, b: 0.9 } as const
+/** Where the walk along the screens starts and ends on the scene's progress (the first screen is reached at `SETA.a`, the last at `SETA.b`): the route's own numbers (idovonal.ts). */
+export const SETA = MUNKA_SETA
 
 /** A work's picture as the station gets it: the grid of block means as RGB bytes (`oszlop` x `sor` triples, row-major from the top), as `munkaRGB` gives them. */
 export interface MunkaKepRacs {
@@ -216,7 +217,7 @@ export function munkaAllomasAdat(kepek: readonly MunkaKepRacs[]): MunkaAllomasAd
     const k0 = Math.min(Math.floor(u), S - 2)
     return k0 + sm(0.25, 0.75, u - k0)
   }
-  const plFokusz = (k: number): number => (S === 1 ? SETA.a : SETA.a + ((SETA.b - SETA.a) * korl(Math.round(k), 0, S - 1)) / (S - 1))
+  const plFokusz = (k: number): number => munkaPl(k, S)
   const szet = (pl: number): number => {
     const f = fokusz(pl)
     return (1 - sm(0.02, 0.3, Math.abs(f - Math.round(f)))) * sm(SETA.a - 0.08, SETA.a, pl)
@@ -285,7 +286,7 @@ export function munkaAllomasAdat(kepek: readonly MunkaKepRacs[]): MunkaAllomasAd
   }
 
   const dur = 0.35
-  const ora = (pl: number): number => (1 + dur) * sm(0.02, 0.3, pl)
+  const ora = (pl: number): number => (1 + dur) * sm(0.02, SETA.a, pl)
   const tan = Math.tan(ALLOMAS.fov / 2)
   const poz = (pl: number, asp: number): { eye: V3; tgt: V3 } => {
     const a = Math.max(asp, 0.3)
@@ -348,7 +349,7 @@ export function munkaAllomasAdat(kepek: readonly MunkaKepRacs[]): MunkaAllomasAd
     },
     padloFeny(pl) {
       const h = hely(fokusz(pl))
-      return { pont: [h.x, 0, ALLOMAS.ut + 0.6], ero: 2.5 * sm(0.2, SETA.a, pl) }
+      return { pont: [h.x, 0, ALLOMAS.ut + 0.6], ero: 2.5 * sm(0.15, SETA.a, pl) }
     },
   }
 }

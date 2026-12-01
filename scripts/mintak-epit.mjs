@@ -13,7 +13,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { blokkAtlag } from '../src/content/mintak.ts'
-import { teny } from '../src/content/munkak.ts'
+import { ALLOMAS_MUNKAK, teny } from '../src/content/munkak.ts'
 import { demoKijelzes, gepadatFuttatas } from './lib/demo-futtatas.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -21,8 +21,8 @@ const CEL = path.join(root, 'src/content/mintak.ts')
 const KEP = 'public/work/lelek-es-nyelv-telefon.webp'
 const OSZLOP = 40 // the world's grid width (M0b): 40 columns, rows follow from the picture's aspect
 const MUNKA_CEL = path.join(root, 'src/content/munka-mintak.ts')
-/** The works station's screens, in the order of the home page's controller keys (src/content/fooldal.ts FOOLDAL_MUNKAK; scripts/munka-mintak.test.mjs keeps the two equal). */
-const MUNKA_SORREND = ['kezikonyv', 'lapszabaszat', 'adatgyujto', 'rollin', 'lelek-es-nyelv']
+/** The works station's screens, in the station's order (src/content/munkak.ts ALLOMAS_MUNKAK: the home page's controller keys; scripts/munka-mintak.test.mjs keeps the three equal). */
+const MUNKA_SORREND = ALLOMAS_MUNKAK
 /** The works station's grid width: 32 columns, so a 16:10 picture gives 20 rows. */
 const MUNKA_OSZLOP = 32
 /** The file a work's detail picture is served from (the larger one where there are two sizes). */

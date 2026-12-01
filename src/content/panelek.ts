@@ -5,10 +5,14 @@ import { JEL } from './fooldal.ts'
 import { KALAND } from './kaland.ts'
 import { PALYAZAT_BE } from './kapcsolok.ts'
 import { MINTAK } from './mintak.ts'
+import { ALLOMAS_MUNKAK } from './munkak.ts'
 import { PALYAZAT } from './palyazat.ts'
 
+/** The works station's stops, one per work in the station's order (src/content/munkak.ts `ALLOMAS_MUNKAK`). */
+export const MUNKA_MEGALLOK = ALLOMAS_MUNKAK.map((id) => `munka-${id}` as const)
+export type MunkaMegalloId = (typeof MUNKA_MEGALLOK)[number]
 /** The stops of the route in reading order (§4). `partnerek` has no scene of its own; it sits just before the hand-over into Kapcsolat begins (after the Pályázat rest, or after the Évek rest in a build without Pályázat; src/site/vilag-fooldal/utvonal.ts `partnerekHely`). */
-const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
+const MINDEN_MEGALLO = ['nyitas', 'gepadat', 'honlap', ...MUNKA_MEGALLOK, 'evek', 'palyazat', 'partnerek', 'kapcsolat'] as const
 export type MegalloId = (typeof MINDEN_MEGALLO)[number]
 
 /** The stops of a build; without the Pályázat chapter every other stop in the same order. */
@@ -43,6 +47,9 @@ const G = KALAND.gepadat
 const H = KALAND.honlap
 const V = KALAND.evek
 const P = PALYAZAT
+const M = KALAND.munkak
+/** The works the station's stops show, in the station's order (each one is a work of the home page, so its words are the home page's own: J). */
+const ALLOMAS_TETELEK = ALLOMAS_MUNKAK.map((id) => M.tetelek.find((t) => t.id === id)).filter((t) => t !== undefined)
 
 /**
  * Every Ú string (a proposal the owner has not approved, see the header of kaland.ts) that a panel renders. Stage 7 (the live switch) is the owner's approval of exactly this list;
@@ -53,6 +60,17 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   G.ikerOsszegzes,
   G.ikerCim,
   ...GEPADAT_SOROK,
+  // the Gépadat game control: its label, and the readout its output shows before any input (every other readout it can show has the same Ú format, KALAND.gepadat.olvasat)
+  KALAND.jatek.gepadat,
+  G.olvasat(0),
+  // the Évek game control: its label, the value text of "no row", and the value text of each row, the Ú format KALAND.jatek.evek.sor
+  KALAND.jatek.evek.felirat,
+  KALAND.jatek.evek.nincs,
+  ...V.sorok.map((s) => KALAND.jatek.evek.sor(s.ev, s.terulet)),
+  // the Honlap game control: its button, the original picture summary, and the template of every sentence its output can show
+  KALAND.jatek.honlap.gomb,
+  KALAND.jatek.honlap.kep,
+  KALAND.jatek.honlap.sablon,
   H.minta,
   H.meretek,
   V.mondat,
@@ -67,6 +85,8 @@ export const PANEL_JOVAHAGYOTT: readonly string[] = [
   H.cim,
   H.mondat,
   H.link.felirat,
+  M.cim,
+  ...ALLOMAS_TETELEK.flatMap((t) => [t.cim, t.mondat, t.link.felirat]),
   V.cim,
   V.tablazat.felirat,
   V.tablazat.ev,

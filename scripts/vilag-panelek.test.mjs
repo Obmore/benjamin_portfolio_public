@@ -44,16 +44,36 @@ const RENDER = [renderToStaticMarkup(createElement(VilagMegallok))]
 const G = MINTAK.gepadat
 const szam = (x) => x.toFixed(1).replace('.', ',').replace('-', '\u{2212}')
 
-test('panels: the stops are the route chapters in order, plus the opening and Partnerek', () => {
-  assert.deepEqual(MEGALLOK, ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
+const MUNKA = ['munka-kezikonyv', 'munka-lapszabaszat', 'munka-adatgyujto', 'munka-rollin', 'munka-lelek-es-nyelv']
+
+test('panels: the stops are the route chapters in order (the works chapter one stop per work), plus the opening and Partnerek', () => {
+  assert.deepEqual(MEGALLOK, ['nyitas', 'gepadat', 'honlap', ...MUNKA, 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
   assert.deepEqual([...MEGALLOK], [...UTVONAL.MEGALLOK], 'the same stops as the scroll-to-route mapping')
   const fejezetek = FEJEZETEK.map((f) => f.id)
-  assert.deepEqual(MEGALLOK.filter((m) => fejezetek.includes(m)), fejezetek, 'every world chapter has a stop, in the route order')
+  // a works stop stands for the works chapter; the chapter's first stop is where its route key goes
+  const fejezetSor = [...new Set(MEGALLOK.map((m) => (m.startsWith('munka-') ? 'munkak' : m)))]
+  assert.deepEqual(fejezetSor.filter((m) => fejezetek.includes(m)), fejezetek, 'every world chapter has a stop, in the route order')
 })
 
-test('panels: a build without the Pályázat chapter has the six other stops, in the same order', () => {
-  assert.deepEqual([...megallokLista(true)], ['nyitas', 'gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
-  assert.deepEqual([...megallokLista(false)], ['nyitas', 'gepadat', 'honlap', 'evek', 'partnerek', 'kapcsolat'])
+test('panels: a build without the Pályázat chapter has the eleven other stops, in the same order', () => {
+  assert.deepEqual([...megallokLista(true)], ['nyitas', 'gepadat', 'honlap', ...MUNKA, 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
+  assert.deepEqual([...megallokLista(false)], ['nyitas', 'gepadat', 'honlap', ...MUNKA, 'evek', 'partnerek', 'kapcsolat'])
+})
+
+test('panels: the works stops are the home page\'s own works, each with its own words and link, one rail key between them', () => {
+  const html = RENDER[0]
+  const megallok = [...html.matchAll(/data-vilag-megallo="(munka-[^"]+)"[^>]*data-vilag-fejezet="munkak"/g)].map((m) => m[1])
+  assert.deepEqual(megallok, MUNKA)
+  for (const id of MUNKA) {
+    const t = KALAND.munkak.tetelek.find((x) => `munka-${x.id}` === id)
+    assert.ok(t, `${id} is a work of the home page`)
+    const blokk = html.slice(html.indexOf(`data-vilag-megallo="${id}"`))
+    const vege = blokk.indexOf('</article>')
+    const sajat = blokk.slice(0, vege)
+    assert.ok(sajat.includes('vf-cimke'), `${id}: its box is the label the label layer pins`)
+    for (const s of [t.cim, t.mondat, t.link.felirat]) assert.ok(szovegek(sajat).includes(s), `${id}: ${s}`)
+    assert.ok(sajat.includes(`href="${t.link.href}"`), `${id}: its own link`)
+  }
 })
 
 test('panels: the Gépadat list uses the route\'s own hour marks and extremes (one rule, not two)', () => {

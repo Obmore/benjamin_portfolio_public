@@ -22,7 +22,8 @@ uniform vec3 u_eye, u_right, u_up;
 uniform vec4 u_a;          // time s, N-1, vmin, vmax
 uniform vec4 u_b;          // ribbon length, height amplitude, picture morph 0..1, K = canvas height px / (2 tan(fov/2))
 uniform vec4 u_c;          // picture cols, rows, particles per cell, picture z
-uniform vec4 u_d;          // pointer ndc x, y, strength 0..1, aspect
+uniform vec4 u_d;          // pointer x, y in the scene's own ndc (the framed viewport's), strength 0..1, the scene's aspect
+uniform vec4 u_kr;         // the framing (matek.ts Keretezes): sx, sy, tx, ty; u_vp draws into the canvas' clip space, (nd - u_kr.zw) / u_kr.xy is the scene's own ndc
 uniform vec4 u_e;          // picture width (world), mode (0 particles, 1 the thread, 2 dust), thread point count, max sprite px
 uniform vec4 u_f;          // depth of field: focus distance, aperture (world), max bokeh px, on (0/1)
 uniform vec4 u_g;          // density compensation (1 at the reference count), the strands' gain in this draw (a look cross-fades points and comets), the picture's centre height, the entrance (0..1: the atmosphere coming in)
@@ -89,8 +90,8 @@ void main(){
     if (u_n.x > 0.5) { float hh = ps.y - u_n.y; ps.y = u_n.y - hh; mir = u_n.z * exp(-max(hh, 0.0) * 0.45) * (1.0 - smoothstep(0.3, 0.7, u_b.z)); }
     float ds = length(ps - u_eye);
     vec4 cs = u_vp * vec4(ps, 1.0);
-    float hpx = u_b.w * 0.9326;   // canvas height in px (K = H / (2 tan 25 deg))
-    cs.x += u_e.z * 2.0 / (hpx * u_d.w) * cs.w;
+    float hpx = u_b.w * 0.9326;   // the scene's height in px (K = H sy / (2 tan 25 deg))
+    cs.x += u_e.z * 2.0 * u_kr.x / (hpx * u_d.w) * cs.w;   // u_e.z canvas px whatever the framing: hpx * u_d.w is the framed width
     gl_Position = cs;
     v_col = mix(u_pen, u_hot, 0.6) * u_k.z * 0.55 * mir * exp(-ds * 0.03) * smoothstep(0.0, 0.02, us) * smoothstep(1.0, 0.98, us) * smoothstep(0.7, 2.6, ds) * (1.0 - smoothstep(0.0, 0.5, u_b.z));
     v_sq = 0.0; v_bl = 0.0;
@@ -150,7 +151,7 @@ void main(){
 
   // the pointer pushes the cloud apart in the view plane (a response to input, never idle motion)
   vec4 cl = u_vp * vec4(pos, 1.0);
-  vec2 nd = cl.xy / cl.w;
+  vec2 nd = (cl.xy / cl.w - u_kr.zw) / u_kr.xy;   // the scene's own ndc, where the pointer is given
   vec2 dd = (nd - u_d.xy) * vec2(u_d.w, 1.0);
   float f = exp(-dot(dd, dd) * 9.0) * u_d.z * (1.0 - 0.75 * m);
   vec2 dir = dd / (length(dd) + 1e-3);
@@ -211,7 +212,8 @@ uniform vec3 u_eye, u_right, u_up;
 uniform vec4 u_a;          // time s, the formation clock, targets, settle time (clock units)
 uniform vec4 u_b;          // the way the particles travel when they arrive (unit vector), how far upstream they start
 uniform vec4 u_c;          // K = canvas height px / (2 tan(fov/2)), max sprite px, radius of the unformed cloud, a comet's length (world units)
-uniform vec4 u_d;          // pointer ndc x, y, strength 0..1, aspect
+uniform vec4 u_d;          // pointer x, y in the scene's own ndc (the framed viewport's), strength 0..1, the scene's aspect
+uniform vec4 u_kr;         // the framing (matek.ts Keretezes): sx, sy, tx, ty; u_vp draws into the canvas' clip space, (nd - u_kr.zw) / u_kr.xy is the scene's own ndc
 uniform vec4 u_f;          // depth of field: focus distance, aperture (world), max bokeh px, on (0/1)
 uniform vec4 u_g;          // density compensation, the look's comet gain, the scene's exposure, the entrance (0..1)
 uniform vec4 u_h;          // look: strand spread scale, sprite size scale, comet tail dim, 0
@@ -280,7 +282,7 @@ void main(){
 
   // the pointer pushes the cloud apart in the view plane (a response to input, never idle motion)
   vec4 cl = u_vp * vec4(pos, 1.0);
-  vec2 nd = cl.xy / cl.w;
+  vec2 nd = (cl.xy / cl.w - u_kr.zw) / u_kr.xy;   // the scene's own ndc, where the pointer is given
   vec2 dd = (nd - u_d.xy) * vec2(u_d.w, 1.0);
   float f = exp(-dot(dd, dd) * 9.0) * u_d.z * (1.0 - 0.7 * m);
   vec2 dir = dd / (length(dd) + 1e-3);

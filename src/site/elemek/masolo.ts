@@ -5,6 +5,7 @@
 // Reduced motion draws and takes back the answer whole in 150 to 200 ms, nothing moving, nothing orange.
 
 import { anim, rc, type Anim } from './anim.ts'
+import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 
 const NS = 'http://www.w3.org/2000/svg'
 const HOLD_MS = 4000
@@ -249,7 +250,13 @@ function onClick(e: MouseEvent): void {
   const tok = ++s.tok
   const adr = q<HTMLAnchorElement>(root, '.cmz-cim')?.getAttribute('href')?.replace(/^mailto:/, '') ?? ''
   masol(adr, t, () => tok === s.tok).then(
-    () => { if (tok === s.tok) valasz(s, true) },
+    () => {
+      if (tok === s.tok) {
+        valasz(s, true)
+        // the world replays the address
+        document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'kapcsolat', i: null, forras: 'lap' } }))
+      }
+    },
     () => { if (tok === s.tok) valasz(s, false) },
   )
 }

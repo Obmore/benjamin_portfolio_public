@@ -6,7 +6,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { MUNKA_KEPEK, munkaRGB } from '../src/content/munka-mintak.ts'
 import { blokkRacs } from '../src/content/mintak.ts'
-import { teny } from '../src/content/munkak.ts'
+import { ALLOMAS_MUNKAK, teny } from '../src/content/munkak.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -46,6 +46,7 @@ test('Munkák: one picture per work of the home page, in the order of its contro
     MUNKA_KEPEK.map((k) => k.id),
     sorrend,
   )
+  assert.deepEqual([...ALLOMAS_MUNKAK], sorrend, 'the station\'s order (the page\'s works stops) is the controller\'s')
   for (const k of MUNKA_KEPEK) {
     const t = teny(k.id)
     assert.ok(t.kep, `${k.id} has a picture`)
