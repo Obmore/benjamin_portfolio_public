@@ -17,7 +17,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo
 import { hudEpit } from './hud.ts'
 import { evekAdat, type EvekAdat } from './evek.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
-import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, kepre, nyomasFajta, savAt, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
+import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, UJRAGEPELES_HOSSZ, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, kepre, nyomasFajta, savAt, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
@@ -1041,9 +1041,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
-  // the "Mérés" key: the synchronous cost of one frame in sixteen fixed configurations. Every effect and layer is measured ALONE against the bare base (all effects and layers off, the stage look
+  // the "Mérés" key: the synchronous cost of one frame in nineteen fixed configurations. Every effect and layer is measured ALONE against the bare base (all effects and layers off, the stage look
   // pinned so that the base is the same in every row), then the look as it stands on the route at three places of the first scene (written in its own progress: 0.1 is the wide opening, 0.35 the flight
-  // (the comets), 0.9 the picture close up) and once at render scale 0.7, then the three formation scenes where each chapter reads best and one hand-over, where two scenes are drawn at once.
+  // (the comets), 0.9 the picture close up) and once at render scale 0.7, then the three formation scenes where each chapter reads best, one hand-over where two scenes are drawn at once, and the three game rows at the end.
   async function merj(n = 30): Promise<string[]> {
     if (merjFut || !gl || !post || !nyitott) return []
     merjFut = true
@@ -1061,11 +1061,15 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       be: GAZDAG_HATASOK.map((k) => hatasok[k].be),
       ret: { ...retegek },
       rogzitett: nezetRogzitett,
+      burst,
+      burstPont,
+      oraFelulir: kapcsolatKepzes?.oraFelulir ?? null,
     }
     const px = new Uint8Array(4)
     const sor: string[] = []
-    type Sor = { cim: string; hatas?: HatasNev; reteg?: RetegNev; igy?: boolean; s: number; p: number }
+    type Sor = { cim: string; hatas?: HatasNev; reteg?: RetegNev; igy?: boolean; s: number; p: number; jatek?: 'honlap' | 'evek' | 'kapcsolat' }
     const E = ELSO_SZAKASZ
+    const kulcs = (id: FejezetId): number => FEJEZETEK.find((f) => f.id === id)?.nyugalom ?? 0
     const cfg: Sor[] = [
       { cim: 'alap', s: 1, p: 0.1 * E },
       { cim: 'alap', s: 1, p: 0.9 * E },
@@ -1082,6 +1086,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       // the formation scenes at the place where each chapter reads best, and the hand-over where two scenes are drawn at once
       ...FEJEZETEK.slice(2).map((f): Sor => ({ cim: 'nézet így', igy: true, s: 1, p: f.nyugalom })),
       { cim: 'nézet így, két jelenet', igy: true, s: 1, p: ATMENET_KOZEP[1] },
+      // the games, each pinned at its chapter's key (docs/brief/4-jatekos-reteg.md 5)
+      { cim: 'Honlap szórás', igy: true, s: 1, p: kulcs('honlap'), jatek: 'honlap' },
+      { cim: 'Évek kiemelés', igy: true, s: 1, p: kulcs('evek'), jatek: 'evek' },
+      { cim: 'Kapcsolat újragépelés', igy: true, s: 1, p: kulcs('kapcsolat'), jatek: 'kapcsolat' },
     ]
     try {
       for (const r of cfg) {
@@ -1091,6 +1099,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         skala = r.s
         frissitDb()
         halado.ugrik(r.p)
+        burst = r.jatek === 'honlap' ? 1 : 0
+        if (r.jatek === 'honlap') burstPont = { x: 0, y: 0 }
+        evekD?.kiemel(r.jatek === 'evek' ? 2 : null, true)
+        if (kapcsolatKepzes) kapcsolatKepzes.oraFelulir = r.jatek === 'kapcsolat' ? (ora) => ujragepeles(ora, 0, UJRAGEPELES_HOSSZ / 2, kapcsolatTeljes) : null
         meret()
         const ts: number[] = []
         for (let i = 0; i < n; i++) {
@@ -1120,6 +1132,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       for (const [i, k] of GAZDAG_HATASOK.entries()) hatasok[k].be = mentve.be[i]
       Object.assign(retegek, mentve.ret)
       nezetRogzitett = mentve.rogzitett
+      burst = mentve.burst
+      burstPont = mentve.burstPont
+      if (kapcsolatKepzes) kapcsolatKepzes.oraFelulir = mentve.oraFelulir
+      evekD?.kiemel(savKiemelt, true)
       frissitDb()
       meret()
       merjFut = false
