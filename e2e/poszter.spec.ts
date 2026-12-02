@@ -85,7 +85,7 @@ test.describe('on a phone', () => {
         const szin = (v: string) => {
           const e = document.createElement('i')
           e.style.color = `var(${v})`
-          document.body.append(e)
+          document.querySelector('#nyitas')!.append(e) // the token scope the poster is painted in (a section may carry its own set)
           const c = getComputedStyle(e).color
           e.remove()
           return c
