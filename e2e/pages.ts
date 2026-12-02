@@ -24,4 +24,5 @@ export const DEMOS: Record<string, { label: string; href: string }> = {
   '/demos/kezikonyv/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-gepkonyv' },
   '/demos/lapszabaszat/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-lapszabaszat' },
   '/demos/tudaslap/': { label: 'Ott Benjámin főoldala', href: '/' },
+  '/demos/termekoldal-ellenorzo/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-termekleiras' },
 }

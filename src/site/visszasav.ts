@@ -22,6 +22,7 @@ export const DEMO_SAV: Record<string, DemoSav> = {
   kezikonyv: { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-gepkonyv' },
   lapszabaszat: { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-lapszabaszat' },
   tudaslap: { felirat: 'Ott Benjámin főoldala', cel: '/', egy: true },
+  'termekoldal-ellenorzo': { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-termekleiras' },
 }
 
 const JELOLO = 'data-ob-sav'
