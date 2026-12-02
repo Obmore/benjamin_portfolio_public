@@ -6,6 +6,7 @@ import { HOM_MAX, HOM_MIN, HOM_UTOLSO, fmt, homAblak, homTrend } from './jelalak
 import { fagyottSav, gepadatEszkoz, qrAbra } from './rajz'
 import { HatsoLap, LAP_SZELESSEG, erdeklodesHref, parLapok } from '../retegek/Rete'
 import { RETEG, type RetegPar } from '@/content/retegek'
+import { Poszter } from './Poszter'
 
 const N = JEL.nyito
 
@@ -89,6 +90,7 @@ export function Nyitas() {
   const rejt = (id: ParId) => (id === 'honlap' ? {} : { hidden: true })
   return (
     <section className="tsec opening" id="nyitas" aria-labelledby="h1" data-run="run" data-vilag-megallo="nyitas" data-vilag-cim={KALAND.fooldal.megallok.nyitas}>
+      <Poszter />
       <div className="in">
         <span className="lane-ssr" aria-hidden="true" />
         <p className="kick">{JEL.kicker}</p>

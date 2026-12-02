@@ -12,9 +12,9 @@
 import { programAsync, progU, rajzol, texR32F, type Prog } from './gl.ts'
 import { korl, sm, type Keretezes } from './matek.ts'
 import type { Szinek } from './jelenet.ts'
+import { ALAKOK, KERET_ARANY, type Alak } from './jelfutas-alak.ts'
 
-/** The page outline's aspect (height / width). */
-export const KERET_ARANY = 0.77
+export { KERET_ARANY }
 
 /** The picture's layout in stage units (x 0..aspect, y 0..1 down). */
 export interface JelfutasElrendezes {
@@ -80,30 +80,6 @@ export function jelfutasZona(x: number, e: JelfutasElrendezes): 0 | 1 | 2 {
   if (x >= e.kx - 0.02) return 2
   return x >= mix(e.x0, e.x1, 0.42) ? 1 : 0
 }
-
-// The page outline: rounded rectangles in the outline's own unit box (x 0..1, y 0..KERET_ARANY). [x, y, w, h, radius, kind (0 outline, 1 mosaic of cells), gain]
-type Alak = readonly [number, number, number, number, number, number, number]
-const ALAKOK: readonly Alak[] = [
-  [0, 0, 1, KERET_ARANY, 0.055, 0, 1.0], // the window
-  [0.21, 0.026, 0.73, 0.048, 0.024, 0, 0.9], // the address field
-  [0.045, 0.032, 0.034, 0.034, 0.017, 0, 1.1], // the three dots
-  [0.1, 0.032, 0.034, 0.034, 0.017, 0, 1.1],
-  [0.155, 0.032, 0.034, 0.034, 0.017, 0, 1.1],
-  [0.05, 0.12, 0.9, 0.3, 0.03, 0, 0.95], // the hero block
-  [0.09, 0.17, 0.46, 0.024, 0.012, 0, 1.4], // its two text bars and the button
-  [0.09, 0.22, 0.33, 0.024, 0.012, 0, 1.2],
-  [0.09, 0.3, 0.17, 0.056, 0.028, 0, 1.3],
-  [0.63, 0.16, 0.27, 0.22, 0, 1, 1.0], // the mosaic: the picture of the page as cells
-  [0.05, 0.49, 0.28, 0.23, 0.03, 0, 0.95], // three cards
-  [0.36, 0.49, 0.28, 0.23, 0.03, 0, 0.95],
-  [0.67, 0.49, 0.28, 0.23, 0.03, 0, 0.95],
-  [0.085, 0.54, 0.15, 0.02, 0.01, 0, 1.3], // each with a title bar and a text bar
-  [0.085, 0.59, 0.1, 0.016, 0.008, 0, 1.1],
-  [0.395, 0.54, 0.15, 0.02, 0.01, 0, 1.3],
-  [0.395, 0.59, 0.1, 0.016, 0.008, 0, 1.1],
-  [0.705, 0.54, 0.15, 0.02, 0.01, 0, 1.3],
-  [0.705, 0.59, 0.1, 0.016, 0.008, 0, 1.1],
-]
 
 /** A rounded rectangle's outline length (a mosaic counts by area). */
 const hossz = (a: Alak): number => (a[5] === 1 ? 9 * (a[2] + a[3]) : 2 * (a[2] - 2 * a[4]) + 2 * (a[3] - 2 * a[4]) + 2 * Math.PI * a[4])

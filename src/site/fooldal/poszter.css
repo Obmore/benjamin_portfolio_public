@@ -1,0 +1,37 @@
+/* The poster of the opening (src/site/fooldal/Poszter.tsx, poszter-rajz.ts): the Jelfutás picture as a still, for the visitors the 3D world is not for. The head script of index.html sets
+   `poszter-var` on <html> before the first paint when motion is reduced or the main pointer is not a fine hovering one (a phone, a tablet), and the world does not run there. Every colour is a token,
+   so the poster follows the page's theme; nothing here moves. Dots are zero-length strokes with round caps at a fixed pixel size (non-scaling-stroke), so they stay dust at any width.
+   The poster is a band above the opening's own grid: it takes its own room, so the opening below keeps its layout. */
+.poszter { display: none; }
+html.poszter-var .poszter { display: block; box-sizing: border-box; max-width: 1280px; margin: 0 auto 2rem; pointer-events: none; }
+.pz-in { position: relative; width: 100%; max-width: 52rem; aspect-ratio: 1200 / 440; }
+.pz-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pz-svg path, .pz-svg rect { vector-effect: non-scaling-stroke; }
+.pz-svg path, .pz-svg use { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pz-boke circle { fill: var(--jel); }
+.pz-finom { stroke: var(--tinta-halk); stroke-width: 1px; opacity: .4; }
+.pz-n1 { stroke: var(--jel); stroke-width: 1.5px; opacity: .6; }
+.pz-n2 { stroke: var(--jel); stroke-width: 2.3px; opacity: .55; }
+.pz-sz { stroke: var(--tinta-halk); stroke-width: 1.4px; opacity: .6; }
+.pz-t { stroke: var(--jel-forro); stroke-width: 2.2px; opacity: .9; }
+.pz-keret rect { fill: none; stroke: var(--jel-forro); stroke-width: 1.8px; stroke-dasharray: 0 5; stroke-linecap: round; }
+.pz-cellak rect { fill: var(--jel); }
+.pz-feny { stroke: var(--jel); stroke-width: 8px; opacity: .28; }
+.pz-vonal { stroke: var(--tinta); stroke-width: 2px; }
+.pz-cimkek { position: absolute; inset: 100% 0 auto; margin: .375rem 0 0; height: 1.25rem; font-family: 'Martian Mono', ui-monospace, monospace; font-size: .6875rem; line-height: 1.25rem; font-weight: 500; letter-spacing: .1em; color: var(--tinta-halk); white-space: nowrap; }
+.pz-cimkek span { position: absolute; top: 0; left: var(--x); }
+/* from a tablet up the picture stands over the opening's text column (the H1's left edge: the lane's column and its gutter); below, it runs edge to edge and the first caption stands where the text does (x = 44, right of the lane) */
+@media (min-width: 727px) {
+  html.poszter-var .poszter { padding-inline: calc(64px + (100% - 128px - 11 * 24px) / 12 + 24px) 64px; }
+}
+@media (max-width: 726px) {
+  .pz-cimkek span:first-child { left: 44px; }
+}
+/* the first screen holds the actions: below a desktop width (the stacked opening) they come right after the subline, ahead of the source, the keys, the band and the screen */
+@media (max-width: 1023px) {
+  html.poszter-var .opening .acts { grid-row: 3; margin-top: 16px; }
+  html.poszter-var .opening .par { grid-row: 4; }
+  html.poszter-var .opening .sav { grid-row: 5; }
+  html.poszter-var .opening .kij { grid-row: 6; }
+  html.poszter-var .opening .ctl-row { grid-row: 7; }
+}
