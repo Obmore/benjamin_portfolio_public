@@ -61,3 +61,33 @@
   .vsav-fejezet::after { transition: background-color 200ms linear, border-color 200ms linear; }
   .vsav-fejezetek::after { transition: scale 200ms linear; }
 }
+
+/* The look of the opening concept (owner-approved 2026-12-02): the bar is no sheet but a soft veil over the world; the site's name stands first; the keys are mono pills with a state dot (the Jel-pirula family:
+   the pill is the button's one shape); the plain-view key is a pill beside the name. Markup, focus order and the keys' states are unchanged. The bar stands on the night world in both themes (jel-tokens.css gives it the dark set). */
+.vsav-sor { background: linear-gradient(to bottom, color-mix(in srgb, var(--papir) 82%, transparent), transparent); border-block-end: 0; }
+.vsav-marka { display: inline-flex; align-items: center; gap: 0.6rem; margin-inline-end: 0.25rem; color: var(--tinta); font-weight: 650; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; }
+.vsav-marka::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--jel); box-shadow: 0 0 0.9rem color-mix(in srgb, var(--jel) 70%, transparent); }
+.vsav-sima, .vsav-kulcs { border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 58%, transparent); color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 0.6875rem; line-height: 1rem; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.vsav-sima { padding: 0 1rem; margin-inline-end: auto; }
+.vsav-sima::after { display: none; }
+.vsav-kulcs { padding: 0 1rem 0 0.85rem; }
+.vsav-kulcs::before { width: 0.4rem; height: 0.4rem; margin-inline-end: 0.55rem; border: 0; border-radius: 50%; background: var(--tinta-halk); }
+.vsav-kulcs[aria-checked="true"], .vsav-menu-gomb[aria-expanded="true"] { box-shadow: none; border-color: var(--tinta-halk); }
+.vsav-kulcs[aria-checked="true"]::before, .vsav-menu-gomb[aria-expanded="true"]::before { background: var(--be); }
+.vsav-sima:hover, .vsav-kulcs:hover, .vsav-sima:focus-visible { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); color: var(--tinta); }
+.vsav-kulcs[data-vsav="tema"], .vsav-kulcs[data-vsav="tema"]:hover { background: color-mix(in srgb, var(--papir) 58%, transparent); }
+.vsav-kulcs[data-vsav="tema"][aria-checked="true"]::before { transform: none; }
+.vsav-menu nav a { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta); }
+.vsav-menu nav a:hover, .vsav-menu nav a:focus-visible { color: var(--jel); }
+.vsav-menu nav a::after { background: var(--jel); bottom: 10px; }
+.vsav-fejezet { font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.14em; }
+.vsav-fejezet::after { border-radius: 50%; }
+.vsav-fejezet:hover, .vsav-fejezet:focus-visible { color: var(--tinta); }
+.vsav-fejezet:hover::after, .vsav-fejezet:focus-visible::after { border-color: var(--tinta); }
+@media (width >= 700px) { .vsav-sima { margin-inline-end: 0; } .vsav-menu { margin-inline-start: auto; } }
+@media (width < 700px) { .vsav-marka { font-size: 0.9375rem; } .vsav-sima { margin-inline-end: 0; } }
+/* the side rail shows only the chapter in view (and the one under the pointer or the focus): the other names stay in the button, for assistive technology and for the keys, just not drawn */
+@media (width >= 700px) { .vsav-fejezet:not([aria-current="step"]):not(:hover):not(:focus-visible) { font-size: 0; gap: 0; } }
+/* a tablet's width: the name keeps only its dot and the keys drop their state words, so the bar stays on one row */
+@media (700px <= width < 900px) { .vsav-marka { font-size: 0; gap: 0; } .vsav-szo { display: none; } .vsav-kulcs { padding: 0 0.75rem 0 0.7rem; letter-spacing: 0.1em; } .vsav-menu nav a { padding-inline: 6px; letter-spacing: 0.1em; } }
+@media (700px <= width < 900px) { .vsav-sor { gap: 6px; } .vsav-sima { padding: 0 0.7rem; letter-spacing: 0.08em; } .vsav-menu { gap: 4px; } .vsav-menu nav, .vsav-kulcsok { flex-wrap: nowrap; gap: 4px; } .vsav-menu nav a { min-width: 0; padding-inline: 4px; } }

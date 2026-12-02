@@ -54,7 +54,8 @@ export function fejezetLista(palyazat: boolean): readonly Fejezet[] {
   const munkaTol = k[0] - ATMENET_FEL
   const munkaIg = k[1] + ATMENET_FEL
   return [
-    { id: 'gepadat', tol: 0, nyugalom: 0, jelenet: 'reszecskek' },
+    // the chapter's key rests where the ribbon of the real trace has taken over from the opening picture (jelfutas.ts `JELFUTAS_VEGE`), in the middle of the flight: at 0 the visitor sees the opening picture, which has no scene labels
+    { id: 'gepadat', tol: 0, nyugalom: 0.15, jelenet: 'reszecskek' },
     { id: 'honlap', tol: 0.9 * ELSO_SZAKASZ, nyugalom: ELSO_SZAKASZ - 0.01, jelenet: 'reszecskek' },
     { id: 'munkak', tol: k[0], nyugalom: munkaTol + (munkaIg - munkaTol) * MUNKA_SETA.a, jelenet: 'munkak' },
     { id: 'evek', tol: k[1], nyugalom: 0.717, jelenet: 'evek' },

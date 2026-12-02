@@ -27,6 +27,7 @@ import { Kepzes, KepzesProgramok } from './kepzes.ts'
 import { palyazatAdat } from './palyazat.ts'
 import { kapuIndok, rendererNev } from './kapu.ts'
 import { kontextus } from './gl.ts'
+import { Jelfutas, jelfutasElrendezes, jelfutasKamera, jelfutasZona, szondaSzinpad, type JelfutasKamera } from './jelfutas.ts'
 import { Letra, type LetraLepes } from './letra.ts'
 import { munkaAllomasAdat, munkaTalalat, type MunkaAllomasAdat } from './munkaallomas.ts'
 import { TELJES_KERET, korl, sm, type Keretezes } from './matek.ts'
@@ -174,6 +175,15 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let szondaPoz: { x: number; y: number } | null = null
   /** The first scene route; the pinned ring projects its minutes. */
   let elsoPalya: Palya | null = null
+  /** The opening's picture (jelfutas.ts), the weight it had in the last frame (0 where the first scene's ribbon has taken over) and how strongly the probe lights it (eased: a mouse on the picture, or a finger moving over it). */
+  let jelfutas: Jelfutas | null = null
+  let jelfutasSuly = 0
+  let jelfutasFeny = 0
+  /** Where the opening's kicker stands (px from the top of the world) and when it was last read. */
+  let jfKick = Infinity
+  /** The review's "Mérés" rows price the ribbon scene at full weight, as they always did; only the opening row lets the opening picture stand in front of it. */
+  let meresSzalag = false
+  let jfKickKocka = -99
   /** The pinned Gépadat minute. */
   let szondaRogzitett: number | null = null
   /** The Gépadat minute a resting mouse names, as last told to the page (a preview, never a pin), or null. */
@@ -324,7 +334,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const kezdet: Partial<Record<HatasNev, Partial<HatasKapcsolo>>> = {}
     for (const n of GAZDAG_HATASOK) kezdet[n] = { ...(telefon ? { be: false } : {}), ...beallitas.hatasok?.[n] }
     for (const n of Object.keys(beallitas.hatasok ?? {}) as HatasNev[]) kezdet[n] ??= beallitas.hatasok?.[n]
-    const [p, sz, kp] = await Promise.all([
+    const [p, sz, kp, jf] = await Promise.all([
       Utofeldolgozas.keszit(g, hdr, kesz, jegyzet, kezdet),
       Reszecskek.keszit(
         g,
@@ -339,12 +349,19 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         kesz,
       ),
       KepzesProgramok.keszit(g, kesz),
+      // the opening's picture is a dressing: if its programs do not build, the world opens on the first scene's ribbon as it was
+      Jelfutas.keszit(g, MINTAK.gepadat.ertekek).catch((e: unknown) => {
+        jegyzet(`opening picture: ${e instanceof Error ? e.message : String(e)}`)
+        return null
+      }),
     ])
     if (megsemmisitve) {
       kp.dispose()
+      jf?.dispose()
       return
     }
     kepProg = kp
+    jelfutas = jf
     // the Kapcsolat chapter's address, drawn into a bitmap in the site's own mono face (the one place the world asks the browser to draw text); the formation scenes (the works station, Évek,
     // Pályázat, Kapcsolat) then build their targets and lines from true data
     const betutipus = getComputedStyle(root).getPropertyValue('--vilag-mono').trim() || 'monospace'
@@ -454,9 +471,17 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     gl.clearColor(szinek.hatter[0], szinek.hatter[1], szinek.hatter[2], 1)
     gl.clear(gl.COLOR_BUFFER_BIT)
     const ki: Meszet[] = []
+    // the opening's picture holds the top of the route alone; the first scene's ribbon comes in as it goes (without the picture the ribbon is the opening, as it was)
+    const kam: JelfutasKamera = jelfutas && !meresSzalag ? jelfutasKamera(p) : { suly: 0, szalag: 1, zoom: 1, eltol: 0 }
+    jelfutasSuly = jelfutas ? kam.suly * giris : 0
+    if (jelfutas && jelfutasSuly > 0.003) {
+      const sz = szondaSzinpad((mutato.x - kr.tx) / kr.sx, (mutato.y - kr.ty) / kr.sy, asp)
+      jelfutas.rajz({ gl, w: W, h: H, keret: kr, asp, t, kamera: kam, gain: jelfutasSuly, szonda: { x: sz.x, y: sz.y, er: jelfutasFeny }, szinek, db, dbRef: DB.teljes, maxPont, giris: 1 })
+    }
     for (const l of lat) {
       const jelenet = jelenetek.get(l.jelenet)
       if (!jelenet) continue
+      const suly = l.jelenet === 'reszecskek' ? l.gain * kam.szalag : l.gain
       const poz = jelenet.poz(l.pl, asp, nz.kamera)
       const eye: [number, number, number] = [poz.eye[0] + mutato.x * 0.6 * mutato.er, poz.eye[1] + mutato.y * 0.35 * mutato.er, poz.eye[2]]
       const k = (H * kr.sy) / (2 * Math.tan(poz.fov / 2))
@@ -465,8 +490,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         l.jelenet === 'reszecskek' && burst > 0
           ? { x: (burstPont.x - kr.tx) / kr.sx, y: (burstPont.y - kr.ty) / kr.sy, er: burstErosseg(mutato.er, burst) }
           : { x: (mutato.x - kr.tx) / kr.sx, y: (mutato.y - kr.ty) / kr.sy, er: mutato.er }
-      const keret: Kocka = { gl, w: W, h: H, k, t, kocka, asp, p: l.pl, gain: l.gain, mutato: keretMutato, szinek, szint: letra.szint, db, dbRef: DB.teljes, nezet: nz, maxPont, giris }
-      ki.push({ id: l.jelenet, v: jelenet.rajz(keret, { eye, tgt: poz.tgt, fov: poz.fov, shift: poz.shift, keret: kr }), gain: l.gain, pl: l.pl })
+      const keret: Kocka = { gl, w: W, h: H, k, t, kocka, asp, p: l.pl, gain: suly, mutato: keretMutato, szinek, szint: letra.szint, db, dbRef: DB.teljes, nezet: nz, maxPont, giris }
+      ki.push({ id: l.jelenet, v: jelenet.rajz(keret, { eye, tgt: poz.tgt, fov: poz.fov, shift: poz.shift, keret: kr }), gain: suly, pl: l.pl })
     }
     vetitesek = ki
     // the post stack takes how far the pictures have formed as the weighted mean, and the light of the scene that weighs most
@@ -487,6 +512,37 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       rajz()
       keres()
     }
+  }
+
+  /** The opening picture's captions and probe (hud.ts): the three stations' names under the signal, and over a resting mouse the station it is on. Both leave as the visitor scrolls the picture away. */
+  function jelfutasRetegFrissit(sw: number, sh: number): void {
+    const e = jelfutas && jelfutasSuly > 0.02 ? jelfutasElrendezes(aspKi) : null
+    if (!e) {
+      hud.jelfutasIr(null)
+      return
+    }
+    const f = keretMost
+    const px = (x: number): number => (f.x0 + (x / aspKi) * (f.x1 - f.x0)) * sw
+    const py = (y: number): number => (f.y0 + y * (f.y1 - f.y0)) * sh
+    const p = halado.sima
+    const tetejen = 1 - sm(0, 0.025, p)
+    const cy = e.ky + e.kh + 0.045
+    const xs = [0.05 * aspKi, e.x0 + (e.x1 - e.x0) * 0.58, e.kx]
+    // the captions stand above the opening's kicker whatever the screen's height (read every twenty frames), and only where there is room between the picture and the text
+    if (kocka - jfKickKocka >= 20) {
+      jfKickKocka = kocka
+      const kick = document.querySelector('#nyitas .kick')
+      jfKick = kick ? kick.getBoundingClientRect().top - root.getBoundingClientRect().top : Infinity
+    }
+    const cyPx = Math.min(py(cy), jfKick - 30)
+    const cimLathato = sw >= 700 && cyPx > py(e.ky + e.kh) + 12
+    let szonda: { x: number; y: number; szoveg: string; o: number } | null = null
+    if (szondaPoz && tetejen > 0.5) {
+      const x = ((szondaPoz.x / sw - f.x0) / Math.max(f.x1 - f.x0, 1e-3)) * aspKi
+      const y = (szondaPoz.y / sh - f.y0) / Math.max(f.y1 - f.y0, 1e-3)
+      if (y < cy - 0.02) szonda = { x: szondaPoz.x, y: szondaPoz.y, szoveg: KALAND.fooldal.jelfutas.szonda[jelfutasZona(x, e)], o: jelfutasFeny * tetejen }
+    }
+    hud.jelfutasIr({ o: jelfutasSuly * tetejen, cimkek: xs.map((x) => ({ x: px(x), y: cimLathato ? cyPx : -100 })), szonda })
   }
 
   /** Places the labels with the matrices of the frame that was just drawn (never inside `rajz`: the cost measurements draw many frames and must not write the DOM). Every scene on screen places its own labels, weighted by its gain. */
@@ -510,6 +566,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     }
     helyzetek = feliratUtkozes(osszesFelirat, mind)
     hud.feliratok.ir(helyzetek)
+    jelfutasRetegFrissit(sw, sh)
     // the probe belongs to the first scene (the thread of true samples), and only while that scene is the one on screen.
     // A scene leaving the screen hides only the world's own drawing (the ring, the outline, the highlight) and tells the page nothing: the visitor's choices stay, and show again when the scene comes back.
     const kop = koppintas
@@ -896,6 +953,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     mutato.y += (my - mutato.y) * Math.min(1, dt * 8)
     mutato.er += ((aktiv ? 1 : 0) - mutato.er) * Math.min(1, dt * 6)
     if (still) mutato.er = 0
+    // the opening picture's probe: a resting mouse on the picture lights the dust under it, a finger moving over it does too, a still world has none
+    jelfutasFeny = still ? 0 : jelfutasFeny + ((szondaPoz ? 1 : mutato.er * 0.7) - jelfutasFeny) * Math.min(1, dt * 6)
     rajz()
     feliratFrissit()
     hud.cimIr(FEJEZETEK.map((f) => cimLathato(f.id, halado.sima) * giris))
@@ -928,7 +987,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         if (!nyitott) return
       }
     } else if (still) letra.nullaz()
-    if (!still || mozog || kiemelMozog || keretMozog || mutato.er > 0.01 || burst > 0 || replayKezdet !== null) keres()
+    if (!still || mozog || kiemelMozog || keretMozog || mutato.er > 0.01 || jelfutasFeny > 0.01 || burst > 0 || replayKezdet !== null) keres()
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
@@ -1229,7 +1288,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     }
     const px = new Uint8Array(4)
     const sor: string[] = []
-    type Sor = { cim: string; hatas?: HatasNev; reteg?: RetegNev; igy?: boolean; s: number; p: number; jatek?: 'honlap' | 'evek' | 'kapcsolat' }
+    type Sor = { cim: string; hatas?: HatasNev; reteg?: RetegNev; igy?: boolean; s: number; p: number; jatek?: 'honlap' | 'evek' | 'kapcsolat'; nyitas?: true }
     const E = ELSO_SZAKASZ
     const kulcs = (id: FejezetId): number => FEJEZETEK.find((f) => f.id === id)?.nyugalom ?? 0
     const cfg: Sor[] = [
@@ -1252,6 +1311,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       { cim: 'Honlap szórás', igy: true, s: 1, p: kulcs('honlap'), jatek: 'honlap' },
       { cim: 'Évek kiemelés', igy: true, s: 1, p: kulcs('evek'), jatek: 'evek' },
       { cim: 'Kapcsolat újragépelés', igy: true, s: 1, p: kulcs('kapcsolat'), jatek: 'kapcsolat' },
+      // the opening picture (jelfutas.ts) as the visitor's first frame, with the look and the effects as they are set
+      { cim: 'nyitókép', igy: true, s: 1, p: 0, nyitas: true },
     ]
     try {
       for (const r of cfg) {
@@ -1261,6 +1322,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         skala = r.s
         frissitDb()
         halado.ugrik(r.p)
+        meresSzalag = !r.nyitas
         burst = r.jatek === 'honlap' ? 1 : 0
         if (r.jatek === 'honlap') burstPont = { x: 0, y: 0 }
         evekD?.kiemel(r.jatek === 'evek' ? 2 : null, true)
@@ -1285,6 +1347,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         hud.merjKi.hidden = false
       }
     } finally {
+      meresSzalag = false
       skala = mentve.skala
       halado.cel = mentve.cel
       halado.sima = mentve.sima
@@ -1462,6 +1525,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     megsemmisitve = true
     for (const j of jelenetek.values()) j.dispose()
     jelenetek.clear()
+    jelfutas?.dispose()
+    jelfutas = null
     kepProg?.dispose()
     kepProg = null
     toltoszal?.dispose()
@@ -1518,6 +1583,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         nezet: nezetKi(halado.sima).id,
         nezetRogzitett,
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
+        jelfutas: { suly: jelfutasSuly, szonda: jelfutasFeny },
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran(), savok: savEkran() },

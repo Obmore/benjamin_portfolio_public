@@ -8,6 +8,7 @@ import { PALYAZAT } from '../src/content/palyazat'
 import { evekAdat } from '../src/vilag/evek'
 import { GAZDAG_HATASOK, RETEGEK } from '../src/vilag/hatasok'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, SZAKASZOK, jelenetPl, type FejezetId } from '../src/vilag/idovonal'
+import { JELFUTAS_VEGE } from '../src/vilag/jelfutas'
 import { palya } from '../src/vilag/palya'
 import { palyazatAdat } from '../src/vilag/palyazat'
 import { LEPESEK } from '../src/vilag/toltes'
@@ -454,11 +455,13 @@ test('every control sets the same depth: slider, route lane, keys and wheel; the
   }
   await expect(olvasat(page)).toHaveText(KALAND.kapcsolat.valaszido)
   await gepadat.click()
-  await expect.poll(p).toBeCloseTo(0, 5)
+  await expect.poll(p).toBeCloseTo(FEJEZETEK[0].nyugalom, 5)
 
-  // the keys, after a click on the picture itself (the focus stays inside the world, so the keys still reach it)
+  // the keys, after a click on the picture itself (the focus stays inside the world, so the keys still reach it); Home is the opening picture, where the steps start
   await page.mouse.click(400, 250)
   await expect(page.locator('.vilag')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect.poll(p).toBeCloseTo(0, 5)
   // the steps are the first scene's own (0.03 and 0.12 of its progress), so on the whole route they are ELSO_SZAKASZ of that
   const kulcsok: [string, number][] = [['ArrowDown', 0.03], ['PageDown', 0.15], [' ', 0.27], ['ArrowUp', 0.24], ['PageUp', 0.12]].map(([k, v]) => [k as string, (v as number) * ELSO_SZAKASZ])
   for (const [gomb, vart] of kulcsok) {
@@ -883,13 +886,14 @@ test.describe('the labels', () => {
     await expect(page.locator('.vilag-iker').getByRole('heading', { name: KALAND.gepadat.ikerCim })).toHaveCount(1)
   })
 
-  test('read at the opening, fade out as the look changes (the values first), and yield to the picture; the layer key hides them all', async ({ page }) => {
+  test('stay away from the opening picture, read once the ribbon has taken over, fade out as the look changes (the values first), and yield to the picture; the layer key hides them all', async ({ page }) => {
     await nyit(page, { proba: SZOFTVERES, nyugodt: true })
     const E = ELSO_SZAKASZ
     const kep = FEJEZETEK[1].nyugalom
     await ugrik(page, 0)
+    expect(await lathato(page), 'the opening picture has no scene labels: the ribbon they belong to has no weight there').toBe(0)
+    await ugrik(page, FEJEZETEK[0].nyugalom)
     expect(await lathato(page, 'ora'), 'hours on the floor').toBeGreaterThanOrEqual(3)
-    expect(await lathato(page, 'ertek'), 'the value at an hour (Mérőműszer)').toBeGreaterThanOrEqual(1)
     expect(await lathato(page, 'cs')).toBe(1)
     await ugrik(page, 0.35 * E)
     expect(await lathato(page, 'ertek'), 'Áramlás asks for the hours and the extremes only').toBe(0)
@@ -899,6 +903,7 @@ test.describe('the labels', () => {
     expect(await lathato(page, 'meret') + (await lathato(page, 'meretf')), 'and brings its own two dimension lines').toBe(2)
     await ugrik(page, 0)
     expect(await lathato(page, 'meret') + (await lathato(page, 'meretf')), 'the dimension lines belong to the picture and are not there before it forms').toBe(0)
+    await ugrik(page, FEJEZETEK[0].nyugalom)
     const n = await lathato(page)
     expect(n).toBeGreaterThan(0)
     await valtoztat(page, () => page.evaluate(() => window.__v.reteg('felirat', false)))
@@ -942,8 +947,13 @@ test('a phone-sized viewport starts on the light tier: Mérőműszer all the way
     await ugrik(page, p)
     expect((await allapot(page)).nezet, 'the light tier never leaves Mérőműszer').toBe('muszer')
   }
+  const lathatoDb = (tip?: string): Promise<number> =>
+    page.locator(tip ? `.vilag-felirat[data-tip="${tip}"]` : '.vilag-felirat').evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length)
   await ugrik(page, 0)
-  expect(await page.locator('.vilag-felirat').evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) > 0.05).length)).toBeGreaterThanOrEqual(1)
+  expect(await lathatoDb(), 'the opening picture is a poster: the scene\'s labels wait for the ribbon').toBe(0)
+  await ugrik(page, JELFUTAS_VEGE + 0.005)
+  expect(await lathatoDb(), 'once the ribbon has taken over the labels and the floor stay').toBeGreaterThanOrEqual(1)
+  expect(await lathatoDb('ertek'), 'Mérőműszer all the way: the value at an hour').toBeGreaterThanOrEqual(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal scroll at 390 px').toBe(true)
 })
 
@@ -981,11 +991,11 @@ test('the review build\'s keys switch the look, the effects and the layers; a vi
   await expect(masik.getByRole('button', { name: '50 %' })).toHaveCount(0)
 })
 
-test('the "Mérés" key measures nineteen rows (each effect and layer alone against the bare base, then the look as it stands, then each formation chapter and a hand-over) and restores every switch', async ({ page }) => {
+test('the "Mérés" key measures twenty-one rows (each effect and layer alone against the bare base, then the look as it stands, then each formation chapter, a hand-over, the games and the opening picture) and restores every switch', async ({ page }) => {
   await nyit(page, { proba: SZOFTVERES, diagnosztika: true })
   const sorok = await page.evaluate(() => window.__v.merj(8))
-  expect(sorok).toHaveLength(20)
-  expect(sorok.map((s) => s.split(' ·')[0])).toEqual(['alap', 'alap', '+ mélységélesség', '+ fénycsóva', '+ por', '+ több részecske', '+ rács', '+ tükör', 'nézet így (Mérőműszer)', 'nézet így (Áramlás)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Mérőműszer)', 'nézet így (Színpad)', 'nézet így (Áramlás)', 'nézet így, két jelenet (Színpad)', 'Honlap szórás (Színpad)', 'Évek kiemelés (Mérőműszer)', 'Kapcsolat újragépelés (Áramlás)'])
+  expect(sorok).toHaveLength(21)
+  expect(sorok.map((s) => s.split(' ·')[0])).toEqual(['alap', 'alap', '+ mélységélesség', '+ fénycsóva', '+ por', '+ több részecske', '+ rács', '+ tükör', 'nézet így (Mérőműszer)', 'nézet így (Áramlás)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Mérőműszer)', 'nézet így (Színpad)', 'nézet így (Áramlás)', 'nézet így, két jelenet (Színpad)', 'Honlap szórás (Színpad)', 'Évek kiemelés (Mérőműszer)', 'Kapcsolat újragépelés (Áramlás)', 'nyitókép (Mérőműszer)'])
   expect(sorok[0], 'the base draws the 60,000 of the full tier').toMatch(/60k/)
   expect(sorok[5], 'the effect "több részecske" alone draws 150,000').toMatch(/150k/)
   expect(sorok[11]).toMatch(/skála 0\.7/)
@@ -1031,6 +1041,8 @@ test.describe('chapters 0 to 2 as a scene', () => {
     expect(await szonda.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none')
     await ugrik(page, 0)
     expect(Number(await szonda.evaluate((e) => getComputedStyle(e).opacity)), 'no pointer, no probe').toBeLessThan(0.05)
+    // the ribbon's probe belongs to the ribbon: the opening picture has its own (e2e/vilag-jelfutas.spec.ts J5)
+    await ugrik(page, FEJEZETEK[0].nyugalom)
     // the maximum's label hangs just above the thread's highest point: a mouse just under it is near that sample
     const cs = await page.locator('.vilag-felirat[data-tip="cs"]').boundingBox()
     expect(cs).not.toBeNull()
@@ -1046,7 +1058,7 @@ test.describe('chapters 0 to 2 as a scene', () => {
     // the picture takes it away, a pointer that leaves takes it away
     await ugrik(page, FEJEZETEK[1].nyugalom)
     expect(Number(await szonda.evaluate((e) => getComputedStyle(e).opacity)), 'the picture has no thread to name').toBeLessThan(0.05)
-    await ugrik(page, 0)
+    await ugrik(page, FEJEZETEK[0].nyugalom)
     await page.mouse.move(x + 1, y + 1)
     await expect.poll(async () => Number(await szonda.evaluate((e) => getComputedStyle(e).opacity)), { timeout: 30_000 }).toBeGreaterThan(0.5)
     await page.locator('.vilag').dispatchEvent('pointerleave')

@@ -53,7 +53,16 @@ export const KALAND = {
     hibaKilepes: 'Vissza az oldalra',
   },
   /** Ú: the world home page (plan "Kaland: a világ mint főoldal", stage 1): the scroll hint, the key back into the world, the names of the two stops that are not chapters. */
-  fooldal: { gorgess: 'Görgess', vissza: 'Vissza a világba', megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' } },
+  fooldal: {
+    gorgess: 'Görgess',
+    vissza: 'Vissza a világba',
+    megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' },
+    /** Ú: the opening's picture (src/vilag/jelfutas.ts): the three stations' captions under it and what the probe says over each (a visual aid, aria-hidden; the H1 and the subline carry the words). */
+    jelfutas: {
+      cimkek: ['01 \u{b7} JEL', '02 \u{b7} ADAT', '03 \u{b7} OLDAL'] as const,
+      szonda: ['JEL \u{b7} NYERS', 'ADAT \u{b7} TISZTA JEL', 'OLDAL \u{b7} A JEL VÉGE'] as const,
+    },
+  },
   /** Ú: the chapter games' page controls (stage 4, docs/brief/4-jatekos-reteg.md §4): the labels of the panel controls. All Ú. */
   jatek: {
     /** The Gépadat panel's range over the minutes of the run (§4.1). */

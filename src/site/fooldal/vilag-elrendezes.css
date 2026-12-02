@@ -13,7 +13,7 @@
   :root.vilag-var #nyitas .sav,
   :root.vilag-var #nyitas .kij,
   :root.vilag-var #nyitas .ctl-row,
-  :root.vilag-var #nyitas > .in > :not(.h1):not(.sub):not(.acts):not(.vf-gorgess) {
+  :root.vilag-var #nyitas > .in > :not(.kick):not(.h1):not(.sub):not(.acts):not(.vf-gorgess) {
     display: none;
   }
 
@@ -71,7 +71,6 @@
   }
 
   :root.vilag-var .vf-panel,
-  :root.vilag-var #nyitas > .in,
   :root.vilag-var #partnerek > .in,
   :root.vilag-var #kapcsolat > .in {
     box-sizing: border-box;
@@ -110,7 +109,6 @@
       max-height: none;
     }
     :root.vilag-var .vf-panel,
-    :root.vilag-var #nyitas > .in,
     :root.vilag-var #partnerek > .in,
     :root.vilag-var #kapcsolat > .in {
       width: calc(100% - max(1rem, 6vw) - 1rem);
@@ -120,33 +118,176 @@
     }
   }
 
+  /* The opening is not a panel: the H1, the subline and the two buttons stand straight on the world's first picture (src/vilag/jelfutas.ts), bottom left, under a soft scrim that only keeps the
+     small specks from the text. The kicker is for the world's opening only (the plain page does not show it). Tokens only. */
+  :root.vilag-var #nyitas {
+    position: relative;
+    isolation: isolate;
+    align-content: end;
+    padding-block: 1rem clamp(1.25rem, 5svh, 3.25rem);
+  }
+
+  :root.vilag-var #nyitas::before {
+    content: "";
+    position: absolute;
+    inset: 38% 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to top, color-mix(in srgb, var(--papir) 86%, transparent), transparent);
+  }
+
+  :root.vilag-var #nyitas > .in {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    width: calc(100% - 2 * max(1rem, 5vw));
+    max-width: 46rem;
+    min-width: 0;
+    margin-inline: max(1rem, 5vw) auto;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--tinta);
+  }
+
+  :root.vilag-var #nyitas .kick {
+    display: block;
+    margin: 0 0 0.9rem;
+    font-family: 'Martian Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--jel);
+  }
+
+  @media (max-width: 699px) {
+    :root.vilag-var #nyitas .kick {
+      font-size: 0.6875rem;
+      letter-spacing: 0.1em;
+    }
+  }
+
   :root.vilag-var #nyitas .h1 {
     margin: 0;
-    font-size: clamp(1.5rem, 3.5vw, 2.5rem);
-    line-height: 1.15;
+    font-size: clamp(2.5rem, 7.2vw, 4.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   :root.vilag-var #nyitas .h1 .l {
+    display: inline;
     white-space: normal;
   }
 
+  :root.vilag-var #nyitas .h1 .l:first-child {
+    display: block;
+  }
+
   :root.vilag-var #nyitas .sub {
-    margin: 0;
-    max-width: none;
-    font-size: 1.125rem;
-    line-height: 1.45;
+    margin: 1.25rem 0 0;
+    max-width: 41rem;
+    font-size: clamp(1rem, 1.4vw, 1.1875rem);
+    line-height: 1.5;
+    font-weight: 400;
+    color: var(--tinta-halk);
+  }
+
+  :root.vilag-var #nyitas .sub b {
+    font-weight: 650;
+    color: var(--tinta);
   }
 
   :root.vilag-var #nyitas .acts {
     position: static;
-    margin: 0.25rem 0 0;
-    width: 100%;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.75rem 0 0;
+    width: auto;
     max-width: none;
     justify-self: start;
   }
 
+  /* The Jel-pirula: the key button is a pill in the signal's colour with the arrow in a dark disc; the second action is the same pill outlined, with a small blue dot (what can be operated). */
+  :root.vilag-var #nyitas .acts-gomb {
+    width: auto;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0.4rem 0.4rem 0.4rem 1.5rem;
+    gap: 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--jel);
+    color: var(--jel-tinta);
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 650;
+    text-decoration: none;
+    box-shadow: 0 0 2.25rem color-mix(in srgb, var(--jel) 32%, transparent);
+  }
+
+  :root.vilag-var #nyitas .acts-gomb::before {
+    display: none;
+  }
+
+  :root.vilag-var #nyitas .acts-gomb:hover {
+    background: color-mix(in srgb, var(--jel) 90%, var(--tinta));
+    box-shadow: 0 0 2.75rem color-mix(in srgb, var(--jel) 48%, transparent);
+  }
+
+  :root.vilag-var #nyitas .jp-nyil {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--papir);
+    color: var(--jel);
+  }
+
+  :root.vilag-var #nyitas .acts-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.25rem;
+    padding: 0 1.4rem 0 1.2rem;
+    border: 1px solid var(--tinta-halk);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--papir) 55%, transparent);
+    color: var(--tinta);
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  :root.vilag-var #nyitas .acts-link::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--kezel);
+  }
+
+  :root.vilag-var #nyitas .acts-link::after {
+    display: none;
+  }
+
+  :root.vilag-var #nyitas .acts-link:hover {
+    border-color: var(--tinta);
+    background: color-mix(in srgb, var(--kezel) 14%, var(--papir));
+  }
+
   :root.vilag-var .vf-gorgess {
-    margin: 0.5rem 0 0;
+    margin: 1.25rem 0 0;
     font-family: 'Martian Mono', ui-monospace, monospace;
     font-size: 0.75rem;
     line-height: 1.25rem;

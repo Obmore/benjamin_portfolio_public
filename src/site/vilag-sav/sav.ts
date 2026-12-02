@@ -39,6 +39,11 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   const sor = document.createElement('header')
   sor.className = 'vsav-sor'
 
+  // the site's name, as the first thing in the bar (text, not a link: the first Tab stop stays the plain-view key)
+  const marka = document.createElement('span')
+  marka.className = 'vsav-marka'
+  marka.textContent = VILAG_SAV.marka
+
   const simaGomb = document.createElement('button')
   simaGomb.type = 'button'
   simaGomb.className = 'lnk tlnk vsav-sima'
@@ -92,7 +97,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   if (tema) kulcsok.append(tema.gomb)
 
   menuElem.append(menuNav, kulcsok)
-  sor.append(simaGomb, menuGomb, menuElem)
+  sor.append(marka, simaGomb, menuGomb, menuElem)
 
   const fejezetekNav = document.createElement('nav')
   fejezetekNav.className = 'vsav-fejezetek'

@@ -22,6 +22,12 @@ html.vilag-nyitva { overflow: hidden; }
 .vilag-felirat[data-tip="ev"] { transform-origin: 50% 0; color: var(--tinta); }
 .vilag-felirat[data-tip="lapcim"] { transform-origin: 50% 100%; color: var(--tinta); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .vilag-felirat[data-tip="lapszoveg"] { transform-origin: 50% 0; text-align: center; }
+/* The opening picture's layer (jelfutas.ts): mono captions under the signal and the probe's ring and word. Visual aids only. */
+.vilag-jf { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; overflow: hidden; }
+.vilag-jf-cimke { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 0.6875rem/1 var(--vilag-mono); letter-spacing: 0.14em; color: var(--tinta-halk); will-change: transform; }
+.vilag-jf-gyuru { position: absolute; left: -0.6rem; top: -0.6rem; width: 1.2rem; height: 1.2rem; box-sizing: border-box; border: 1px solid var(--jel); border-radius: 50%; opacity: 0; will-change: transform; }
+.vilag-jf-szonda { position: absolute; left: 0.9rem; top: -2.1rem; white-space: nowrap; display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.75rem 0.4rem 0.6rem; border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 82%, transparent); color: var(--tinta); font: 500 0.6875rem/1 var(--vilag-mono); letter-spacing: 0.12em; opacity: 0; will-change: transform, opacity; }
+.vilag-jf-szonda::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--jel); }
 .vilag-szonda { position: absolute; left: 0; top: 0; z-index: 2; opacity: 0; pointer-events: none; will-change: transform, opacity; }
 .vilag-szonda-gyuru { position: absolute; left: -0.6rem; top: -0.6rem; width: 1.2rem; height: 1.2rem; box-sizing: border-box; border: 1px solid var(--tinta); border-radius: 50%; }
 .vilag-szonda-szoveg { position: absolute; left: 0.9rem; top: -1.7rem; white-space: nowrap; padding: 0.3rem 0.5rem; border: 1px solid var(--tinta-halk); background: var(--papir); color: var(--tinta); font: 500 0.75rem/1 var(--vilag-mono); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }

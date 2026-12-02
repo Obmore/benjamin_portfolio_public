@@ -44,6 +44,7 @@ const JEL_PAIRS = [
   ['soft ink on the light sheet', 'tinta-halk', 'lap', 4.5],
   ['link blue as text on paper', 'kezel', 'papir', 4.5],
   ['link blue as text on the light sheet', 'kezel', 'lap', 4.5],
+  ['the signal button: its text on the red pen', 'jel-tinta', 'jel', 4.5],
   ['red pen on paper', 'jel', 'papir', 3],
   ['red pen on the light sheet', 'jel', 'lap', 3],
   ['blue pen on paper', 'kezel', 'papir', 3],

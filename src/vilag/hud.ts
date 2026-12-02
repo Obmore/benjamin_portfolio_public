@@ -78,6 +78,8 @@ export interface Hud {
   toltesOlvasat(szoveg: string): void
   /** The probe (the ring and the line beside the sample under the pointer): a visual aid, hidden from assistive technology, and a `null` hides it. `o` is its opacity 0..1. */
   szondaIr(h: { x: number; y: number; o: number; szoveg: string } | null): void
+  /** The opening picture's captions (the three stations, at their positions in CSS px) and its probe (a ring and a pill with a word at the pointer): visual aids, hidden from assistive technology; `null` hides all of it. `o` is the opacity 0..1. */
+  jelfutasIr(h: { o: number; cimkek: readonly { x: number; y: number }[]; szonda: { x: number; y: number; szoveg: string; o: number } | null } | null): void
   /** Sets the readout and the slider's spoken value together (a live region; only a changed text is written). */
   olvasatIr(szoveg: string): void
   fejezetJelol(id: FejezetId): void
@@ -372,6 +374,15 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   szondaEl.append(szondaGyuru, szondaSzoveg)
   let szondaUtolso = ''
 
+  // the opening picture's layer (jelfutas.ts): three captions under it and a probe that names the station under a mouse
+  const jf = el('div', 'vilag-jf')
+  jf.setAttribute('aria-hidden', 'true')
+  const jfCimkek = KALAND.fooldal.jelfutas.cimkek.map((t) => el('span', 'vilag-jf-cimke', t))
+  const jfGyuru = el('span', 'vilag-jf-gyuru')
+  const jfSzonda = el('span', 'vilag-jf-szonda')
+  jf.append(...jfCimkek, jfGyuru, jfSzonda)
+  let jfUtolso = 0
+
   const hibaDoboz = el('div', 'vilag-hiba-doboz')
   hibaDoboz.hidden = true
   const hibaP = el('p', 'vilag-hiba')
@@ -384,7 +395,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   hibaDoboz.append(hibaP, hibaKilep)
 
   const iker = ikerEpit()
-  gyoker.append(stilus, vaszon, felRoot, szondaEl, fej, diagP, als, iker, toltes, hibaDoboz)
+  gyoker.append(stilus, vaszon, felRoot, jf, szondaEl, fej, diagP, als, iker, toltes, hibaDoboz)
 
   let utolso = ''
   const cimUtolso = FEJEZETEK.map(() => 0)
@@ -460,6 +471,27 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
       szondaEl.style.transform = `translate(${h.x.toFixed(1)}px, ${h.y.toFixed(1)}px)`
       szondaEl.style.opacity = h.o.toFixed(2)
       szondaUtolso = 'be'
+    },
+    jelfutasIr(h) {
+      if (!h || h.o < 0.02) {
+        if (jfUtolso !== 0) {
+          jf.style.opacity = '0'
+          jfUtolso = 0
+        }
+        return
+      }
+      jf.style.opacity = h.o.toFixed(2)
+      jfUtolso = h.o
+      h.cimkek.forEach((c, i) => {
+        jfCimkek[i].style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px)`
+      })
+      const s = h.szonda
+      if (s && s.o > 0.02) {
+        if (jfSzonda.textContent !== s.szoveg) jfSzonda.textContent = s.szoveg
+        jfGyuru.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`
+        jfSzonda.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`
+        jfGyuru.style.opacity = jfSzonda.style.opacity = s.o.toFixed(2)
+      } else jfGyuru.style.opacity = jfSzonda.style.opacity = '0'
     },
     olvasatIr(szoveg) {
       if (szoveg === utolso) return

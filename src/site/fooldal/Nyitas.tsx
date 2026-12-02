@@ -91,6 +91,7 @@ export function Nyitas() {
     <section className="tsec opening" id="nyitas" aria-labelledby="h1" data-run="run" data-vilag-megallo="nyitas" data-vilag-cim={KALAND.fooldal.megallok.nyitas}>
       <div className="in">
         <span className="lane-ssr" aria-hidden="true" />
+        <p className="kick">{JEL.kicker}</p>
         <h1 className="h1" id="h1">
           <span className="l">{s1}</span> <span className="l">{s2}</span> <span className="l">{s3}</span>
         </h1>
@@ -100,6 +101,11 @@ export function Nyitas() {
         <div className="acts">
           <a className="adl-gomb acts-gomb" href={JEL.akciok.weboldal.href} data-esemeny="fo-gomb">
             {JEL.akciok.weboldal.felirat}
+            <span className="jp-nyil" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
+                <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
           </a>
           <a className="lnk tlnk acts-link" href={JEL.akciok.szoftver.href}>
             {JEL.akciok.szoftver.felirat}

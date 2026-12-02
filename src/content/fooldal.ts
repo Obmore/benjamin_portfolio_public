@@ -98,6 +98,8 @@ export type ParId = (typeof NYITO_PAROK)[number]['id']
 
 export const JEL = {
   /** The H1 in its three line boxes (the same for every pair). */
+  /** Ú: the line above the H1 in the world's opening (who is speaking): the owner's name and trade as the basic data hold them. Shown on the preview until the owner approves it; the plain page does not show it. */
+  kicker: `${VALLALKOZO.nev} \u{b7} ${VALLALKOZO.szakma}`,
   h1: { sorok: ['Egyedi weboldal', 'és műszaki', 'szoftver.'] as const },
   /** The subline under the H1: the first sentence is bold, and the line ends in a node at it. */
   alcim: {
