@@ -170,6 +170,29 @@ function burst(page: Page): Promise<number | null> {
   return page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.burst ?? null)
 }
 
+/**
+ * Clicks the Kapcsolat copy key and watches the world's replay from inside the page, in the same evaluate as the click, and resolves with the largest replay progress seen (0 when none
+ * within `ms`). The replay is a 0.7 s wall-clock window: a Playwright round trip after the click (a separate evaluate per poll) can land after it on a slow runner and then never sees it.
+ * A timer in the page samples every few milliseconds, whatever the frame rate. The click is the one `locator.dispatchEvent('click')` makes.
+ */
+function masolasReplay(page: Page, ms = 5_000): Promise<number> {
+  return page.evaluate(
+    (hatar) =>
+      new Promise<number>((resolve) => {
+        document.querySelector('#kapcsolat .cmz-gomb')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }))
+        const t0 = performance.now()
+        let legtobb = 0
+        const mintaz = (): void => {
+          legtobb = Math.max(legtobb, window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? 0)
+          if (legtobb > 0 || performance.now() - t0 > hatar) resolve(legtobb)
+          else setTimeout(mintaz, 4)
+        }
+        mintaz()
+      }),
+    ms,
+  )
+}
+
 /** Reads the Kapcsolat replay progress from the world state, or null when no world is running. */
 function replay(page: Page): Promise<number | null> {
   return page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? null)
@@ -818,8 +841,8 @@ test.describe('the chapter games on one world load', () => {
   test('Kapcsolat copy key: copying the address starts a world replay without highlighting the mail link', async () => {
     await ugrikOda(page, 'kapcsolat')
     await masolasEngedve(page)
-    await page.locator('#kapcsolat .cmz-gomb').dispatchEvent('click')
-    await expect.poll(async () => (await replay(page)) ?? 0).toBeGreaterThan(0)
+    await expect(page.locator('#kapcsolat .cmz-gomb')).toBeAttached()
+    expect(await masolasReplay(page), 'the world replays the address, seen in the page right after the copy').toBeGreaterThan(0)
     await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
     await expect.poll(() => replay(page), { timeout: 1_500 }).toBe(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
