@@ -1,0 +1,87 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { BELEPOK } from '../src/content/belepok'
+import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG } from '../src/content/bemutatok'
+import { TERMEKLEIRAS } from '../src/content/szegmensek/termekleiras'
+import { AMOUNTS } from '../src/data/pricing'
+
+// The demo cards on /munkaim/ (Látványpékség v1, brief item 2; src/content/bemutatok.ts, src/site/elemek/BemutatoKartyak.tsx). The price is the demo's entry package's (belepok.ts, AAM), the time its
+// segment page's; where a package has no stated time yet the preview shows a placeholder (the live build leaves the row out); the Gépadatok demo has no fixed package, so no price (this spec runs on the preview build).
+
+const PAGE = '/munkaim/'
+const CARDS = '#bemutatok .bk-k'
+
+async function open(page: Page, width = 1280) {
+  await page.setViewportSize({ width, height: 900 })
+  await page.goto(PAGE, { waitUntil: 'networkidle' })
+}
+
+test.describe('/munkaim/: the demo cards', () => {
+  test('one card for each demo in the order of the content, the new demo marked as new', async ({ page }) => {
+    await open(page)
+    await expect(page.locator('#bemutatok h2')).toHaveText(KARTYA_SZOVEG.cim)
+    await expect(page.locator(CARDS)).toHaveCount(KARTYA_SORREND.length)
+    for (const [i, id] of KARTYA_SORREND.entries()) await expect(page.locator(CARDS).nth(i)).toHaveAttribute('id', `bemutato-${id}`)
+    await expect(page.locator(`${CARDS} .bk-uj`)).toHaveCount(1)
+    await expect(page.locator(`${CARDS}`).first().locator('.bk-uj')).toHaveText(KARTYA_SZOVEG.uj)
+    await expect(page.locator(`${CARDS}`).first().locator('h3')).toHaveText(KARTYAK['termekoldal-ellenorzo'].nev!)
+  })
+
+  test('every card says what it is for and has the approved call to action as a mail to the contact address, and a link to its demo', async ({ page }) => {
+    await open(page)
+    for (const [i, id] of KARTYA_SORREND.entries()) {
+      const card = page.locator(CARDS).nth(i)
+      await expect(card.locator('.bk-mondat')).not.toHaveText('')
+      const cta = card.getByRole('link', { name: KARTYA_SZOVEG.gomb })
+      await expect(cta).toHaveCount(1)
+      const href = (await cta.getAttribute('href')) ?? ''
+      expect(href.startsWith('mailto:ott.benjamin.ev@ottbenjamin.hu?subject=')).toBe(true)
+      expect(decodeURIComponent(href)).toContain(KARTYA_SZOVEG.targy)
+      const proba = card.getByRole('link', { name: new RegExp(`^${KARTYA_SZOVEG.proba}`) })
+      await expect(proba).toHaveAttribute('href', `/demos/${id}/`)
+    }
+  })
+
+  test('each card shows its package\'s price (AAM) and stated time; an open time is a placeholder on the preview; the demo without a package has no price and links to its part of the offer page', async ({ page }) => {
+    await open(page)
+    const text = async (id: string) => ((await page.locator(`#bemutato-${id} .bk-adat`).innerText()) ?? '').replace(/\s+/g, ' ')
+    const ft = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Ft'
+    const packages = [
+      ['termekoldal-ellenorzo', 'webshop', 0],
+      ['kezikonyv', 'gepkonyv', 1],
+      ['lapszabaszat', 'lapszabaszat', 1],
+    ] as const
+    for (const [id, csomag, open] of packages) {
+      const ar = BELEPOK[csomag].ar
+      expect(ar && typeof ar === 'object' && 'osszeg' in ar).toBe(true)
+      const t = await text(id)
+      if (ar && 'osszeg' in ar) expect(t, id).toContain(`${ft(AMOUNTS[ar.osszeg])}${ar.utotag}`)
+      expect(t, `${id}: the amount carries the AAM mark`).toContain('AAM')
+      await expect(page.locator(`#bemutato-${id} .kerdes`), id).toHaveCount(open)
+    }
+    expect(await text('termekoldal-ellenorzo')).toContain(TERMEKLEIRAS.belepo.ido!)
+    const adat = page.locator('#bemutato-adatgyujto .bk-adat')
+    await expect(adat.locator('li')).toHaveCount(1)
+    await expect(adat.locator('.kerdes')).toHaveCount(0)
+    await expect(adat.getByRole('link', { name: 'Csomagok és árak' })).toHaveAttribute('href', '/megrendeles/#szolgaltatas-adatok')
+    await expect(adat).not.toContainText(/\d\s?Ft/)
+  })
+
+  test('on a phone the cards stack and nothing is wider than the screen; the page has no serious or critical axe findings', async ({ page }) => {
+    for (const w of [320, 390, 727, 1024, 1280]) {
+      await open(page, w)
+      const [scroll, width] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
+      expect(scroll, `${w}px`).toBeLessThanOrEqual(width)
+      const top = await page.locator(CARDS).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)))
+      if (w < 1024) expect(new Set(top).size, `${w}px: one column`).toBe(1)
+      else expect(new Set(top).size, `${w}px: two columns`).toBe(2)
+    }
+    // in the light and in the dark mode (the theme contract: every palette in both; the contrast of the tokens themselves is scripts/tokens-contrast.test.mjs)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await open(page, 390)
+      const found = (await new AxeBuilder({ page }).include('#bemutatok').analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      expect(found.map((v) => v.id), colorScheme).toEqual([])
+    }
+  })
+})

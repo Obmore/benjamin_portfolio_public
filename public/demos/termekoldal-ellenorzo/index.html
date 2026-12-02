@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Termékoldal-ellenőrző • Minta Műszaki Webshop demó</title><meta name="description" content="Kitalált termékeken mutatja, mi hiányzik egy webshop termékoldaláról, és hogyan néz ki ugyanez forrásmegjelöléssel javítva. Ellenőrzőlista, nem jogi minősítés."><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#305347"><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script></head>
+<body>
+<a class="skip" href="#main">Ugrás a tartalomhoz</a>
+<aside aria-label="A bemutatóról"><details class="owner" id="owner">
+<summary><span class="owner-q">Mit kap ebből a webshop?</span><span class="owner-by">Ott Benjámin bemutatója</span><svg class="owner-chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>
+<div class="owner-body">
+<ul class="owner-points">
+<li><strong>Termékenként egy ellenőrzőlista.</strong>Megmutatja, mi hiányzik a termékoldalról, mi van meg, és mi nem releváns az adott terméktípusnál.</li>
+<li><strong>Javított leírás és adatblokk.</strong>A hiányzó adatokhoz kész szöveg készül, amelyet a bolt átvehet.</li>
+<li><strong>Minden adat mellett a forrása.</strong>Például a gyártó adatlapja vagy honlapja, így utólag is visszakereshető, honnan való.</li>
+</ul>
+<p class="owner-legal">Ellenőrzőlista, nem jogi minősítés: nem mondja meg, hogy egy bolt megfelel-e a jogszabályoknak. A termékoldal tartalma a boltot illeti; ez a demó a technikai megoldást mutatja.</p>
+<div class="owner-cta"><a class="btn-light" href="mailto:ott.benjamin.ev@ottbenjamin.hu?subject=Term%C3%A9koldal-ellen%C5%91rz%C5%91%20%E2%80%93%20ilyet%20szeretn%C3%A9k%20a%20saj%C3%A1t%20adatainkkal">Ilyet szeretnék a saját adatainkkal</a></div>
+</div>
+</details></aside>
+<header class="shop"><div class="shop-in"><span class="shop-name"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="3" fill="#305347"/><path d="M8.5 23V10l7.5 6.5 7.5-6.5v13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square"/></svg>Minta Műszaki Webshop</span><span class="demo-badge">Bemutató – kitalált bolt és termékek, mintaadatok</span></div></header>
+<main id="main" tabindex="-1">
+<noscript><p class="nojs">Az ellenőrző megjelenítéséhez engedélyezze a JavaScriptet.</p></noscript>
+<div id="app" hidden>
+<div class="intro"><h1>Termékoldal-ellenőrző</h1><p class="lede">Három kitalált termék oldalát vetjük össze egy ellenőrzőlistával: előtte mi hiányzik, utána hogyan néz ki ugyanez forrásmegjelöléssel.</p></div>
+<p class="notice"><strong>Bemutató.</strong> Ellenőrzőlista, nem jogi minősítés. A termékek, a cég és az adatok kitalált mintaadatok, a bolt nem létezik.</p>
+<div class="controls">
+<div class="ctl"><span class="ctl-l" id="l-termek">Termék</span><div class="seg" role="group" aria-labelledby="l-termek" id="termekek"></div></div>
+<div class="ctl"><span class="ctl-l" id="l-nezet">Nézet</span><div class="seg" role="group" aria-labelledby="l-nezet" id="nezetek"></div></div>
+</div>
+<section class="sum" aria-label="Összegzés">
+<div><span class="k">Ellenőrzött tétel</span><b id="s-ossz">–</b></div>
+<div><span class="k">Hiányzott</span><b class="bad" id="s-hiany">–</b></div>
+<div><span class="k">Hiányzik a javítás után</span><b class="good" id="s-marad">–</b></div>
+</section>
+<div class="panes" id="panes" data-nezet="mindketto">
+<section class="pane pre" id="pane-elotte" aria-labelledby="h-elotte"><h2 id="h-elotte">Előtte <span>mi hiányzik</span></h2><div class="shop-page" id="shop-elotte"></div><ol class="cl" id="cl-elotte" aria-label="Ellenőrzőlista, előtte"></ol></section>
+<section class="pane post" id="pane-utana" aria-labelledby="h-utana"><h2 id="h-utana">Utána <span>forrásmegjelöléssel</span></h2><div class="shop-page" id="shop-utana"></div><ol class="cl" id="cl-utana" aria-label="Ellenőrzőlista, utána"></ol></section>
+</div>
+<p id="allapot" class="sr-only" role="status" aria-live="polite"></p>
+<section class="cta" aria-labelledby="cta-h"><p id="cta-h">Saját termékoldalaira ugyanezt az ellenőrzőlistát elkészítem: a hiányok felsorolását és a javított leírást, forrásmegjelöléssel.</p><a class="btn" href="mailto:ott.benjamin.ev@ottbenjamin.hu?subject=Term%C3%A9koldal-ellen%C5%91rz%C5%91%20%E2%80%93%20ilyet%20szeretn%C3%A9k%20a%20saj%C3%A1t%20adatainkkal">Ilyet szeretnék a saját adatainkkal</a></section>
+</div>
+</main>
+<footer class="foot"><span>Demó és fejlesztés: Ott Benjámin</span><span>A termékek, a cég és az adatok kitalált mintaadatok.</span></footer>
+</body></html>
