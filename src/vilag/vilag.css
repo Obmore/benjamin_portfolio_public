@@ -1,5 +1,5 @@
 /* The world's own stylesheet. It is bundled into the world (imported as text and added inside the world's root when the world is made), so a page that never opens the world never pays for it.
-   Colours come only from the site's tokens (src/site/fooldal/jel-tokens.css); the world runs on the dark token set (a night scene), set on its root with data-tema.
+   Colours come only from the site's tokens (src/site/fooldal/jel-tokens.css); the world's own text and keys follow the page's theme and palette (the root carries no theme of its own); the canvas draws a night picture that a light theme prints as ink on the paper (index.ts, arnyekolok.ts).
    Motion: only opacity and the line drawing of the loader, and only the plain fade under prefers-reduced-motion: reduce (the site's motion rule, scripts/check-motion.mjs). */
 .vilag { --vilag-mono: "Martian Mono", ui-monospace, monospace; position: fixed; inset: 0; z-index: 1000; display: block; background: var(--papir); color: var(--tinta); font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif); font-size: 1rem; line-height: 1.5; touch-action: none; overscroll-behavior: none; overflow: hidden; }
 .vilag:not([data-nyitva]) { visibility: hidden; pointer-events: none; }

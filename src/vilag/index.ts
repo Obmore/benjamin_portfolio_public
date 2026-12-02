@@ -64,18 +64,24 @@ const lin = (b: number): number => {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 }
 
-/** The token colours as linear light, read through a 1x1 canvas so that whatever the CSS says (hex, oklch for a wide screen) comes out as the screen's own sRGB bytes. */
+/**
+ * The token colours as linear light, read through a 1x1 canvas so that whatever the CSS says (hex, oklch for a wide screen) comes out as the screen's own sRGB bytes. The pens and the ground come from the
+ * palette's dark set whatever the theme is (a probe element carrying data-tema="sotet": the scenes always draw a night picture), the paper from the theme the page is in; a paper that is light
+ * (relative luminance over a fifth of white) puts the world in ink mode (`suly` 1): the post stack prints the picture on that paper.
+ */
 function szinekOlvas(gyoker: HTMLElement): Szinek {
   const px = document.createElement('canvas')
   px.width = px.height = 1
   const c2 = px.getContext('2d', { willReadFrequently: true })
-  const el = document.createElement('i')
-  el.style.display = 'none'
-  gyoker.append(el)
-  const ki: Record<string, [number, number, number]> = {}
-  for (const [nev, tok] of [['toll', '--jel'], ['forro', '--jel-forro'], ['hatter', '--papir'], ['tinta', '--tinta-halk']] as const) {
-    el.style.color = `var(${tok})`
+  const ej = document.createElement('i')
+  ej.dataset.tema = 'sotet'
+  ej.style.display = 'none'
+  const nap = document.createElement('i')
+  nap.style.display = 'none'
+  gyoker.append(ej, nap)
+  const olvas = (el: HTMLElement, tok: string): [number, number, number] => {
     let rgb: [number, number, number] = [0, 0, 0]
+    el.style.color = `var(${tok})`
     if (c2) {
       c2.clearRect(0, 0, 1, 1)
       c2.fillStyle = 'black' // the fallback if the computed colour cannot be parsed (never a design colour: every drawn colour is a token)
@@ -84,15 +90,29 @@ function szinekOlvas(gyoker: HTMLElement): Szinek {
       const d = c2.getImageData(0, 0, 1, 1).data
       rgb = [lin(d[0]), lin(d[1]), lin(d[2])]
     }
-    ki[nev] = rgb
+    return rgb
   }
-  el.remove()
-  return { toll: ki.toll, forro: ki.forro, hatter: ki.hatter, tinta: ki.tinta }
+  const toll = olvas(ej, '--jel')
+  const forro = olvas(ej, '--jel-forro')
+  const hatter = olvas(ej, '--papir')
+  const tinta = olvas(ej, '--tinta-halk')
+  const papir = olvas(nap, '--papir')
+  ej.remove()
+  nap.remove()
+  const suly = 0.2126 * papir[0] + 0.7152 * papir[1] + 0.0722 * papir[2] > 0.2 ? 1 : 0
+  return { toll, forro, hatter, tinta, papir, suly }
 }
 
 const SZIN_ATMENET_MS = 450
 const keverV3 = (a: V3, b: V3, x: number): V3 => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x]
-const keverSzinek = (a: Szinek, b: Szinek, x: number): Szinek => ({ toll: keverV3(a.toll, b.toll, x), forro: keverV3(a.forro, b.forro, x), hatter: keverV3(a.hatter, b.hatter, x), tinta: keverV3(a.tinta, b.tinta, x) })
+const keverSzinek = (a: Szinek, b: Szinek, x: number): Szinek => ({
+  toll: keverV3(a.toll, b.toll, x),
+  forro: keverV3(a.forro, b.forro, x),
+  hatter: keverV3(a.hatter, b.hatter, x),
+  tinta: keverV3(a.tinta, b.tinta, x),
+  papir: keverV3(a.papir, b.papir, x),
+  suly: a.suly + (b.suly - a.suly) * x,
+})
 
 const f1 = (v: number | null): string => (v == null ? '-' : v.toFixed(1))
 
@@ -132,7 +152,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let gl: WebGL2RenderingContext | null = null
   let post: Utofeldolgozas | null = null
   const jelenetek = new Map<string, Jelenet>()
-  let szinek: Szinek = { toll: [1, 1, 1], forro: [1, 1, 1], hatter: [0, 0, 0], tinta: [1, 1, 1] }
+  let szinek: Szinek = { toll: [1, 1, 1], forro: [1, 1, 1], hatter: [0, 0, 0], tinta: [1, 1, 1], papir: [0, 0, 0], suly: 0 }
   // A palette or theme change: the colours the scenes ease to (from `szinKezdet`, started at `szinIdo`), null while they stand.
   let szinCel: Szinek | null = null
   let szinKezdet: Szinek = szinek
@@ -192,6 +212,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   /** The review's "Mérés" rows price the ribbon scene at full weight, as they always did; only the opening row lets the opening picture stand in front of it. */
   let meresSzalag = false
   let jfKickKocka = -99
+  // In a light theme the picture thins behind the opening's text (the kicker down to the buttons): the box is measured from the DOM every thirty frames and kept relative to the page's scroll between the reads
+  let szovegDoboz: { x0: number; y0: number; x1: number; y1: number; gorg: number } | null = null
+  let szovegKocka = -99
   /** The pinned Gépadat minute. */
   let szondaRogzitett: number | null = null
   /** The Gépadat minute a resting mouse names, as last told to the page (a preview, never a pin), or null. */
@@ -482,7 +505,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     gl.bindFramebuffer(gl.FRAMEBUFFER, sc.fbo)
     gl.viewport(0, 0, sc.w, sc.h)
     // the engine clears once; every scene ADDS its light with its own weight
-    gl.clearColor(szinek.hatter[0], szinek.hatter[1], szinek.hatter[2], 1)
+    const nap = 1 - szinek.suly // in a light theme the scenes draw on black: ink on a black ground is the paper itself
+    gl.clearColor(szinek.hatter[0] * nap, szinek.hatter[1] * nap, szinek.hatter[2] * nap, 1)
     gl.clear(gl.COLOR_BUFFER_BIT)
     const ki: Meszet[] = []
     // the opening's picture holds the top of the route alone; the first scene's ribbon comes in as it goes (without the picture the ribbon is the opening, as it was)
@@ -516,7 +540,38 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       forma += w.gain * w.v.forma
     }
     const eloter = ki.reduce((a, b) => (b.gain > a.gain ? b : a))
-    post.rajzol(letra.szint, szinek, { nezet: nz, forma: forma / (sg || 1), mozdulatlan: mozdulatlan(), kocka, feny: eloter.v.feny, kep: eloter.v.kep, giris })
+    post.rajzol(letra.szint, szinek, { tiszta: szovegTiszta(), nezet: nz, forma: forma / (sg || 1), mozdulatlan: mozdulatlan(), kocka, feny: eloter.v.feny, kep: eloter.v.kep, giris })
+  }
+
+  /** The box of the opening's text in uv (left, bottom, right, top), or null where there is none to clear (a dark theme, the dialog world, the text scrolled away or the page without it). */
+  function szovegTiszta(): [number, number, number, number] | null {
+    if (!hatter || szinek.suly < 0.01) return null
+    if (kocka - szovegKocka >= 30) {
+      szovegKocka = kocka
+      const r = root.getBoundingClientRect()
+      let x0 = Infinity
+      let y0 = Infinity
+      let x1 = -Infinity
+      let y1 = -Infinity
+      for (const e of document.querySelectorAll('#nyitas .kick, #nyitas .h1, #nyitas .sub, #nyitas .acts')) {
+        const b = e.getBoundingClientRect()
+        if (b.width === 0 || b.height === 0) continue
+        x0 = Math.min(x0, b.left)
+        y0 = Math.min(y0, b.top)
+        x1 = Math.max(x1, b.right)
+        y1 = Math.max(y1, b.bottom)
+      }
+      szovegDoboz = x1 > x0 ? { x0: x0 - r.left, y0: y0 - r.top, x1: x1 - r.left, y1: y1 - r.top, gorg: scrollY } : null
+    }
+    const d = szovegDoboz
+    if (!d) return null
+    const cw = Math.max(1, root.clientWidth)
+    const ch = Math.max(1, root.clientHeight)
+    const dy = scrollY - d.gorg
+    const fent = d.y0 - dy
+    const lent = d.y1 - dy
+    if (lent < 0 || fent > ch) return null
+    return [d.x0 / cw, 1 - lent / ch, d.x1 / cw, 1 - fent / ch]
   }
 
   /** Pins the loader scene at a fraction (the review key and the tests), or gives the world back with `null`. */
@@ -1001,7 +1056,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         if (!nyitott) return
       }
     } else if (still) letra.nullaz()
-    if (!still || mozog || kiemelMozog || keretMozog || mutato.er > 0.01 || jelfutasFeny > 0.01 || burst > 0 || replayKezdet !== null) keres()
+    if (!still || mozog || kiemelMozog || keretMozog || szinCel !== null || mutato.er > 0.01 || jelfutasFeny > 0.01 || burst > 0 || replayKezdet !== null) keres()
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
@@ -1561,11 +1616,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (rm.matches) {
       szinek = uj
       szinCel = null
-      return
+    } else {
+      szinKezdet = szinek
+      szinCel = uj
+      szinIdo = performance.now()
     }
-    szinKezdet = szinek
-    szinCel = uj
-    szinIdo = performance.now()
+    keres() // a still world draws on demand: the new colours (and in a light theme the ink) need one frame
   }
 
   return {
@@ -1612,7 +1668,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         nezetRogzitett,
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
         jelfutas: { suly: jelfutasSuly, szonda: jelfutasFeny },
-        szinek: { toll: [...szinek.toll], hatter: [...szinek.hatter] },
+        szinek: { toll: [...szinek.toll], hatter: [...szinek.hatter], papir: [...szinek.papir], suly: szinek.suly },
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran(), savok: savEkran() },

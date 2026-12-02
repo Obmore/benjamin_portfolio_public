@@ -184,7 +184,7 @@ export class Reszecskek implements Jelenet {
       gl.uniform4f(u.u_k, N.fl, N.pw, N.th, N.pe)
       gl.uniform4f(u.u_l, N.hm, N.len, N.tail, N.du)
       gl.uniform4f(u.u_n, tukor > 0 ? 1 : 0, PADLO, tukor, N.hl)
-      gl.uniform4f(u.u_o, P.uIdx(P.iMax), P.uIdx(P.iMin), N.mk, 0)
+      gl.uniform4f(u.u_o, P.uIdx(P.iMax), P.uIdx(P.iMin), N.mk, k.szinek.suly)
       gl.uniform3f(u.u_pen, k.szinek.toll[0], k.szinek.toll[1], k.szinek.toll[2])
       gl.uniform3f(u.u_hot, k.szinek.forro[0], k.szinek.forro[1], k.szinek.forro[2])
     }

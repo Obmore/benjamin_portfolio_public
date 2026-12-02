@@ -8,7 +8,8 @@
    the pens against paper and sheet >= 3 (graphics), --jel-tinta (the text on the signal button) on --jel >= 4.5. In the light themes --jel is the deeper, pen-safe shade of the
    palette's signal colour (amber, orange, green); the bright dust colours are the dark themes'. Sections carry data-tema for a moment while the menu turns the page over, one after
    the other; the descendant selectors serve them, so a section turns to the same palette's other theme.
-   The world's opening and the control bar stand straight on the night scene, so they carry the palette's dark set whatever the theme is (the light world is a later step). */
+   The world follows the theme too: its scenes always draw a night picture with the dark set's pens, and in a light theme the post stack prints that picture as ink on the palette's light paper (src/vilag),
+   so the opening and the control bar carry the page's own set in both themes. */
 @property --papir { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --papir-2 { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --lap { syntax: '<color>'; inherits: true; initial-value: #888888; }
@@ -23,20 +24,17 @@
 /* Aranypor (the default) */
 :root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--papir:#F5F0E5;--papir-2:#ECE5D6;--lap:#FBF8F0;--oldal:#DCD2BC;--tinta:#1D170E;--tinta-halk:#5A5140;--jel:#A06A00;--jel-forro:#B5790A;--jel-tinta:#FFFFFF;--kezel:#1D4FA8;--be:#0B7A5A;--grain:var(--grain-l);--gblend:multiply;}
 :root[data-tema="sotet"],:root [data-tema="sotet"]{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}
-:root.vilag-var #nyitas,:root.vilag-var .vsav{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}}
 /* Cianotípia */
 :root[data-paletta="cianotipia"]:not([data-tema="sotet"]),:root[data-paletta="cianotipia"] [data-tema="vilagos"]{--papir:#EEF1EF;--papir-2:#E3E8E7;--lap:#F9FBFA;--oldal:#CFD8DA;--tinta:#0A1A33;--tinta-halk:#425268;--jel:#D2430F;--jel-forro:#B7580A;--jel-tinta:#FFFFFF;--kezel:#1D46B8;--be:#0B7466;--grain:var(--grain-l);--gblend:multiply;}
 :root[data-paletta="cianotipia"][data-tema="sotet"],:root[data-paletta="cianotipia"] [data-tema="sotet"]{--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--jel-tinta:#1B0C06;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}
-:root.vilag-var[data-paletta="cianotipia"] #nyitas,:root.vilag-var[data-paletta="cianotipia"] .vsav{--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--jel-tinta:#1B0C06;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}
 @media (color-gamut: p3){@supports (color: oklch(0.5 0.1 100)){
 :root[data-paletta="cianotipia"]:not([data-tema="sotet"]),:root[data-paletta="cianotipia"] [data-tema="vilagos"]{--jel:oklch(0.58 0.21 37);--jel-forro:oklch(0.57 0.16 51);}
-:root[data-paletta="cianotipia"][data-tema="sotet"],:root[data-paletta="cianotipia"] [data-tema="sotet"],:root.vilag-var[data-paletta="cianotipia"] #nyitas,:root.vilag-var[data-paletta="cianotipia"] .vsav{--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);}
+:root[data-paletta="cianotipia"][data-tema="sotet"],:root[data-paletta="cianotipia"] [data-tema="sotet"]{--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);}
 }}
 /* Smaragd */
 :root[data-paletta="smaragd"]:not([data-tema="sotet"]),:root[data-paletta="smaragd"] [data-tema="vilagos"]{--papir:#EDF3EE;--papir-2:#E0EAE3;--lap:#F8FBF9;--oldal:#CBD8CF;--tinta:#0A2018;--tinta-halk:#425A4E;--jel:#0B7A4A;--jel-forro:#0F9D6B;--jel-tinta:#FFFFFF;--kezel:#1B4FB5;--be:#0B6E80;--grain:var(--grain-l);--gblend:multiply;}
 :root[data-paletta="smaragd"][data-tema="sotet"],:root[data-paletta="smaragd"] [data-tema="sotet"]{--papir:#06100D;--papir-2:#0C1A15;--lap:#142921;--oldal:#22443A;--tinta:#E3F1EA;--tinta-halk:#9FB8AC;--jel:#3EE0A0;--jel-forro:#9BF5CF;--jel-tinta:#03150E;--kezel:#7CC4FF;--be:#B6F26B;--grain:none;--gblend:normal;}
-:root.vilag-var[data-paletta="smaragd"] #nyitas,:root.vilag-var[data-paletta="smaragd"] .vsav{--papir:#06100D;--papir-2:#0C1A15;--lap:#142921;--oldal:#22443A;--tinta:#E3F1EA;--tinta-halk:#9FB8AC;--jel:#3EE0A0;--jel-forro:#9BF5CF;--jel-tinta:#03150E;--kezel:#7CC4FF;--be:#B6F26B;--grain:none;--gblend:normal;}
 /* the palette picker's swatches (src/site/tema-menu.css): each palette's night paper, signal and link blue, whatever palette is active */
 .tmenu-sw[data-paletta="aranypor"]{--sw-a:#0C0A08;--sw-b:#F2B84B;--sw-c:#9CC4F5;}
 .tmenu-sw[data-paletta="cianotipia"]{--sw-a:#07111F;--sw-b:#FF7A45;--sw-c:#86B8FF;}

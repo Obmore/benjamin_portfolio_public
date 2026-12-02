@@ -106,7 +106,7 @@ export interface Allapot {
   /** The opening's picture (jelfutas.ts): its weight in the last frame (1 at the top of the page, 0 once the first scene's ribbon has taken over; 0 too where its programs did not build) and how strongly the probe lights it. */
   jelfutas: { suly: number; szonda: number }
   /** The colours the scenes draw with now, as linear light (the token colours --jel and --papir, eased to the new ones for about half a second after a palette change): a test aid. */
-  szinek: { toll: readonly [number, number, number]; hatter: readonly [number, number, number] }
+  szinek: { toll: readonly [number, number, number]; hatter: readonly [number, number, number]; papir: readonly [number, number, number]; suly: number }
   /** The particles the scene draws now. */
   db: number
   /** The size the canvas really has, in device pixels. */

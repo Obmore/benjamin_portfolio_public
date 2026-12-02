@@ -332,7 +332,10 @@ export class Jelfutas {
     gl.blendColor(k.gain, k.gain, k.gain, 1)
     gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE) // additive, weighted: the engine clears once and every picture adds its own light
     const pont = (mod: number, db: number): void => rajzol(gl, this.pont, gl.POINTS, 0, db, (u) => be(u, mod))
+    // the big soft discs are bokeh in the night; as ink on paper they would read as stains, so a light theme keeps them as a faint trace
+    gl.blendColor(k.gain * (1 - 0.65 * k.szinek.suly), k.gain * (1 - 0.65 * k.szinek.suly), k.gain * (1 - 0.65 * k.szinek.suly), 1)
     pont(MOD.nagy, k.asp < 0.9 ? 16 : 36)
+    gl.blendColor(k.gain, k.gain, k.gain, 1)
     pont(MOD.finom, Math.round(nS * 0.06))
     pont(MOD.por, nS)
     pont(MOD.keret, nK)

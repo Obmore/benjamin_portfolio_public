@@ -5,16 +5,23 @@ import type { Felirat } from './feliratok.ts'
 import type { Kamera, Nezet } from './nezet.ts'
 import type { Szint } from './tipusok.ts'
 
-/** The colours of the world, read once from the site's own tokens (the dark set; the world is a night scene), as linear-light RGB triples. No colour literal lives in the world. */
+/**
+ * The colours of the world, read from the site's own tokens as linear-light RGB triples. No colour literal lives in the world. The scenes always draw a night picture (light on the dark ground, the
+ * dark set's pens); a light theme only changes the last step: the post stack turns that picture into ink on the palette's light paper (`papir`, `suly`).
+ */
 export interface Szinek {
-  /** The data pen (--jel). */
+  /** The data pen (--jel of the dark set). */
   toll: V3
-  /** The hot pen (--jel-forro). */
+  /** The hot pen (--jel-forro of the dark set). */
   forro: V3
-  /** The ground (--papir). */
+  /** The night ground (--papir of the dark set): the scenes clear to it, the vignette fades to it. Fades to black as the light theme comes in (ink on a black ground is paper). */
   hatter: V3
-  /** The neutral structure colour (--tinta-halk): the floor's rails and rungs. Light stays one hue; structure is neutral. */
+  /** The neutral structure colour (--tinta-halk of the dark set): the floor's rails and rungs. Light stays one hue; structure is neutral. */
   tinta: V3
+  /** The paper of the theme the page is in (--papir of the page): what the ink is printed on in a light theme. */
+  papir: V3
+  /** 0 in a dark theme (the night picture as drawn), 1 in a light theme (the picture is ink on `papir`); eased between the two while the theme changes. */
+  suly: number
 }
 
 export interface Mutato {

@@ -14,6 +14,7 @@ import { palyazatAdat } from '../src/vilag/palyazat'
 import { LEPESEK } from '../src/vilag/toltes'
 import { toltesIndex } from '../src/vilag/toltoszal'
 import { ALAP_HATASOK } from '../src/vilag/utofeldolgozas'
+import { token } from './support/tema'
 import type { Allapot, Beallitas, BezarOk, NezetId, Vilag } from '../src/vilag/tipusok'
 // the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
 const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
@@ -34,7 +35,8 @@ const KEPZES_NEVEK = { munkak: KALAND.munkak.cim, evek: KALAND.evek.cim, palyaza
 // through the CI hook (`proba.szoftveres`) and say so. What a software frame
 // can show: that the world builds, counts its stages, draws something, answers every control and closes cleanly. What it cannot: how fast or how good it looks on a GPU (frame times here are void),
 // a phone, Safari or a screen reader. Those are the open points of the thread, not things this file claims.
-test.use({ viewport: { width: 800, height: 500 } })
+// The world draws a night picture whatever the theme; a light theme prints it as ink on the paper (the ink-mode tests at the end of this file switch to light). The picture tests above look at the night: the page is dark.
+test.use({ viewport: { width: 800, height: 500 }, colorScheme: 'dark' })
 // A software frame of the full engine (floor, mirror, 150,000 particles, the post stack) is slow on the CI runners: the heaviest tests took 60 to 90 s there against 3 to 13 s on a developer machine, so the
 // limits are generous. A timeout here is never a claim about speed (frame times in this file are void); a hung world still fails, only later.
 test.describe.configure({ timeout: 240_000 })
@@ -130,6 +132,10 @@ interface Kep {
   fenyes: number
   sotet: number
   szinek: number
+  /** The mean colour (0-255) of the 6 x 6 pixels in the top left corner: the ground, or the paper in a light theme. */
+  sarok: [number, number, number]
+  /** The mean luminance (0-1, sRGB bytes) of the middle fifth of the picture. */
+  kozep: number
 }
 
 async function vaszonKep(page: Page): Promise<Kep> {
@@ -153,7 +159,14 @@ async function vaszonKep(page: Page): Promise<Kep> {
       szinek.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4))
     }
     const n = d.length / 4
-    return { fenyes: fenyes / n, sotet: sotet / n, szinek: szinek.size }
+    const sarok: [number, number, number] = [0, 0, 0]
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) for (let k = 0; k < 3; k++) sarok[k] += d[(y * c.width + x) * 4 + k] / 36
+    let kozep = 0
+    let kn = 0
+    for (let y = Math.floor(c.height * 0.4); y < Math.floor(c.height * 0.6); y++) {
+      for (let x = Math.floor(c.width * 0.4); x < Math.floor(c.width * 0.6); x++, kn++) kozep += (0.2126 * d[(y * c.width + x) * 4] + 0.7152 * d[(y * c.width + x) * 4 + 1] + 0.0722 * d[(y * c.width + x) * 4 + 2]) / 255
+    }
+    return { fenyes: fenyes / n, sotet: sotet / n, szinek: szinek.size, sarok, kozep: kozep / kn }
   }, png.toString('base64'))
   return { png, ...jel }
 }
@@ -1232,5 +1245,59 @@ test.describe('chapters 3 to 5 as scenes', () => {
         expect(b.right, `${f.id}: a label is not cut by the right edge`).toBeLessThanOrEqual(392)
       }
     }
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Ink mode (a light theme): the scenes still draw a night picture (light on black, the dark set's pens); the composite prints it as ink on the theme's own paper. The ground of the picture is then the
+// paper itself, the strokes are dark, a picture made of real colours (the capture's blocks) is printed in them (not as a negative), and a change of theme turns the running world over without a restart.
+test.describe('a light theme prints the world as ink on the paper', () => {
+  test.use({ colorScheme: 'light' })
+  const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
+
+  test('the ground is the light paper, the strokes are dark, and the world says it is in ink mode', async ({ page }) => {
+    await nyit(page, { proba: SZOFTVERES, nyugodt: true })
+    await csakVaszon(page)
+    const s = (await allapot(page)).szinek
+    expect(s.suly, 'ink mode').toBe(1)
+    expect(Math.max(...s.hatter), 'the scene is cleared to the night ground (the dark set) whatever the theme').toBeLessThan(0.02)
+    expect(Math.min(...s.papir), 'the paper is the light theme\'s').toBeGreaterThan(0.5)
+    const kep = await vaszonKep(page)
+    const paper = hex(token('aranypor', 'vilagos', 'papir'))
+    for (let k = 0; k < 3; k++) expect(Math.abs(kep.sarok[k] - paper[k]), `corner channel ${k}: the paper`).toBeLessThan(20)
+    expect(kep.fenyes, 'the paper is most of the picture').toBeGreaterThan(0.6)
+    expect(kep.szinek, 'more than a flat fill').toBeGreaterThan(8)
+  })
+
+  test('a picture of real colours is printed in them: the capture of the Honlap chapter is not a negative', async ({ page }) => {
+    await nyit(page, { proba: SZOFTVERES, nyugodt: true })
+    await csakVaszon(page)
+    await ugrik(page, nyug('honlap'))
+    const vilagos = await vaszonKep(page)
+    // the capture is a cream page with dark text: printed, its middle is light (a negative would be dark brown); the dark theme shows the same blocks as light on the night
+    expect(vilagos.kozep, 'the middle of the picture is light').toBeGreaterThan(0.55)
+  })
+
+  test('a change of theme turns the running world over: ink mode off and on, the pens of the dark set kept', async ({ page }) => {
+    await nyit(page, { proba: SZOFTVERES, nyugodt: true })
+    await csakVaszon(page)
+    const toll = (await allapot(page)).szinek.toll
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-tema', 'sotet')
+      window.__v.szinFrissit()
+    })
+    await expect.poll(async () => (await allapot(page)).szinek.suly).toBe(0)
+    let k = await vaszonKep(page)
+    const ej = hex(token('aranypor', 'sotet', 'papir'))
+    for (let c = 0; c < 3; c++) expect(Math.abs(k.sarok[c] - ej[c]), `the night corner, channel ${c}`).toBeLessThan(24)
+    expect((await allapot(page)).szinek.toll, 'the pens do not change with the theme').toEqual(toll)
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-tema', 'vilagos')
+      window.__v.szinFrissit()
+    })
+    await expect.poll(async () => (await allapot(page)).szinek.suly).toBe(1)
+    k = await vaszonKep(page)
+    const papir = hex(token('aranypor', 'vilagos', 'papir'))
+    for (let c = 0; c < 3; c++) expect(Math.abs(k.sarok[c] - papir[c]), `the paper corner, channel ${c}`).toBeLessThan(20)
   })
 })

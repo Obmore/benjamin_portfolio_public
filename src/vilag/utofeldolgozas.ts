@@ -13,6 +13,9 @@ import type { Szint } from './tipusok.ts'
 
 export { ALAP_HATASOK, type HatasKapcsolo, type HatasNev } from './hatasok.ts'
 
+/** How much of the picture an ink-mode frame clears behind the opening's text (0 none, 1 all of it). */
+const TISZTA_ERO = 0.62
+
 /** What the scene and the engine say about this frame (the post stack runs what the look says). */
 export interface HatasBemenet {
   /** The look with the switches applied (nezet.ts `hatasos`). */
@@ -27,13 +30,15 @@ export interface HatasBemenet {
   feny: readonly [number, number] | null
   /** Where the picture's light lands on the floor, in uv, and its colour, or null when that place is behind the camera. */
   kep: { u: number; v: number; szin: readonly [number, number, number] } | null
+  /** The box (uv: left, bottom, right, top) the opening's text stands in, or null: in a light theme the picture thins there (index.ts). */
+  tiszta: readonly [number, number, number, number] | null
   /** 0..1: the glow coming in after the world opens. */
   giris: number
 }
 
 const BRIGHT_U = ['u_src', 'u_thr'] as const
 const BLUR_U = ['u_src', 'u_dir'] as const
-const COMP_U = ['u_scene', 'u_b0', 'u_b1', 'u_b2', 'u_sh', 'u_p', 'u_q', 'u_gl', 'u_gc', 'u_g2', 'u_g2c', 'u_res', 'u_bg', 'u_w'] as const
+const COMP_U = ['u_scene', 'u_b0', 'u_b1', 'u_b2', 'u_sh', 'u_p', 'u_q', 'u_gl', 'u_gc', 'u_g2', 'u_g2c', 'u_res', 'u_bg', 'u_w', 'u_ink', 'u_th', 'u_thk'] as const
 const SHAFT_U = ['u_src', 'u_l'] as const
 
 export class Utofeldolgozas {
@@ -173,7 +178,12 @@ export class Utofeldolgozas {
     gl.uniform4f(C.u_g2, 0.07 * fe, kep ? kep.u : 0.5, kep ? kep.v : 0.2, 0.09)
     gl.uniform3f(C.u_g2c, kep ? kep.szin[0] : 0, kep ? kep.szin[1] : 0, kep ? kep.szin[2] : 0)
     gl.uniform2f(C.u_res, this.w, this.h)
-    gl.uniform3f(C.u_bg, szinek.hatter[0], szinek.hatter[1], szinek.hatter[2])
+    const nap = 1 - szinek.suly // the vignette fades to the ground the scene was cleared to: black in a light theme
+    gl.uniform3f(C.u_bg, szinek.hatter[0] * nap, szinek.hatter[1] * nap, szinek.hatter[2] * nap)
+    gl.uniform4f(C.u_ink, szinek.papir[0], szinek.papir[1], szinek.papir[2], szinek.suly)
+    const th = be.tiszta
+    gl.uniform4f(C.u_th, th ? th[0] : 0, th ? th[1] : 0, th ? th[2] : 0, th ? th[3] : 0)
+    gl.uniform1f(C.u_thk, th ? TISZTA_ERO * szinek.suly : 0)
     if (harom) gl.uniform3f(C.u_w, 0.45, 0.6, 0.8)
     else gl.uniform3f(C.u_w, 0.5, 0.7, 0)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
