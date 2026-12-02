@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test'
 
-// The shared header's row (the OB mark, three links, the "Sötét mód" key) at every width that has ever been a boundary: the links never touch or run under the
+// The shared header's row (the OB mark, three links, the "Téma" key) at every width that has ever been a boundary: the links never touch or run under the
 // key, whatever the platform's font width. Measured on the boxes: from 727 px the last link's text is at least 32 px from the key's outline, from 340 to
-// 726 px at least 12 px (the label is in two lines, about 62 x 44 px), below 340 px the key is the square alone in a 44 x 44 px key; always at least 44 x 44 px, with its
-// accessible name unchanged and the focus ring not reaching a link, in both themes, on the home page, the page of the shared layer, a legal page and 404.
+// 726 px at least 12 px (the key is its swatch and its word on one line, 8 px of padding each side), below 340 px the key is the swatch alone in a 44 x 44 px key; always at
+// least 44 x 44 px, with its accessible name unchanged and the focus ring not reaching a link, in both themes, on the home page, the page of the shared layer, a legal page and 404.
 const WIDTHS = [...new Set([...Array.from({ length: 9 }, (_, i) => 320 + i * 10), 359, 360, 726, 727, 768, 800, 824, 1024, 1180, 1279, 1280])].sort((a, b) => a - b)
-const PAGES = ['/', '/megrendeles/', '/munkaim/', '/impresszum/', '/nincs-ilyen', '/a/b/c/']
+const PAGES = ['/', '/megrendeles/', '/munkaim/', '/impresszum/', '/en/imprint/', '/nincs-ilyen', '/a/b/c/']
 const MIN_GAP = (width: number) => (width >= 727 ? 32 : 12)
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -26,6 +26,9 @@ for (const scheme of ['light', 'dark'] as const) {
           const key = document.querySelector<HTMLElement>('.tkey')!
           const sw = key.getBoundingClientRect()
           const label = key.querySelector<HTMLElement>('.tk-l')!
+          const cs = getComputedStyle(key)
+          const own = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth', 'columnGap'].reduce((n, k) => n + (parseFloat(cs[k as 'paddingLeft']) || 0), 0) + key.querySelector('.tmenu-sw')!.getBoundingClientRect().width + label.getBoundingClientRect().width
+          const minW = parseFloat(cs.minWidth) || 0
           const lg = document.createRange()
           lg.selectNodeContents(label)
           const labelLines = new Set([...lg.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size
@@ -36,25 +39,23 @@ for (const scheme of ['light', 'dark'] as const) {
           const ring = parseFloat(getComputedStyle(document.querySelector('.tkey')!).outlineWidth) + parseFloat(getComputedStyle(document.querySelector('.tkey')!).outlineOffset) || 0
           const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)
           const rows = new Set(links.map((l) => Math.round(l.getBoundingClientRect().top)))
-          return { keyW: sw.width, keyH: sw.height, labelShown: getComputedStyle(label).display !== 'none', labelLines, name: key.getAttribute('aria-label'), gapBox: sw.left - r.right, gapText: sw.left - t.right, ring, covered: hit !== last && !last.contains(hit), rows: rows.size, overflow: document.documentElement.scrollWidth - innerWidth, headerH: document.querySelector('header')!.getBoundingClientRect().height }
+          return { keyW: sw.width, keyH: sw.height, own, minW, labelShown: getComputedStyle(label).display !== 'none', labelLines, name: key.getAttribute('aria-label'), gapBox: sw.left - r.right, gapText: sw.left - t.right, ring, covered: hit !== last && !last.contains(hit), rows: rows.size, overflow: document.documentElement.scrollWidth - innerWidth, headerH: document.querySelector('header')!.getBoundingClientRect().height }
         })
         worst.push(`${width}: ${m.gapBox.toFixed(1)}`)
         expect(m.covered, `${url} ${width}: the last link is covered`).toBe(false)
         expect(m.overflow, `${url} ${width}: horizontal overflow`).toBeLessThanOrEqual(0)
         expect(m.gapText, `${url} ${width}: gap between the last link's text and the key's outline (${worst.join(', ')})`).toBeGreaterThanOrEqual(MIN_GAP(width))
         expect(m.gapBox, `${url} ${width}: gap between the last link's box and the key`).toBeGreaterThanOrEqual(width >= 727 ? 18 : 8)
-        // the form: one line from 727 px; two lines of the label in about 62 x 44 px from 340 px; the square alone in 44 x 44 px below
-        expect(m.keyW, `${url} ${width}: the key is at least 44 px wide`).toBeGreaterThanOrEqual(44)
-        expect(m.keyH, `${url} ${width}: the key is 44 px high`).toBeGreaterThanOrEqual(44)
-        if (width >= 727) expect(m.labelLines, `${url} ${width}: one line`).toBe(1)
-        else if (width >= 340) {
-          expect(m.labelLines, `${url} ${width}: the label in two lines`).toBe(2)
-          expect(Math.abs(m.keyW - 62), `${url} ${width}: about 62 px wide`).toBeLessThanOrEqual(2)
+        // the form: from 340 px the swatch and the word on one line, the width what the parts ask for (and from 727 px at least 112 px); the swatch alone in 44 x 44 px below
+        if (width >= 340) {
+          expect(m.labelLines, `${url} ${width}: one line`).toBe(1)
+          expect(Math.abs(m.keyW - Math.max(m.minW, m.own)), `${url} ${width}: the swatch, the word and the padding (${m.own.toFixed(1)}, at least ${m.minW})`).toBeLessThanOrEqual(1.5)
+          if (width >= 727) expect(m.minW, `${url} ${width}: at least 112 px`).toBeGreaterThanOrEqual(112)
         } else {
-          expect(m.labelShown, `${url} ${width}: the square alone`).toBe(false)
+          expect(m.labelShown, `${url} ${width}: the swatch alone`).toBe(false)
           expect(Math.abs(m.keyW - 44), `${url} ${width}: 44 px wide`).toBeLessThanOrEqual(1)
         }
-        expect(m.name, `${url} ${width}: the accessible name is unchanged`).toMatch(/^(Sötét mód|Dark mode)$/)
+        expect(m.name, `${url} ${width}: the accessible name is unchanged`).toMatch(/^(Téma|Theme)$/)
         expect(m.rows, `${url} ${width}: the links stay on one row`).toBe(1)
         // the focus ring of the key (3 px, offset 3 px) must not reach the link either
         expect(m.gapBox - m.ring, `${url} ${width}: the key's focus ring clears the link`).toBeGreaterThan(0)

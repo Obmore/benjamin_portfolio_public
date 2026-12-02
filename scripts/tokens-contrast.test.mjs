@@ -25,16 +25,33 @@ test('the type token: Archivo only, no other family in the stack', () => {
 })
 
 const jelCss = fs.readFileSync(path.join(root, 'src/site/fooldal/jel-tokens.css'), 'utf8')
-const LIGHT = ':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{'
-const DARK = ':root[data-tema="sotet"],:root [data-tema="sotet"]{'
-function jelToken(theme, name) {
-  const start = jelCss.indexOf(theme === 'light' ? LIGHT : DARK)
-  assert.ok(start >= 0, `the ${theme} token block is in jel-tokens.css`)
-  const block = jelCss.slice(start, jelCss.indexOf('}', start))
+// The three palettes: Aranypor is the base rule of the token file, the others are the same rule under html[data-paletta].
+const PALETTAK = ['aranypor', 'cianotipia', 'smaragd']
+const LIGHT_SEL = {
+  aranypor: ':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{',
+  ...Object.fromEntries(PALETTAK.slice(1).map((p) => [p, `:root[data-paletta="${p}"]:not([data-tema="sotet"]),:root[data-paletta="${p}"] [data-tema="vilagos"]{`])),
+}
+const DARK_SEL = {
+  aranypor: ':root[data-tema="sotet"],:root [data-tema="sotet"]{',
+  ...Object.fromEntries(PALETTAK.slice(1).map((p) => [p, `:root[data-paletta="${p}"][data-tema="sotet"],:root[data-paletta="${p}"] [data-tema="sotet"]{`])),
+}
+const SHIM_SEL = {
+  aranypor: ':root.vilag-var #nyitas,:root.vilag-var .vsav{',
+  ...Object.fromEntries(PALETTAK.slice(1).map((p) => [p, `:root.vilag-var[data-paletta="${p}"] #nyitas,:root.vilag-var[data-paletta="${p}"] .vsav{`])),
+}
+/** The text of the (first) rule block that starts with the selector, without its braces. */
+function ruleBlock(selector, label) {
+  const start = jelCss.indexOf(selector)
+  assert.ok(start >= 0, `${label} is in jel-tokens.css`)
+  return jelCss.slice(start + selector.length, jelCss.indexOf('}', start))
+}
+function jelToken(theme, name, palette = 'aranypor') {
+  const block = ruleBlock(theme === 'light' ? LIGHT_SEL[palette] : DARK_SEL[palette], `the ${theme} token block of ${palette}`)
   const match = new RegExp(`--${name}:(#[0-9a-f]{6});`, 'i').exec(block)
-  assert.ok(match, `--${name} is a #rrggbb token in the ${theme} block of jel-tokens.css`)
+  assert.ok(match, `--${name} is a #rrggbb token in the ${theme} block of ${palette} in jel-tokens.css`)
   return match[1].toLowerCase()
 }
+const forPalettes = (fn) => { for (const palette of PALETTAK) fn(palette) }
 
 // [label, foreground, background, minimum]: 4.5 for text, 3 for graphics (the three pens are lines and markers, never text).
 const JEL_PAIRS = [
@@ -44,60 +61,99 @@ const JEL_PAIRS = [
   ['soft ink on the light sheet', 'tinta-halk', 'lap', 4.5],
   ['link blue as text on paper', 'kezel', 'papir', 4.5],
   ['link blue as text on the light sheet', 'kezel', 'lap', 4.5],
-  ['the signal button: its text on the red pen', 'jel-tinta', 'jel', 4.5],
-  ['red pen on paper', 'jel', 'papir', 3],
-  ['red pen on the light sheet', 'jel', 'lap', 3],
+  ['the signal button: its text on the signal pen', 'jel-tinta', 'jel', 4.5],
+  ['signal pen on paper', 'jel', 'papir', 3],
+  ['signal pen on the light sheet', 'jel', 'lap', 3],
   ['blue pen on paper', 'kezel', 'papir', 3],
   ['green pen on paper', 'be', 'papir', 3],
   ['green pen on the light sheet', 'be', 'lap', 3],
 ]
-for (const theme of ['light', 'dark']) {
-  for (const [label, fg, bg, min] of JEL_PAIRS) {
-    test(`contrast (home, ${theme}): ${label} (--${fg} on --${bg}) is at least ${min}`, () => {
-      const ratio = contrast(jelToken(theme, fg), jelToken(theme, bg))
-      assert.ok(ratio >= min, `${jelToken(theme, fg)} on ${jelToken(theme, bg)} is ${ratio.toFixed(2)}`)
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    for (const [label, fg, bg, min] of JEL_PAIRS) {
+      test(`contrast (${palette}, ${theme}): ${label} (--${fg} on --${bg}) is at least ${min}`, () => {
+        const ratio = contrast(jelToken(theme, fg, palette), jelToken(theme, bg, palette))
+        assert.ok(ratio >= min, `${jelToken(theme, fg, palette)} on ${jelToken(theme, bg, palette)} is ${ratio.toFixed(2)}`)
+      })
+    }
+  }
+})
+
+// ---- The palettes: exactly these eleven values per theme, in the stored-choice rule and in the night set of the world's opening (the shim). Cianotípia is the owner's
+// choice of 2026-11-30 (replacing Grafit) and keeps its values; Aranypor (the default) and Smaragd are the 2026-12-02 additions. The dark --lap of Cianotípia is #16253B so the
+// separation test below keeps its bound. ----
+const PALETTE_ERTEKEK = {
+  aranypor: {
+    light: { papir: '#f5f0e5', 'papir-2': '#ece5d6', lap: '#fbf8f0', oldal: '#dcd2bc', tinta: '#1d170e', 'tinta-halk': '#5a5140', jel: '#a06a00', 'jel-forro': '#b5790a', 'jel-tinta': '#ffffff', kezel: '#1d4fa8', be: '#0b7a5a' },
+    dark: { papir: '#0c0a08', 'papir-2': '#15110c', lap: '#282015', oldal: '#3e301e', tinta: '#f4ecdd', 'tinta-halk': '#bbaf99', jel: '#f2b84b', 'jel-forro': '#ffd98a', 'jel-tinta': '#1e1405', kezel: '#9cc4f5', be: '#7bd8b0' },
+  },
+  cianotipia: {
+    light: { papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#cfd8da', tinta: '#0a1a33', 'tinta-halk': '#425268', jel: '#d2430f', 'jel-forro': '#b7580a', 'jel-tinta': '#ffffff', kezel: '#1d46b8', be: '#0b7466' },
+    dark: { papir: '#07111f', 'papir-2': '#0d1a2c', lap: '#16253b', oldal: '#22354f', tinta: '#e5eef8', 'tinta-halk': '#a8b9cf', jel: '#ff7a45', 'jel-forro': '#ffb55e', 'jel-tinta': '#1b0c06', kezel: '#86b8ff', be: '#4ed2b4' },
+  },
+  smaragd: {
+    light: { papir: '#edf3ee', 'papir-2': '#e0eae3', lap: '#f8fbf9', oldal: '#cbd8cf', tinta: '#0a2018', 'tinta-halk': '#425a4e', jel: '#0b7a4a', 'jel-forro': '#0f9d6b', 'jel-tinta': '#ffffff', kezel: '#1b4fb5', be: '#0b6e80' },
+    dark: { papir: '#06100d', 'papir-2': '#0c1a15', lap: '#142921', oldal: '#22443a', tinta: '#e3f1ea', 'tinta-halk': '#9fb8ac', jel: '#3ee0a0', 'jel-forro': '#9bf5cf', 'jel-tinta': '#03150e', kezel: '#7cc4ff', be: '#b6f26b' },
+  },
+}
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    test(`B1: the ${theme} block of ${palette} in jel-tokens.css holds exactly its palette`, () => {
+      for (const [name, hex] of Object.entries(PALETTE_ERTEKEK[palette][theme])) assert.equal(jelToken(theme, name, palette), hex, `--${name}`)
+      assert.equal(Object.keys(PALETTE_ERTEKEK[palette][theme]).length, 11)
     })
   }
-}
-
-// ---- Cianotípia (owner decision 2026-11-30, replacing Grafit): exactly these ten values per theme, in both dark rules; the P3 block and the pens are untouched.
-// The dark --lap is #1E242A (not the first draft's #1E232A) so that the separation test below keeps its bound. ----
-const GRAFIT = {
-  light: { papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#cfd8da', tinta: '#0a1a33', 'tinta-halk': '#425268', jel: '#d2430f', 'jel-forro': '#b7580a', kezel: '#1d46b8', be: '#0b7466' },
-  dark: { papir: '#07111f', 'papir-2': '#0d1a2c', lap: '#16253b', oldal: '#22354f', tinta: '#e5eef8', 'tinta-halk': '#a8b9cf', jel: '#ff7a45', 'jel-forro': '#ffb55e', kezel: '#86b8ff', be: '#4ed2b4' },
-}
-for (const theme of ['light', 'dark']) {
-  test(`B1: the ${theme} block of jel-tokens.css holds exactly the Cianotípia palette`, () => {
-    for (const [name, hex] of Object.entries(GRAFIT[theme])) assert.equal(jelToken(theme, name), hex, `--${name}`)
+  test(`B1: the night set of the world's opening (the shim) of ${palette} carries the same values as its dark rule`, () => {
+    const dark = ruleBlock(DARK_SEL[palette], `the dark rule of ${palette}`)
+    const shim = ruleBlock(SHIM_SEL[palette], `the night set of ${palette}`)
+    for (const [name, hex] of Object.entries(PALETTE_ERTEKEK[palette].dark)) {
+      assert.ok(new RegExp(`--${name}:${hex};`, 'i').test(shim), `--${name} ${hex} in the night set`)
+    }
+    assert.equal(shim, dark, 'the two declaration lists are the same text')
   })
-}
-test('B1: the system-dark media rule carries the same dark values as the stored-choice rule', () => {
-  const at = jelCss.indexOf('@media (prefers-color-scheme: dark){:root:not([data-tema]){')
-  const media = jelCss.slice(at, jelCss.indexOf('}}', at))
-  for (const [name, hex] of Object.entries(GRAFIT.dark)) assert.ok(new RegExp(`--${name}:${hex};`, 'i').test(media), `--${name} ${hex} in the media rule`)
+  test(`B1: ${palette}'s dark rule carries no grain tile (a display has no fibre) and its light rule carries the tile`, () => {
+    for (const [where, rule] of [['dark rule', ruleBlock(DARK_SEL[palette], palette)], ['night set', ruleBlock(SHIM_SEL[palette], palette)]]) {
+      assert.match(rule, /--grain:none;/, `${where}: --grain is none`)
+      assert.ok(!/grain-d|data:image/.test(rule), `${where}: no tile`)
+    }
+    assert.match(ruleBlock(LIGHT_SEL[palette], palette), /--grain:var\(--grain-l\);/)
+  })
+  test(`B1: the picker's swatch of ${palette} shows its night paper, signal and link blue`, () => {
+    const sw = ruleBlock(`.tmenu-sw[data-paletta="${palette}"]{`, `the swatch of ${palette}`)
+    const d = PALETTE_ERTEKEK[palette].dark
+    assert.equal(sw.toLowerCase(), `--sw-a:${d.papir};--sw-b:${d.jel};--sw-c:${d.kezel};`)
+  })
 })
-test('B1: neither dark rule carries a grain tile (a display has no fibre)', () => {
-  const dark = jelCss.slice(jelCss.indexOf(DARK), jelCss.indexOf('}', jelCss.indexOf(DARK)))
+test('B1: the system-dark media rule carries the default palette\'s dark values, and only the default has one (a page with script always has data-tema)', () => {
   const at = jelCss.indexOf('@media (prefers-color-scheme: dark){:root:not([data-tema]){')
+  assert.ok(at >= 0, 'the media rule exists')
   const media = jelCss.slice(at, jelCss.indexOf('}}', at))
-  for (const [where, rule] of [['stored-choice rule', dark], ['system-dark rule', media]]) {
-    assert.match(rule, /--grain:none;/, `${where}: --grain is none`)
-    assert.ok(!/grain-d|data:image/.test(rule), `${where}: no tile`)
-  }
+  for (const [name, hex] of Object.entries(PALETTE_ERTEKEK.aranypor.dark)) assert.ok(new RegExp(`--${name}:${hex};`, 'i').test(media), `--${name} ${hex} in the media rule`)
+  assert.match(media, /--grain:none;/)
+  assert.equal(jelCss.split('@media (prefers-color-scheme: dark)').length - 1, 2, 'one media rule for the tokens and one for color-scheme')
+  assert.ok(!/@media[^{]*\{:root\[data-paletta/.test(jelCss), 'no palette rule is wrapped in a media query of the system theme')
+})
+test('B1: the base rules do not name a palette and every other palette\'s selector does (so the base is the default and nothing else)', () => {
+  assert.ok(!LIGHT_SEL.aranypor.includes('data-paletta') && !DARK_SEL.aranypor.includes('data-paletta') && !SHIM_SEL.aranypor.includes('data-paletta'))
+  for (const palette of PALETTAK.slice(1)) for (const sel of [LIGHT_SEL, DARK_SEL, SHIM_SEL]) assert.ok(sel[palette].includes(`data-paletta="${palette}"`))
   assert.ok(!jelCss.includes('--grain-d'), 'the dark tile is not defined at all')
 })
-// The price plate of the record panel stands on --papir-2: ink and soft ink read on it in both themes.
-for (const theme of ['light', 'dark']) {
-  for (const fg of ['tinta', 'tinta-halk']) {
-    test(`B2 (${theme}): the price plate's --${fg} on --papir-2 is at least 4.5`, () => {
-      const ratio = contrast(jelToken(theme, fg), jelToken(theme, 'papir-2'))
-      assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}`)
-    })
+// The price plate of the record panel stands on --papir-2: ink and soft ink read on it in both themes of every palette.
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    for (const fg of ['tinta', 'tinta-halk']) {
+      test(`B2 (${palette}, ${theme}): the price plate's --${fg} on --papir-2 is at least 4.5`, () => {
+        const ratio = contrast(jelToken(theme, fg, palette), jelToken(theme, 'papir-2', palette))
+        assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}`)
+      })
+    }
   }
-}
-test('B1: the P3 pens carry the Cianotípia values', () => {
+})
+test('B1: the P3 pens of Cianotípia carry its values (the other palettes have none: their pens are sRGB)', () => {
   assert.ok(jelCss.includes('--jel:oklch(0.58 0.21 37);--jel-forro:oklch(0.57 0.16 51);'))
   assert.ok(jelCss.includes('--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);'))
+  assert.equal(jelCss.split('oklch(0.5 0.1 100)').length - 1, 1, 'one @supports block')
+  assert.equal(jelCss.split('@media (color-gamut: p3)').length - 1, 1, 'one gamut block')
 })
 
 // B2: the pairs of 08 1.2 on the faces the home page draws (the four tight ones first); text 4.5, lines and controls 3
@@ -106,15 +162,17 @@ const PAIRS_12 = [
   ['light', 'tinta', 'papir-2', 4.5], ['dark', 'tinta', 'oldal', 4.5], ['light', 'tinta-halk', 'papir-2', 4.5], ['dark', 'tinta-halk', 'oldal', 4.5],
   ['light', 'kezel', 'oldal', 4.5], ['dark', 'kezel', 'papir-2', 4.5], ['dark', 'be', 'oldal', 3], ['dark', 'jel-forro', 'lap', 3], ['light', 'jel-forro', 'lap', 3],
 ]
-for (const [theme, fg, bg, min] of PAIRS_12) {
-  test(`B2 (${theme}): --${fg} on --${bg} is at least ${min}`, () => {
-    const ratio = contrast(jelToken(theme, fg), jelToken(theme, bg))
-    assert.ok(ratio >= min, `${ratio.toFixed(2)}`)
+forPalettes((palette) => {
+  for (const [theme, fg, bg, min] of PAIRS_12) {
+    test(`B2 (${palette}, ${theme}): --${fg} on --${bg} is at least ${min}`, () => {
+      const ratio = contrast(jelToken(theme, fg, palette), jelToken(theme, bg, palette))
+      assert.ok(ratio >= min, `${ratio.toFixed(2)}`)
+    })
+  }
+  test(`B2 (${palette}): dark faces keep their separation (lap on papir, oldal on lap)`, () => {
+    assert.ok(contrast(jelToken('dark', 'lap', palette), jelToken('dark', 'papir', palette)) >= 1.22)
+    assert.ok(contrast(jelToken('dark', 'oldal', palette), jelToken('dark', 'lap', palette)) >= 1.22)
   })
-}
-test('B2: dark faces keep their separation (lap on papir, oldal on lap: not below the live green)', () => {
-  assert.ok(contrast(jelToken('dark', 'lap'), jelToken('dark', 'papir')) >= 1.22)
-  assert.ok(contrast(jelToken('dark', 'oldal'), jelToken('dark', 'lap')) >= 1.22)
 })
 
 // S11 (Rétegek): the depth face of a sheet n levels behind the front is color-mix(in oklab, --lap (100% - n * step), target): the target is --papir in the dark theme (30 % a level) and --tinta in the light (9 %), declared in
@@ -143,15 +201,17 @@ test('S11: the depth mix declared in retegek.css is the ruled one (dark: --papir
   assert.match(retegekCss, /:root\[data-tema="sotet"\] \{ --mixt: var\(--papir\); --mixp: 30%; \}/)
   assert.match(retegekCss, /color-mix\(in oklab, var\(--lap\) calc\(100% - var\(--n\) \* var\(--mixp\)\), var\(--mixt\)\)/)
 })
-for (const theme of ['light', 'dark']) {
-  for (const n of [1, 2]) {
-    test(`S11 (${theme}): --tinta-halk on the depth face of level ${n} is at least 4.5`, () => {
-      const face = mixOklab(jelToken(theme, 'lap'), jelToken(theme, DEPTH[theme].target), 1 - n * DEPTH[theme].step)
-      const ratio = contrast(jelToken(theme, 'tinta-halk'), face)
-      assert.ok(ratio >= 4.5, `${face}: ${ratio.toFixed(2)}`)
-    })
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    for (const n of [1, 2]) {
+      test(`S11 (${palette}, ${theme}): --tinta-halk on the depth face of level ${n} is at least 4.5`, () => {
+        const face = mixOklab(jelToken(theme, 'lap', palette), jelToken(theme, DEPTH[theme].target, palette), 1 - n * DEPTH[theme].step)
+        const ratio = contrast(jelToken(theme, 'tinta-halk', palette), face)
+        assert.ok(ratio >= 4.5, `${face}: ${ratio.toFixed(2)}`)
+      })
+    }
   }
-}
+})
 
 // UI PR 1: the halo behind the /munkaim/ headline (src/site/munkaim.css, --halop) is the red pen at that strength over the paper, in the dark theme only (the light page stays flat).
 // The soft ink, the ink and the accent word (the pen as large type, 3:1) stay legible on the strongest face of the wash, which is the colour at full strength over the dark paper.
@@ -167,35 +227,35 @@ test('UI 1: the halo is 0 in the light theme and the same strength in both dark 
   assert.ok(halo.dark && Number(halo.dark) > 0 && Number(halo.dark) <= 20, `dark strength ${halo.dark}`)
   assert.equal(halo.media, halo.dark)
 })
-for (const [label, fg, min] of [['soft ink', 'tinta-halk', 4.5], ['ink', 'tinta', 4.5], ['the red pen (the accent word, large type)', 'jel', 3]]) {
-  test(`UI 1 (dark): ${label} on the strongest face of the halo is at least ${min}`, () => {
-    const face = over(jelToken('dark', 'jel'), jelToken('dark', 'papir'), Number(halo.dark) / 100)
-    const ratio = contrast(jelToken('dark', fg), face)
-    assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
-  })
-}
-test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pair as link blue on the sheet), in both themes', () => {
-  for (const theme of ['light', 'dark']) assert.ok(contrast(jelToken(theme, 'lap'), jelToken(theme, 'kezel')) >= 4.5, theme)
-  assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
-})
-
-// Cianotípia (2026-11-30): the "Sötét mód" key's exposed face is color-mix(in oklch, --kezel 20%, --lap) (src/site/keret.css, src/site/vilag-sav/sav.css).
-// The label (--tinta) reads on it at 4.5 or more and the mark (--kezel) at 3 or more, in both themes. The oklab mix stands in for the oklch one:
-// both mix the lightness linearly, which is what the contrast follows (the hue path differs, the luminance by well under a step).
-const keretCss = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
-const savCss = fs.readFileSync(path.join(root, 'src/site/vilag-sav/sav.css'), 'utf8')
-test('exposure: both keys declare the ruled face (--kezel 20 % into --lap)', () => {
-  for (const css of [keretCss, savCss]) {
-    assert.ok(css.includes('--tk-be: color-mix(in oklch, var(--kezel) 20%, var(--lap));'))
-    assert.ok(css.includes('--tk-be: color-mix(in oklch, var(--kezel) 30%, var(--lap));'), 'the hovered exposed face')
-  }
-})
-for (const theme of ['light', 'dark']) {
-  for (const [fg, min, share] of [['tinta', 4.5, 0.2], ['kezel', 3, 0.2], ['tinta', 4.5, 0.3]]) {
-    test(`exposure (${theme}): --${fg} on the exposed face (${share * 100} % blue) is at least ${min}`, () => {
-      const face = mixOklab(jelToken(theme, 'kezel'), jelToken(theme, 'lap'), share)
-      const ratio = contrast(jelToken(theme, fg), face)
+forPalettes((palette) => {
+  for (const [label, fg, min] of [['soft ink', 'tinta-halk', 4.5], ['ink', 'tinta', 4.5], ['the signal pen (the accent word, large type)', 'jel', 3]]) {
+    test(`UI 1 (${palette}, dark): ${label} on the strongest face of the halo is at least ${min}`, () => {
+      const face = over(jelToken('dark', 'jel', palette), jelToken('dark', 'papir', palette), Number(halo.dark) / 100)
+      const ratio = contrast(jelToken('dark', fg, palette), face)
       assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
     })
   }
-}
+})
+test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pair as link blue on the sheet), in both themes of every palette', () => {
+  forPalettes((palette) => { for (const theme of ['light', 'dark']) assert.ok(contrast(jelToken(theme, 'lap', palette), jelToken(theme, 'kezel', palette)) >= 4.5, `${palette} ${theme}`) })
+  assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
+})
+
+// The "Téma" key and the menu's rows (src/site/keret.css, src/site/tema-menu.css) take the hover face color-mix(in oklch, --kezel 12%, --lap). Their label (--tinta) reads on it at 4.5 or more, in both
+// themes of every palette; the legends (--tinta-halk) stand on the plain sheet. The oklab mix stands in for the oklch one: both mix the lightness linearly, which is what the contrast follows (the
+// hue path differs, the luminance by well under a step).
+const keretCss = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
+const menuCss = fs.readFileSync(path.join(root, 'src/site/tema-menu.css'), 'utf8')
+test('menu: the key and the rows declare the ruled hover face (--kezel 12 % into --lap)', () => {
+  assert.ok(keretCss.includes('.szkey:hover, .tkey:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }'))
+  assert.ok(menuCss.includes('.tmenu-o:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }'))
+})
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    test(`menu (${palette}, ${theme}): --tinta on the hover face is at least 4.5, and the legend's --tinta-halk on the sheet`, () => {
+      const face = mixOklab(jelToken(theme, 'kezel', palette), jelToken(theme, 'lap', palette), 0.12)
+      assert.ok(contrast(jelToken(theme, 'tinta', palette), face) >= 4.5, `${face}: ${contrast(jelToken(theme, 'tinta', palette), face).toFixed(2)}`)
+      assert.ok(contrast(jelToken(theme, 'tinta-halk', palette), jelToken(theme, 'lap', palette)) >= 4.5)
+    })
+  }
+})

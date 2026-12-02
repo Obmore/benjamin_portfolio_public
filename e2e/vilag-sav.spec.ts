@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { modValaszt, palettaValaszt, SAV_KULCS, temaMenuNyit } from './support/tema'
 import AxeBuilder from '@axe-core/playwright'
 import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
@@ -304,25 +305,45 @@ test('K5: every exit from world mode removes the control bar and its style and r
   })
 })
 
-test('K4: the bar theme switch flips the theme, stores jel-tema and survives a reload', async ({ page }) => {
+test('K4: the bar\'s Téma menu: light / dark flips the theme, the palette changes at once and the world follows it; both are stored and survive a reload; Escape closes it', async ({ page }) => {
   test.setTimeout(2 * 240_000)
   await vilagNyit(page)
-  const kapcsol = page.locator('[data-vilag-sav] [data-vsav="tema"]')
-  await expect(kapcsol).toHaveAttribute('role', 'switch')
+  const kulcs = page.locator('[data-vilag-sav] .vsav-tema')
+  await expect(kulcs).toHaveAttribute('aria-expanded', 'false')
+  await expect(kulcs).toBeVisible()
   const elotte = await html(page).getAttribute('data-tema')
   const uj = elotte === 'sotet' ? 'vilagos' : 'sotet'
-  await expect(kapcsol).toHaveAttribute('aria-checked', String(elotte === 'sotet'))
+  const toll = () => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().szinek.toll)
 
-  await kapcsol.click()
+  const panel = await temaMenuNyit(page, SAV_KULCS)
+  await expect(kulcs).toHaveAttribute('aria-expanded', 'true')
+  await modValaszt(page, uj, SAV_KULCS)
   await expect.poll(() => html(page).getAttribute('data-tema')).toBe(uj)
-  await expect(kapcsol).toHaveAttribute('aria-checked', String(uj === 'sotet'))
   expect(await page.evaluate(() => localStorage.getItem('jel-tema'))).toBe(uj)
+
+  const tollElotte = await toll()
+  await palettaValaszt(page, 'smaragd', SAV_KULCS)
+  await expect(html(page)).toHaveAttribute('data-paletta', 'smaragd')
+  expect(await page.evaluate(() => localStorage.getItem('jel-paletta'))).toBe('smaragd')
+  // the world reads the tokens again and eases to them: its pen colour (--jel, linear light) ends at Smaragd's green, away from the gold it had
+  await expect.poll(async () => (await toll()).map((v) => v.toFixed(3)).join()).not.toBe(tollElotte.map((v) => v.toFixed(3)).join())
+  await expect.poll(async () => { const t = await toll(); return t[1]! > t[0]! && t[1]! > t[2]! }, { timeout: 10_000 }).toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect(kulcs).toHaveAttribute('aria-expanded', 'false')
+  await expect(kulcs).toBeFocused()
 
   await page.reload()
   await expect(html(page)).toHaveClass(osztaly('vilag-fooldal'), { timeout: 30_000 })
   await expect.poll(() => fazis(page), { timeout: 120_000 }).toBe('nyitva')
   await expect(html(page)).toHaveAttribute('data-tema', uj)
-  await expect(kapcsol).toHaveAttribute('aria-checked', String(uj === 'sotet'))
+  await expect(html(page)).toHaveAttribute('data-paletta', 'smaragd')
+  const panel2 = await temaMenuNyit(page, SAV_KULCS)
+  await expect(panel2.locator(`input[value="${uj}"]`)).toBeChecked()
+  await expect(panel2.locator('input[value="smaragd"]')).toBeChecked()
+  const t = await toll()
+  expect(t[1]!, 'the world starts in the stored palette').toBeGreaterThan(t[0]!)
 })
 
 test('axe passes with the control bar at 1280x720 and with the mobile menu open at 360x740', async ({ page }) => {

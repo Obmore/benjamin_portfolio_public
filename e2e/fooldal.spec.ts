@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { JEL, META } from '../src/content/fooldal'
 import { ROLLIN_KEP_ALT } from '../src/content/munkak'
 import { HIVAS_LEVEL, NYILVANTARTO, VALASZIDO, VALLALKOZO, levelCim } from '../src/content/alapadatok'
+import { PALETTAK, tarolt, token } from './support/tema'
 
 // The home page, direction D "Egy jel útja": sections and copy, the removed features, the works links, the contact end (copy and the failure
 // path), the page without script, overflow and axe. Motion: fooldal-mozgas.spec.ts; colours and theme: fooldal-szin.spec.ts.
@@ -469,18 +470,21 @@ test('a blocked classic third-party script keeps the waiting class until the chu
   await expect(page.locator('html')).toHaveClass(/jel-vege/, { timeout: 10000 })   // the load sequence ran to its end
 })
 
-// The stored theme also colours the browser chrome (both theme-color metas), from the head snippet, before any script of the page.
-for (const [stored, colour, scheme] of [['sotet', '#07111F', 'light'], ['vilagos', '#EEF1EF', 'dark']] as const) {
-  test(`a stored ${stored} choice sets both theme-color metas to its paper colour (system: ${scheme})`, async ({ browser }) => {
-    const ctx = await browser.newContext({ colorScheme: scheme, javaScriptEnabled: true })
-    const page = await ctx.newPage()
-    await page.addInitScript((v) => { try { localStorage.setItem('jel-tema', v) } catch { /* blocked */ } }, stored)
-    await page.route('**/assets/fooldal-*.js', (route) => route.abort())   // the head snippet alone
-    await page.goto('/')
-    const metas = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.getAttribute('content')))
-    expect(metas).toEqual([colour, colour])
-    await ctx.close()
-  })
+// The stored theme and palette also colour the browser chrome (both theme-color metas), from the head snippet, before any script of the page: the paper colour of the chosen palette in the chosen theme.
+for (const paletta of PALETTAK) {
+  for (const [stored, scheme] of [['sotet', 'light'], ['vilagos', 'dark']] as const) {
+    test(`a stored ${paletta} palette and ${stored} choice set both theme-color metas to its paper colour (system: ${scheme})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: scheme, javaScriptEnabled: true })
+      const page = await ctx.newPage()
+      await tarolt(page, stored, paletta)
+      await page.route('**/assets/fooldal-*.js', (route) => route.abort())   // the head snippet alone
+      await page.goto('/')
+      const metas = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.getAttribute('content')!.toLowerCase()))
+      const colour = token(paletta, stored, 'papir')
+      expect(metas).toEqual([colour, colour])
+      await ctx.close()
+    })
+  }
 }
 
 // ---------- the failure fallback: whatever fails, the visitor gets the page without script ----------
@@ -709,7 +713,7 @@ for (const width of [320, 341, 359, 360, 390, 1280]) {
       for (const l of r.lines) expect(l.right, `headline line "${l.text}" ends at ${l.right} in a ${r.vw} px viewport`).toBeLessThanOrEqual(r.vw - 8)
       expect(r.past, 'visible elements past the viewport').toEqual([])
       for (const right of r.rail) expect(right, 'screen, keys, actions and source right edge').toBeLessThanOrEqual(r.vw - 8)
-      expect(r.covered, 'nav links covered by the theme switch').toEqual([])
+      expect(r.covered, 'nav links covered by the theme key').toEqual([])
       if (width >= 727) expect(Math.abs(r.nodeGap - 12), `the subline's node ends ${r.nodeGap} px from its first letter (12 px from 727 px up)`).toBeLessThanOrEqual(1)
       expect(r.nodeGap, 'the node never touches a letter').toBeGreaterThanOrEqual(10)
     })

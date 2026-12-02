@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { modValaszt, SAV_KULCS } from './support/tema'
 import AxeBuilder from '@axe-core/playwright'
 import type { Proba, Vilag } from '../src/vilag/tipusok'
 import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
@@ -293,22 +294,19 @@ test('a switch to reduced motion leaves the plain page', async ({ page }) => {
   await simaVege(page)
 })
 
-test('the theme key works in world mode and turns the theme once after the fall back', async ({ page }) => {
+test('the Téma menu works in world mode and turns the theme once after the fall back', async ({ page }) => {
   await vilagNyit(page)
-  const savKulcs = page.locator('[data-vilag-sav] [data-vsav="tema"]')
+  const savKulcs = page.locator('[data-vilag-sav] .vsav-tema')
   const kulcs = page.locator('.hdr .tkey')
   const tema = () => html(page).getAttribute('data-tema')
   await expect(savKulcs).toBeVisible()
   await expect(savKulcs).toBeEnabled()
   const elso = await tema()
-  await expect(savKulcs).toHaveAttribute('aria-checked', String(elso === 'sotet'))
-  await savKulcs.click()
-  await expect.poll(tema, { message: 'the key turns the theme in world mode' }).not.toBe(elso)
-  const masodik = await tema()
-  await expect(savKulcs).toHaveAttribute('aria-checked', String(masodik === 'sotet'))
-  await savKulcs.click()
+  const masik = elso === 'sotet' ? 'vilagos' : 'sotet'
+  await modValaszt(page, masik, SAV_KULCS)
+  await expect.poll(tema, { message: 'the menu turns the theme in world mode' }).toBe(masik)
+  await modValaszt(page, elso === 'sotet' ? 'sotet' : 'vilagos', SAV_KULCS)
   await expect.poll(tema, { message: 'and turns it back' }).toBe(elso)
-  await expect(savKulcs).toHaveAttribute('aria-checked', String(elso === 'sotet'))
 
   await page.evaluate(() => window.__vilagFooldal!.simaNezet())
   await expect(html(page)).toHaveClass(osztaly('jel-kesz'), { timeout: 30_000 })
@@ -327,20 +325,19 @@ test('the theme key works in world mode and turns the theme once after the fall 
       })
     }).observe(h, { attributes: true, attributeFilter: ['data-tema'], attributeOldValue: true })
   })
-  await kulcs.click()
-  // Settled: the new theme on <html>, the key says so, and the section-by-section turn has ended.
+  await modValaszt(page, cel)
+  // Settled: the new theme on <html> and the section-by-section turn has ended.
   await expect
     .poll(
       () =>
         page.evaluate(() => ({
           tema: document.documentElement.getAttribute('data-tema'),
-          kulcs: document.querySelector('.hdr .tkey')?.getAttribute('aria-checked') ?? null,
           hullam: document.querySelectorAll('.tclone').length,
         })),
       { timeout: 10_000 },
     )
-    .toEqual({ tema: cel, kulcs: String(cel === 'sotet'), hullam: 0 })
-  expect(await page.evaluate(() => (window as unknown as { __temaValtas: string[] }).__temaValtas), 'one click, one change').toEqual([cel])
+    .toEqual({ tema: cel, hullam: 0 })
+  expect(await page.evaluate(() => (window as unknown as { __temaValtas: string[] }).__temaValtas), 'one choice, one change').toEqual([cel])
 })
 
 test('every request stays on the site\'s origin', async ({ page }) => {

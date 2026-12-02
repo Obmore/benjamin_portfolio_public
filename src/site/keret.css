@@ -1,10 +1,11 @@
-/* The shared layer of the site (home page, legal pages, 404): the base, the grid, the header with the "Sötét mód" key, the links, the signal line's
+/* The shared layer of the site (home page, legal pages, 404): the base, the grid, the header with the "Téma" key, the links, the signal line's
    strokes, the footer with the earth symbol, the skip link and the focus ring. Colours: src/site/fooldal/jel-tokens.css (the only place for them). The home
    page's own rules stay in src/site/fooldal/jel.css; the legal pages' prose is in src/site/jogi.css. Rules apply to body.jel-oldal. */
 
 @import "./fonts.css";
 @import "./lapcsere.css";
 @import "./fooldal/jel-tokens.css";
+@import "./tema-menu.css";
 
 /* Martian Mono 500 (OFL-1.1): the home page's readings and drawing labels. Not preloaded. Built by scripts/build-fonts.mjs. */
 @font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin.woff2") format("woff2"); }
@@ -47,7 +48,7 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 .jel-oldal .ugras { background: var(--lap); color: var(--tinta); border-radius: 0; left: 8px; }
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* theme sections: each one changes its colours in turn ("Sötét mód" key) */
+/* theme sections: each one changes its colours in turn ("Téma" menu, light / dark) */
 .tsec { background-color: var(--papir); background-image: var(--grain); background-blend-mode: var(--gblend); color: var(--tinta);
   transition: --papir, --papir-2, --jel-forro, --lap, --oldal, --tinta, --tinta-halk, --jel, --kezel, --be; transition-duration: var(--td); transition-timing-function: linear; }
 @media (prefers-reduced-motion: reduce) { .tsec { --td: 200ms; } }
@@ -95,6 +96,7 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 .hdr .mklink { display: block; line-height: 0; }
 .hdr .mark { width: 44px; height: 44px; display: block; }
 .fejlec.hdr { position: static; border: 0; background-color: var(--papir); }
+.fejlec.hdr[data-tmenu-nyitva] { position: relative; z-index: 30; }   /* while the "Téma" menu is open the header lifts itself over the sections after it (the view transition name makes it a stacking context of its own) */
 .fejlec.hdr::after { display: none; }
 /* the links and the key share one right-aligned cell: the last link's text is 34 px (14 px of its own padding and 20 px) from the key's outline from 727 px up */
 .hdr .hr { grid-column: 2 / -1; justify-self: end; display: flex; align-items: center; gap: 20px; min-width: 0; }
@@ -106,30 +108,18 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
   .hdr nav a[aria-current] { padding-left: 6px; }
   .hdr nav a[aria-current]::before { display: block; margin-right: 8px; }
 }
-/* the "Sötét mód" key (20 1.3, the selector-key form): sheet face, ink outline, an 8 px blue square before the label in the legend type. Light: 1.5 px outline and an empty
-   square; dark (checked): 2.5 px outline (the extra pixel is an inset line, so the box does not change size) and a filled square. */
+/* the "Téma" key (20 1.3, the selector-key form; it opens the menu of src/site/tema-menu.css) and the "Szétszedve" key: sheet face, ink outline. "Szétszedve" has an 8 px blue square before its label in the legend type
+   (empty in the light state, filled when checked, with a 2.5 px outline: the extra pixel is an inset line, so the box does not change size); "Téma" has the palette's swatch there, and the open menu shows the same 2.5 px outline. */
 .tkey, .szkey { flex: none; position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-width: 112px; height: 44px; padding: 0 12px 0 10px; box-sizing: border-box; background: var(--lap); color: var(--tinta); border: 1.5px solid var(--tinta); border-radius: 0; font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; font-size: 14px; line-height: 16px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
-.tkey::before, .szkey::before { content: ""; flex: none; width: 8px; height: 8px; box-sizing: border-box; border: 1.5px solid var(--kezel); background: transparent; }
-.tkey[aria-checked="true"], .szkey[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--tinta); }
-.tkey[aria-checked="true"]::before, .szkey[aria-checked="true"]::before { background: var(--kezel); }
-.szkey:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }   /* the "Sötét mód" key's hover is in its exposure rules below */
+.szkey::before { content: ""; flex: none; width: 8px; height: 8px; box-sizing: border-box; border: 1.5px solid var(--kezel); background: transparent; }
+.szkey[aria-checked="true"], .tkey[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--tinta); }
+.szkey[aria-checked="true"]::before { background: var(--kezel); }
+.szkey:hover, .tkey:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }   /* the "Szétszedve" key's exposure is in its own rules */
 @media (prefers-reduced-motion: no-preference) { .tkey:active, .szkey:active { transform: translateY(2px); } }
 html:not(.jel-kesz) .tkey, html:not(.jel-kesz) .szkey { visibility: hidden; }
-/* "Sötét mód" as an exposure (Cianotípia, 2026-11-30): the key's face is a strip of cyanotype paper twice its width. Turning the page dark exposes it:
-   the Prussian-blue half slides in from the left, and the 8 px mark turns from a square (the sheet) to a diamond (the blueprint mark). Turning back
-   bleaches it. Colours are the tokens; the label keeps its ink on both faces (tokens-contrast.test.mjs, "exposure"). The slide and the turn run only
-   under prefers-reduced-motion: no-preference; otherwise the face changes at once. */
-.tkey { --tk-lap: var(--lap); --tk-be: color-mix(in oklch, var(--kezel) 20%, var(--lap)); background: linear-gradient(to right, var(--tk-be) 50%, var(--tk-lap) 50%) 100% 0 / 200% 100% no-repeat; }
-.tkey:hover { --tk-lap: color-mix(in oklch, var(--kezel) 12%, var(--lap)); --tk-be: color-mix(in oklch, var(--kezel) 30%, var(--lap)); background-color: transparent; }
-.tkey[aria-checked="true"] { background-position: 0 0; }
-.tkey[aria-checked="true"]::before { transform: rotate(45deg) scale(.86); }
-@media (prefers-reduced-motion: no-preference) {
-  .tkey { transition: background-position 420ms cubic-bezier(.2, .7, .2, 1); }
-  .tkey::before { transition: transform 420ms cubic-bezier(.2, .7, .2, 1), background-color 200ms linear; }
-}
-/* the two keys share one edge and the later one ("Sötét mód") paints over its neighbour: a focused key lifts itself, so its 3 px ring is whole on every side */
+/* the two keys share one edge and the later one ("Téma") paints over its neighbour: a focused key lifts itself, so its 3 px ring is whole on every side */
 .tkey:focus-visible, .szkey:focus-visible { z-index: 3; }
-/* the "Szétszedve" key (Rétegek): the same selector key, left of "Sötét mód" and joined to it by one shared rule; from 824 px (below it the stack has its own edge strip). Pages without a stack reserve its slot (.szkey-hely) so the links keep their x. */
+/* the "Szétszedve" key (Rétegek): the same selector key, left of "Téma" and joined to it by one shared rule; from 824 px (below it the stack has its own edge strip). Pages without a stack reserve its slot (.szkey-hely) so the links keep their x. */
 .szkey { margin-right: calc(-1.5px - 20px); min-width: 120px; }
 .szkey-hely { visibility: hidden !important; }
 html:not(.js) .szkey:not(.szkey-hely) { display: none; }
@@ -171,13 +161,14 @@ html:not(.js) .szkey:not(.szkey-hely) { display: none; }
   .hdr .mklink::after { content: ""; position: absolute; inset: -6px; }
   /* The links and the key share the row, 8 px apart at least: the nav may shrink and wrap (min-width: 0), and its links carry 4 px of side padding, so a wider font (another platform)
      still leaves a gap to the key instead of running under it. 15 px from 360 px up; below 360 px the 359 px block takes over (2 px of padding, 12-13 px font).
-     The key is 62 x 44 px with its label in two lines (340 px and up); below 340 px it is the square alone in a 44 x 44 px key (its accessible name is the aria-label). */
+     The "Téma" key is its swatch (16 px wide here) and its word, 7 px of padding each side (340 px and up); below 340 px it is the swatch alone in a 44 x 44 px key (its accessible name is the aria-label). */
   .hdr .hr { grid-column: 2; justify-self: stretch; justify-content: space-between; gap: 8px; }
   .hdr nav { gap: 0; margin-left: -3px; }
   .hdr nav a { padding: 0 4px; font-size: clamp(13.5px, 3.9vw, 15px); } .hdr nav a::after { left: 4px; right: 4px; }
   .hdr nav a[aria-current]::before { display: none; }
   .hdr nav a.lnk[aria-current]:not(.tlnk)::after { transform: scaleX(1); background: var(--jel); }   /* 08 5.1: the phone's mark of the current page (and, on /, of the section in view: aria-current="location"), the 2 px --jel underline in the hover underline's place (also under reduced motion, hover or focus) */
-  .tkey { width: 62px; min-width: 44px; padding: 0 6px 0 7px; gap: 6px; font-size: 12px; line-height: 13px; white-space: normal; text-align: left; }
+  .tkey { min-width: 44px; padding: 0 7px; gap: 5px; font-size: 12px; line-height: 13px; white-space: nowrap; }
+  .tkey .tmenu-sw { width: 16px; height: 10px; }   /* the word "Theme" of the English imprint is wider than "Téma": at 360 px the narrower swatch keeps the links on one row */
   .earth { grid-column: 1; }
   .foot .in { padding-top: 40px; padding-bottom: 110px; }
   .fdata { grid-column: 2; flex-direction: column; align-items: flex-start; padding-top: 52px; }   /* the earth bars (x 10 to 38) end 12 px or more above the first line */

@@ -48,7 +48,7 @@ src/
 │   ├── retegek/    the "Rétegek" stacks (first screen, a section, the 404)
 │   ├── elemek/     shared components: the record panel (Adatlap), the contact end (Cimmezo)
 │   ├── pages/      page components
-│   └── keret.css   the shared layer: base, grid, header with the "Sötét mód" key, footer
+│   └── keret.css   the shared layer: base, grid, header with the "Téma" key, footer
 └── rollin/    the Zdog dock scene on /munkaim/
 ```
 
@@ -116,7 +116,7 @@ official Playwright container whose image tag must match `@playwright/test` in `
   off; the privacy notice must then be reverted too). `src/site/meres.ts` loads it only on `ottbenjamin.hu` and
   `www.ottbenjamin.hu`, and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
   must set `globalPrivacyControl`, or it counts as a visitor.
-- **Theme:** the system theme until the "Sötét mód" key is used; the choice is remembered in `localStorage` (`jel-tema`).
+- **Theme:** three palettes (Aranypor, the default; Cianotípia; Smaragd), each light and dark. The "Téma" key opens a menu with the palette and light / dark / system; until a choice is made the page follows the system theme in the default palette. The choices are remembered in `localStorage` (`jel-paletta`, `jel-tema`; "Rendszer" removes the stored theme). The head snippet (`src/site/jel-fej.ts`) puts `data-paletta` and `data-tema` on `<html>` before the first paint; the colours are only in `src/site/fooldal/jel-tokens.css` (Aranypor is its base rule, the other palettes are the same tokens under `html[data-paletta]`).
 - **Third-party material and licences:** `docs/THIRD_PARTY.md`, served as `public/third-party-notices.txt`.
 - **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement, Hungarian only.
 - **Docs:** `docs/teendo-2027-01-01-mkik.md` (the registry authority changes from NAV to MKIK on 2027-01-01). The planning

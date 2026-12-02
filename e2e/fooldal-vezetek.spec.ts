@@ -76,7 +76,7 @@ for (const width of [360, 727, 768, 800, 834, 870, 900, 960, 1023]) {
 }
 
 // ---------- B13 / N10, now H4 ----------
-// The main switch and its idle wire are gone: no wire, handle, dial or legend of it is in the DOM, and the "Sötét mód" key (its box with the focus ring included)
+// The main switch and its idle wire are gone: no wire, handle, dial or legend of it is in the DOM, and the "Téma" key (its box with the focus ring included)
 // intersects no text of the header or of the opening, on a phone and up to 726 px.
 for (const width of [320, 360, 390, 403, 404, 430, 480, 540, 600, 660, 726]) {
   test(`no idle wire or switch drawing exists, and the key's box with its focus ring touches no text at ${width} px`, async ({ homeFull: page }) => {

@@ -1,0 +1,28 @@
+/* The "Téma" menu (src/site/tema-tar.ts builds it): the key's wrapper, the panel that opens under the key, the two groups of radio rows and the palette swatch. Tokens only.
+   The rows are the site's selector-key language: an 8 px blue square before the label that turns to a filled diamond when chosen. The swatch shows a palette's night paper,
+   its signal and its link blue (--sw-a, --sw-b, --sw-c: jel-tokens.css), so a palette reads the same in the light and the dark theme. The panel is a sheet with an ink outline;
+   the world's bar restyles it (src/site/vilag-sav/sav.css). Imported by src/site/keret.css and, as inline text, by the bar (src/site/vilag-sav/sav.ts), which is built by script on a page that may not carry keret.css. */
+.tmenu-wrap { position: relative; flex: none; display: inline-flex; }
+[data-tmenu-nyitva] { z-index: 30; }
+.tmenu-sw { flex: none; display: inline-block; width: 24px; height: 12px; box-sizing: border-box; border: 1.5px solid var(--tinta); background: linear-gradient(to right, var(--sw-a) 0 33.34%, var(--sw-b) 0 66.67%, var(--sw-c) 0); }
+.tmenu { position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; width: min(288px, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: 12px; padding: 12px 12px 14px; background: var(--lap); color: var(--tinta); border: 1.5px solid var(--tinta); text-align: left; font-size: 16px; line-height: 22px; }
+.tmenu[hidden] { display: none; }
+.tmenu-cs { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tmenu-cs legend { padding: 0 0 4px 10px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-halk); }
+.tmenu-o { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 10px; font-weight: 650; color: var(--tinta); cursor: pointer; }
+.tmenu-o:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
+.tmenu-o input { appearance: none; flex: none; width: 8px; height: 8px; margin: 0; box-sizing: border-box; border: 1.5px solid var(--kezel); border-radius: 0; background: transparent; cursor: pointer; }
+.tmenu-o input:checked { background: var(--kezel); transform: rotate(45deg) scale(.86); }
+.tmenu-o input:focus-visible { outline: 3px solid var(--kezel); outline-offset: 3px; }
+/* where :has() is known the ring goes round the whole row (the mark alone is 8 px) */
+@supports selector(:has(*)) {
+  .tmenu-o input:focus-visible { outline: none; }
+  .tmenu-o:has(input:focus-visible) { outline: 3px solid var(--kezel); outline-offset: -3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tmenu-o input { transition: transform 200ms cubic-bezier(.2, .7, .2, 1), background-color 160ms linear; }
+}
+/* forced colours drop the fill: the chosen mark is told apart by a thicker line */
+@media (forced-colors: active) {
+  .tmenu-o input:checked { border-width: 4px; }
+}

@@ -1,6 +1,7 @@
 import { VALLALKOZO } from '@/content/alapadatok'
 import { JEL } from '@/content/fooldal'
 import { RETEG } from '@/content/retegek'
+import { TEMA_EN, TEMA_HU } from '@/content/tema'
 import { OB_UT } from '../ob-jel'
 
 /** Which page the shared header is on: the home page (anchors, the current section marked by the page script) or any other page. */
@@ -10,14 +11,14 @@ export type KeretOldal =
   | { oldal: 'aloldal'; nyelv: 'hu' | 'en'; aktualis?: 'munkak' | 'csomagok'; sajatKapcsolat?: boolean }
 
 const SZOVEG = {
-  hu: { ugras: 'Ugrás a tartalomra', fonav: 'Fő navigáció', fooldal: `${VALLALKOZO.nev}, főoldal`, kapcsolo: JEL.temaKapcsolo },
+  hu: { ugras: 'Ugrás a tartalomra', fonav: 'Fő navigáció', fooldal: `${VALLALKOZO.nev}, főoldal`, kapcsolo: TEMA_HU.gomb },
   // The English labels are the owner-approved proposals of the design system (5.1); the navigation label is the one the English imprint already had.
-  en: { ugras: 'Skip to content', fonav: 'Pages', fooldal: `${VALLALKOZO.nev} home page`, kapcsolo: 'Dark mode' },
+  en: { ugras: 'Skip to content', fonav: 'Pages', fooldal: `${VALLALKOZO.nev} home page`, kapcsolo: TEMA_EN.gomb },
 } as const
 
 /**
- * The one header of the site (design system 5.1): the OB mark in the lane, three links and the "Sötét mód" key (a switch for assistive
- * technology; script only, disabled until its script is ready). On the home page the links are its own sections (Csomagok goes to the packages page);
+ * The one header of the site (design system 5.1): the OB mark in the lane, three links and the "Téma" key (it opens the menu of the palette and of light / dark / system that
+ * src/site/tema-tar.ts builds; script only, disabled until its script is ready). On the home page the links are its own sections (Csomagok goes to the packages page);
  * on every other page they are real pages; the one that is the page itself carries aria-current (`aktualis`) and "Kapcsolat" goes to the page's own #kapcsolat when it has one (`sajatKapcsolat`). The nav labels stay Hungarian on the English imprint: each link goes to a Hungarian page.
  */
 export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal }) {
@@ -62,9 +63,12 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
             ) : (
               <span className="szkey szkey-hely" aria-hidden="true" />
             )}
-            <button type="button" className="tkey" role="switch" aria-checked="false" aria-label={sz.kapcsolo} data-jel-js="" disabled>
-              <span className="tk-l">{sz.kapcsolo}</span>
-            </button>
+            <span className="tmenu-wrap">
+              <button type="button" className="tkey" aria-label={sz.kapcsolo} aria-expanded="false" data-jel-js="" disabled>
+                <span className="tmenu-sw" data-paletta="aranypor" aria-hidden="true" />
+                <span className="tk-l">{sz.kapcsolo}</span>
+              </button>
+            </span>
           </div>
         </div>
       </header>

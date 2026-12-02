@@ -3,6 +3,8 @@
 import { VILAG_SAV } from '../../content/vilag-sav.ts'
 import { savNezet } from './nezet.ts'
 import css from './sav.css?inline'
+import menuCss from '../tema-menu.css?inline'
+import { temaMenu } from '../tema-tar.ts'
 import type { Sav, SavHely, SavVezerlo } from './tipusok.ts'
 
 function kulcsGombEpit(felirat: string, vsav: string, kezdoSzo?: string): { gomb: HTMLButtonElement; szo: HTMLSpanElement | null } {
@@ -26,7 +28,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   const cel = hely ?? { szulo: document.body, elott: document.body.firstChild }
   const stilus = document.createElement('style')
   stilus.setAttribute('data-vilag-sav-stilus', '')
-  stilus.textContent = css
+  stilus.textContent = menuCss + css
   document.body.append(stilus)
 
   const ac = new AbortController()
@@ -92,9 +94,24 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   const hang = kulcsGombEpit(VILAG_SAV.hang, 'hang', VILAG_SAV.allapot.ki)
   kulcsok.append(mozgas.gomb, hang.gomb)
 
+  // the "Téma" key opens the menu of the palette and of light / dark / system (src/site/tema-tar.ts); it sits in a relative wrapper, the panel opens under it
   const temaVezerlo = vezerlo.tema
-  const tema = temaVezerlo ? kulcsGombEpit(VILAG_SAV.tema, 'tema') : null
-  if (tema) kulcsok.append(tema.gomb)
+  if (temaVezerlo) {
+    const hely = document.createElement('span')
+    hely.className = 'tmenu-wrap'
+    const temaGomb = document.createElement('button')
+    temaGomb.type = 'button'
+    temaGomb.className = 'vsav-kulcs vsav-tema'
+    temaGomb.setAttribute('data-vsav', 'tema')
+    const minta = document.createElement('span')
+    minta.className = 'tmenu-sw'
+    minta.setAttribute('data-paletta', 'aranypor')
+    minta.setAttribute('aria-hidden', 'true')
+    temaGomb.append(minta, VILAG_SAV.tema.gomb)
+    hely.append(temaGomb)
+    kulcsok.append(hely)
+    temaMenu(temaGomb, VILAG_SAV.tema, (t) => temaVezerlo.allit(t), signal)
+  }
 
   menuElem.append(menuNav, kulcsok)
   sor.append(marka, simaGomb, menuGomb, menuElem)
@@ -105,7 +122,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   const fejezetLista = document.createElement('ol')
   const fejezetGombok: HTMLButtonElement[] = []
   // one key per chapter (savNezet groups the works station's five stops into one)
-  const fejezetKulcsok = savNezet({ megallok: vezerlo.megallok(), aktualis: '', szunetel: false, hangBe: false, sotet: null }).fejezetek
+  const fejezetKulcsok = savNezet({ megallok: vezerlo.megallok(), aktualis: '', szunetel: false, hangBe: false }).fejezetek
   for (const m of fejezetKulcsok) {
     const li = document.createElement('li')
     const gomb = document.createElement('button')
@@ -137,13 +154,11 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
       aktualis: vezerlo.aktualis(),
       szunetel: vezerlo.szunetel(),
       hangBe: vezerlo.hangBe(),
-      sotet: temaVezerlo ? temaVezerlo.sotet() : null,
     })
     mozgas.gomb.setAttribute('aria-checked', String(n.mozgas.be))
     if (mozgas.szo) mozgas.szo.textContent = n.mozgas.szo
     hang.gomb.setAttribute('aria-checked', String(n.hang.be))
     if (hang.szo) hang.szo.textContent = n.hang.szo
-    if (tema && n.tema) tema.gomb.setAttribute('aria-checked', String(n.tema.be))
     fejezetekNav.style.setProperty('--vsav-haladas', String(n.haladas))
     let aktGomb: HTMLButtonElement | null = null
     for (let i = 0; i < fejezetGombok.length; i++) {
@@ -180,13 +195,6 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
       frissit()
     }
   }, { signal })
-
-  if (tema && temaVezerlo) {
-    tema.gomb.addEventListener('click', () => {
-      temaVezerlo.allit(!temaVezerlo.sotet())
-      frissit()
-    }, { signal })
-  }
 
   const escapeKezelo = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return

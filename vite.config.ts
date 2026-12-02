@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react'
 import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
 import { LAPCSERE_BEKAPCSOLAS, withLapcsereBekapcsolas } from './src/site/lapcsere-fej.ts'
-import { jelFejResz, temaErtekek } from './src/site/jel-fej.ts'
+import { jelFejResz, palettaErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
@@ -21,7 +21,7 @@ const ELES = elesBuild()
 const PALYAZAT_DEFINE = { __VILAG_PALYAZAT__: JSON.stringify(palyazatBuild()) }
 
 /** The paper and chrome colours of both themes, read from the token file (the only place the palette is declared). */
-const temaErtekekFajlbol = (gyoker: string) => temaErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'))
+const temaErtekekFajlbol = (gyoker: string) => palettaErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'))
 
 // Static pages read their prices from src/data/pricing.ts: {{huf:orderForm}} and {{vat}}.
 function pricePlaceholders(): Plugin {

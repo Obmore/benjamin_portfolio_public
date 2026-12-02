@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { DEMOS } from './pages'
+import { modValaszt, temaMenuNyit } from './support/tema'
 
 // PR 4: the shared frame (header, footer, line, theme) of the legal pages and 404, the return strip of the demos, and the demo accessibility fixes.
 // The shared frame's checks that can be asserted on the built site.
@@ -61,32 +62,35 @@ test.describe('theme carried to every page of the frame (A2, A3)', () => {
         await b.goto(url)
         expect(await stripLap(a), url).not.toBe(await stripLap(b))
       }
-      if (!javaScriptEnabled) await expect(a.locator('.tkey')).toBeHidden() // without script the switch is absent
+      if (!javaScriptEnabled) await expect(a.locator('.tkey')).toBeHidden() // without script the key is absent
       await ctx.close()
       await light.close()
     })
   }
 })
 
-test('the switch on a legal page holds after reload and on the home page (A4)', async ({ page }) => {
-  await page.goto('/impresszum/')
-  const sw = page.getByRole('switch', { name: 'Sötét mód' })
-  await expect(sw).toBeEnabled()
-  const before = await papir(page)
-  await sw.click()
-  expect(await papir(page)).not.toBe(before)
-  expect(await page.evaluate(() => localStorage.getItem('jel-tema'))).not.toBeNull()
-  const after = await papir(page)
-  await page.reload()
-  expect(await papir(page)).toBe(after)
-  await expect(page.getByRole('switch', { name: 'Sötét mód' })).toHaveAttribute('aria-checked', await page.evaluate(() => (document.documentElement.getAttribute('data-tema') === 'sotet' ? 'true' : 'false')))
-  await page.goto('/')
-  expect(await papir(page)).toBe(after)
+test.describe('the theme choice on a legal page', () => {
+  test.use({ colorScheme: 'light' })
+  test('holds after reload and on the home page (A4)', async ({ page }) => {
+    await page.goto('/impresszum/')
+    const before = await papir(page)
+    await modValaszt(page, 'sotet')
+    await expect.poll(() => papir(page)).not.toBe(before)
+    expect(await page.evaluate(() => localStorage.getItem('jel-tema'))).toBe('sotet')
+    const after = await papir(page)
+    await page.reload()
+    expect(await papir(page)).toBe(after)
+    // the radio of the chosen mode is the checked one after the reload
+    const panel = await temaMenuNyit(page)
+    await expect(panel.locator('input[value="sotet"]')).toBeChecked()
+    await page.goto('/')
+    expect(await papir(page)).toBe(after)
+  })
 })
 
-test('the English imprint has the English labels of the switch and the skip link', async ({ page }) => {
+test('the English imprint has the English label of the key and the skip link', async ({ page }) => {
   await page.goto('/en/imprint/')
-  await expect(page.getByRole('switch', { name: 'Dark mode' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Theme' })).toBeVisible()
   await expect(page.locator('a.ugras')).toHaveText('Skip to content')
   await expect(page.locator('header nav a')).toHaveText(['Munkák', 'Csomagok', 'Kapcsolat'])
   await expect(page.locator('header nav a').first()).toHaveAttribute('lang', 'hu')
@@ -102,7 +106,10 @@ for (const width of WIDTHS) {
     for (const url of PAGES) {
       await page.goto(url)
       expect(await box('.hdr .mark'), `${url}: mark`).toEqual(home.mark)
-      expect(await box('.tkey'), `${url}: switch`).toEqual(home.sw)
+      // the key's box is the home page's; on the English imprint its word ("Theme") is wider, so there only its right edge, row and height are the home page's
+      const key = await box('.tkey')
+      if (url === '/en/imprint/') expect([key[0]! + key[2]!, key[1], key[3]], `${url}: theme key (right edge, row, height)`).toEqual([home.sw[0]! + home.sw[2]!, home.sw[1], home.sw[3]])
+      else expect(key, `${url}: theme key`).toEqual(home.sw)
       // the nav row ends at the same x; its start differs only through the label of the second link (Partnerek on the old home, Csomagok now: equal)
       expect(await box('.hdr nav'), `${url}: nav`).toEqual(home.nav)
       // earth under the spine, the top bar on the spine's end, no tap on a legal page and exactly one on 404

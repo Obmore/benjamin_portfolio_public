@@ -105,6 +105,8 @@ export interface Allapot {
   jelenetek: readonly { id: string; suly: number }[]
   /** The opening's picture (jelfutas.ts): its weight in the last frame (1 at the top of the page, 0 once the first scene's ribbon has taken over; 0 too where its programs did not build) and how strongly the probe lights it. */
   jelfutas: { suly: number; szonda: number }
+  /** The colours the scenes draw with now, as linear light (the token colours --jel and --papir, eased to the new ones for about half a second after a palette change): a test aid. */
+  szinek: { toll: readonly [number, number, number]; hatter: readonly [number, number, number] }
   /** The particles the scene draws now. */
   db: number
   /** The size the canvas really has, in device pixels. */
@@ -152,6 +154,11 @@ export interface Vilag {
    * are drawn for that area and their pictures placed in it (eased, at once while the world is still); the picture still runs on behind the label, only its object moves out from under it.
    */
   keret(d: { x0: number; y0: number; x1: number; y1: number } | null): void
+  /**
+   * The page's palette or theme changed: reads the token colours again (--jel, --jel-forro, --papir, --tinta-halk of the world's root) and eases the scenes to them in about
+   * half a second (at once under reduced motion). Cheap and safe to call at any time, also before the world is prepared.
+   */
+  szinFrissit(): void
   /** A copy of the current state (the CI reads it; nothing is global). */
   allapot(): Allapot
   /** The "Mérés" key: the median synchronous GPU cost of one frame for eight fixed configurations, as printed lines. A few seconds; the review build calls it, the visitor never does. */

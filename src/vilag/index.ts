@@ -30,7 +30,7 @@ import { kontextus } from './gl.ts'
 import { Jelfutas, jelfutasElrendezes, jelfutasKamera, jelfutasZona, szondaSzinpad, type JelfutasKamera } from './jelfutas.ts'
 import { Letra, type LetraLepes } from './letra.ts'
 import { munkaAllomasAdat, munkaTalalat, type MunkaAllomasAdat } from './munkaallomas.ts'
-import { TELJES_KERET, korl, sm, type Keretezes } from './matek.ts'
+import { TELJES_KERET, korl, sm, type Keretezes, type V3 } from './matek.ts'
 import { NEZET_NEV, NEZETEK, hatasos, nezetAt, nezetNev, type NezetId } from './nezet.ts'
 import type { Palya } from './palya.ts'
 import { Reszecskek } from './reszecskek.ts'
@@ -90,6 +90,10 @@ function szinekOlvas(gyoker: HTMLElement): Szinek {
   return { toll: ki.toll, forro: ki.forro, hatter: ki.hatter, tinta: ki.tinta }
 }
 
+const SZIN_ATMENET_MS = 450
+const keverV3 = (a: V3, b: V3, x: number): V3 => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x]
+const keverSzinek = (a: Szinek, b: Szinek, x: number): Szinek => ({ toll: keverV3(a.toll, b.toll, x), forro: keverV3(a.forro, b.forro, x), hatter: keverV3(a.hatter, b.hatter, x), tinta: keverV3(a.tinta, b.tinta, x) })
+
 const f1 = (v: number | null): string => (v == null ? '-' : v.toFixed(1))
 
 export function keszit(beallitas: Beallitas = {}): Vilag {
@@ -129,6 +133,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let post: Utofeldolgozas | null = null
   const jelenetek = new Map<string, Jelenet>()
   let szinek: Szinek = { toll: [1, 1, 1], forro: [1, 1, 1], hatter: [0, 0, 0], tinta: [1, 1, 1] }
+  // A palette or theme change: the colours the scenes ease to (from `szinKezdet`, started at `szinIdo`), null while they stand.
+  let szinCel: Szinek | null = null
+  let szinKezdet: Szinek = szinek
+  let szinIdo = 0
   let renderer = '-'
   let maxPont = 64
   let hdr = true
@@ -447,6 +455,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   function rajz(): void {
     if (!gl || !post) return
     meret()
+    if (szinCel) {
+      // the palette changed: linear light eased from the old colours to the new ones (a straight blend, a few frames; no scene keeps its own copy of the colours)
+      const x = Math.min(1, (performance.now() - szinIdo) / SZIN_ATMENET_MS)
+      szinek = x >= 1 ? szinCel : keverSzinek(szinKezdet, szinCel, x * x * (3 - 2 * x))
+      if (x >= 1) szinCel = null
+    }
     if (toltesRogzitett !== null && toltoszal) {
       // the loader pinned at a progress (a test or the review build asks for a frame of it)
       toltesKi = toltesRogzitett
@@ -1541,12 +1555,26 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     hiba = hiba ?? 'destroyed'
   }
 
+  function szinFrissit(): void {
+    if (megsemmisitve || !gl) return // before the context exists the first read (at preparing) already sees the current tokens
+    const uj = szinekOlvas(root)
+    if (rm.matches) {
+      szinek = uj
+      szinCel = null
+      return
+    }
+    szinKezdet = szinek
+    szinCel = uj
+    szinIdo = performance.now()
+  }
+
   return {
     elokeszit,
     megnyit,
     bezar,
     megsemmisit,
     allit,
+    szinFrissit,
     nyugodt: nyugodtAllit,
     hang: hangAllit,
     merj,
@@ -1584,6 +1612,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         nezetRogzitett,
         jelenetek: vetitesek.map((w) => ({ id: w.id, suly: w.gain })),
         jelfutas: { suly: jelfutasSuly, szonda: jelfutasFeny },
+        szinek: { toll: [...szinek.toll], hatter: [...szinek.hatter] },
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran(), savok: savEkran() },

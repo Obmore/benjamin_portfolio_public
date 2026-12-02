@@ -13,7 +13,7 @@ async function home(page: Page, viewport = { width: 1280, height: 900 }) {
 }
 
 test.describe('the header keys', () => {
-  test('a focused key lifts itself over its neighbour: the ring of "Szétszedve" is not painted over by "Sötét mód"', async ({ page }) => {
+  test('a focused key lifts itself over its neighbour: the ring of "Szétszedve" is not painted over by "Téma"', async ({ page }) => {
     await home(page)
     const z = (sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).zIndex)
     await expect(page.locator('.szkey')).toBeEnabled()

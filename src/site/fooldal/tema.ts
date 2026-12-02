@@ -1,10 +1,10 @@
-// The "Sötét mód" key of the home page: light and dark, section by section from the top (160 ms colour per section, 120 ms apart; the reduced
-// form turns everything at once in 200 ms). The visitor's own choice is remembered in the browser (src/site/tema-tar.ts; the head
-// snippet of index.html applies it before the first paint); a blocked storage only means that the choice is not kept. Without a stored
-// choice the page follows the system (prefers-color-scheme). Ported from the approved prototype (parts.js).
+// The "Téma" menu of the home page (src/site/tema-tar.ts builds it): the palette changes at once, light and dark turn section by section from the top (160 ms colour per section,
+// 120 ms apart; the reduced form turns everything at once in 200 ms). The visitor's own choices are remembered in the browser (the head snippet of index.html applies them before the
+// first paint); a blocked storage only means that a choice is not kept. Without a stored choice the page follows the system (prefers-color-scheme). Ported from the approved prototype (parts.js).
 
+import { TEMA_HU } from '../../content/tema.ts'
 import { JL } from './core.ts'
-import { bongeszoSzin, kapcsoloAllapot, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
+import { kovesdARendszert, temaMenu, temaValtott, type Tema } from '../tema-tar.ts'
 
 const $ = <T extends Element = HTMLElement>(s: string): T | null => document.querySelector<T>(s)
 const $$ = <T extends Element = HTMLElement>(s: string): T[] => [...document.querySelectorAll<T>(s)]
@@ -17,24 +17,21 @@ function timers() {
 const root = document.documentElement
 const themeT = timers()
 
-function elteroTema(): Tema {
-  const t = root.getAttribute('data-tema')
-  if (t === 'sotet' || t === 'vilagos') return t
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'sotet' : 'vilagos'
-}
-
-/** Sets the theme. `instant` skips the section-by-section turn (used at start); `remember` stores the visitor's choice. */
-function setTheme(dark: boolean, opt: { instant?: boolean; remember?: boolean } = {}) {
+/** Sets the theme (the menu has stored the choice already). `instant` skips the section-by-section turn (used when the system turns). */
+function setTheme(dark: boolean, opt: { instant?: boolean } = {}) {
   const next: Tema = dark ? 'sotet' : 'vilagos'
   const secs = $$<HTMLElement>('.tsec')
-  for (const b of $$('.tkey')) kapcsoloAllapot(b, dark)
-  if (opt.remember) tarolTema(next)
+  // Nothing to turn: the page is in that theme and no section is on its way to another one (a choice that only confirms the page, "Rendszer" among them).
+  if (root.getAttribute('data-tema') === next && secs.every((s) => !s.hasAttribute('data-tema') || s.getAttribute('data-tema') === next) && $$('.tclone').length === 0) {
+    temaValtott()
+    return
+  }
   themeT.clear()
   const fin = () => {
     root.setAttribute('data-tema', next)
     for (const s of secs) s.removeAttribute('data-tema')
     for (const c of $$('.tclone')) c.remove()
-    bongeszoSzin() // the browser's theme-color follows the manual switch (both metas, whichever media query the browser picks)
+    temaValtott() // the browser's theme-color follows (both metas, whichever media query the browser picks) and the page's listeners read the tokens again
   }
   if (opt.instant) { fin(); return }
   const red = reduced()
@@ -65,10 +62,8 @@ function setTheme(dark: boolean, opt: { instant?: boolean; remember?: boolean } 
   themeT.at(end + 400, fin)
 }
 
-/** Reflects the current theme on the switch and makes it work. */
-export function mountSwitch(btn: HTMLElement) {
-  const dark = elteroTema() === 'sotet'
+/** Makes the key open the menu and the page follow the system while no choice is stored. */
+export function mountMenu(btn: HTMLButtonElement) {
+  temaMenu(btn, TEMA_HU, (t) => setTheme(t === 'sotet'))
   kovesdARendszert((t) => setTheme(t === 'sotet', { instant: true }), JL.sig)
-  kapcsoloAllapot(btn, dark)
-  btn.addEventListener('click', () => setTheme(btn.getAttribute('aria-checked') !== 'true', { remember: true }))
 }
