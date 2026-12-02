@@ -8,6 +8,8 @@
   --t-key: 60ms; --t-pause: 120ms; --t-swap: 180ms; --t-trace: 480ms; --t-term: 240ms; --t-sweep: 900ms;
   --e-ring: linear(0, 0.72 15%, 1.16 30%, 1.02 45%, 0.95 58%, 1.01 75%, 1); }
 .opening .in { padding-top: 44px; }
+/* the kicker and the signal button's arrow belong to the world's opening (vilag-elrendezes.css shows them); the plain page keeps its first screen as it was */
+.opening .kick, .opening .jp-nyil { display: none; }
 .h1 .l { display: block; white-space: nowrap; }
 .opening .h1 { grid-column: 2 / 9; grid-row: 1; }
 .sub { grid-column: 2 / 9; grid-row: 2; margin-top: 16px; max-width: 530px; font-weight: 500; font-size: 22px; line-height: 30px; }

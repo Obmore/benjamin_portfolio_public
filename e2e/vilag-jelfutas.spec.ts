@@ -109,3 +109,16 @@ test('J6: a phone: the opening picture draws, the captions stay out of the way a
   expect(g.scroll).toBeLessThanOrEqual(0)
   for (const y of g.cimkek) expect(y, 'the captions are parked off the screen on a phone').toBeLessThan(0)
 })
+
+test('J7: the plain page keeps its first screen: the world\'s kicker and the signal button\'s arrow are not drawn', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await expect(html(page)).toHaveClass(/jel-kesz/)
+  await expect(html(page)).not.toHaveClass(osztaly('vilag-var'))
+  const g = await page.evaluate(() => ({
+    kick: getComputedStyle(document.querySelector('#nyitas .kick')!).display,
+    nyil: getComputedStyle(document.querySelector('#nyitas .jp-nyil')!).display,
+  }))
+  expect(g).toEqual({ kick: 'none', nyil: 'none' })
+})
