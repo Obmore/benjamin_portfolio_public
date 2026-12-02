@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
 
 // The shared header's row (the OB mark, three links, the "Téma" key) at every width that has ever been a boundary: the links never touch or run under the
-// key, whatever the platform's font width. Measured on the boxes: from 727 px the last link's text is at least 32 px from the key's outline, from 340 to
-// 726 px at least 12 px (the key is its swatch and its word on one line, 8 px of padding each side), below 340 px the key is the swatch alone in a 44 x 44 px key; always at
+// key, whatever the platform's font width. Measured on the boxes: from 727 px the last link's text is at least 32 px from the key's outline, from 390 to
+// 726 px at least 12 px (the key is its swatch and its word on one line, 7 px of padding each side), below 390 px the key is the swatch alone in a 44 x 44 px key; always at
 // least 44 x 44 px, with its accessible name unchanged and the focus ring not reaching a link, in both themes, on the home page, the page of the shared layer, a legal page and 404.
 const WIDTHS = [...new Set([...Array.from({ length: 9 }, (_, i) => 320 + i * 10), 359, 360, 726, 727, 768, 800, 824, 1024, 1180, 1279, 1280])].sort((a, b) => a - b)
 const PAGES = ['/', '/megrendeles/', '/munkaim/', '/impresszum/', '/en/imprint/', '/nincs-ilyen', '/a/b/c/']
@@ -46,8 +46,8 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(m.overflow, `${url} ${width}: horizontal overflow`).toBeLessThanOrEqual(0)
         expect(m.gapText, `${url} ${width}: gap between the last link's text and the key's outline (${worst.join(', ')})`).toBeGreaterThanOrEqual(MIN_GAP(width))
         expect(m.gapBox, `${url} ${width}: gap between the last link's box and the key`).toBeGreaterThanOrEqual(width >= 727 ? 18 : 8)
-        // the form: from 340 px the swatch and the word on one line, the width what the parts ask for (and from 727 px at least 112 px); the swatch alone in 44 x 44 px below
-        if (width >= 340) {
+        // the form: from 390 px the swatch and the word on one line, the width what the parts ask for (and from 727 px at least 112 px); the swatch alone in 44 x 44 px below
+        if (width >= 390) {
           expect(m.labelLines, `${url} ${width}: one line`).toBe(1)
           expect(Math.abs(m.keyW - Math.max(m.minW, m.own)), `${url} ${width}: the swatch, the word and the padding (${m.own.toFixed(1)}, at least ${m.minW})`).toBeLessThanOrEqual(1.5)
           if (width >= 727) expect(m.minW, `${url} ${width}: at least 112 px`).toBeGreaterThanOrEqual(112)

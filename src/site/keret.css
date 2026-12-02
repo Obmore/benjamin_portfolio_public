@@ -161,7 +161,8 @@ html:not(.js) .szkey:not(.szkey-hely) { display: none; }
   .hdr .mklink::after { content: ""; position: absolute; inset: -6px; }
   /* The links and the key share the row, 8 px apart at least: the nav may shrink and wrap (min-width: 0), and its links carry 4 px of side padding, so a wider font (another platform)
      still leaves a gap to the key instead of running under it. 15 px from 360 px up; below 360 px the 359 px block takes over (2 px of padding, 12-13 px font).
-     The "Téma" key is its swatch (16 px wide here) and its word, 7 px of padding each side (340 px and up); below 340 px it is the swatch alone in a 44 x 44 px key (its accessible name is the aria-label). */
+     The "Téma" key is its swatch (16 px wide here) and its word, 7 px of padding each side (390 px and up); below 390 px it is the swatch alone in a 44 x 44 px key (its accessible name is the aria-label): the CI renderer's
+     links are about 7 % wider than the cloud's, and at 360 px, the commonest Android width, the word left the links under 8 px of room (the English "Theme" is wider still). */
   .hdr .hr { grid-column: 2; justify-self: stretch; justify-content: space-between; gap: 8px; }
   .hdr nav { gap: 0; margin-left: -3px; }
   .hdr nav a { padding: 0 4px; font-size: clamp(13.5px, 3.9vw, 15px); } .hdr nav a::after { left: 4px; right: 4px; }
@@ -181,7 +182,7 @@ html:not(.js) .szkey:not(.szkey-hely) { display: none; }
   .hdr nav a { padding: 0 2px; font-size: clamp(12px, 3.75vw, 13px); } .hdr nav a::after { left: 2px; right: 2px; }
   .hdr nav { margin-left: -3px; }
 }
-@media (max-width: 339px) {
+@media (max-width: 389px) {
   .tkey { width: 44px; padding: 0; justify-content: center; }
   .tk-l { display: none; }
 }
