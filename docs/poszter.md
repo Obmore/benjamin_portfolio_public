@@ -39,6 +39,6 @@ Cél (75. percentilis, mobil): LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
 
 ## Nyitott
 
-- A poszter feliratai (01 · JEL, 02 · ADAT, 03 · OLDAL) ugyanazok a szövegek, mint a világ nyitóképén: jóváhagyásig csak az előnézeten maradhatnak.
+- A poszter feliratait (01 · JEL, 02 · ADAT, 03 · OLDAL; ugyanazok a szövegek, mint a világ nyitóképén) Benjámin 2026-12-02-án jóváhagyta. A főoldal többi új szövegére ez nem vonatkozik.
 - A három paletta és a téma-váltó egy másik szál munkája: a poszter tokenekből fest, ezért nem kell hozzányúlni, de a végleges képeket az ő színeivel érdemes újra megnézni.
 - Valódi telefonon a laborbecslés nem pótolja a Chrome UX/terepi mérést.
