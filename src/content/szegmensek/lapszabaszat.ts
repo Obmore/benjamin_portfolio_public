@@ -22,7 +22,7 @@ export const LAPSZABASZAT: Szegmens = {
   belepo: {
     ...BELEPOK.lapszabaszat,
     leiras: 'A mintaszabászat lapja az Ön adataira beállítva, a meglévő honlapjába építve.',
-    ido: null,
+    ido: 'Általában 2–3 héten belül elkészül, az egyeztetés után.',
     tartalmaz: [
       'Az Ön anyaglistája és élzáró-választéka a választható tételek között.',
       'Az Ön gyártási szabályai: kész méret, szálirány, forgathatóság.',

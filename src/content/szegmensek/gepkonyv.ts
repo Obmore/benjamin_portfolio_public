@@ -29,7 +29,7 @@ export const GEPKONYV: Szegmens = {
   belepo: {
     ...BELEPOK.gepkonyv,
     leiras: 'Egy géptípus meglévő útmutatója online, QR-kóddal megnyitható formában.',
-    ido: null,
+    ido: 'Általában 3–4 héten belül elkészül, miután megkaptam a gép adatait.',
     tartalmaz: [
       'Egy géptípus meglévő PDF-útmutatója online, fejezetekre bontva, telefonon is olvashatóan.',
       'QR-kód, amely a gépről ehhez az útmutatóhoz vezet.',
