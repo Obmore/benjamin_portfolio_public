@@ -4,12 +4,13 @@
 //
 // Az ár és az idő NEM itt él (Benjámin döntése, 2026-12-02: „Igen” a koordinátor javaslatára): a kártya a bemutatóhoz tartozó belépő csomagra mutat (`csomag`), az ára a
 // src/content/belepok.ts-ből jön (ami a src/data/pricing.ts-t olvassa: fix belépő-ár, AAM), az ideje a csomag szegmensoldalának „ido” sorából (src/content/szegmensek/).
-// Ahol a csomagnak még nincs megadott ideje (gépkönyv, megrendelőlap), előnézetben „[KÉRDÉS: …]” látszik, az éles build (ELES_BUILD=1) viszont NEM áll le miatta: az idő sora
-// elmarad. A Gépadatok egy helyen bemutatónak nincs fix csomagja (az adatok feldolgozása óradíjas, előre egyeztetett felső kerettel), ezért a kártyáján nincs ár és idő: az „Ársáv”
-// helyén a „Csomagok és árak” megfelelő pontjának linkje áll. Kitalált ár nem kerülhet ki. Az új szövegek jóváhagyva (2026-12-02).
+// Mindhárom csomag ideje megadva (Benjámin jóváhagyta, 2026-12-02); ahol egy csomagnak nincs (`ido: null`), az idő sora nem jelenik meg. A Gépadatok egy helyen bemutatónak nincs fix csomagja
+// (az adatok feldolgozása óradíjas, előre egyeztetett felső kerettel), ezért a kártyáján nincs ár és idő: az „Ársáv” helyén a „Csomagok és árak” megfelelő pontjának linkje áll.
+// Kitalált ár nem kerülhet ki. Az új szövegek jóváhagyva (2026-12-02). Egy még nyitott ár vagy idő a src/content/kerdes.ts helyőrzője lehetne (előnézetben látszik, az éles build a kártyán nem áll le miatta,
+// `ertekMegjelenik`); jelenleg nincs ilyen.
 // Tiszta adatmodul (nincs DOM): a scripts/bemutatok.test.mjs Node-ban olvassa.
 import { BELEPOK } from './belepok.ts'
-import { kerdes, type Ertek } from './kerdes.ts'
+import type { Ertek } from './kerdes.ts'
 import type { Ar } from './kozos.ts'
 
 /** A kártyák azonosítója: a public/demos alatti mappa neve. A sorrend a kártyák sorrendje. */
@@ -27,8 +28,6 @@ export interface KartyaAdat {
   /** Csomag nélküli kártyán az „Ár” helyén álló link horgonya a „Csomagok és árak” oldalon (#szolgaltatas-<id>). */
   arHorgony?: string
 }
-
-const IDO_HELYORZO = kerdes('mennyi idő alatt készül egy ilyen (Benjámin adja meg)')
 
 export const KARTYAK: Record<KartyaId, KartyaAdat> = {
   'termekoldal-ellenorzo': {
@@ -62,12 +61,12 @@ export const KARTYA_SZOVEG = {
 
 /**
  * What a card shows as its time and price: both from the demo's package (an amount of src/data/pricing.ts through belepok.ts, the time from the package's segment page, `szegmensIdo`),
- * none when the demo has no fixed package. A package without a stated time gets the open question (the preview shows it, the live build leaves the row out).
+ * none when the demo has no fixed package. A package without a stated time has no time row.
  */
 export function kartyaErtekek(id: KartyaId, szegmensIdo: string | null = null): { ido: Ertek; ar: Ertek<Ar> } {
   const csomag = KARTYAK[id].csomag
   if (!csomag) return { ido: null, ar: null }
-  return { ido: szegmensIdo ?? IDO_HELYORZO, ar: BELEPOK[csomag].ar }
+  return { ido: szegmensIdo, ar: BELEPOK[csomag].ar }
 }
 
 /** Egy kártya értéke a build fajtája szerint: előnézetben a helyőrző is látszik, éles buildben a helyőrző nem (a sor elmarad vagy a „Csomagok és árak” linkre vált). */

@@ -50,9 +50,9 @@ test('the price of a card is its package\'s (belepok.ts, an amount of src/data/p
   }
 })
 
-test('a package without a stated time gets the open question; a stated time is shown as it stands', () => {
-  assert.deepEqual(Object.keys(kartyaErtekek('kezikonyv', null).ido), ['kerdes'])
+test('a stated time is shown as it stands; a package without one has no time row', () => {
   assert.equal(kartyaErtekek('termekoldal-ellenorzo', 'Általában két héten belül.').ido, 'Általában két héten belül.')
+  assert.equal(kartyaErtekek('kezikonyv', null).ido, null)
 })
 
 test('the call to action says the approved words', () => {
