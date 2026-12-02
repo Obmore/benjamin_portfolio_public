@@ -105,8 +105,9 @@ test.describe('/megrendeles/', () => {
       expect(subject((await panel.locator('.adl-gomb').getAttribute('href'))!)).toBe(adat.kapcsolat.level.targy)
     }
     await expect(page.locator('#szolgaltatas-termekleiras .adl-cimke')).toHaveText(['Tartalom', 'Határidő'])
-    await expect(page.locator('#szolgaltatas-gepkonyv .adl-cimke')).toHaveText(['Tartalom'])
-    await expect(page.locator('#szolgaltatas-lapszabaszat .adl-cimke')).toHaveText(['Tartalom'])
+    // every package states its time since 2026-12-02 (gépkönyv: 3–4 weeks, megrendelőlap: 2–3 weeks; the owner approved the sentences)
+    await expect(page.locator('#szolgaltatas-gepkonyv .adl-cimke')).toHaveText(['Tartalom', 'Határidő'])
+    await expect(page.locator('#szolgaltatas-lapszabaszat .adl-cimke')).toHaveText(['Tartalom', 'Határidő'])
     await expect(page.locator('#szolgaltatas-bemutatkozo .adl-cimke')).toHaveText(['Tartalom', 'Határidő'])
     // Four distinct accessible names on the key buttons (the visible labels differ, no aria-label overrides them).
     const names = await page.locator('.adl-gomb').evaluateAll((as) => as.map((a) => (a.getAttribute('aria-label') ?? a.textContent ?? '').trim()))
