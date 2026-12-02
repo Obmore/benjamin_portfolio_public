@@ -1,7 +1,7 @@
 // The static redirect stub written for every entry of src/content/atiranyitasok.ts, the fallback script of 404.html generated from the same list, and
 // the list's own checks. The stub shows for a split second, in the visitor's theme (the shared head). Emitted at build time only: the dev server has none.
 import type { Atiranyitas } from '../content/atiranyitasok.ts'
-import { jelFejResz, type TemaErtekek } from './jel-fej.ts'
+import { jelFejResz, type PalettaErtekek } from './jel-fej.ts'
 
 export const ATIRANYITAS_HELYE = 'https://ottbenjamin.hu'
 
@@ -68,7 +68,7 @@ export function atiranyitasHibak(lista: readonly Atiranyitas[]): string[] {
 }
 
 /** The stub's HTML. Meta refresh for no-script clients, a script that keeps the query and, unless the target carries a hash of its own (which then replaces the visitor's), the hash, a visible link as the last resort. */
-export function atiranyitasOldal(a: Atiranyitas, ertekek: TemaErtekek): string {
+export function atiranyitasOldal(a: Atiranyitas, ertekek: PalettaErtekek): string {
   const [ut] = szetvalaszt(a.to)
   return `<!doctype html>
 <html lang="hu">

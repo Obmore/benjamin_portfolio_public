@@ -3,10 +3,10 @@
 import { VILAG_SAV } from '../../content/vilag-sav.ts'
 import type { SavMegallo } from './tipusok.ts'
 
-export interface SavAllapot { megallok: readonly SavMegallo[]; aktualis: string; szunetel: boolean; hangBe: boolean; sotet: boolean | null }
+export interface SavAllapot { megallok: readonly SavMegallo[]; aktualis: string; szunetel: boolean; hangBe: boolean }
 export interface KulcsNezet { be: boolean; szo: string }
 export interface FejezetNezet { id: string; cim: string; aktualis: boolean }
-export interface SavNezet { fejezetek: FejezetNezet[]; aktualisIndex: number; haladas: number; mozgas: KulcsNezet; hang: KulcsNezet; tema: KulcsNezet | null }
+export interface SavNezet { fejezetek: FejezetNezet[]; aktualisIndex: number; haladas: number; mozgas: KulcsNezet; hang: KulcsNezet }
 
 function kulcs(be: boolean): KulcsNezet {
   return { be, szo: be ? VILAG_SAV.allapot.be : VILAG_SAV.allapot.ki }
@@ -39,6 +39,5 @@ export function savNezet(a: SavAllapot): SavNezet {
     haladas,
     mozgas: kulcs(!a.szunetel),
     hang: kulcs(a.hangBe),
-    tema: a.sotet === null ? null : kulcs(a.sotet),
   }
 }

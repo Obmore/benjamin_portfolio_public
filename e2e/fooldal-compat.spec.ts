@@ -3,6 +3,7 @@ import { resizeTo, scheme, test } from './sweep'
 import AxeBuilder from '@axe-core/playwright'
 import { JEL } from '../src/content/fooldal'
 import { VALLALKOZO } from '../src/content/alapadatok'
+import { modValaszt, temaMenuNyit } from './support/tema'
 
 // The home page in every engine (Chromium, Firefox, WebKit; playwright.compat.config.ts): what must hold for any visitor, including an iPhone.
 // Engine-neutral: no clipboard permissions (not every engine has them), no fixed sleeps for the sequence (the page marks its end with html.jel-vege),
@@ -49,15 +50,15 @@ test.describe('without script', () => {
 
 test.describe('theme', () => {
   test.use({ colorScheme: 'light' })
-  test('the switch toggles and the choice survives a reload', async ({ page }) => {
+  test('the menu switches to dark and the choice survives a reload', async ({ page }) => {
     await home(page)
     expect(await rootTema(page)).toBe('vilagos')
-    await page.locator('.tkey').click()
+    await modValaszt(page, 'sotet')
     await expect.poll(() => rootTema(page), { timeout: 8000 }).toBe('sotet')
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/jel-kesz/)
     expect(await rootTema(page)).toBe('sotet')
-    await expect(page.locator('.tkey')).toHaveAttribute('aria-checked', 'true')
+    await expect((await temaMenuNyit(page)).locator('input[value="sotet"]')).toBeChecked()
   })
   test('a blocked storage does not break the page', async ({ page }) => {
     await page.addInitScript(() => {
@@ -66,7 +67,7 @@ test.describe('theme', () => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await home(page)
-    await page.locator('.tkey').click()
+    await modValaszt(page, 'sotet')
     await expect.poll(() => rootTema(page), { timeout: 8000 }).toBe('sotet')
     expect(errors).toEqual([])
   })

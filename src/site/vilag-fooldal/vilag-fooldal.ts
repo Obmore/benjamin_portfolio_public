@@ -3,7 +3,7 @@
 // cleanly to the plain home page when asked or when the world cannot run.
 import vilagUrl from 'virtual:vilag-url'
 import type { Beallitas, Vilag } from '../../vilag/tipusok.ts'
-import { bongeszoSzin, kovesdARendszert, tarolTema, type Tema } from '../tema-tar.ts'
+import { kovesdARendszert, temaValtott, type Tema } from '../tema-tar.ts'
 import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
@@ -29,8 +29,7 @@ export interface VilagFooldal {
   figyel(cb: () => void): () => void
   vilag(): Vilag | null
   tema: {
-    sotet(): boolean
-    allit(sotet: boolean): void
+    allit(t: Tema): void
   }
 }
 
@@ -93,12 +92,10 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
   }
 
-  const temaSotet = (): boolean => root.getAttribute('data-tema') === 'sotet'
-
   const temaAlkalmaz = (t: Tema): void => {
     if (lezart) return
     root.setAttribute('data-tema', t)
-    bongeszoSzin()
+    temaValtott()
     ertesit()
   }
 
@@ -315,13 +312,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       return lezart ? null : vilagObj
     },
     tema: {
-      sotet() {
-        return temaSotet()
-      },
-      allit(sotet: boolean) {
-        if (lezart) return
-        const t: Tema = sotet ? 'sotet' : 'vilagos'
-        tarolTema(t)
+      allit(t: Tema) {
         temaAlkalmaz(t)
       },
     },
@@ -353,6 +344,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       ugras?.parentNode instanceof Element ? { szulo: ugras.parentNode, elott: ugras.nextSibling } : undefined,
     )
     kovesdARendszert(temaAlkalmaz, signal)
+    // a palette or a theme was put on <html> (the menu, in the bar or in the header): the world reads the tokens again and eases to them
+    window.addEventListener('jel-tema', () => { (vilagObj ?? induloVilag)?.szinFrissit() }, { signal })
     cimkek = cimkeRetegEpit(
       () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0),
       // the chapter rail, where it stands at the right side of the screen (from 700 px), with a margin: the world's object stays clear of it

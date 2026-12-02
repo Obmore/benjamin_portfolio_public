@@ -1,10 +1,11 @@
-// The script of the pages that have no home-page chunk (the legal pages, 404; /megrendeles/ and /munkaim/ load it from their own entry): the "Sötét mód" key. The head snippet
-// (src/site/jel-fej.ts) has set `data-tema` on <html> before the first paint; this makes the key work: it shows the current theme, turns it, and
-// remembers the visitor's choice in the browser (the key of src/site/tema-tar.ts, the key the home page's key uses, so the choice holds on every page).
+// The script of the pages that have no home-page chunk (the legal pages, 404; /megrendeles/ and /munkaim/ load it from their own entry): the "Téma" menu. The head snippet
+// (src/site/jel-fej.ts) has set `data-paletta` and `data-tema` on <html> before the first paint; this makes the key work: it opens the menu (src/site/tema-tar.ts: palette, light / dark / system),
+// and the choices are remembered in the browser under the keys the home page's menu uses, so they hold on every page.
 // The page's sections turn together (the colours fade in the 160 ms of .tsec); the home page's section-by-section turn is its own (src/site/fooldal/tema.ts).
-// Without script the key stays hidden (html:not(.jel-kesz) .tkey) and the page follows the system theme.
+// Without script the key stays hidden (html:not(.jel-kesz) .tkey) and the page follows the system theme in the default palette.
 
-import { bongeszoSzin, kapcsoloAllapot, kovesdARendszert, tarolTema, type Tema } from './tema-tar.ts'
+import { TEMA_EN, TEMA_HU } from '../content/tema.ts'
+import { kovesdARendszert, temaMenu, temaValtott, type Tema } from './tema-tar.ts'
 // Why `?worker&url`: it bundles horgony-futtat.ts on its own, so no chunk is shared with another page entry and no new head tag appears.
 // The file must not rely on worker globals.
 import horgonyUrl from './horgony-futtat.ts?worker&url'
@@ -15,20 +16,13 @@ const root = document.documentElement
 function indit() {
   const gomb = document.querySelector<HTMLButtonElement>('.tkey')
   if (!gomb) return
-  const sotet = () => root.getAttribute('data-tema') === 'sotet'
   const allit = (t: Tema) => {
     root.setAttribute('data-tema', t)
-    kapcsoloAllapot(gomb, sotet())
-    bongeszoSzin()
+    temaValtott()
   }
-  kapcsoloAllapot(gomb, sotet())
+  temaMenu(gomb, root.lang === 'en' ? TEMA_EN : TEMA_HU, allit)
   gomb.disabled = false
   root.classList.add('jel-kesz')
-  gomb.addEventListener('click', () => {
-    const t = sotet() ? 'vilagos' : 'sotet'
-    tarolTema(t)
-    allit(t)
-  })
   kovesdARendszert(allit)
 }
 

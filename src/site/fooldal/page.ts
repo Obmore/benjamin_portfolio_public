@@ -3,7 +3,7 @@
 import { JL } from './core.ts'
 import { KESKENY_PX } from './jelalak.ts'
 import './parts.ts'
-import { mountSwitch } from './tema.ts'
+import { mountMenu } from './tema.ts'
 import { nyitas } from './nyito.ts'
 import { JEL } from '@/content/fooldal'
 
@@ -68,7 +68,7 @@ function init() {
   var narrow = JL.narrow;
   function pageY(el) { return el.getBoundingClientRect().top - page.getBoundingClientRect().top; }
 
-  mountSwitch($('.tkey'));
+  mountMenu($('.tkey'));
   var op = nyitas($('.opening'), { laneX: laneAbs });
 
   JL.laneShift = function (box, yLocal) {

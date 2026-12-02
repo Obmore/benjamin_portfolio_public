@@ -1,5 +1,6 @@
 import { expect, test, type ConsoleMessage, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { temaMenuNyit } from './support/tema'
 import { HIVAS_LEVEL, levelCim } from '../src/content/alapadatok'
 import { JEL } from '../src/content/fooldal'
 import { BELEPOK } from '../src/content/belepok'
@@ -63,7 +64,7 @@ test.describe('/megrendeles/', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ottbenjamin.hu/megrendeles/')
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://ottbenjamin.hu/megrendeles/')
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
-    await expect(page.locator('form, input, textarea')).toHaveCount(0)
+    await expect(page.locator('form, textarea, select, input:not(.tmenu *)'), 'no form (the theme menu\'s radios are the only inputs)').toHaveCount(0)
     await expect(page.locator('footer a[href="/adatkezeles/"]')).toHaveCount(1)
     // Engine-neutral (WebKit joins the address and the copy key's label without whitespace in innerText): every mailto points to the business address, the visible text carries it,
     // and with every occurrence of it removed (text and head) no other address pattern is left.
@@ -271,7 +272,7 @@ test.describe('/megrendeles/', () => {
     expect(await page.evaluate(() => Math.abs(document.getElementById('szolgaltatas-adatok')!.getBoundingClientRect().width - document.querySelector('.cs-tabla')!.getBoundingClientRect().width)), 'rule to rule').toBeLessThanOrEqual(0.5)
     expect(bg).not.toBe(other)
     expect(await page.locator('.adl-bel').evaluateAll((e) => e.every((x) => getComputedStyle(x).backgroundColor === 'rgba(0, 0, 0, 0)'))).toBe(true)
-    // A malformed hash does not stop the page's script: the key still turns the theme.
+    // A malformed hash does not stop the page's script: the Téma key still opens.
     await page.goto(`${ORDER_PATH}#%E0%A4%A`, { waitUntil: 'networkidle' })
     await expect(page.locator('.tkey')).toBeEnabled()
   })
@@ -461,7 +462,7 @@ test.describe('/megrendeles/', () => {
     await page.evaluate(() => document.fonts.ready)
     const [r, g, b] = await page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number))
     expect(r + g + b, 'a dark ground').toBeLessThan(200)
-    await expect(page.locator('.tkey')).toHaveAttribute('aria-checked', 'true')
+    await expect((await temaMenuNyit(page)).locator('input[value="sotet"]')).toBeChecked()
   })
 
   test('P20: print shows no line, no tap, no header, no footer, no key', async ({ page }) => {

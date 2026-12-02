@@ -3,7 +3,7 @@
 // No colour is typed here or in a page template: the paper colours for the browser chrome and the strip's colours are read from
 // src/site/fooldal/jel-tokens.css, the only place the palette is declared.
 
-import { TEMA_ERTEKEK, TEMA_KULCS } from './tema-kulcs.ts'
+import { PALETTAK, PALETTA_ALAP, PALETTA_KULCS, TEMA_ERTEKEK, TEMA_KULCS, type Paletta } from './tema-kulcs.ts'
 
 const MEZOK = ['papir', 'lap', 'tinta', 'kezel'] as const
 type Mezo = (typeof MEZOK)[number]
@@ -12,10 +12,15 @@ export type TemaErtekek = Record<'vilagos' | 'sotet', Record<Mezo, string>>
 // Selectors are compared after the same normalisation (whitespace runs, spaces around , ( ) = and inside [ ], single quotes as double).
 const norm = (s: string) =>
   s.replace(/\s+/g, ' ').replace(/'/g, '"').replace(/ ?([,=)]) ?/g, '$1').replace(/([([]) /g, '$1').replace(/ \]/g, ']').trim()
-const SZELEKTOR = {
-  vilagos: norm(':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]'),
-  sotet: norm(':root[data-tema="sotet"],:root [data-tema="sotet"]'),
-} as const
+/** The token rules' selectors: the default palette is the base rule, every other palette is the same rule under html[data-paletta]. */
+function szelektor(paletta: Paletta, mod: 'vilagos' | 'sotet'): string {
+  if (paletta === PALETTA_ALAP) {
+    return norm(mod === 'vilagos' ? ':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]' : ':root[data-tema="sotet"],:root [data-tema="sotet"]')
+  }
+  const p = `:root[data-paletta="${paletta}"]`
+  return norm(mod === 'vilagos' ? `${p}:not([data-tema="sotet"]),${p} [data-tema="vilagos"]` : `${p}[data-tema="sotet"],${p} [data-tema="sotet"]`)
+}
+export type PalettaErtekek = Record<Paletta, TemaErtekek>
 
 /**
  * Every `selector { declarations }` block of the CSS at any depth (inside @media / @supports too). `torzs` is the block's own declaration text:
@@ -56,13 +61,14 @@ function szabalyok(css: string): { szelektor: string; torzs: string }[] {
   return ki
 }
 
-/** Reads the sRGB hex values of the four tokens the page chrome needs, per theme, from the token file's text. */
-export function temaErtekek(css: string): TemaErtekek {
+/** Reads the sRGB hex values of the four tokens the page chrome needs, per theme, of one palette (the default one unless named), from the token file's text. */
+export function temaErtekek(css: string, paletta: Paletta = PALETTA_ALAP): TemaErtekek {
   const mind = szabalyok(css)
   const ki = {} as TemaErtekek
+  const hol = paletta === PALETTA_ALAP ? '' : ` of ${paletta}`
   for (const nev of ['vilagos', 'sotet'] as const) {
-    const blokkok = mind.filter((s) => s.szelektor === SZELEKTOR[nev]).map((s) => s.torzs)
-    if (!blokkok.length) throw new Error(`jel-fej: the ${nev} token rule was not found in jel-tokens.css`)
+    const blokkok = mind.filter((s) => s.szelektor === szelektor(paletta, nev)).map((s) => s.torzs)
+    if (!blokkok.length) throw new Error(`jel-fej: the ${nev} token rule${hol} was not found in jel-tokens.css`)
     ki[nev] = {} as Record<Mezo, string>
     for (const mezo of MEZOK) {
       // Every hex declaration of the token in every block with the exact selector: none or two different values throw, never a silent pick.
@@ -71,35 +77,46 @@ export function temaErtekek(css: string): TemaErtekek {
       const gyujt = new Map<string, string>() // lower-case value -> first spelling
       for (const b of blokkok) for (const m of b.matchAll(re)) if (!gyujt.has(m[1].toLowerCase())) gyujt.set(m[1].toLowerCase(), m[1])
       const ertekek = [...gyujt.values()]
-      if (!ertekek.length) throw new Error(`jel-fej: --${mezo} (${nev}) is not a hex value in jel-tokens.css`)
-      if (ertekek.length > 1) throw new Error(`jel-fej: --${mezo} (${nev}) has different hex values in jel-tokens.css: ${ertekek.join(', ')}`)
+      if (!ertekek.length) throw new Error(`jel-fej: --${mezo} (${nev}${hol}) is not a hex value in jel-tokens.css`)
+      if (ertekek.length > 1) throw new Error(`jel-fej: --${mezo} (${nev}${hol}) has different hex values in jel-tokens.css: ${ertekek.join(', ')}`)
       ki[nev][mezo] = ertekek[0]
     }
   }
   return ki
 }
 
+/** The same values for every palette. */
+export function palettaErtekek(css: string): PalettaErtekek {
+  return Object.fromEntries(PALETTAK.map((p) => [p, temaErtekek(css, p)])) as PalettaErtekek
+}
+
 /**
- * Before first paint: the "js" class and the theme: the visitor's stored choice (the "Sötét mód" key remembers it under "jel-tema"), else the
- * system's. A blocked or empty storage is not an error. With `metak`, a stored choice also sets the browser's colour (every theme-color meta that
- * has a media query) to the paper colour of that theme. Without script the pages follow the system through prefers-color-scheme in jel-tokens.css.
+ * Before first paint: the "js" class, the palette (html[data-paletta]: the stored choice under "jel-paletta", else the default one) and the theme
+ * (html[data-tema]: the stored choice under "jel-tema", else the system's). A blocked, empty or invalid storage is not an error. With `metak`, the
+ * browser's colour (every theme-color meta that has a media query) is set to the paper colour of the palette whenever the page is not in the default
+ * palette with the system's theme: a stored theme sets both metas, a stored palette alone sets each meta in its own theme. Without script the pages
+ * show the default palette and follow the system through prefers-color-scheme in jel-tokens.css.
  */
-function temaSzkript(ertekek: TemaErtekek, metak: boolean): string {
-  const papir = JSON.stringify({ sotet: ertekek.sotet.papir, vilagos: ertekek.vilagos.papir })
+function temaSzkript(ertekek: PalettaErtekek, metak: boolean): string {
+  const papir = JSON.stringify(Object.fromEntries(PALETTAK.map((p) => [p, { sotet: ertekek[p].sotet.papir, vilagos: ertekek[p].vilagos.papir }])))
   return `<script>
       (function () {
         var r = document.documentElement
         r.classList.add('js')
-        var t = null
-        try { t = localStorage.getItem('${TEMA_KULCS}') } catch (e) {}
+        var t = null, p = null
+        try { t = localStorage.getItem('${TEMA_KULCS}'); p = localStorage.getItem('${PALETTA_KULCS}') } catch (e) {}
         var tarolt = ${JSON.stringify(TEMA_ERTEKEK)}.indexOf(t) >= 0
         if (!tarolt) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'sotet' : 'vilagos'
-        r.setAttribute('data-tema', t)${
+        if (${JSON.stringify(PALETTAK)}.indexOf(p) < 0) p = '${PALETTA_ALAP}'
+        r.setAttribute('data-tema', t)
+        r.setAttribute('data-paletta', p)${
           metak
             ? `
-        if (tarolt) {
-          var c = ${papir}[t]
-          ;[].forEach.call(document.querySelectorAll('meta[name="theme-color"][media]'), function (m) { m.setAttribute('content', c) })
+        if (tarolt || p !== '${PALETTA_ALAP}') {
+          var c = ${papir}[p]
+          ;[].forEach.call(document.querySelectorAll('meta[name="theme-color"][media]'), function (m) {
+            m.setAttribute('content', c[tarolt ? t : /dark/.test(m.getAttribute('media')) ? 'sotet' : 'vilagos'])
+          })
         }`
             : ''
         }
@@ -107,11 +124,12 @@ function temaSzkript(ertekek: TemaErtekek, metak: boolean): string {
     </script>`
 }
 
-/** The two theme-color metas with their media queries, in the paper colour of each theme. */
-function temaMetak(ertekek: TemaErtekek): string {
+/** The two theme-color metas with their media queries, in the paper colour of each theme of the default palette. */
+function temaMetak(ertekek: PalettaErtekek): string {
+  const alap = ertekek[PALETTA_ALAP]
   return [
-    `<meta name="theme-color" content="${ertekek.vilagos.papir}" media="(prefers-color-scheme: light)" />`,
-    `<meta name="theme-color" content="${ertekek.sotet.papir}" media="(prefers-color-scheme: dark)" />`,
+    `<meta name="theme-color" content="${alap.vilagos.papir}" media="(prefers-color-scheme: light)" />`,
+    `<meta name="theme-color" content="${alap.sotet.papir}" media="(prefers-color-scheme: dark)" />`,
   ].join('\n    ')
 }
 
@@ -119,7 +137,7 @@ const FEJ_VEGE = /<\/head>/i
 const JELZO = 'data-jel-fej'
 
 /** The shared head: the theme-color metas (site pages only: a demo keeps its own) and the theme snippet. */
-export function jelFejResz(ertekek: TemaErtekek, oldal: boolean): string {
+export function jelFejResz(ertekek: PalettaErtekek, oldal: boolean): string {
   const szkript = temaSzkript(ertekek, oldal).replace('<script>', `<script ${JELZO}>`)
   return (oldal ? `${temaMetak(ertekek)}\n    ` : '') + szkript
 }
@@ -128,7 +146,7 @@ export function jelFejResz(ertekek: TemaErtekek, oldal: boolean): string {
  * Puts the shared head before </head> (the built demos). A page that already has it is returned as it is, so a build and a rebuild give the
  * same file. Throws without a </head>.
  */
-export function jelFejjel(html: string, ertekek: TemaErtekek, oldal: boolean): string {
+export function jelFejjel(html: string, ertekek: PalettaErtekek, oldal: boolean): string {
   if (html.includes(JELZO)) return html
   if (!FEJ_VEGE.test(html)) throw new Error('jelFejjel: no </head> in the page')
   return html.replace(FEJ_VEGE, () => jelFejResz(ertekek, oldal) + '\n  </head>')

@@ -169,7 +169,6 @@ export const JEL = {
   },
   futas: { fut: 'Fut', all: 'Áll', egyszeri: 'Egyszeri felvétel', nev: 'Fut / Áll: a jelalak futtatása' },
   nav: { munkak: 'Munkák', csomagok: 'Csomagok', kapcsolat: 'Kapcsolat' },
-  temaKapcsolo: 'Sötét mód',
   munkak: {
     cim: 'Nyissa meg, kattintson, próbálja ki',
     reszlet: 'A részlet',

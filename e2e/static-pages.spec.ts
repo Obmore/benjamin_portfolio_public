@@ -121,7 +121,7 @@ test.describe('static GitHub Pages helpers', () => {
     // The header's "Csomagok" goes to the packages page; nothing in the page itself does.
     // (the 404's own stack holds the header's three links with their targets, 36 N3: Szabály's rows)
     await expect(page.locator('main a[href="/megrendeles/"]:not(.rt-uta a), main a[href="/megrendeles"]')).toHaveCount(0)
-    await expect(page.locator('form, input, textarea, select')).toHaveCount(0)
+    await expect(page.locator('form, textarea, select, input:not(.tmenu *)'), 'no form (the theme menu\'s radios are the only inputs)').toHaveCount(0)
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
 
     const pageOrigin = new URL(page.url()).origin

@@ -1,30 +1,27 @@
-import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { hex, KULCS, modValaszt, PALETTAK, palettaValaszt, rootPaletta, rootTema, temaMenuNyit, token, tarolt } from './support/tema'
 
-// Cianotípia: the computed tokens equal the token file, the theme follows the system until the switch is used, the switch's choice is
-// remembered (and a blocked storage does not break the page), and the rendered pairs keep their contrast.
-const css = fs.readFileSync(new URL('../src/site/fooldal/jel-tokens.css', import.meta.url), 'utf8')
-const block = (open: string) => css.slice(css.indexOf(open), css.indexOf('}', css.indexOf(open)))
-const LIGHT = block(':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{')
-const DARK = block(':root[data-tema="sotet"],:root [data-tema="sotet"]{')
-const tok = (b: string, name: string) => new RegExp(`--${name}:(#[0-9a-f]{6});`, 'i').exec(b)![1]!.toLowerCase()
-const hex = (rgb: string) => '#' + (rgb.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')
+// The palettes and the theme: the computed tokens equal the token file (every palette, light and dark), the theme follows the system until a choice is made, the "Téma" menu's choices
+// are remembered (and a blocked storage does not break the page), and the rendered pairs keep their contrast.
+const tok = (tema: 'vilagos' | 'sotet', name: string) => token('aranypor', tema, name)
 
 async function home(page: Page) {
   await page.goto('/')
   await expect(page.locator('#nyitas')).toBeVisible()
   await expect(page.locator('html')).toHaveClass(/jel-vege/)   // the chunk has started and its load sequence has ended (instead of a network-idle wait)
 }
-const rootTema = (page: Page) => page.locator('html').getAttribute('data-tema')
 const papir = (page: Page) => page.evaluate(() => getComputedStyle(document.querySelector('main section')!).backgroundColor)
 
 test.describe('system preference', () => {
   test.use({ colorScheme: 'dark' })
-  test('a dark system gets the dark tokens without any choice', async ({ page }) => {
+  test('a dark system gets the dark tokens of the default palette without any choice', async ({ page }) => {
     await home(page)
     expect(await rootTema(page)).toBe('sotet')
-    expect(hex(await papir(page))).toBe(tok(DARK, 'papir'))
-    await expect(page.locator('.tkey')).toHaveAttribute('aria-checked', 'true')
+    expect(await rootPaletta(page)).toBe('aranypor')
+    expect(hex(await papir(page))).toBe(tok('sotet', 'papir'))
+    const panel = await temaMenuNyit(page)
+    await expect(panel.locator('input[value="rendszer"]')).toBeChecked()
+    await expect(panel.locator('input[value="aranypor"]')).toBeChecked()
   })
 })
 
@@ -34,43 +31,51 @@ test.describe('light system', () => {
   test('the light tokens are the computed values', async ({ page }) => {
     await home(page)
     expect(await rootTema(page)).toBe('vilagos')
-    expect(hex(await papir(page))).toBe(tok(LIGHT, 'papir'))
+    expect(hex(await papir(page))).toBe(tok('vilagos', 'papir'))
     const ink = await page.locator('.sub').evaluate((el) => getComputedStyle(el).color)
-    expect(hex(ink)).toBe(tok(LIGHT, 'tinta'))
+    expect(hex(ink)).toBe(tok('vilagos', 'tinta'))
   })
 
-  test('the switch turns the page dark section by section, remembers the choice, and a reload keeps it', async ({ page }) => {
+  test('the menu turns the page dark section by section, remembers the choice, and a reload keeps it; "Rendszer" forgets it', async ({ page }) => {
     await home(page)
-    const sw = page.locator('.tkey')
-    await expect(sw).toHaveAttribute('aria-checked', 'false')
-    await sw.click()
-    await expect(sw).toHaveAttribute('aria-checked', 'true')
+    await modValaszt(page, 'sotet')
     await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
-    await expect.poll(async () => hex(await papir(page)), { timeout: 5000 }).toBe(tok(DARK, 'papir'))
+    await expect.poll(async () => hex(await papir(page)), { timeout: 5000 }).toBe(tok('sotet', 'papir'))
     expect(await page.evaluate(() => localStorage.getItem('jel-tema'))).toBe('sotet')
     await page.reload()
     expect(await rootTema(page)).toBe('sotet')
-    await expect(page.locator('.tkey')).toHaveAttribute('aria-checked', 'true')
-    await page.locator('.tkey').click()
+    const panel = await temaMenuNyit(page)
+    await expect(panel.locator('input[value="sotet"]')).toBeChecked()
+    await modValaszt(page, 'vilagos')
     await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('vilagos')
     expect(await page.evaluate(() => localStorage.getItem('jel-tema'))).toBe('vilagos')
+    await modValaszt(page, 'sotet')
+    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
+    await modValaszt(page, 'rendszer')
+    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('vilagos') // the system is light
+    expect(await page.evaluate(() => localStorage.getItem('jel-tema'))).toBeNull()
+    // and the page follows the system again
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
   })
 
   test('a stored choice beats the system', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('jel-tema', 'sotet'))
+    await tarolt(page, 'sotet', null)
     await home(page)
     expect(await rootTema(page)).toBe('sotet')
   })
 
-  test('a blocked storage is not an error: the page works and the switch still switches', async ({ page }) => {
+  test('a blocked storage is not an error: the page works and the menu still switches', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') }, configurable: true })
     })
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await home(page)
-    await page.locator('.tkey').click()
+    await modValaszt(page, 'sotet')
     await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
+    await palettaValaszt(page, 'smaragd')
+    expect(await rootPaletta(page)).toBe('smaragd')
     expect(errors).toEqual([])
   })
 
@@ -79,7 +84,7 @@ test.describe('light system', () => {
       Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') }, configurable: true })
     })
     await home(page)
-    await page.locator('.tkey').click() // light -> dark, by hand
+    await modValaszt(page, 'sotet') // light -> dark, by hand
     await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
     await page.emulateMedia({ colorScheme: 'light' }) // the system changes: the manual choice stays
     await page.waitForTimeout(300)
@@ -93,54 +98,104 @@ test.describe('light system', () => {
     await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
   })
 
-  test('the switch works from the keyboard (Space)', async ({ page }) => {
+  test('the key works from the keyboard: Enter and Space open the menu, the arrow keys choose, Escape closes it and gives the focus back', async ({ page }) => {
     await home(page)
-    await page.locator('.tkey').focus()
+    const key = page.locator(KULCS)
+    await key.focus()
+    await page.keyboard.press('Enter')
+    await expect(key).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Tab') // into the panel: the checked palette
+    const focused = () => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value ?? null)
+    expect(await focused()).toBe('aranypor')
+    await page.keyboard.press('ArrowDown')
+    expect(await focused()).toBe('cianotipia')
+    await expect.poll(() => rootPaletta(page)).toBe('cianotipia')
+    await page.keyboard.press('Escape')
+    await expect(key).toHaveAttribute('aria-expanded', 'false')
+    expect(await page.evaluate(() => document.activeElement?.className)).toContain('tkey')
     await page.keyboard.press('Space')
-    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
+    await expect(key).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Space')
+    await expect(key).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('the key works from the keyboard (Enter), too', async ({ page }) => {
+  test('H3: the key is one key in the selector form: 1.5 px outline, the palette swatch before the word, a hover face, 2 px down while pressed, an inset line while the menu is open', async ({ page }) => {
     await home(page)
-    await page.locator('.tkey').focus()
-    await page.keyboard.press('Enter')
-    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
-    await page.keyboard.press('Enter')
-    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('vilagos')
-  })
-
-  test('H3: the key is one key in the selector form: empty square and 1.5 px outline in light, filled square, exposed face and 2.5 px outline in dark, a hover face, 2 px down while pressed', async ({ page }) => {
-    await home(page)
-    const key = page.locator('.tkey')
+    const key = page.locator(KULCS)
     const look = () => key.evaluate((el) => {
-      const cs = getComputedStyle(el), sq = getComputedStyle(el, '::before'), lap = getComputedStyle(document.querySelector('header')!).getPropertyValue('--lap').trim()
-      return { face: cs.backgroundImage, position: cs.backgroundPosition, outline: cs.borderTopWidth, inset: cs.boxShadow, square: sq.backgroundColor, squareSize: [sq.width, sq.height], transform: cs.transform, lap }
+      const cs = getComputedStyle(el), sw = getComputedStyle(el.querySelector('.tmenu-sw')!)
+      return { face: cs.backgroundColor, inset: cs.boxShadow, swatch: [sw.width, sw.height], swatchImage: sw.backgroundImage, transform: cs.transform, before: getComputedStyle(el, '::before').content }
     })
-    const light = await look()
-    expect(light.inset).toBe('none')
-    expect(light.square, 'the square is empty in light').toBe('rgba(0, 0, 0, 0)')
-    expect(light.squareSize).toEqual(['8px', '8px'])
-    // the exposure (Cianotípia): the face is a strip twice the key's width, its unexposed (sheet) half in view in light
-    expect(light.face, 'the face is the cyanotype strip').toMatch(/linear-gradient/)
-    expect(light.position, 'the sheet half is in view').toBe('100% 0px')
+    const rest = await look()
+    expect(rest.inset).toBe('none')
+    expect(rest.swatch).toEqual(['24px', '12px'])
+    expect(rest.swatchImage, 'the swatch is the palette\'s three colours').toMatch(/linear-gradient/)
+    expect(['none', 'normal'], 'no state square before the label').toContain(rest.before)
     await key.hover()
-    expect((await look()).face, 'a 12 % blue tint on hover').not.toBe(light.face)
+    expect((await look()).face, 'a 12 % blue tint on hover').not.toBe(rest.face)
     await page.mouse.move(0, 0)
     await key.click()
-    await expect.poll(() => rootTema(page), { timeout: 5000 }).toBe('sotet')
     await page.mouse.move(0, 0)
-    await expect.poll(async () => hex((await look()).square), { timeout: 3000 }).toBe(tok(DARK, 'kezel'))
-    const dark = await look()
-    expect(dark.position, 'dark: the exposed (blue) half is in view').toBe('0px 0px')
-    await key.hover()
-    expect((await look()).face, 'dark: hover deepens the exposed face').not.toBe(dark.face)
-    await page.mouse.move(0, 0)
-    expect(dark.inset, 'the extra pixel of the 2.5 px outline is an inset line in ink').toMatch(/inset/)
-    expect(dark.inset).toMatch(/0px 0px 0px 1px/)
+    expect((await look()).inset, 'the open menu: the extra pixel of the 2.5 px outline is an inset line in ink').toMatch(/0px 0px 0px 1px/)
+    await key.click()
     await key.hover()
     await page.mouse.down()
     expect((await look()).transform, 'pressed: 2 px down').toBe('matrix(1, 0, 0, 1, 0, 2)')
     await page.mouse.up()
+  })
+})
+
+test.describe('palettes', () => {
+  test.use({ colorScheme: 'light' })
+
+  for (const paletta of PALETTAK) {
+    for (const tema of ['vilagos', 'sotet'] as const) {
+      test(`${paletta}, ${tema}: the computed tokens of the page and of a section are the token file's`, async ({ page }) => {
+        await tarolt(page, tema, paletta)
+        await home(page)
+        expect(await rootPaletta(page)).toBe(paletta)
+        expect(await rootTema(page)).toBe(tema)
+        expect(hex(await papir(page))).toBe(token(paletta, tema, 'papir'))
+        const t = await page.evaluate(() => {
+          const cs = getComputedStyle(document.documentElement)
+          return Object.fromEntries(['jel', 'kezel', 'be', 'tinta', 'lap'].map((n) => [n, cs.getPropertyValue(`--${n}`).trim()]))
+        })
+        for (const n of ['kezel', 'be', 'tinta', 'lap']) expect(hex(t[n]!), `--${n}`).toBe(token(paletta, tema, n))
+        // --jel may be restated in a wider gamut (P3, Cianotípia only): the sRGB value is the base rule's
+        if (paletta !== 'cianotipia') expect(hex(t.jel!)).toBe(token(paletta, tema, 'jel'))
+      })
+    }
+  }
+
+  test('choosing a palette applies at once, is remembered, survives a reload and moves the browser colour', async ({ page }) => {
+    await home(page)
+    expect(await rootPaletta(page)).toBe('aranypor')
+    await palettaValaszt(page, 'cianotipia')
+    expect(await rootPaletta(page)).toBe('cianotipia')
+    await expect.poll(async () => hex(await papir(page)), { timeout: 5000 }).toBe(token('cianotipia', 'vilagos', 'papir'))
+    expect(await page.evaluate(() => localStorage.getItem('jel-paletta'))).toBe('cianotipia')
+    // the colour the page script writes is the computed token (an rgb() value); the head snippet's is the hex of the token file: both name the same colour
+    const metas = await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => (m as HTMLMetaElement).content.trim().toLowerCase()))
+    expect(metas.map((c) => (c.startsWith('#') ? c : hex(c)))).toEqual([token('cianotipia', 'vilagos', 'papir'), token('cianotipia', 'vilagos', 'papir')])
+    await page.reload()
+    expect(await rootPaletta(page)).toBe('cianotipia')
+    expect(hex(await papir(page))).toBe(token('cianotipia', 'vilagos', 'papir'))
+    const panel = await temaMenuNyit(page)
+    await expect(panel.locator('input[value="cianotipia"]')).toBeChecked()
+    await expect(page.locator(`${KULCS} .tmenu-sw`)).toHaveAttribute('data-paletta', 'cianotipia')
+  })
+
+  test('the browser colour is set before the first paint from a stored palette, per colour scheme when only the palette is stored', async ({ page }) => {
+    await tarolt(page, null, 'smaragd')
+    await page.goto('/megrendeles/')
+    const metas = await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"][media]')].map((m) => [m.getAttribute('media'), (m as HTMLMetaElement).content.toLowerCase()]))
+    expect(metas).toEqual([['(prefers-color-scheme: light)', token('smaragd', 'vilagos', 'papir')], ['(prefers-color-scheme: dark)', token('smaragd', 'sotet', 'papir')]])
+  })
+
+  test('an unknown stored palette is ignored: the default one shows', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('jel-paletta', 'lila'))
+    await home(page)
+    expect(await rootPaletta(page)).toBe('aranypor')
   })
 })
 
