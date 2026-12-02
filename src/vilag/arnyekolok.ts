@@ -12,6 +12,13 @@ uint pcg(uint v){ uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 
 float h1(uint v){ return float(pcg(v)) * (1.0 / 4294967295.0); }
 vec3 srgb2lin(vec3 c){ return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 lin2srgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+// Ink mode (a light theme): the composite prints the night picture as ink on paper, in sRGB: t = saturate(1.1) of hue-rotate(180deg) of (1 - s), then paper x t. The hue turn and the saturation are the
+// CSS filter matrices (a half turn applied twice is the identity, a saturation s applied then 1/s likewise), so a colour that must come out as itself is drawn as its inverse (festek).
+const mat3 INK_HUE = transpose(mat3(-0.574, 1.430, 0.144, 0.426, 0.430, 0.144, 0.426, 1.430, -0.856));
+const mat3 INK_SAT = transpose(mat3(1.0787, -0.0715, -0.0072, -0.0213, 1.0285, -0.0072, -0.0213, -0.0715, 1.0928));
+const mat3 INK_SATI = transpose(mat3(0.9285, 0.0650, 0.0065, 0.0194, 0.9741, 0.0065, 0.0194, 0.0650, 0.9156));
+// festek(c): the sRGB value the composite must see for the paper to show the colour c (sRGB, 0..1) as printed: 1 - hue turn of the un-saturated colour (clamped: a colour ink cannot show comes out as the nearest one)
+vec3 festek(vec3 c){ return clamp(vec3(1.0) - INK_HUE * (INK_SATI * c), 0.0, 1.0); }
 `
 
 export const PART_VS = `${KOZOS}
@@ -31,7 +38,7 @@ uniform vec4 u_h;          // look: strand spread scale, data exposure, sprite s
 uniform vec4 u_k;          // look: brightness floor, brightness power, thread gain, picture exposure
 uniform vec4 u_l;          // look: hot-mix power, comet length (ribbon fraction), comet tail dim, dust gain
 uniform vec4 u_n;          // layers: mirror on (0/1), floor height, mirror gain, thread halo gain
-uniform vec4 u_o;          // layers: ribbon position of the series maximum and minimum (0 = newest), marker gain, 0
+uniform vec4 u_o;          // layers: ribbon position of the series maximum and minimum (0 = newest), marker gain, ink mode (0 night .. 1 light theme: the picture's blocks print in their own colours)
 uniform vec3 u_pen, u_hot;
 out vec3 v_col; out float v_sq; out float v_bl;
 
@@ -139,7 +146,8 @@ void main(){
     float hp = u_e.x * u_c.y / u_c.x;
     j *= 1.0 - 0.94 * m * m;   // the cloud settles into clean cells
     tgt = vec3(((float(col) + 0.5 + j.x) / u_c.x - 0.5) * u_e.x, (0.5 - (float(row) + 0.5 + j.y) / u_c.y) * hp + u_g.z, u_c.w);
-    pic = srgb2lin(texelFetch(u_pic, ivec2(int(col), int(row)), 0).rgb);
+    vec3 ps = texelFetch(u_pic, ivec2(int(col), int(row)), 0).rgb;
+    pic = srgb2lin(mix(ps, festek(ps), u_o.w));   // in ink mode (u_o.w 1) the blocks are drawn as the inverse of their own colour, so the paper shows the capture as it is
   }
   vec3 pos = mix(p, tgt, m);
   pos += (vec3(h1(id * 5u + 13u), h1(id * 5u + 15u), h1(id * 5u + 17u)) - 0.5) * sin(3.14159265 * m) * 3.0;   // the arc the particles take in
@@ -383,10 +391,14 @@ void main(){
 }`
 
 export const COMP_FS = `${KOZOS}
-in vec2 v_uv; uniform sampler2D u_scene, u_b0, u_b1, u_b2, u_sh; uniform vec4 u_p; uniform vec4 u_q; uniform vec4 u_gl; uniform vec3 u_gc; uniform vec4 u_g2; uniform vec3 u_g2c; uniform vec2 u_res; uniform vec3 u_bg, u_w; out vec4 o;
+in vec2 v_uv; uniform sampler2D u_scene, u_b0, u_b1, u_b2, u_sh; uniform vec4 u_p; uniform vec4 u_q; uniform vec4 u_gl; uniform vec3 u_gc; uniform vec4 u_g2; uniform vec3 u_g2c; uniform vec2 u_res; uniform vec3 u_bg, u_w; uniform vec4 u_ink; uniform vec4 u_th; uniform float u_thk; out vec4 o;
 // u_p: bloom strength, grain amount, colour fringe, frame seed (0 while the world is still); u_q: light shaft strength, vignette strength, exposure, 0;
 // u_w: the weights of the three bloom levels (the light tier sets the last to 0); u_gl: backdrop glow strength, centre uv, radius; u_gc: its colour (a token);
-// u_g2: the picture's light on the floor: strength, centre uv, half height (a flat ellipse, three times as wide); u_g2c: its colour (the picture's own mean colour, from the data)
+// u_g2: the picture's light on the floor: strength, centre uv, half height (a flat ellipse, three times as wide); u_g2c: its colour (the picture's own mean colour, from the data);
+// u_ink: the paper of the light theme (linear light) and how far the picture is ink on it (0 night as drawn, 1 ink on the paper; the scene was drawn on black then, and u_bg is black)
+// u_th: a box in uv (left, bottom, right, top) where an ink-mode picture thins by u_thk (the opening's text stands there);
+// Ink: the night picture's sRGB value s turned the way a printer would: dark where the light was bright, the pen's own hue kept (invert, then a half turn of hue, then a little more
+// saturation: neutral greys just invert, a bright gold becomes a deep brown-orange), multiplied onto the paper. Black (no light) is the paper itself; full light is the darkest ink.
 vec3 shoulder(vec3 x){ vec3 t = max(x - 0.7, 0.0); return min(x, vec3(0.7)) + 0.3 * (1.0 - exp(-t / 0.3)); }
 void main(){
   vec2 d = v_uv - 0.5;
@@ -399,11 +411,20 @@ void main(){
   col += u_gc * u_gl.x * exp(-dot(gd, gd) / (u_gl.w * u_gl.w));   // a faint glow behind the focus: the scene has air
   vec2 sd = (v_uv - u_g2.yz) * vec2(u_res.x / u_res.y, 1.0);
   col += u_g2c * u_g2.x * exp(-(sd.x * sd.x / (u_g2.w * u_g2.w * 10.0) + sd.y * sd.y / (u_g2.w * u_g2.w)));   // the screen's light spilling on the stage floor
+  if (u_thk > 0.0) {   // ink mode: the picture thins behind the opening's text, so that dark text on paper reads (a soft edge, about 56 px at 720 px high)
+    vec2 hc = 0.5 * (u_th.xy + u_th.zw), hs = 0.5 * (u_th.zw - u_th.xy);
+    vec2 dd = (abs(v_uv - hc) - hs) * u_res;
+    col *= 1.0 - u_thk * (1.0 - smoothstep(0.0, 56.0 * u_res.y / 720.0, max(dd.x, dd.y)));
+  }
   col = shoulder(col * u_q.z);
   float asp = u_res.x / u_res.y;
   float vig = smoothstep(0.25, 1.1, length(d * vec2(asp, 1.0)));
   col = mix(col, u_bg * 0.6, vig * u_q.y);
   vec3 s = lin2srgb(col);
+  if (u_ink.w > 0.0) {
+    vec3 t = clamp(INK_SAT * clamp(INK_HUE * (vec3(1.0) - s), 0.0, 1.0), 0.0, 1.0);
+    s = mix(s, lin2srgb(u_ink.rgb) * t, u_ink.w);
+  }
   float n = h1(uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + uint(u_p.w) * 26699u) - 0.5;
   o = vec4(s + n * u_p.y, 1.0);
 }`

@@ -35,10 +35,6 @@ const DARK_SEL = {
   aranypor: ':root[data-tema="sotet"],:root [data-tema="sotet"]{',
   ...Object.fromEntries(PALETTAK.slice(1).map((p) => [p, `:root[data-paletta="${p}"][data-tema="sotet"],:root[data-paletta="${p}"] [data-tema="sotet"]{`])),
 }
-const SHIM_SEL = {
-  aranypor: ':root.vilag-var #nyitas,:root.vilag-var .vsav{',
-  ...Object.fromEntries(PALETTAK.slice(1).map((p) => [p, `:root.vilag-var[data-paletta="${p}"] #nyitas,:root.vilag-var[data-paletta="${p}"] .vsav{`])),
-}
 /** The text of the (first) rule block that starts with the selector, without its braces. */
 function ruleBlock(selector, label) {
   const start = jelCss.indexOf(selector)
@@ -79,7 +75,7 @@ forPalettes((palette) => {
   }
 })
 
-// ---- The palettes: exactly these eleven values per theme, in the stored-choice rule and in the night set of the world's opening (the shim). Cianotípia is the owner's
+// ---- The palettes: exactly these eleven values per theme, in the stored-choice rule. Cianotípia is the owner's
 // choice of 2026-11-30 (replacing Grafit) and keeps its values; Aranypor (the default) and Smaragd are the 2026-12-02 additions. The dark --lap of Cianotípia is #16253B so the
 // separation test below keeps its bound. ----
 const PALETTE_ERTEKEK = {
@@ -103,19 +99,10 @@ forPalettes((palette) => {
       assert.equal(Object.keys(PALETTE_ERTEKEK[palette][theme]).length, 11)
     })
   }
-  test(`B1: the night set of the world's opening (the shim) of ${palette} carries the same values as its dark rule`, () => {
-    const dark = ruleBlock(DARK_SEL[palette], `the dark rule of ${palette}`)
-    const shim = ruleBlock(SHIM_SEL[palette], `the night set of ${palette}`)
-    for (const [name, hex] of Object.entries(PALETTE_ERTEKEK[palette].dark)) {
-      assert.ok(new RegExp(`--${name}:${hex};`, 'i').test(shim), `--${name} ${hex} in the night set`)
-    }
-    assert.equal(shim, dark, 'the two declaration lists are the same text')
-  })
   test(`B1: ${palette}'s dark rule carries no grain tile (a display has no fibre) and its light rule carries the tile`, () => {
-    for (const [where, rule] of [['dark rule', ruleBlock(DARK_SEL[palette], palette)], ['night set', ruleBlock(SHIM_SEL[palette], palette)]]) {
-      assert.match(rule, /--grain:none;/, `${where}: --grain is none`)
-      assert.ok(!/grain-d|data:image/.test(rule), `${where}: no tile`)
-    }
+    const dark = ruleBlock(DARK_SEL[palette], palette)
+    assert.match(dark, /--grain:none;/, 'dark rule: --grain is none')
+    assert.ok(!/grain-d|data:image/.test(dark), 'dark rule: no tile')
     assert.match(ruleBlock(LIGHT_SEL[palette], palette), /--grain:var\(--grain-l\);/)
   })
   test(`B1: the picker's swatch of ${palette} shows its night paper, signal and link blue`, () => {
@@ -134,8 +121,8 @@ test('B1: the system-dark media rule carries the default palette\'s dark values,
   assert.ok(!/@media[^{]*\{:root\[data-paletta/.test(jelCss), 'no palette rule is wrapped in a media query of the system theme')
 })
 test('B1: the base rules do not name a palette and every other palette\'s selector does (so the base is the default and nothing else)', () => {
-  assert.ok(!LIGHT_SEL.aranypor.includes('data-paletta') && !DARK_SEL.aranypor.includes('data-paletta') && !SHIM_SEL.aranypor.includes('data-paletta'))
-  for (const palette of PALETTAK.slice(1)) for (const sel of [LIGHT_SEL, DARK_SEL, SHIM_SEL]) assert.ok(sel[palette].includes(`data-paletta="${palette}"`))
+  assert.ok(!LIGHT_SEL.aranypor.includes('data-paletta') && !DARK_SEL.aranypor.includes('data-paletta'))
+  for (const palette of PALETTAK.slice(1)) for (const sel of [LIGHT_SEL, DARK_SEL]) assert.ok(sel[palette].includes(`data-paletta="${palette}"`))
   assert.ok(!jelCss.includes('--grain-d'), 'the dark tile is not defined at all')
 })
 // The price plate of the record panel stands on --papir-2: ink and soft ink read on it in both themes of every palette.

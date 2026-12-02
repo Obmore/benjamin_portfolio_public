@@ -187,7 +187,6 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
     // Focusable by script and by a click, not by Tab: a click on the picture then leaves the focus inside the world, so Esc and the keys still reach it.
     gyoker.tabIndex = -1
   }
-  gyoker.dataset.tema = 'sotet'
   const stilus = el('style')
   stilus.textContent = CSS
 
