@@ -164,7 +164,7 @@ test.describe('legal pages, no-preference', () => {
   for (const [from, demo, link, back, backUrl] of [
     ['/megrendeles/', '/demos/kezikonyv/', '.cs-sorlink a[href="/demos/kezikonyv/"]:visible', 'a.vissza[href="/megrendeles/#szolgaltatas-gepkonyv"]', '/megrendeles/#szolgaltatas-gepkonyv'],
     ['/megrendeles/', '/demos/lapszabaszat/', '.cs-sorlink a[href="/demos/lapszabaszat/"]:visible', 'a.vissza[href="/megrendeles/#szolgaltatas-lapszabaszat"]', '/megrendeles/#szolgaltatas-lapszabaszat'],
-    ['/munkaim/', '/demos/adatgyujto/', '.mb-szov a.mb-cta[href="/demos/adatgyujto/"]:visible', 'a.vissza[href="/megrendeles/#szolgaltatas-adatok"]', '/megrendeles/#szolgaltatas-adatok'],
+    ['/munkaim/', '/demos/adatgyujto/', '#bemutato-adatgyujto a.lnk[href="/demos/adatgyujto/"]:visible', 'a.vissza[href="/megrendeles/#szolgaltatas-adatok"]', '/megrendeles/#szolgaltatas-adatok'],
   ] as const) {
     test(`the link from ${from} to ${demo} and back logs no page error or console error`, async ({ page, browserName }) => {
       test.skip(browserName !== 'chromium', 'cross-document view transitions are verified in Chromium only')

@@ -1,11 +1,21 @@
 import { JEL } from '@/content/fooldal'
 import { levelCim } from '@/content/alapadatok'
-import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, UJ_KEP, ertekMegjelenik, type KartyaId } from '@/content/bemutatok'
+import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, UJ_KEP, ertekMegjelenik, kartyaErtekek, type KartyaId } from '@/content/bemutatok'
 import { teny, type MunkaId } from '@/content/munkak'
+import { GEPKONYV } from '@/content/szegmensek/gepkonyv'
+import { LAPSZABASZAT } from '@/content/szegmensek/lapszabaszat'
+import { TERMEKLEIRAS } from '@/content/szegmensek/termekleiras'
 import { AFA, Kerdes, Kep, huf, useEpites } from '../util'
 import { Nyil } from './Nyil'
 
 const T = KARTYA_SZOVEG
+
+/** The time of a card's package, as its segment page states it (null: not stated yet; a demo without a package has no entry). */
+const SZEGMENS_IDO: Partial<Record<KartyaId, string | null>> = {
+  'termekoldal-ellenorzo': TERMEKLEIRAS.belepo.ido,
+  kezikonyv: GEPKONYV.belepo.ido,
+  lapszabaszat: LAPSZABASZAT.belepo.ido,
+}
 
 /** What a card shows for one bemutató: the existing three come from the works' facts (name, address, picture) and the home page's wording; the new one carries its own (src/content/bemutatok.ts). */
 function kartyaAdat(id: KartyaId) {
@@ -20,9 +30,10 @@ function kartyaAdat(id: KartyaId) {
 }
 
 /**
- * The demo cards (Látványpékség v1, brief item 2): what a demo is for, how long it takes, the "…-tól" price band and the call to action. One card per demo that is in this build (the same rule as the
- * work blocks: a link never points at a 404). The time and the price band are the owner's: in the preview a placeholder shows, in the live build (ELES_BUILD) a card has no price, its "Ársáv" row
- * links to "Csomagok és árak" and the time row is left out (src/content/bemutatok.ts). The card is built from the tokens only, so a theme change repaints it.
+ * The demo cards (Látványpékség v1, brief item 2): what a demo is for, how long it takes, the price and the call to action. One card per demo that is in this build (a link never points at a
+ * 404). The price is the entry package's own (src/content/belepok.ts, an amount of src/data/pricing.ts, AAM) and the time is its segment page's; a demo without a fixed package (Gépadatok egy
+ * helyen) has no price and its "Ársáv" row links to that part of "Csomagok és árak"; a package without a stated time shows a placeholder in the preview and no row in the live build
+ * (ELES_BUILD), see src/content/bemutatok.ts. The card is built from the tokens only, so a theme change repaints it.
  */
 export function BemutatoKartyak() {
   const { eles, demok } = useEpites()
@@ -39,8 +50,9 @@ export function BemutatoKartyak() {
           {kartyak.map((id) => {
             const k = kartyaAdat(id)
             const a = KARTYAK[id]
-            const ido = ertekMegjelenik(a.ido, eles)
-            const ar = ertekMegjelenik(a.ar, eles)
+            const { ido: idoErtek, ar: arErtek } = kartyaErtekek(id, SZEGMENS_IDO[id])
+            const ido = ertekMegjelenik(idoErtek, eles)
+            const ar = ertekMegjelenik(arErtek, eles)
             return (
               <li className="bk-k" id={`bemutato-${id}`} key={id}>
                 <a className="bk-kep" href={k.href} tabIndex={-1} aria-hidden="true" data-esemeny="demo">
@@ -70,7 +82,7 @@ export function BemutatoKartyak() {
                       ) : ar.fajta === 'helyorzo' ? (
                         <Kerdes szoveg={ar.kerdes} />
                       ) : (
-                        <a className="lnk tlnk" href={T.arNelkul.href}>
+                        <a className="lnk tlnk" href={a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href}>
                           {T.arNelkul.felirat}
                         </a>
                       )}

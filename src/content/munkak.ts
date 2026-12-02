@@ -6,7 +6,7 @@
 //
 // EGY forrás a tényeknek (TENYEK): minden munka és bemutató neve, fajtája, linkje, képfájlja és mérete itt van, egyszer. Az oldalak saját mondatai
 // az oldal saját tartalom-moduljában vannak, egy-egy szövegtáblában, amelynek kulcsai a MunkaId-k és a kulcsok sorrendje az oldal sorrendje:
-// főoldal: fooldal.ts (FOOLDAL_MUNKAK), /munkaim/: lent (MUNKAIM_SZOVEG; csak a /munkaim/ oldal importálja a MUNKAK-ot; a bemutatók szövegei is itt vannak, a külön demok.ts megszűnt).
+// főoldal: fooldal.ts (FOOLDAL_MUNKAK), /munkaim/: lent (MUNKAIM_SZOVEG; csak a /munkaim/ oldal importálja a MUNKAK-ot; a bemutatókat a /munkaim/ oldalon a kártyák mutatják, src/content/bemutatok.ts).
 // Új munka: egy bejegyzés a TENYEK-ben és egy-egy a szövegtáblákban, ahol megjelenik. Az elgépelt kulcsot a `satisfies Partial<Record<MunkaId, …>>`
 // utasítja el (tsc); a hiányzó szöveg viszont csak azt jelenti, hogy a munka az adott oldalon nem szerepel, ezt a teszt nem ellenőrzi.
 // A képes munkának alt kell: az altKell a buildben elbukik, ha hiányzik. A /munkaim/ oldalon minden munkának van képe, és a képnek 16:10 arányúnak kell lennie (ELERT_ARANY): a build elbukik másképp.
@@ -92,8 +92,8 @@ interface MunkaimSzoveg {
 
 /**
  * A /munkaim/ oldal szövegei, a munkák azonosítója szerint; a kulcsok sorrendje az oldal sorrendje (S8, Benjámin jóváhagyta, 2026-11-24: a főoldali kulcsok sorrendje, utána a Rollin).
- * A bemutatóknak egyelőre csak az „Amit kap belőle” sora van (a korábbi, jóváhagyott leírásuk): az „A feladat” és az „Amit csináltam” sort (S3) és a „Technika:” sort (S4)
- * a szövegíró még nem írta meg, ezért nincsenek; a kulcs hozzáadásával megjelennek.
+ * A bemutatóknak itt nincs blokkjuk (Benjámin döntése, 2026-12-02: a „Kipróbálható bemutatók” kártyák váltják ki őket, src/content/bemutatok.ts, src/site/elemek/BemutatoKartyak.tsx;
+ * a nevük, címük és képük a TENYEK-ben marad, a mondatuk a főoldali szövegben).
  */
 const MUNKAIM_SZOVEG = {
   'lelek-es-nyelv': {
@@ -105,26 +105,6 @@ const MUNKAIM_SZOVEG = {
     technika: 'React, Tailwind CSS, Vite.',
     gomb: ELO_FELIRAT,
     alt: 'A Lélek & Nyelv oldal nyitóképernyője: „Biztos tér. Bátrabb hang.” felirat, alatta rövid bemutatkozó szöveg és gomb.',
-  },
-  lapszabaszat: {
-    sorok: ['Szabászatoknak'],
-    // Forrás: public/demos/lapszabaszat/README.md.
-    amitKap: 'Írjon be két-három saját tételt a kész méretekkel és az élzárással. Az összesítő azonnal számol, a kitöltött lapot Excelben töltheti le.',
-    gomb: 'Kipróbálom a megrendelőlapot',
-    alt: 'A lapszabászati bemutató: a megrendelő adatai, az anyag, és az összesítő 5 alkatrésszel, kész felülettel, élzárási hosszal és Excel-letöltés gombbal.',
-  },
-  kezikonyv: {
-    sorok: ['Gépgyártóknak'],
-    // Forrás: public/demos/kezikonyv/README.md.
-    amitKap: 'Egy kitalált szalagfűrész kézikönyve úgy, ahogy a gépen lévő QR-kódról megnyílik: a gyári számhoz tartozó kiadás, keresés, nyomtatás és offline letöltés.',
-    gomb: 'Kipróbálom a gépkönyvet',
-    alt: 'A gépkönyv-bemutató: az MV-200 szalagfűrész kezelési kézikönyve gyári számmal, kiadással és QR-kóddal, alatta a nyomtatás, az offline letöltés és a papírpéldány gombja.',
-  },
-  adatgyujto: {
-    sorok: ['Gyártó cégeknek'],
-    amitKap: 'Három szimulált gép állapota, mérései és riasztásai. Indítson el egy hibát, és nézze meg, hogyan kerül a műszakjelentésbe.',
-    gomb: 'Kipróbálom a gépadat-bemutatót',
-    alt: 'A gépadat-bemutató: három gép kártyája hőmérséklettel, áramfelvétellel, ciklusszámmal és darabszámmal, felettük a műszak és a bemutatóidő.',
   },
   rollin: {
     // „Csapatmunka egy korábbi munkahelyen” (K5, Benjámin jóváhagyta, 2026-11-05): a régi főoldal „Szoftverfejlesztő” bejegyzése szerint 2023–2025 (munkáltató neve nélkül);

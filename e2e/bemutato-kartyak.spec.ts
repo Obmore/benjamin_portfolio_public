@@ -1,9 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { BELEPOK } from '../src/content/belepok'
 import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG } from '../src/content/bemutatok'
+import { TERMEKLEIRAS } from '../src/content/szegmensek/termekleiras'
+import { AMOUNTS } from '../src/data/pricing'
 
-// The demo cards on /munkaim/ (Látványpékség v1, brief item 2; src/content/bemutatok.ts, src/site/elemek/BemutatoKartyak.tsx). The time and the "…-tól" price band are the owner's: the preview
-// shows their placeholders, the live build (ELES_BUILD) would show no price (this spec runs on the preview build, so the placeholders are what it sees).
+// The demo cards on /munkaim/ (Látványpékség v1, brief item 2; src/content/bemutatok.ts, src/site/elemek/BemutatoKartyak.tsx). The price is the demo's entry package's (belepok.ts, AAM), the time its
+// segment page's; where a package has no stated time yet the preview shows a placeholder (the live build leaves the row out); the Gépadatok demo has no fixed package, so no price (this spec runs on the preview build).
 
 const PAGE = '/munkaim/'
 const CARDS = '#bemutatok .bk-k'
@@ -39,13 +42,29 @@ test.describe('/munkaim/: the demo cards', () => {
     }
   })
 
-  test('the open time and price band show as placeholders on the preview, and the card never shows an invented amount', async ({ page }) => {
+  test('each card shows its package\'s price (AAM) and stated time; an open time is a placeholder on the preview; the demo without a package has no price and links to its part of the offer page', async ({ page }) => {
     await open(page)
-    for (const [i] of KARTYA_SORREND.entries()) {
-      const adat = page.locator(CARDS).nth(i).locator('.bk-adat')
-      await expect(adat.locator('.kerdes')).toHaveCount(2)
-      await expect(adat).not.toContainText(/\d\s?Ft/)
+    const text = async (id: string) => ((await page.locator(`#bemutato-${id} .bk-adat`).innerText()) ?? '').replace(/\s+/g, ' ')
+    const ft = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Ft'
+    const packages = [
+      ['termekoldal-ellenorzo', 'webshop', 0],
+      ['kezikonyv', 'gepkonyv', 1],
+      ['lapszabaszat', 'lapszabaszat', 1],
+    ] as const
+    for (const [id, csomag, open] of packages) {
+      const ar = BELEPOK[csomag].ar
+      expect(ar && typeof ar === 'object' && 'osszeg' in ar).toBe(true)
+      const t = await text(id)
+      if (ar && 'osszeg' in ar) expect(t, id).toContain(`${ft(AMOUNTS[ar.osszeg])}${ar.utotag}`)
+      expect(t, `${id}: the amount carries the AAM mark`).toContain('AAM')
+      await expect(page.locator(`#bemutato-${id} .kerdes`), id).toHaveCount(open)
     }
+    expect(await text('termekoldal-ellenorzo')).toContain(TERMEKLEIRAS.belepo.ido!)
+    const adat = page.locator('#bemutato-adatgyujto .bk-adat')
+    await expect(adat.locator('li')).toHaveCount(1)
+    await expect(adat.locator('.kerdes')).toHaveCount(0)
+    await expect(adat.getByRole('link', { name: 'Csomagok és árak' })).toHaveAttribute('href', '/megrendeles/#szolgaltatas-adatok')
+    await expect(adat).not.toContainText(/\d\s?Ft/)
   })
 
   test('on a phone the cards stack and nothing is wider than the screen; the page has no serious or critical axe findings', async ({ page }) => {
@@ -57,8 +76,12 @@ test.describe('/munkaim/: the demo cards', () => {
       if (w < 1024) expect(new Set(top).size, `${w}px: one column`).toBe(1)
       else expect(new Set(top).size, `${w}px: two columns`).toBe(2)
     }
-    await open(page, 390)
-    const found = (await new AxeBuilder({ page }).include('#bemutatok').analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    expect(found.map((v) => v.id)).toEqual([])
+    // in the light and in the dark mode (the theme contract: every palette in both; the contrast of the tokens themselves is scripts/tokens-contrast.test.mjs)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await open(page, 390)
+      const found = (await new AxeBuilder({ page }).include('#bemutatok').analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      expect(found.map((v) => v.id), colorScheme).toEqual([])
+    }
   })
 })

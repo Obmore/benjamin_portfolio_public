@@ -7,7 +7,7 @@ import { MUNKAK, SAJAT_HONLAP, teny, technikaCimkek, type MunkaId } from '../src
 import { IDOVONAL, TERULETEK, evSzoveg } from '../src/content/tapasztalat'
 import { waitForPageFonts } from './fonts'
 
-// /munkaim/ on the Grafit layer (PR 7, spec 40): the page header, five work blocks and "Ez a honlap" on the signal line, "Évek" (the former /tapasztalat/) and the shared contact end.
+// /munkaim/ on the Grafit layer (PR 7, spec 40): the page header, the demo cards, two work blocks and "Ez a honlap" on the signal line, "Évek" (the former /tapasztalat/) and the shared contact end.
 // The Rollin block's keys and scene have their own spec (rollin.spec.ts); the old addresses' redirects are checked at the end.
 
 const PAGE = '/munkaim/'
@@ -29,11 +29,11 @@ const rect = (page: Page, selector: string, nth = 0) =>
   })
 
 test.describe('/munkaim/: the page', () => {
-  test('answers 200 with one h1, four h2, twelve h3, no h4, one main, and marks "Munkák" as the current page', async ({ page }) => {
+  test('answers 200 with one h1, four h2, nine h3, no h4, one main, and marks "Munkák" as the current page', async ({ page }) => {
     expect((await page.goto(PAGE, { waitUntil: 'networkidle' }))?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText(MUNKAIM_OLDAL.cim)
     await expect(page.locator('main h2')).toHaveText([KARTYA_SZOVEG.cim, MUNKAIM_OLDAL.munkakCim, 'Évek', MUNKAIM_KAPCSOLAT.cim])
-    // The four demo cards (src/content/bemutatok.ts), then the five works in the order of the spec, "Ez a honlap", then the two areas.
+    // The four demo cards (src/content/bemutatok.ts; the demos have no work block any more, 2026-12-02), then the two works in the order of the spec, "Ez a honlap", then the two areas.
     await expect(page.locator('main h3')).toHaveText([...KARTYAK_NEVEK, ...MUNKAK.map((m) => m.nev), SAJAT_HONLAP.cim, ...TERULETEK.map((t) => t.cim)])
     await expect(page.locator('h4')).toHaveCount(0)
     await expect(page.locator('main')).toHaveCount(1)
@@ -72,10 +72,10 @@ test.describe('/munkaim/: the page', () => {
     })
   }
 
-  test('each block names its kind and its address in the screen head: the path of a demo, the host of a live page', async ({ page }) => {
+  test('each block names its kind and its address in the screen head: the host of a live page; the demos are cards, not blocks', async ({ page }) => {
     await open(page)
-    await expect(page.locator('#munkak .mb-fajta')).toHaveText(['Ügyfélmunka', 'Bemutató', 'Bemutató', 'Bemutató', 'Csapatmunka'])
-    await expect(page.locator('.mb-cim')).toHaveText(['lelekesnyelv.hu', '/demos/lapszabaszat/', '/demos/kezikonyv/', '/demos/adatgyujto/', 'rollindocking.com'])
+    await expect(page.locator('#munkak .mb-fajta')).toHaveText(['Ügyfélmunka', 'Csapatmunka'])
+    await expect(page.locator('.mb-cim')).toHaveText(['lelekesnyelv.hu', 'rollindocking.com'])
     // Client work is not marked as a sample, and no removed work shows.
     await expect(page.locator('#munka-lelek-es-nyelv')).not.toContainText(/minta/i)
     await expect(page.locator('img[alt*="minta" i]')).toHaveCount(0)
@@ -83,7 +83,7 @@ test.describe('/munkaim/: the page', () => {
     expect(await page.locator('body').innerText()).not.toMatch(/nem ügyfélmunka|Életrendező|lelkiter/i)
   })
 
-  test('the one link of each block goes where the facts say, external ones open safely, the demos stay on the site', async ({ page }) => {
+  test('the one link of each block goes where the facts say and external ones open safely', async ({ page }) => {
     await open(page)
     for (const m of MUNKAK) {
       const link = page.locator(`#munka-${m.id} a.mb-cta`)
@@ -146,10 +146,10 @@ test.describe('/munkaim/: pills and tags', () => {
     expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).color)).toBe(await colourOf(page, '--tinta'))
   })
 
-  test('the jump pills use the words of the page, each leads to the first block of its kind or to "Évek", 44 px high', async ({ page }) => {
+  test('the jump pills use the words of the page, each leads to the demo cards, the first block of its kind or "Évek", 44 px high', async ({ page }) => {
     await open(page)
     const kinds = [...new Set(MUNKAK.map((m) => m.fajta))]
-    const wanted = [...kinds.map((k) => [k, `#munka-${MUNKAK.find((m) => m.fajta === k)!.id}`]), ['Évek', '#evek']]
+    const wanted = [[KARTYA_SZOVEG.fajta, '#bemutatok'], ...kinds.map((k) => [k, `#munka-${MUNKAK.find((m) => m.fajta === k)!.id}`]), ['Évek', '#evek']]
     const links = page.locator('.ank a')
     await expect(links).toHaveText(wanted.map(([text]) => text!))
     expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(wanted.map(([, href]) => href))

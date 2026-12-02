@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, UJ_KEP, ertekMegjelenik } from '../src/content/bemutatok.ts'
+import { BELEPOK } from '../src/content/belepok.ts'
+import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, UJ_KEP, ertekMegjelenik, kartyaErtekek } from '../src/content/bemutatok.ts'
 import { kerdes } from '../src/content/kerdes.ts'
 import { TENYEK } from '../src/content/munkak.ts'
 import { isAmountKey } from '../src/data/pricing.ts'
@@ -30,14 +31,28 @@ test('the existing demos come from the works facts (name, address and picture ar
   for (const f of [`${UJ_KEP.alap}-640.webp`, `${UJ_KEP.alap}-1200.webp`]) assert.ok(existsSync(fajl(`public${f}`)), f)
 })
 
-test('a price on a card is an amount of src/data/pricing.ts; no price is written here', () => {
+test('the price of a card is its package\'s (belepok.ts, an amount of src/data/pricing.ts); a demo without a fixed package has no price and no time', () => {
+  const vart = { 'termekoldal-ellenorzo': 'productDescriptionsTrial', kezikonyv: 'machineManualEntry', lapszabaszat: 'orderFormSheet' }
   for (const id of KARTYA_SORREND) {
-    const { ar } = KARTYAK[id]
-    if (ar !== null && !(typeof ar === 'object' && 'kerdes' in ar)) {
+    const { csomag } = KARTYAK[id]
+    const { ar, ido } = kartyaErtekek(id, '2 hét')
+    if (id in vart) {
+      assert.ok(csomag && Object.hasOwn(BELEPOK, csomag), `${id}: a package of belepok.ts`)
+      assert.equal(ar, BELEPOK[csomag].ar, `${id}: the package's own price object, nothing written on the card`)
       assert.ok(isAmountKey(ar.osszeg), `${id}: ${ar.osszeg} is not a key of AMOUNTS`)
-      assert.equal(typeof ar.utotag, 'string')
+      assert.equal(ar.osszeg, vart[id])
+      assert.equal(ido, '2 hét')
+    } else {
+      assert.equal(csomag, undefined, `${id}: no fixed package`)
+      assert.deepEqual({ ar, ido }, { ar: null, ido: null })
+      assert.match(KARTYAK[id].arHorgony ?? '', /^szolgaltatas-/, `${id}: the price row links to its part of "Csomagok és árak"`)
     }
   }
+})
+
+test('a package without a stated time gets the open question; a stated time is shown as it stands', () => {
+  assert.deepEqual(Object.keys(kartyaErtekek('kezikonyv', null).ido), ['kerdes'])
+  assert.equal(kartyaErtekek('termekoldal-ellenorzo', 'Általában két héten belül.').ido, 'Általában két héten belül.')
 })
 
 test('the call to action says the approved words', () => {

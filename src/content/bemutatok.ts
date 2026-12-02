@@ -1,11 +1,14 @@
-// A kipróbálható bemutatók kártyái (a Látványpékség v1 2. tétele, 2026-12-02): mire jó, mennyi idő alatt készül, „…-tól” ársáv, és az „Ilyet szeretnék a saját adatainkkal” gomb.
+// A kipróbálható bemutatók kártyái (a Látványpékség v1 2. tétele, 2026-12-02): mire jó, mennyi idő alatt készül, ár, és az „Ilyet szeretnék a saját adatainkkal” gomb.
 // A három meglévő bemutató neve és címe a src/content/munkak.ts-ből, a mondata a főoldali vezérlő szövegéből (src/content/fooldal.ts, FOOLDAL_MUNKAK) jön, a komponens olvassa
 // őket (src/site/elemek/BemutatoKartyak.tsx): itt csak az áll, ami a kártyáké. Az új bemutató (Termékoldal-ellenőrző) mappája a public/demos/termekoldal-ellenorzo/.
 //
-// Az idő és az ársáv a tulajdonosé (Benjámin adja meg): addig helyőrző. Előnézetben „[KÉRDÉS: …]” látszik, az éles build (ELES_BUILD=1) viszont NEM áll le miatta: a kártya
-// ár nélkül jelenik meg (az „Ársáv” helyén a „Csomagok és árak” oldal linkje áll), az idő sora elmarad. Kitalált ár nem kerülhet ki. Az ár forrása a src/data/pricing.ts
-// (`ar.osszeg` egy AmountKey); a szöveg az összeg után áll, például „-tól” vagy „-tól, egyszeri díj”. Az új szövegek (jóváhagyásra várnak): a bevezető, a Termékoldal-ellenőrző mondata és a gombok.
+// Az ár és az idő NEM itt él (Benjámin döntése, 2026-12-02: „Igen” a koordinátor javaslatára): a kártya a bemutatóhoz tartozó belépő csomagra mutat (`csomag`), az ára a
+// src/content/belepok.ts-ből jön (ami a src/data/pricing.ts-t olvassa: fix belépő-ár, AAM), az ideje a csomag szegmensoldalának „ido” sorából (src/content/szegmensek/).
+// Ahol a csomagnak még nincs megadott ideje (gépkönyv, megrendelőlap), előnézetben „[KÉRDÉS: …]” látszik, az éles build (ELES_BUILD=1) viszont NEM áll le miatta: az idő sora
+// elmarad. A Gépadatok egy helyen bemutatónak nincs fix csomagja (az adatok feldolgozása óradíjas, előre egyeztetett felső kerettel), ezért a kártyáján nincs ár és idő: az „Ársáv”
+// helyén a „Csomagok és árak” megfelelő pontjának linkje áll. Kitalált ár nem kerülhet ki. Az új szövegek jóváhagyva (2026-12-02).
 // Tiszta adatmodul (nincs DOM): a scripts/bemutatok.test.mjs Node-ban olvassa.
+import { BELEPOK } from './belepok.ts'
 import { kerdes, type Ertek } from './kerdes.ts'
 import type { Ar } from './kozos.ts'
 
@@ -19,26 +22,24 @@ export interface KartyaAdat {
   mireJo?: string
   /** Az új bemutató jelölése („Új”). */
   uj?: true
-  /** Mennyi idő alatt készül: szöveg, helyőrző, vagy null (a sor nem jelenik meg). */
-  ido: Ertek
-  /** „…-tól” ársáv: egy összeg a pricing.ts-ből, helyőrző, vagy null (a sor nem jelenik meg). */
-  ar: Ertek<Ar>
+  /** A bemutatóhoz tartozó belépő csomag (src/content/belepok.ts); nincs, ha a bemutatóhoz nincs fix csomag. */
+  csomag?: keyof typeof BELEPOK
+  /** Csomag nélküli kártyán az „Ár” helyén álló link horgonya a „Csomagok és árak” oldalon (#szolgaltatas-<id>). */
+  arHorgony?: string
 }
 
 const IDO_HELYORZO = kerdes('mennyi idő alatt készül egy ilyen (Benjámin adja meg)')
-const AR_HELYORZO = kerdes('„…-tól” ársáv (Benjámin adja meg; az összeg a src/data/pricing.ts-ből jön)')
 
 export const KARTYAK: Record<KartyaId, KartyaAdat> = {
   'termekoldal-ellenorzo': {
     nev: 'Termékoldal-ellenőrző',
     mireJo: 'Kitalált termékeken mutatja, mi hiányzik egy termékoldalról, és hogyan néz ki javítva.',
     uj: true,
-    ido: IDO_HELYORZO,
-    ar: AR_HELYORZO,
+    csomag: 'webshop',
   },
-  kezikonyv: { ido: IDO_HELYORZO, ar: AR_HELYORZO },
-  lapszabaszat: { ido: IDO_HELYORZO, ar: AR_HELYORZO },
-  adatgyujto: { ido: IDO_HELYORZO, ar: AR_HELYORZO },
+  kezikonyv: { csomag: 'gepkonyv' },
+  lapszabaszat: { csomag: 'lapszabaszat' },
+  adatgyujto: { arHorgony: 'szolgaltatas-adatok' },
 }
 
 /** Az új bemutató képe (a public/work alatt, 16:10), a többié a munkak.ts-ben van. */
@@ -58,6 +59,16 @@ export const KARTYA_SZOVEG = {
   /** A levél tárgya: a bemutató neve + ez. */
   targy: 'ilyet szeretnék a saját adatainkkal',
 } as const
+
+/**
+ * What a card shows as its time and price: both from the demo's package (an amount of src/data/pricing.ts through belepok.ts, the time from the package's segment page, `szegmensIdo`),
+ * none when the demo has no fixed package. A package without a stated time gets the open question (the preview shows it, the live build leaves the row out).
+ */
+export function kartyaErtekek(id: KartyaId, szegmensIdo: string | null = null): { ido: Ertek; ar: Ertek<Ar> } {
+  const csomag = KARTYAK[id].csomag
+  if (!csomag) return { ido: null, ar: null }
+  return { ido: szegmensIdo ?? IDO_HELYORZO, ar: BELEPOK[csomag].ar }
+}
 
 /** Egy kártya értéke a build fajtája szerint: előnézetben a helyőrző is látszik, éles buildben a helyőrző nem (a sor elmarad vagy a „Csomagok és árak” linkre vált). */
 export function ertekMegjelenik<T>(ertek: Ertek<T>, eles: boolean): { fajta: 'ertek'; ertek: T } | { fajta: 'helyorzo'; kerdes: string } | { fajta: 'nincs' } {

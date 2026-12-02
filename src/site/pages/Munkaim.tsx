@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { JEL } from '@/content/fooldal'
 import { MUNKAIM_KAPCSOLAT, MUNKAIM_OLDAL, EVEK, ROLLIN_KEP } from '@/content/munkaim'
+import { KARTYA_SORREND, KARTYA_SZOVEG } from '@/content/bemutatok'
 import { MUNKAK, SAJAT_HONLAP, technikaCimkek, type Munka } from '@/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '@/content/tapasztalat'
 import { SZOVEG as ROLLIN } from '../../rollin/szoveg'
@@ -230,11 +231,12 @@ function TeruletSor({ id, cim, reszlet, link }: { id: string; cim: string; reszl
 
 export function Munkaim() {
   const { demok } = useEpites()
-  // A demo's block appears only when its folder is in this build (so a link never points at a 404); every other work has an address of its own.
-  const munkak = MUNKAK.filter((m) => !m.elo.href.startsWith('/demos/') || demok.includes(m.id))
+  const munkak = MUNKAK
   const K = MUNKAIM_KAPCSOLAT
-  // The jump pills: each kind of work (the word of the block heads) goes to its first block, "Évek" to its section; the same words as on the page, in the page's order.
+  // The jump pills: the demo cards ("Bemutató", when at least one demo is in this build: the same rule as the cards), then each kind of work (the word of the block heads) to its first block, "Évek" to
+  // its section; the same words as on the page, in the page's order.
   const ugrasok = [
+    ...(KARTYA_SORREND.some((id) => demok.includes(id)) ? [{ felirat: KARTYA_SZOVEG.fajta, cel: 'bemutatok' }] : []),
     ...munkak.filter((m, i) => munkak.findIndex((x) => x.fajta === m.fajta) === i).map((m) => ({ felirat: m.fajta, cel: `munka-${m.id}` })),
     { felirat: EVEK.cim, cel: 'evek' },
   ]
