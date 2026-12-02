@@ -16,8 +16,10 @@
         // src/site/main.ts runs the full gate again and takes the class off when the world may not run after all.
         try {
           var w = window, n = navigator, soft = !!(w.__vilagProba && w.__vilagProba.szoftveres), h = location.hash.slice(1), gl = null, ok = false
+          // The world is for a desktop: motion allowed and a fine, hovering main pointer. A phone, a tablet or a visitor who asked for less motion gets the poster instead (below).
+          var quiet = matchMedia('(prefers-reduced-motion: no-preference)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches
           try { h = decodeURIComponent(h) } catch (e) { /* the raw text */ }
-          if (matchMedia('(prefers-reduced-motion: no-preference)').matches && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
+          if (quiet && fine && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
               '|munkak|retegek|munkaim|projektek|kompetenciak|demok|munka|naplo|muhely|'.indexOf('|' + h + '|') < 0 && (n.webdriver !== true || w.__vilagProba !== undefined) && typeof WebGL2RenderingContext !== 'undefined' &&
               !(n.connection && n.connection.saveData) && !(n.connection && /^(slow-)?2g$/.test(n.connection.effectiveType)) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
             gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !soft })
@@ -31,6 +33,9 @@
             w.__vilagFejKapu = ok
           }
           if (ok) r.classList.add('vilag-var')
+          // The poster (fooldal/poszter.css) stands in for the 3D where the device says it does not belong: reduced motion, or a main pointer that is not a fine hovering one (a phone, a tablet).
+          // A desktop whose WebGL gate fails keeps the plain page. Automated browsers get the plain page unless a test opts in through window.__vilagProba, as for the world.
+          else if ((!quiet || !fine) && (n.webdriver !== true || w.__vilagProba !== undefined)) r.classList.add('poszter-var')
         } catch (e) { /* the plain layout; main.ts decides */ }
         document.addEventListener('error', function (e) {
           if (e.target && e.target.tagName === 'SCRIPT' && e.target.hasAttribute('data-jel-modul')) r.classList.remove('jel-var', 'vilag-var')

@@ -175,6 +175,8 @@ function vilagLehetseges(): boolean {
     return (
       !!document.querySelector('[data-vilag-fooldal]') &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+      // The world is for a desktop: a fine, hovering main pointer (a phone or a tablet gets the poster, fooldal/poszter.css); the head script tests the same.
+      matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !csakSimaHorgony(location.hash) &&
       // Automated browsers (tests, WebDriver-driven crawlers) get the plain page unless a test opts in through window.__vilagProba; the CI WebKit gate otherwise passes on a masked renderer.
       (navigator.webdriver !== true || window.__vilagProba !== undefined) &&
