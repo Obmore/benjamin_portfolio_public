@@ -14,14 +14,18 @@
 @property --tinta-halk { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --jel { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --jel-forro { syntax: '<color>'; inherits: true; initial-value: #888888; }
+@property --jel-tinta { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --kezel { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --be { syntax: '<color>'; inherits: true; initial-value: #888888; }
-:root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--papir:#EEF1EF;--papir-2:#E3E8E7;--lap:#F9FBFA;--oldal:#CFD8DA;--tinta:#0A1A33;--tinta-halk:#425268;--jel:#D2430F;--jel-forro:#B7580A;--kezel:#1D46B8;--be:#0B7466;--grain:var(--grain-l);--gblend:multiply;}
-:root[data-tema="sotet"],:root [data-tema="sotet"]{--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}}
+:root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--papir:#EEF1EF;--papir-2:#E3E8E7;--lap:#F9FBFA;--oldal:#CFD8DA;--tinta:#0A1A33;--tinta-halk:#425268;--jel:#D2430F;--jel-forro:#B7580A;--jel-tinta:#FFFFFF;--kezel:#1D46B8;--be:#0B7466;--grain:var(--grain-l);--gblend:multiply;}
+:root[data-tema="sotet"],:root [data-tema="sotet"]{--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--jel-tinta:#1B0C06;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}
+/* The world is still a night scene in both themes (the light world is a later step): in the world's mode the opening and the control bar stand straight on it, so they carry the dark set whatever the page's theme is. */
+:root.vilag-var #nyitas,:root.vilag-var .vsav{--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--jel-tinta:#1B0C06;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}
+@media (prefers-color-scheme: dark){:root:not([data-tema]){--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--jel-tinta:#1B0C06;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}}
 @media (color-gamut: p3){@supports (color: oklch(0.5 0.1 100)){
 :root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--jel:oklch(0.58 0.21 37);--jel-forro:oklch(0.57 0.16 51);}
 :root[data-tema="sotet"],:root [data-tema="sotet"]{--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);}
+:root.vilag-var #nyitas,:root.vilag-var .vsav{--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);}}
 }}
 :root{--grain-l:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.1 0 0 0 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>")}

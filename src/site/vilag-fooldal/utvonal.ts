@@ -38,7 +38,7 @@ export function munkaHely(k: number): number {
 /** Where on the world's route (0..1) each stop puts the camera. */
 export const MEGALLO_P: Readonly<Record<MegalloId, number>> = {
   nyitas: 0,
-  gepadat: 0.15,
+  gepadat: nyugalom('gepadat'),
   honlap: nyugalom('honlap'),
   ...(Object.fromEntries(MUNKA_MEGALLOK.map((id, k) => [id, munkaHely(k)])) as Record<MunkaMegalloId, number>),
   evek: nyugalom('evek'),

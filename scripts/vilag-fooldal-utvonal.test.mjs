@@ -129,7 +129,7 @@ test('stops without Pályázat: the eleven other stops in order, at the same rou
   assert.deepEqual(nelkul, ['nyitas', 'gepadat', 'honlap', ...MUNKA_MEGALLOK, 'evek', 'partnerek', 'kapcsolat'])
   assert.deepEqual(megallokLista(true), [...MEGALLOK])
   const teljes = fejezetLista(true)
-  for (const id of ['honlap', 'evek', 'palyazat']) {
+  for (const id of ['gepadat', 'honlap', 'evek', 'palyazat']) {
     assert.equal(MEGALLO_P[id], teljes.find((f) => f.id === id).nyugalom)
   }
   const ertekek = nelkul.map((id) => MEGALLO_P[id])

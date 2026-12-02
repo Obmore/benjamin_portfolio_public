@@ -195,50 +195,53 @@ export class Reszecskek implements Jelenet {
       for (const o of [-1, 0, 1]) rajzol(gl, this.csova, gl.LINE_STRIP, 0, ertekek.length, (u) => be(u, MOD.vonal, o, 1, tukor))
     }
 
-    gl.bindVertexArray(this.vao)
-    gl.enable(gl.BLEND)
-    gl.blendColor(k.gain, k.gain, k.gain, 1)
-    gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE) // additive, weighted by the scene's gain (the engine clears once; two scenes add up while one hands over to the next)
-
-    // the floor: rails, rungs every 10 minutes (the hours brighter), drop lines from the thread to the floor, the curtain (a hairline at every minute from the thread down), the picture's frame
-    const G = this.g
-    if (N.gr > 0 || N.gr2 > 0 || N.cu > 0 || N.fr > 0) {
-      gl.bindVertexArray(this.vaoRacs)
-      const racsBe = (mir: number, mirG: number) => (u: Record<(typeof RACS_U)[number], WebGLUniformLocation | null>): void => {
-        gl.uniformMatrix4fv(u.u_vp, false, vp)
-        gl.uniform3f(u.u_eye, poz.eye[0], poz.eye[1], poz.eye[2])
-        gl.uniform3f(u.u_col, k.szinek.tinta[0], k.szinek.tinta[1], k.szinek.tinta[2])
-        gl.uniform3f(u.u_pen, k.szinek.toll[0], k.szinek.toll[1], k.szinek.toll[2])
-        gl.uniform4f(u.u_s, N.gr, N.gr2, forma, N.fr)
-        gl.uniform4f(u.u_t, N.cu, mir, mirG, PADLO)
-      }
-      if (N.gr > 0 || N.gr2 > 0) rajzol(gl, this.racs, gl.LINES, 0, G.fuggonyTol, racsBe(0, 0))
-      if (N.cu > 0) rajzol(gl, this.racs, gl.LINES, G.fuggonyTol, G.keretTol - G.fuggonyTol, racsBe(0, 0))
-      if (N.cu > 0 && N.rf > 0) rajzol(gl, this.racs, gl.LINES, G.fuggonyTol, G.keretTol - G.fuggonyTol, racsBe(1, N.rf))
-      if (N.fr > 0 && forma > 0.5) rajzol(gl, this.racs, gl.LINES, G.keretTol, G.db - G.keretTol, racsBe(0, 0))
+    // while the opening's picture (jelfutas.ts) holds the screen alone the scene weighs nothing: it draws nothing, but still tells the DOM layers where it would be
+    if (k.gain > 0.003) {
       gl.bindVertexArray(this.vao)
+      gl.enable(gl.BLEND)
+      gl.blendColor(k.gain, k.gain, k.gain, 1)
+      gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE) // additive, weighted by the scene's gain (the engine clears once; two scenes add up while one hands over to the next)
+
+      // the floor: rails, rungs every 10 minutes (the hours brighter), drop lines from the thread to the floor, the curtain (a hairline at every minute from the thread down), the picture's frame
+      const G = this.g
+      if (N.gr > 0 || N.gr2 > 0 || N.cu > 0 || N.fr > 0) {
+        gl.bindVertexArray(this.vaoRacs)
+        const racsBe = (mir: number, mirG: number) => (u: Record<(typeof RACS_U)[number], WebGLUniformLocation | null>): void => {
+          gl.uniformMatrix4fv(u.u_vp, false, vp)
+          gl.uniform3f(u.u_eye, poz.eye[0], poz.eye[1], poz.eye[2])
+          gl.uniform3f(u.u_col, k.szinek.tinta[0], k.szinek.tinta[1], k.szinek.tinta[2])
+          gl.uniform3f(u.u_pen, k.szinek.toll[0], k.szinek.toll[1], k.szinek.toll[2])
+          gl.uniform4f(u.u_s, N.gr, N.gr2, forma, N.fr)
+          gl.uniform4f(u.u_t, N.cu, mir, mirG, PADLO)
+        }
+        if (N.gr > 0 || N.gr2 > 0) rajzol(gl, this.racs, gl.LINES, 0, G.fuggonyTol, racsBe(0, 0))
+        if (N.cu > 0) rajzol(gl, this.racs, gl.LINES, G.fuggonyTol, G.keretTol - G.fuggonyTol, racsBe(0, 0))
+        if (N.cu > 0 && N.rf > 0) rajzol(gl, this.racs, gl.LINES, G.fuggonyTol, G.keretTol - G.fuggonyTol, racsBe(1, N.rf))
+        if (N.fr > 0 && forma > 0.5) rajzol(gl, this.racs, gl.LINES, G.keretTol, G.db - G.keretTol, racsBe(0, 0))
+        gl.bindVertexArray(this.vao)
+      }
+      // the glossy floor: the strands and the thread again, upside down and dim
+      if (N.rf > 0) {
+        const g = (N.rf * nSzal) / nTukor
+        if (pontG > 0.004 && nSzal > 0) pont(MOD.szal, nPic, nTukor, pontG, g)
+        if (ln > 0.004 && nSzal > 0) csovak(2 * nPic, 2 * nTukor, ln, g)
+        vonal(N.rf)
+      }
+      // the picture's reflection: the same cells upside down on the floor (the stage's glossy floor), only once the picture is forming
+      if (N.rf > 0 && forma > 0.02) pont(MOD.szal, 0, Math.min(nPic, k.db), 1, N.rf)
+      // the strands: points and/or comets, the picture's own particles always as points
+      if (ln > 0.004 && nSzal > 0) csovak(2 * nPic, 2 * nSzal, ln)
+      pont(MOD.szal, 0, Math.min(nPic, k.db))
+      if (pontG > 0.004 && nSzal > 0) pont(MOD.szal, nPic, nSzal, pontG)
+      if (N.du > 0) pont(MOD.por, 0, POR)
+      if (N.hl > 0) pont(MOD.cso, 0, SZAL, 1, 0, SZAL)
+      if (N.mk > 0) {
+        pont(MOD.jelFeny, 0, 2, 1, 0, 2)
+        pont(MOD.jelMag, 0, 2, 1, 0, 2)
+      }
+      vonal()
+      gl.disable(gl.BLEND)
     }
-    // the glossy floor: the strands and the thread again, upside down and dim
-    if (N.rf > 0) {
-      const g = (N.rf * nSzal) / nTukor
-      if (pontG > 0.004 && nSzal > 0) pont(MOD.szal, nPic, nTukor, pontG, g)
-      if (ln > 0.004 && nSzal > 0) csovak(2 * nPic, 2 * nTukor, ln, g)
-      vonal(N.rf)
-    }
-    // the picture's reflection: the same cells upside down on the floor (the stage's glossy floor), only once the picture is forming
-    if (N.rf > 0 && forma > 0.02) pont(MOD.szal, 0, Math.min(nPic, k.db), 1, N.rf)
-    // the strands: points and/or comets, the picture's own particles always as points
-    if (ln > 0.004 && nSzal > 0) csovak(2 * nPic, 2 * nSzal, ln)
-    pont(MOD.szal, 0, Math.min(nPic, k.db))
-    if (pontG > 0.004 && nSzal > 0) pont(MOD.szal, nPic, nSzal, pontG)
-    if (N.du > 0) pont(MOD.por, 0, POR)
-    if (N.hl > 0) pont(MOD.cso, 0, SZAL, 1, 0, SZAL)
-    if (N.mk > 0) {
-      pont(MOD.jelFeny, 0, 2, 1, 0, 2)
-      pont(MOD.jelMag, 0, 2, 1, 0, 2)
-    }
-    vonal()
-    gl.disable(gl.BLEND)
 
     // the light the shafts start from: a point on the camera's smoothed guide beyond the look target (the picture's centre once the picture forms)
     const c = P.poz(k.p, asp, N.kamera)

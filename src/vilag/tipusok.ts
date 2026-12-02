@@ -103,6 +103,8 @@ export interface Allapot {
   nezetRogzitett: NezetId | null
   /** The scenes drawn in the last frame with their weights: one inside a chapter, two while a scene hands over to the next. */
   jelenetek: readonly { id: string; suly: number }[]
+  /** The opening's picture (jelfutas.ts): its weight in the last frame (1 at the top of the page, 0 once the first scene's ribbon has taken over; 0 too where its programs did not build) and how strongly the probe lights it. */
+  jelfutas: { suly: number; szonda: number }
   /** The particles the scene draws now. */
   db: number
   /** The size the canvas really has, in device pixels. */
