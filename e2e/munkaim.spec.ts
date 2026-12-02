@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { HIVAS_LEVEL } from '../src/content/alapadatok'
 import { MUNKAIM_KAPCSOLAT, MUNKAIM_OLDAL } from '../src/content/munkaim'
-import { MUNKAK, SAJAT_HONLAP, technikaCimkek } from '../src/content/munkak'
+import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG } from '../src/content/bemutatok'
+import { MUNKAK, SAJAT_HONLAP, teny, technikaCimkek, type MunkaId } from '../src/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '../src/content/tapasztalat'
 import { waitForPageFonts } from './fonts'
 
@@ -12,6 +13,8 @@ import { waitForPageFonts } from './fonts'
 const PAGE = '/munkaim/'
 const WIDTHS = [320, 360, 390, 727, 768, 1024, 1280] as const
 const LIVE = 'https://lelekesnyelv.hu/'
+// The demo cards' headings: the new demo's own name, the other demos' names from the works' facts.
+const KARTYAK_NEVEK = KARTYA_SORREND.map((id) => KARTYAK[id].nev ?? teny(id as MunkaId).nev)
 
 async function open(page: Page, width = 1280) {
   await page.setViewportSize({ width, height: 900 })
@@ -26,12 +29,12 @@ const rect = (page: Page, selector: string, nth = 0) =>
   })
 
 test.describe('/munkaim/: the page', () => {
-  test('answers 200 with one h1, three h2, eight h3, no h4, one main, and marks "Munkák" as the current page', async ({ page }) => {
+  test('answers 200 with one h1, four h2, twelve h3, no h4, one main, and marks "Munkák" as the current page', async ({ page }) => {
     expect((await page.goto(PAGE, { waitUntil: 'networkidle' }))?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText(MUNKAIM_OLDAL.cim)
-    await expect(page.locator('main h2')).toHaveText([MUNKAIM_OLDAL.munkakCim, 'Évek', MUNKAIM_KAPCSOLAT.cim])
-    // The five works in the order of the spec, "Ez a honlap", then the two areas.
-    await expect(page.locator('main h3')).toHaveText([...MUNKAK.map((m) => m.nev), SAJAT_HONLAP.cim, ...TERULETEK.map((t) => t.cim)])
+    await expect(page.locator('main h2')).toHaveText([KARTYA_SZOVEG.cim, MUNKAIM_OLDAL.munkakCim, 'Évek', MUNKAIM_KAPCSOLAT.cim])
+    // The four demo cards (src/content/bemutatok.ts), then the five works in the order of the spec, "Ez a honlap", then the two areas.
+    await expect(page.locator('main h3')).toHaveText([...KARTYAK_NEVEK, ...MUNKAK.map((m) => m.nev), SAJAT_HONLAP.cim, ...TERULETEK.map((t) => t.cim)])
     await expect(page.locator('h4')).toHaveCount(0)
     await expect(page.locator('main')).toHaveCount(1)
     await expect(page.locator('header a[aria-current="page"]')).toHaveCount(1)
@@ -71,7 +74,7 @@ test.describe('/munkaim/: the page', () => {
 
   test('each block names its kind and its address in the screen head: the path of a demo, the host of a live page', async ({ page }) => {
     await open(page)
-    await expect(page.locator('.mb-fajta')).toHaveText(['Ügyfélmunka', 'Bemutató', 'Bemutató', 'Bemutató', 'Csapatmunka'])
+    await expect(page.locator('#munkak .mb-fajta')).toHaveText(['Ügyfélmunka', 'Bemutató', 'Bemutató', 'Bemutató', 'Csapatmunka'])
     await expect(page.locator('.mb-cim')).toHaveText(['lelekesnyelv.hu', '/demos/lapszabaszat/', '/demos/kezikonyv/', '/demos/adatgyujto/', 'rollindocking.com'])
     // Client work is not marked as a sample, and no removed work shows.
     await expect(page.locator('#munka-lelek-es-nyelv')).not.toContainText(/minta/i)

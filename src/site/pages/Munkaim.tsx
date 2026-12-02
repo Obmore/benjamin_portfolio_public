@@ -4,7 +4,9 @@ import { MUNKAIM_KAPCSOLAT, MUNKAIM_OLDAL, EVEK, ROLLIN_KEP } from '@/content/mu
 import { MUNKAK, SAJAT_HONLAP, technikaCimkek, type Munka } from '@/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '@/content/tapasztalat'
 import { SZOVEG as ROLLIN } from '../../rollin/szoveg'
+import { BemutatoKartyak } from '../elemek/BemutatoKartyak'
 import { Cimmezo } from '../elemek/Cimmezo'
+import { Nyil } from '../elemek/Nyil'
 import { Ugrasok } from '../elemek/Ugrasok'
 import { evek } from '../evek'
 import { JelFejlec } from '../fooldal/Fejlec'
@@ -18,15 +20,6 @@ import { Kep, useEpites } from '../util'
 // a tag is small, mono, hairline-outlined and does nothing (the technique list). The words on them are the ones already on the page; nothing here adds a number, a status or a label.
 
 const C = MUNKAIM_OLDAL.cimkek
-
-/** The arrows of the link pills, drawn (the page font has no arrow glyphs): "→" for a page of this site, "↗" for another site. Decorative: the link's words say where it goes. */
-function Nyil({ kulso }: { kulso: boolean }) {
-  return (
-    <svg className="mb-nyil" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d={kulso ? 'M4 12L12 4M5.5 4H12V10.5' : 'M2.5 8H13M9 4L13 8L9 12'} />
-    </svg>
-  )
-}
 
 /** The headline with its accent word: the text is the content's `cim`, the word `kiemelt` gets the page's signal colour (munkaim.css, .ph-akc). A word that is not in the headline stops the build. */
 function Cim({ szoveg, kiemelt }: { szoveg: string; kiemelt: string }) {
@@ -263,6 +256,8 @@ export function Munkaim() {
             <Ugrasok elemek={ugrasok} />
           </div>
         </section>
+
+        <BemutatoKartyak />
 
         <section className="mb-sec" id="munkak" aria-labelledby="munkak-cim">
           <h2 className="sr" id="munkak-cim">

@@ -101,7 +101,7 @@ if (notFound) {
 }
 
 // Every page and every demo carries the shared head snippet (theme before first paint): a template that lost its marker would silently go without it.
-for (const page of ['index.html', 'megrendeles/index.html', 'impresszum/index.html', 'aszf/index.html', 'adatkezeles/index.html', 'en/imprint/index.html', '404.html', 'demos/adatgyujto/index.html', 'demos/kezikonyv/index.html', 'demos/lapszabaszat/index.html', 'demos/tudaslap/index.html']) {
+for (const page of ['index.html', 'megrendeles/index.html', 'impresszum/index.html', 'aszf/index.html', 'adatkezeles/index.html', 'en/imprint/index.html', '404.html', 'demos/adatgyujto/index.html', 'demos/kezikonyv/index.html', 'demos/lapszabaszat/index.html', 'demos/tudaslap/index.html', 'demos/termekoldal-ellenorzo/index.html']) {
   const html = read(path.join(dist, page))
   if (html) mustInclude(page, html, 'data-jel-fej')
 }
