@@ -479,11 +479,24 @@ test.describe('the chapter games on one world load', () => {
     })
     const p = await cimPont(page)
     const link = page.locator(KAPCSOLAT_LINK)
+    // The highlight lasts 2 s and the software frames on a runner can take longer than that between the press and a later check:
+    // a class observer records that the mail link was highlighted, so the check does not race the highlight's end.
+    await page.evaluate((valaszto) => {
+      const w = window as unknown as { __kiemeltLatta: boolean }
+      w.__kiemeltLatta = false
+      const el = document.querySelector(valaszto)
+      if (!el) return
+      new MutationObserver(() => {
+        if (el.classList.contains('vf-kiemelt')) w.__kiemeltLatta = true
+      }).observe(el, { attributes: true, attributeFilter: ['class'] })
+    }, KAPCSOLAT_LINK)
     const { replay: elsoKocka, ...nyomas } = await hosszuNyomas(page, p.x, p.y, { replayUtan: true })
     expect(nyomas).toEqual({ hol: 'vilag', tiltva: true })
     expect(elsoKocka, 'the replay in the first frame after the press').toBeGreaterThan(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
-    await expect(link).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __kiemeltLatta: boolean }).__kiemeltLatta), { message: 'the mail link was highlighted' })
+      .toBe(true)
     expect(
       await page.evaluate(
         () => document.activeElement === (window as unknown as { __aktivElem: Element | null }).__aktivElem,
