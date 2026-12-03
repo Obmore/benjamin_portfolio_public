@@ -163,8 +163,10 @@ function burst(page: Page): Promise<number | null> {
  * Clicks the Kapcsolat copy key and watches the world's replay from inside the page, in the same evaluate as the click, and resolves with the largest replay progress seen (0 when none
  * within `ms`). The replay is a 0.7 s wall-clock window: a Playwright round trip after the click (a separate evaluate per poll) can land after it on a slow runner and then never sees it.
  * A timer in the page samples every few milliseconds, whatever the frame rate. The click is the one `locator.dispatchEvent('click')` makes.
+ * The horizon is long on purpose: the world starts the replay in its next frame, and two software worlds on a loaded runner (CI shard 3/4 of 2026-12-03, and earlier runs) can be more than
+ * 5 s from that frame; a replay that never starts still fails, only later.
  */
-function masolasReplay(page: Page, ms = 5_000): Promise<number> {
+function masolasReplay(page: Page, ms = 25_000): Promise<number> {
   return page.evaluate(
     (hatar) =>
       new Promise<number>((resolve) => {
