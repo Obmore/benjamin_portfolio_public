@@ -2,7 +2,7 @@
 // 0 is the opening, 1 is the end of the route. Pure: no DOM, no GL (the node tests import it).
 import { korl, sm } from './matek.ts'
 
-export type FejezetId = 'gepadat' | 'honlap' | 'munkak' | 'kapcsolat'
+export type FejezetId = 'gepadat' | 'honlap' | 'munkak' | 'bizalom' | 'kapcsolat'
 
 export interface Fejezet {
   id: FejezetId
@@ -15,14 +15,14 @@ export interface Fejezet {
 }
 
 /**
- * The route is one number, 0 to 1, and four chapters on it (Látványpékség v1, owner decision 2026-12-03: the Évek and Pályázat chapters left the route). A SCENE draws one or two chapters; the scenes follow each other with a hand-over: while the visitor passes a boundary the old scene
+ * The route is one number, 0 to 1, and five chapters on it (Látványpékség v1, owner decisions 2026-12-02 and 2026-12-03: the Évek and Pályázat chapters left the route, the small Bizalom scene came in). A SCENE draws one or two chapters; the scenes follow each other with a hand-over: while the visitor passes a boundary the old scene
  * thins out and the new one forms (both are drawn, each with its own camera, added together; `gain` below is each one's weight).
  *
  * The first scene is chapters 1 and 2 (the particle scene of V2 and V3): it runs over the first `ELSO_SZAKASZ` of the route as its own 0..1, so every number written for it (the picture forms from
  * 0.55, is complete at 0.97, the camera's flight is over at 0.22) is still true in its own progress. `ATMENET_KOZEP` are the centres of the hand-overs, `ATMENET_FEL` their half width.
  */
 export const ELSO_SZAKASZ = 0.4
-export const ATMENET_KOZEP: readonly number[] = [0.43, 0.64]
+export const ATMENET_KOZEP: readonly number[] = [0.43, 0.64, 0.82]
 export const ATMENET_FEL = 0.035
 
 /**
@@ -40,8 +40,8 @@ export function munkaPl(k: number, db: number): number {
  * The route. Chapter 1 "Gépadat": the camera opens wide on the trace and flies back along the ribbon. Chapter 2 "Honlap": the same particles settle into the client page's block means.
  * (In the first scene's own progress the picture starts to form at 0.55 and is complete at 0.97; the chapter takes over at 0.9, where M0b switched its readout, so the readout names what is on screen. Its route key sits a hair before the
  * first hand-over begins, so at the key nothing of the next scene is drawn yet.)
- * Chapter 3 "Munkák" is the works station (every work as a screen drawn from its real picture; its key goes to the first work), chapter 4 "Kapcsolat" the address the particles write.
- * Each has a scene of its own (a formation scene, kepzes.ts).
+ * Chapter 3 "Munkák" is the works station (every work as a screen drawn from its real picture; its key goes to the first work; the home page's stop for it is Bizonyíték), chapter 4 "Bizalom" the small scene of
+ * five nodes on a line (bizalom.ts), chapter 5 "Kapcsolat" the address the particles write. Each has a scene of its own (a formation scene, kepzes.ts).
  */
 export const FEJEZETEK: readonly Fejezet[] = (() => {
   const k = ATMENET_KOZEP
@@ -52,7 +52,9 @@ export const FEJEZETEK: readonly Fejezet[] = (() => {
     { id: 'gepadat', tol: 0, nyugalom: 0.15, jelenet: 'reszecskek' },
     { id: 'honlap', tol: 0.9 * ELSO_SZAKASZ, nyugalom: ELSO_SZAKASZ - 0.01, jelenet: 'reszecskek' },
     { id: 'munkak', tol: k[0], nyugalom: munkaTol + (munkaIg - munkaTol) * MUNKA_SETA.a, jelenet: 'munkak' },
-    { id: 'kapcsolat', tol: k[k.length - 1], nyugalom: 1, jelenet: 'kapcsolat' },
+    // Bizalom's key rests a hair before the next hand-over begins (its five nodes are formed by then), so at the key nothing of the address is drawn yet
+    { id: 'bizalom', tol: k[1], nyugalom: k[2] - ATMENET_FEL - 0.01, jelenet: 'bizalom' },
+    { id: 'kapcsolat', tol: k[2], nyugalom: 1, jelenet: 'kapcsolat' },
   ]
 })()
 
@@ -63,7 +65,7 @@ export interface Szakasz {
   ig: number
 }
 
-const SZINTEK = ['reszecskek', 'munkak', 'kapcsolat'] as const
+const SZINTEK = ['reszecskek', 'munkak', 'bizalom', 'kapcsolat'] as const
 
 /** Scene stretches along the route. */
 export const SZAKASZOK: readonly Szakasz[] = SZINTEK.map((jelenet, i) => ({

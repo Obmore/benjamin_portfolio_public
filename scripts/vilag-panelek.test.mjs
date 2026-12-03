@@ -20,7 +20,9 @@ const server = await createServer({
 })
 after(async () => { await server.close() })
 const { KALAND } = await server.ssrLoadModule('/src/content/kaland.ts')
-const { MEGALLOK, MUNKA_MEGALLOK, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadModule('/src/content/panelek.ts')
+const { MEGALLOK, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadModule('/src/content/panelek.ts')
+const { BIZALOM, BIZONYITEK, ESET, PORTRE } = await server.ssrLoadModule('/src/content/hat-megallo.ts')
+const { levelCim } = await server.ssrLoadModule('/src/content/alapadatok.ts')
 const { KARTYA_SORREND, KARTYA_SZOVEG } = await server.ssrLoadModule('/src/content/bemutatok.ts')
 const { VilagMegallok } = await server.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
 const { EpitesContext } = await server.ssrLoadModule('/src/site/util.tsx')
@@ -39,38 +41,87 @@ function szovegek(html) {
 const epites = { eles: false, demok: [...KARTYA_SORREND], ev: 2026 }
 const RENDER = [renderToStaticMarkup(createElement(EpitesContext.Provider, { value: epites }, createElement(VilagMegallok)))]
 
-const MUNKA = ['munka-kezikonyv', 'munka-lapszabaszat', 'munka-adatgyujto', 'munka-rollin', 'munka-lelek-es-nyelv']
+/** The part of the rendered panels from one stop's element to the next one's (the last stop of the list ends at the end of the markup). */
+const megallo = (id, kovetkezo) => {
+  const html = RENDER[0]
+  const tol = html.indexOf(`data-vilag-megallo="${id}"`)
+  assert.ok(tol >= 0, `${id} is rendered`)
+  return html.slice(tol, kovetkezo ? html.indexOf(`data-vilag-megallo="${kovetkezo}"`) : undefined)
+}
 
-test('panels: the stops are the six of the route (the works chapter one stop per work), and the same list the scroll-to-route mapping uses', () => {
-  assert.deepEqual(MEGALLOK, ['nyitas', 'bemutatok', 'honlap', ...MUNKA, 'kapcsolat'])
-  assert.deepEqual([...MUNKA_MEGALLOK], MUNKA)
+test('panels: the stops are the six of the route (the wall of the works one stop), and the same list the scroll-to-route mapping uses', () => {
+  assert.deepEqual(MEGALLOK, ['nyitas', 'bemutatok', 'honlap', 'bizonyitek', 'bizalom', 'kapcsolat'])
   assert.deepEqual([...MEGALLOK], [...UTVONAL.MEGALLOK], 'the same stops as the scroll-to-route mapping')
-  assert.ok(!MEGALLOK.some((m) => ['gepadat', 'evek', 'palyazat', 'partnerek'].includes(m)), 'Gépadat, Évek, Pályázat and Partnerek are not stops any more')
+  assert.ok(!MEGALLOK.some((m) => ['gepadat', 'evek', 'palyazat', 'partnerek'].includes(m) || m.startsWith('munka-')), 'Gépadat, Évek, Pályázat, Partnerek and the five works are not stops any more')
   const fejezetek = FEJEZETEK.map((f) => f.id)
-  // a works stop stands for the works chapter; the first stop that belongs to a chapter is where its route key goes (the Bemutatók stop sits on the first chapter's ribbon)
-  const fejezetSor = [...new Set(MEGALLOK.map((m) => (m.startsWith('munka-') ? 'munkak' : m === 'bemutatok' ? 'gepadat' : m)))]
+  // the Bemutatók stop sits on the first chapter's ribbon, the Bizonyíték stop on the works chapter's wall; the others have their own chapter's id
+  const fejezetSor = MEGALLOK.map((m) => ({ bemutatok: 'gepadat', bizonyitek: 'munkak' })[m] ?? m)
   assert.deepEqual(fejezetSor.filter((m) => fejezetek.includes(m)), fejezetek, 'every world chapter has a stop, in the route order')
+  // the stops' elements come in the same order in the markup (the Nyitás and Kapcsolat stops are the page's own sections)
+  const html = RENDER[0]
+  const sor = ['bemutatok', 'honlap', 'bizonyitek', 'bizalom'].map((id) => html.indexOf(`data-vilag-megallo="${id}"`))
+  assert.ok(sor.every((i, k) => i >= 0 && (k === 0 || i > sor[k - 1])), 'the four panels are rendered in the route\'s order')
 })
 
-test('panels: the works stops are the home page\'s own works, each with its own words and link, one rail key between them', () => {
-  const html = RENDER[0]
-  const megallok = [...html.matchAll(/data-vilag-megallo="(munka-[^"]+)"[^>]*data-vilag-fejezet="munkak"/g)].map((m) => m[1])
-  assert.deepEqual(megallok, MUNKA)
-  for (const id of MUNKA) {
-    const t = KALAND.munkak.tetelek.find((x) => `munka-${x.id}` === id)
-    assert.ok(t, `${id} is a work of the home page`)
-    const blokk = html.slice(html.indexOf(`data-vilag-megallo="${id}"`))
-    const vege = blokk.indexOf('</article>')
-    const sajat = blokk.slice(0, vege)
-    assert.ok(sajat.includes('vf-cimke'), `${id}: its box is the label the label layer pins`)
-    for (const s of [t.cim, t.mondat, t.link.felirat]) assert.ok(szovegek(sajat).includes(s), `${id}: ${s}`)
-    assert.ok(sajat.includes(`href="${t.link.href}"`), `${id}: its own link`)
+test('panels: the Eset stop is the Lélek & Nyelv case in the /munkaim/ page\'s own sentences, with the package, the mail button and the live link, and keeps the Honlap game control', () => {
+  const blokk = megallo('honlap', 'bizonyitek')
+  const sz = szovegek(blokk)
+  assert.ok(blokk.includes('vf-cimke'), 'its box is the label the layer pins')
+  for (const t of [ESET.megallo, ESET.fajta, ESET.cim, ESET.csomag.cimke, ESET.csomag.nev, ESET.csomag.ido, ESET.csomag.idoCimke, ESET.gomb, ESET.elo.felirat, ...ESET.sorok.flatMap((r) => [r.cimke, r.szoveg])]) {
+    assert.ok(sz.includes(t), `Eset: ${t}`)
   }
+  assert.deepEqual(ESET.sorok.map((r) => r.cimke), ['Kihívás', 'Megoldás', 'Eredmény'])
+  assert.ok(blokk.includes(`href="${levelCim(ESET.level).replace(/&/g, '&amp;')}"`) && blokk.includes('data-esemeny="email"'), 'the mail button writes the package\'s own prefilled mail')
+  assert.ok(blokk.includes(`href="${ESET.elo.href}"`) && blokk.includes('rel="noopener"'), 'the live site opens in a new tab')
+  assert.ok(blokk.includes('id="vilag-honlap-minta"') && blokk.includes('data-jatek="honlap"'), 'the Honlap game control is still there, with the ids the game and the specs use')
+  // the result row has no number and no quotation: there is no sourced value for either (the number of the price and the time are the package\'s)
+  const eredmeny = ESET.sorok.find((r) => r.cimke === 'Eredmény').szoveg
+  assert.ok(!/\d/.test(eredmeny) && !/[„"”]/.test(eredmeny), 'no number and no quotation in the result row')
+  assert.ok(sz.some((t) => /129\s000\s+Ft/.test(t)), 'the package\'s price, from pricing.ts')
+})
+
+test('panels: the Bizonyíték stop has two areas, each with two proofs that open on a click, what it means for the customer, and the closing sentence; the simulated-data notice stands under the demo', () => {
+  const blokk = megallo('bizonyitek', 'bizalom')
+  const sz = szovegek(blokk)
+  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'), 'its box is the label the layer pins, in the wide column')
+  assert.equal(BIZONYITEK.teruletek.length, 2)
+  for (const t of BIZONYITEK.teruletek) {
+    assert.equal(t.bizonyitekok.length, 2, `${t.id}: two proofs`)
+    for (const x of [t.cim, t.mit, t.jelentes]) assert.ok(sz.includes(x), `${t.id}: ${x}`)
+    for (const b of t.bizonyitekok) {
+      assert.ok(sz.includes(b.fajta) && sz.includes(b.nev), `${t.id}: ${b.nev}`)
+      assert.ok(blokk.includes(`href="${b.href}"`), `${t.id}: ${b.nev} opens on a click`)
+    }
+  }
+  assert.ok(sz.includes(BIZONYITEK.zaro))
+  assert.equal(sz.filter((t) => t === KALAND.gepadat.szimulalt).length, 1, 'the simulated-data notice, once, under the Gépadatok demo')
+  assert.ok(BIZONYITEK.teruletek[0].bizonyitekok.some((b) => b.id === 'adatgyujto' && b.szimulalt))
+  // no years, no employer, no CV (Benjámin\'s decisions of 2026-11-04/05)
+  assert.ok(!/\b(19|20)\d\d\b/.test(sz.join(' ')), 'no year list')
+  assert.ok(!/önéletrajz|CV|munkáltató/i.test(sz.join(' ')))
+})
+
+test('panels: the Bizalom stop says who it is for and who it is not for and shows the five steps; it has no portrait or placeholder while there is no real file, and no telephone, CV or capacity', () => {
+  const blokk = megallo('bizalom')
+  const sz = szovegek(blokk)
+  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'))
+  assert.equal(PORTRE, null, 'there is no portrait file yet (the owner sends it)')
+  assert.ok(!blokk.includes('<img') && !blokk.includes('vf-portre'), 'no portrait and no placeholder')
+  assert.equal(BIZALOM.kinekValo.length, 4)
+  assert.equal(BIZALOM.kinekNem.length, 3)
+  assert.equal(BIZALOM.lepesek.length, 5)
+  for (const t of [BIZALOM.cim, BIZALOM.kinekValoCimke, BIZALOM.kinekNemCimke, BIZALOM.folyamatCimke, ...BIZALOM.kinekNem, ...BIZALOM.kinekValo.flatMap((k) => [k.kinek, k.mit]), ...BIZALOM.lepesek.flatMap((l) => [l.mikor, l.cim, l.szoveg])]) {
+    assert.ok(sz.includes(t), `Bizalom: ${t}`)
+  }
+  assert.equal([...blokk.matchAll(/<li><span class="vf-cimke-szo">/g)].length, 5, 'one list item per step')
+  assert.ok(!/telefon|önéletrajz|\bCV\b|kapacitás|szabad hely/i.test(sz.join(' ')), 'no telephone, CV or capacity')
+  // the steps' sentences that exist in the approved copy are cut from it word for word (the fee before the work, the eight working days after the first part)
+  assert.ok(BIZALOM.lepesek[3].szoveg.startsWith('A díjat a munka előtt írásban rögzítem'))
+  assert.ok(BIZALOM.lepesek[4].szoveg.includes('8 munkanapon belül írásban jelzi, hogy nem folytatja'))
 })
 
 test('panels: the Bemutatók stop shows one card per demo of the build, each with its own mail button and demo link', () => {
-  const html = RENDER[0]
-  const blokk = html.slice(html.indexOf('data-vilag-megallo="bemutatok"'), html.indexOf('data-vilag-megallo="honlap"'))
+  const blokk = megallo('bemutatok', 'honlap')
   assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'), 'the box is the label the layer pins, in the wide column')
   const kartyak = [...blokk.matchAll(/id="vilag-bemutato-([^"]+)"/g)].map((m) => m[1])
   assert.deepEqual(kartyak, [...KARTYA_SORREND], 'the cards of the build, in the cards\' order')

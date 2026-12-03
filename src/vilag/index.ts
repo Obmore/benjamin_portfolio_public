@@ -17,6 +17,7 @@ import { hudEpit } from './hud.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
 import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, UJRAGEPELES_HOSSZ, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, honlapSarkok, kepre, nyomasFajta, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
+import { bizalomAdat } from './bizalom.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
 import { Kepzes, KepzesProgramok } from './kepzes.ts'
@@ -94,6 +95,9 @@ function szinekOlvas(gyoker: HTMLElement): Szinek {
   const suly = 0.2126 * papir[0] + 0.7152 * papir[1] + 0.0722 * papir[2] > 0.2 ? 1 : 0
   return { toll, forro, hatter, tinta, papir, suly }
 }
+
+/** The nodes of the Bizalom scene: one per step of the stop's "Hogyan megy" row (src/content/hat-megallo.ts `BIZALOM.lepesek`; scripts/vilag-bizalom.test.mjs keeps the two equal). */
+const BIZALOM_LEPESEK = 5
 
 const SZIN_ATMENET_MS = 450
 const keverV3 = (a: V3, b: V3, x: number): V3 => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x]
@@ -387,7 +391,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     kapcsolatKepzes = kJelenet
     kapcsolatDoboz = kAdat.doboz
     kapcsolatTeljes = 1 + kAdat.idotartam
-    const uj = [new Kepzes(g, munkaD, kp), kJelenet]
+    // Bizalom's line has one node per step of the label's "Hogyan megy" row (scripts/vilag-bizalom.test.mjs keeps the two equal)
+    const uj = [new Kepzes(g, munkaD, kp), new Kepzes(g, bizalomAdat(BIZALOM_LEPESEK), kp), kJelenet]
     kesz('chapters')
     post = p
     jelenetek.set(sz.id, sz)
@@ -642,7 +647,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         honlapValaszt(null, true, null)
       }
     }
-    // the works station: a click on a screen asks the page to scroll to that work's stop (the page owns the scroll, and the route follows it); the screens' boxes go to the page's labels
+    // the area the picture is framed into: the part of each chapter's object that is inside it is what the page's label stands beside
+    const szabad: Doboz = { x0: keretMost.x0 * sw, y0: keretMost.y0 * sh, x1: keretMost.x1 * sw, y1: keretMost.y1 * sh }
+    // the works station: a click on a screen asks the page to scroll to the Bizonyíték stop (the page owns the scroll, and the route follows it); the stop's object is the screen the camera is at (the
+    // walk rests at each screen; the one label stays, and its line follows the screen being looked at)
     const mu = vetitesek.find((w) => w.id === 'munkak')
     const targyak: TargyHely[] = []
     const A = munkaD
@@ -654,14 +662,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
           document.dispatchEvent(new CustomEvent<JatekEsemeny>(JATEK_ESEMENY, { detail: { jatek: 'munkak', i: k, forras: 'vilag' } }))
         }
       }
-      A.kepernyok.forEach((e, k) => {
-        const doboz = targyDoboz(A.sarkok(k, mu.pl), mu.v.vp, sw, sh)
-        if (doboz) targyak.push({ id: `munka-${e.id}`, doboz, horgony: kepre(mu.v.vp, A.horgony(k, mu.pl), sw, sh) })
-      })
+      const f = Math.round(A.fokusz(mu.pl))
+      const doboz = targyDoboz(A.sarkok(f, mu.pl), mu.v.vp, sw, sh)
+      if (doboz) targyak.push({ id: 'bizonyitek', doboz, horgony: kepre(mu.v.vp, A.horgony(f, mu.pl), sw, sh) })
     }
     // the chapters' objects, each the part of it inside the free area (the picture runs on behind the label, its object is framed beside it): the Bemutatók stop's is the whole thread (the line ends at the
-    // pinned minute, else at the minute under the camera), Honlap the mosaic (at the chosen block), Kapcsolat the box of its targets
-    const szabad: Doboz = { x0: keretMost.x0 * sw, y0: keretMost.y0 * sh, x1: keretMost.x1 * sw, y1: keretMost.y1 * sh }
+    // pinned minute, else at the minute under the camera), Eset (the stop with the id `honlap`) the mosaic (at the chosen block), Bizalom and Kapcsolat the box of their targets
     if (elso && elsoPalya && elso.gain > 0.5) {
       if (elso.v.forma < 0.3) {
         // the line ends at the pinned minute; with none pinned, at the minute under the camera, else at the minute the page's readout names by default (the first): the first of these in the free area
@@ -679,7 +685,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       }
     }
     for (const w of vetitesek) {
-      if (w.gain <= 0.5 || w.v.forma <= 0.6 || w.id !== 'kapcsolat') continue
+      if (w.gain <= 0.5 || w.v.forma <= 0.6 || (w.id !== 'kapcsolat' && w.id !== 'bizalom')) continue
       const j = jelenetek.get(w.id)
       const d = j instanceof Kepzes ? targyDoboz(j.sarkok, w.v.vp, sw, sh) : null
       const c = d ? metszet(d, szabad) : null
@@ -895,6 +901,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       case 'munkak':
         // the screen in front of the camera, by its own id (the station's order is the pictures' order, MUNKA_KEPEK)
         return i !== null ? (KALAND.munkak.tetelek.find((t) => t.id === munkaD?.kepernyok[i]?.id)?.cim ?? '') : KALAND.munkak.cim
+      case 'bizalom':
+        return KALAND.bizalom.mondat
       case 'kapcsolat':
         return KALAND.kapcsolat.valaszido
     }

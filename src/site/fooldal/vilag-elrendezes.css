@@ -385,22 +385,6 @@
     outline-offset: 4px;
   }
 
-  /* The works station (owner decision 2026-12-01): one stop per work, shorter than a chapter's stop and with no gap between them, so the five works are a walk of a few screens; the
-     last one keeps the half-screen gap before the next chapter. The h3 of a work reads as a panel heading. */
-  :root.vilag-var .vf-munkak {
-    display: block;
-  }
-
-  /* :not(#nyitas) only to outweigh the chapter stop's own rule above (an id in :not() counts as an id) */
-  :root.vilag-var [data-vilag-megallo].vf-munka:not(#nyitas) {
-    min-height: 70svh;
-    margin-block-end: 0;
-  }
-
-  :root.vilag-var [data-vilag-megallo].vf-munka:not(#nyitas):last-of-type {
-    margin-block-end: 50svh;
-  }
-
   :root.vilag-var .vf-panel h3 {
     font-size: 1.25rem;
     line-height: 1.75rem;
@@ -451,6 +435,80 @@
   :root.vilag-var[data-cimke-tomor] .vf-cimke[data-cimke='be']:not(#nyitas) :is(h2, .h2) {
     font-size: 1.25rem;
     line-height: 1.625rem;
+  }
+
+  /* the small capitals of a label (the kind, the row names) stay small in the tighter type too */
+  :root.vilag-var[data-cimke-tomor] .vf-cimke[data-cimke='be']:not(#nyitas) :is(.vf-fajta, .vf-cimke-szo) {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  /* A short wide screen (a laptop at 1280 x 720: the label layer sets data-cimke-alacsony on the root when the screen is under 900 px tall and the label is not in the narrow layout): one step tighter
+     type and spacing, and compact cards, so the Bemutatók stop's four cards stand in the column together instead of two of them waiting below the fold. The touch targets keep their 44 px on a touch
+     screen; with a mouse the buttons are 36 px and the links 32 px (above the 24 px minimum of WCAG 2.5.8). Tokens only. */
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) {
+    gap: 0.375rem;
+    padding: 0.75rem 1rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) :is(p, li, label, output, td, th, dd) {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-jegyzet {
+    font-size: 0.75rem;
+    line-height: 1.0625rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) :is(h2, .h2) {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-kartyak {
+    gap: 0.5rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-kartya {
+    gap: 0.1875rem;
+    padding: 0.5rem 0.75rem 0.625rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-kartya h3 {
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) :is(.vf-fajta, .vf-cimke-szo) {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-adat li {
+    font-size: 0.75rem;
+    line-height: 1.0625rem;
+  }
+
+  :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-kartya-akciok {
+    gap: 0 0.75rem;
+    padding-block-start: 0;
+  }
+
+  @media (pointer: fine) {
+    :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-cta {
+      min-height: 36px;
+      padding-inline-start: 0.875rem;
+    }
+
+    :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-cta-nyil {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    :root.vilag-var[data-cimke-alacsony] .vf-cimke[data-cimke='be']:not(#nyitas) .vf-kartya-akciok .lnk {
+      min-height: 32px;
+    }
   }
 
   /* The Bemutatók stop (Látványpékség v1, owner decision 2026-12-03): a wide label, one card per demo, beside the ribbon of the real trace. At a wide screen the cards stand two to a row; in the narrow
@@ -603,6 +661,227 @@
   :root.vilag-var[data-cimke-tomor] .vf-cimke[data-cimke='be'] .vf-kartya p {
     font-size: 0.875rem;
     line-height: 1.25rem;
+  }
+
+  /* The Eset stop (Látványpékség v1, the Honlap stop's id): the case as three rows (a small label over its sentence), the package under it as label and value, the pill and the live-site link in the
+     cards' own action row. The label is the narrow column: the picture beside it is a portrait mosaic. Tokens only. */
+  :root.vilag-var .vf-sorok {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  :root.vilag-var .vf-sorok > div {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  :root.vilag-var .vf-sorok dt {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  :root.vilag-var .vf-sorok dd {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+
+  :root.vilag-var .vf-eset .vf-adat li {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+
+  :root.vilag-var .vf-ertek {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+  }
+
+  /* The Bizonyíték stop: a wide label, two areas side by side from 1000 px (one under the other below it); each area is its name over its sentence, the proofs as pill and link, and what it means.
+     The closing sentence stands across the foot. */
+  :root.vilag-var .vf-teruletek {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: terulet;
+  }
+
+  @media (min-width: 1000px) {
+    :root.vilag-var .vf-teruletek {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+  }
+
+  :root.vilag-var .vf-terulet {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--oldal);
+  }
+
+  :root.vilag-var .vf-terulet-cim::before {
+    counter-increment: terulet;
+    content: '0' counter(terulet);
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    letter-spacing: 0.06em;
+    color: var(--jel);
+  }
+
+  :root.vilag-var .vf-terulet .vf-cimke-szo {
+    margin-block-start: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  :root.vilag-var .vf-bizonyitekok {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root.vilag-var .vf-bizonyitekok li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    min-height: 44px;
+  }
+
+  :root.vilag-var .vf-bizonyitekok .vf-fajta {
+    padding: 0 0.5rem;
+    border: 1px solid var(--oldal);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  :root.vilag-var .vf-bizonyitekok .vf-jegyzet {
+    flex-basis: 100%;
+    margin-block-start: -0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  :root.vilag-var .vf-zaro {
+    margin-block-start: 0.25rem;
+    font-weight: 600;
+  }
+
+  /* The Bizalom stop: a wide label; who it is for and who it is not for side by side from 1000 px, each item with a small square in the data pen (for) or an empty one (not for), then the five steps
+     down a thin line with a node at each step, the first one filled (the scene behind the label is the same line of five nodes). */
+  :root.vilag-var .vf-bizalom-listak {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem 1.5rem;
+  }
+
+  @media (min-width: 1000px) {
+    :root.vilag-var .vf-bizalom-listak {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* the small labels of the stop ("Kinek való", the steps' times) are the same small capitals as the other stops' labels */
+  :root.vilag-var .vf-bizalom .vf-cimke-szo {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+  }
+
+  :root.vilag-var .vf-lista {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root.vilag-var .vf-lista li {
+    position: relative;
+    padding-inline-start: 1.125rem;
+  }
+
+  :root.vilag-var .vf-lista li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.5rem;
+    box-sizing: border-box;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid var(--jel);
+  }
+
+  :root.vilag-var .vf-lista-igen li::before {
+    background: var(--jel);
+  }
+
+  :root.vilag-var .vf-lista-nem li::before {
+    border-color: var(--tinta-halk);
+  }
+
+  :root.vilag-var .vf-kinek {
+    font-weight: 600;
+  }
+
+  :root.vilag-var .vf-kinek::after {
+    content: ':';
+  }
+
+  :root.vilag-var .vf-lepesek {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    margin-inline-start: 0.25rem;
+    padding: 0 0 0 1rem;
+    list-style: none;
+    border-inline-start: 1px solid var(--oldal);
+  }
+
+  :root.vilag-var .vf-lepesek li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 0.75rem;
+  }
+
+  :root.vilag-var .vf-lepesek li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(-1rem - 4px);
+    inset-block-start: 0.375rem;
+    box-sizing: border-box;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border: 1.5px solid var(--jel);
+    border-radius: 50%;
+    background: var(--papir);
+  }
+
+  :root.vilag-var .vf-lepesek li:first-child::before {
+    background: var(--jel);
+  }
+
+  @media (min-width: 1000px) {
+    :root.vilag-var .vf-lepesek li {
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+    }
+
+    :root.vilag-var .vf-lepesek .vf-cimke-szo {
+      grid-row: 1 / span 2;
+    }
+
+    :root.vilag-var .vf-lepesek li > :not(.vf-cimke-szo) {
+      grid-column: 2;
+    }
   }
 
   /* Every other label stands out of the flow at the top of its stop, so no stop's height depends on its label: the stops' scroll anchors (vilag-fooldal.ts horgonyok) stay where a jump

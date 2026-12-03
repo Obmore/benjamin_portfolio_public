@@ -11,7 +11,7 @@ import type { Szegmens } from './tipus'
 // A „Miért most?” első, harmadik és ötödik pontja: a /megrendeles/ gépkönyv-sorában egy bekezdésként, ebben a sorrendben áll (a tulajdonos döntése, 2026-11-18).
 const RENDELET_ALKALMAZAS = `${nagybetuvel(GEPRENDELET.nev)} ${GEPRENDELET.alkalmazasTol} alkalmazandó.`
 const RENDELET_10_EV = 'Az útmutatónak a gép várható élettartama alatt, de legalább a forgalomba hozataltól számított 10 évig online elérhetőnek kell lennie.'
-const GYARTO_FELEL = 'A megfelelésért a gyártó felel; ezt nem vállalom át.'
+export const GYARTO_FELEL = 'A megfelelésért a gyártó felel; ezt nem vállalom át.'
 
 export const GEPKONYV: Szegmens = {
   id: 'gepkonyv',
