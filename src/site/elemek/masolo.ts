@@ -261,6 +261,28 @@ function onClick(e: MouseEvent): void {
   )
 }
 
+/** The form's mail (Urlap.tsx): the four answers as the body of a mailto, composed in the visitor's own mail program. Nothing is sent from the page. */
+function urlapKuldes(e: SubmitEvent): void {
+  const f = e.target instanceof HTMLFormElement && e.target.matches('[data-urlap]') ? e.target : null
+  if (!f) return
+  e.preventDefault()
+  if (!f.reportValidity()) return
+  const ertek = (nev: string): string => (f.elements.namedItem(nev) as HTMLInputElement | HTMLTextAreaElement | null)?.value.trim() ?? ''
+  const d = f.dataset
+  const honnan = ertek('honnan')
+  const torzs = [
+    `${d.nev}: ${ertek('nev')}`,
+    `${d.email}: ${ertek('email')}`,
+    '',
+    d.miben ?? '',
+    ertek('miben'),
+    ...(honnan ? ['', `${d.honnan} ${honnan}`] : []),
+  ].join('\n')
+  const kimenet = f.querySelector<HTMLElement>('[data-urlap-allapot]')
+  if (kimenet) kimenet.textContent = d.kesz ?? ''
+  location.href = `mailto:${d.cimzett}?subject=${encodeURIComponent(d.targy ?? '')}&body=${encodeURIComponent(torzs)}`
+}
+
 let beindult = false
 
 /** Starts every contact end of the page: enables its key and draws its line. Safe to call more than once. */
@@ -270,6 +292,8 @@ export function cimmezoIndit(): void {
   if (!beindult) {
     beindult = true
     document.addEventListener('click', onClick)
+    document.addEventListener('submit', urlapKuldes)
   }
+  for (const gomb of document.querySelectorAll<HTMLButtonElement>('[data-urlap-js]')) gomb.disabled = false
   for (const root of roots) anlegen(root)
 }

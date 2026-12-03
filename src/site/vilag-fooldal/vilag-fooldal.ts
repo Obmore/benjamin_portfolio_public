@@ -184,13 +184,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     if (ok === 'horgony' || !vilagAktiv) return
     const celId =
-      megallo === 'nyitas'
-        ? null
-        : megallo === 'partnerek'
-          ? 'partnerek'
-          : megallo === 'kapcsolat'
-            ? 'kapcsolat'
-            : 'munkak'
+      megallo === 'nyitas' ? null : megallo === 'kapcsolat' ? 'kapcsolat' : 'munkak'
     const cel = celId ? document.getElementById(celId) : null
     try {
       if (megallo === 'nyitas') {

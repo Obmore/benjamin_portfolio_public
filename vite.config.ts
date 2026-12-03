@@ -11,14 +11,12 @@ import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
 import { OLDALAK, STATIKUS_OLDALAK } from './src/content/oldalak.ts'
-import { elesBuild, helyorzok, kapuUzenet, palyazatBuild } from './scripts/lib/helyorzo-kapu.mjs'
+import { elesBuild, helyorzok, kapuUzenet } from './scripts/lib/helyorzo-kapu.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const SITE = 'https://ottbenjamin.hu'
 // Éles build: a Deploy workflow állítja (ELES_BUILD=1). A helyőrző-kapu leállítja a buildet, ha egy oldalon „[KÉRDÉS: …]” maradt.
 const ELES = elesBuild()
-// The world's Pályázat chapter, src/content/kapcsolok.ts; every Vite instance of this config defines it the same way: the pages, the embedded render server, the world's own build.
-const PALYAZAT_DEFINE = { __VILAG_PALYAZAT__: JSON.stringify(palyazatBuild()) }
 
 /** The paper and chrome colours of both themes, read from the token file (the only place the palette is declared). */
 const temaErtekekFajlbol = (gyoker: string) => palettaErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'))
@@ -111,7 +109,6 @@ function oldalak(): Plugin {
       appType: 'custom',
       plugins: [react()],
       resolve: { alias: { '@': path.resolve(root, 'src') } },
-      define: PALYAZAT_DEFINE,
       // watch: null – különben a beágyazott szerver fájlfigyelői nyitva tartják a build folyamatát.
       server: { middlewareMode: true, hmr: false, ws: false, watch: null },
       optimizeDeps: { noDiscovery: true, include: [] },
@@ -185,7 +182,6 @@ function vilag(): Plugin {
         root,
         logLevel: 'warn',
         resolve: { alias: { '@': path.resolve(root, 'src') } },
-        define: { __EPITES_EV__: String(new Date().getFullYear()), ...PALYAZAT_DEFINE },
         build: {
           write: false,
           minify: true,
@@ -375,7 +371,6 @@ bemenetek['404'] = path.resolve(root, '404.html')
 export default defineConfig({
   base: '/',
   appType: 'mpa',
-  define: PALYAZAT_DEFINE,
   plugins: [react(), oldalak(), jelModul(), lapcsere(), pricePlaceholders(), kimenet(), vilag(), vilagUrl(), githubPagesPreview()],
   worker: { plugins: () => [vilagUrl()] },
   resolve: {

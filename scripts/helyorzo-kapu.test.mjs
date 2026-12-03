@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { elesBuild, helyorzok, kapuUzenet, palyazatBuild } from './lib/helyorzo-kapu.mjs'
+import { elesBuild, helyorzok, kapuUzenet } from './lib/helyorzo-kapu.mjs'
 
 const oldal = (utvonal, szoveg) => ({ utvonal, szoveg })
 
@@ -30,13 +30,6 @@ test('only ELES_BUILD=1 is a production build', () => {
   assert.equal(elesBuild({}), false)
   assert.equal(elesBuild({ ELES_BUILD: '0' }), false)
   assert.equal(elesBuild({ ELES_BUILD: 'true' }), false)
-})
-
-test('palyazatBuild includes the Pályázat chapter outside production and when VILAG_PALYAZAT=1', () => {
-  assert.equal(palyazatBuild({}), true)
-  assert.equal(palyazatBuild({ ELES_BUILD: '1' }), false)
-  assert.equal(palyazatBuild({ ELES_BUILD: '1', VILAG_PALYAZAT: '1' }), true)
-  assert.equal(palyazatBuild({ VILAG_PALYAZAT: '0' }), true)
 })
 
 test('the error message names the page, the placeholder and the fix', () => {

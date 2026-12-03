@@ -1,33 +1,10 @@
-import { JEL } from '@/content/fooldal'
 import { levelCim } from '@/content/alapadatok'
-import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, UJ_KEP, ertekMegjelenik, kartyaErtekek, type KartyaId } from '@/content/bemutatok'
-import { teny, type MunkaId } from '@/content/munkak'
-import { GEPKONYV } from '@/content/szegmensek/gepkonyv'
-import { LAPSZABASZAT } from '@/content/szegmensek/lapszabaszat'
-import { TERMEKLEIRAS } from '@/content/szegmensek/termekleiras'
+import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, ertekMegjelenik, kartyaErtekek } from '@/content/bemutatok'
+import { SZEGMENS_IDO, kartyaAdat } from '@/content/bemutatok-kartya'
 import { AFA, Kerdes, Kep, huf, useEpites } from '../util'
 import { Nyil } from './Nyil'
 
 const T = KARTYA_SZOVEG
-
-/** The time of a card's package, as its segment page states it (null: not stated yet; a demo without a package has no entry). */
-const SZEGMENS_IDO: Partial<Record<KartyaId, string | null>> = {
-  'termekoldal-ellenorzo': TERMEKLEIRAS.belepo.ido,
-  kezikonyv: GEPKONYV.belepo.ido,
-  lapszabaszat: LAPSZABASZAT.belepo.ido,
-}
-
-/** What a card shows for one bemutató: the existing three come from the works' facts (name, address, picture) and the home page's wording; the new one carries its own (src/content/bemutatok.ts). */
-function kartyaAdat(id: KartyaId) {
-  const a = KARTYAK[id]
-  if (id === 'termekoldal-ellenorzo') {
-    return { nev: a.nev ?? '', mireJo: a.mireJo ?? '', href: `/demos/${id}/`, kep: UJ_KEP }
-  }
-  const t = teny(id as MunkaId)
-  const mondat = JEL.munkak.tetelek.find((m) => m.id === id)?.mondat
-  if (!t.kep || !mondat) throw new Error(`BemutatoKartyak: a(z) ${id} bemutatónak nincs képe vagy főoldali mondata`)
-  return { nev: t.nev, mireJo: mondat, href: t.href, kep: t.kep }
-}
 
 /**
  * The demo cards (Látványpékség v1, brief item 2): what a demo is for, how long it takes, the price and the call to action. One card per demo that is in this build (a link never points at a

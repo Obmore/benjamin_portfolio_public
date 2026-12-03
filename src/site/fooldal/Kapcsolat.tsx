@@ -1,9 +1,10 @@
 import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
 import { Cimmezo } from '../elemek/Cimmezo'
+import { Urlap } from '../elemek/Urlap'
 
 /**
- * Contact: the H2 and the shared contact end (the address field with its copy key, the reply promise, the two text links). In world mode the box is the Kapcsolat stop's label
+ * Contact: the H2, the shared contact end (the address field with its copy key, the reply promise, the two text links) and the four-field form under a summary. In world mode the box is the Kapcsolat stop's label
  * (src/site/vilag-fooldal/cimkek-lap.ts): pinned under the address the world draws, at any width (`data-cimke-alul`); the class and the attribute do nothing on the plain page.
  */
 export function Kapcsolat() {
@@ -15,6 +16,7 @@ export function Kapcsolat() {
           {K.cim}
         </h2>
         <Cimmezo szoveg={K} />
+        <Urlap />
       </div>
     </section>
   )

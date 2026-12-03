@@ -1,32 +1,21 @@
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { KALAND as KALAND_ALAP } from '../src/content/kaland'
+import { KALAND } from '../src/content/kaland'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak'
-import { IDOVONAL } from '../src/content/tapasztalat'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak'
-import { PALYAZAT } from '../src/content/palyazat'
-import { evekAdat } from '../src/vilag/evek'
 import { GAZDAG_HATASOK, RETEGEK } from '../src/vilag/hatasok'
-import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, SZAKASZOK, jelenetPl, type FejezetId } from '../src/vilag/idovonal'
+import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, type FejezetId } from '../src/vilag/idovonal'
 import { JELFUTAS_VEGE } from '../src/vilag/jelfutas'
 import { palya } from '../src/vilag/palya'
-import { palyazatAdat } from '../src/vilag/palyazat'
 import { LEPESEK } from '../src/vilag/toltes'
 import { toltesIndex } from '../src/vilag/toltoszal'
 import { ALAP_HATASOK } from '../src/vilag/utofeldolgozas'
 import { token } from './support/tema'
 import type { Allapot, Beallitas, BezarOk, NezetId, Vilag } from '../src/vilag/tipusok'
-// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
-const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 /** A chapter's rest position (its route key), by id. */
 const nyug = (id: FejezetId): number => FEJEZETEK.find((f) => f.id === id)!.nyugalom
-/** The route position where scene `jelenet` has its own progress `pl`. */
-const jelenetHely = (jelenet: string, pl: number): number => {
-  const sz = SZAKASZOK.find((x) => x.jelenet === jelenet)!
-  return sz.tol + pl * (sz.ig - sz.tol)
-}
 /** The formation chapters' keys: the route lane names each by its caption's title. */
-const KEPZES_NEVEK = { munkak: KALAND.munkak.cim, evek: KALAND.evek.cim, palyazat: KALAND.palyazat.cim, kapcsolat: KALAND.kapcsolat.cim } as const
+const KEPZES_NEVEK = { munkak: KALAND.munkak.cim, kapcsolat: KALAND.kapcsolat.cim } as const
 
 // The adventure world's engine (src/vilag/, built into dist/vilag/vilag-<hash>.js; thread V2). The home page links the bundle through its world mode (e2e/vilag-fooldal.spec.ts); this spec drives the engine directly: it imports the built
 // file into a real built page (/aszf/ stands in for the page the world will cover) and drives it through its public face (`keszit`, `Vilag`).
@@ -810,7 +799,7 @@ test('the look follows the route (Mérőműszer, Áramlás in the flight, Színp
   await nyit(page, { proba: SZOFTVERES, nyugodt: true })
   await csakVaszon(page)
   const E = ELSO_SZAKASZ
-  for (const [p, nev] of [[0, 'muszer'], [0.35 * E, 'aramlas'], [E, 'szinpad'], [nyug('munkak'), 'szinpad'], [nyug('evek'), 'muszer'], [nyug('palyazat'), 'szinpad'], [1, 'aramlas']] as const) {
+  for (const [p, nev] of [[0, 'muszer'], [0.35 * E, 'aramlas'], [E, 'szinpad'], [nyug('munkak'), 'szinpad'], [1, 'aramlas']] as const) {
     await ugrik(page, p)
     expect((await allapot(page)).nezet, `at ${p}`).toBe(nev)
   }
@@ -956,7 +945,7 @@ test('a phone-sized viewport starts on the light tier: Mérőműszer all the way
   expect(a).toMatchObject({ szint: 'konnyu', db: 30000, nezet: 'muszer' })
   expect(a.retegek).toMatchObject({ tukor: false, racs: true, felirat: true })
   expect(GAZDAG_HATASOK.every((n) => !a.hatasok[n].be)).toBe(true)
-  for (const p of [0.35 * ELSO_SZAKASZ, ELSO_SZAKASZ, nyug('munkak'), nyug('palyazat'), 1]) {
+  for (const p of [0.35 * ELSO_SZAKASZ, ELSO_SZAKASZ, nyug('munkak'), 1]) {
     await ugrik(page, p)
     expect((await allapot(page)).nezet, 'the light tier never leaves Mérőműszer').toBe('muszer')
   }
@@ -1004,15 +993,15 @@ test('the review build\'s keys switch the look, the effects and the layers; a vi
   await expect(masik.getByRole('button', { name: '50 %' })).toHaveCount(0)
 })
 
-test('the "Mérés" key measures twenty-one rows (each effect and layer alone against the bare base, then the look as it stands, then each formation chapter, a hand-over, the games and the opening picture) and restores every switch', async ({ page }) => {
+test('the "Mérés" key measures eighteen rows (each effect and layer alone against the bare base, then the look as it stands, then each formation chapter, a hand-over, the games and the opening picture) and restores every switch', async ({ page }) => {
   await nyit(page, { proba: SZOFTVERES, diagnosztika: true })
   const sorok = await page.evaluate(() => window.__v.merj(8))
-  expect(sorok).toHaveLength(21)
-  expect(sorok.map((s) => s.split(' ·')[0])).toEqual(['alap', 'alap', '+ mélységélesség', '+ fénycsóva', '+ por', '+ több részecske', '+ rács', '+ tükör', 'nézet így (Mérőműszer)', 'nézet így (Áramlás)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Mérőműszer)', 'nézet így (Színpad)', 'nézet így (Áramlás)', 'nézet így, két jelenet (Színpad)', 'Honlap szórás (Színpad)', 'Évek kiemelés (Mérőműszer)', 'Kapcsolat újragépelés (Áramlás)', 'nyitókép (Mérőműszer)'])
+  expect(sorok).toHaveLength(18)
+  expect(sorok.map((s) => s.split(' ·')[0])).toEqual(['alap', 'alap', '+ mélységélesség', '+ fénycsóva', '+ por', '+ több részecske', '+ rács', '+ tükör', 'nézet így (Mérőműszer)', 'nézet így (Áramlás)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Színpad)', 'nézet így (Áramlás)', 'nézet így, két jelenet (Áramlás)', 'Honlap szórás (Színpad)', 'Kapcsolat újragépelés (Áramlás)', 'nyitókép (Mérőműszer)'])
   expect(sorok[0], 'the base draws the 60,000 of the full tier').toMatch(/60k/)
   expect(sorok[5], 'the effect "több részecske" alone draws 150,000').toMatch(/150k/)
   expect(sorok[11]).toMatch(/skála 0\.7/)
-  expect(sorok[16], 'the hand-over row draws the two scenes at once, at the centre of the second hand-over').toMatch(new RegExp(`mélység ${ATMENET_KOZEP[1]} `))
+  expect(sorok[14], 'the hand-over row draws the two scenes at once, at the centre of the second hand-over').toMatch(new RegExp(`mélység ${ATMENET_KOZEP[1]} `))
   const a = await allapot(page)
   expect(GAZDAG_HATASOK.every((n) => a.hatasok[n].be) && RETEGEK.every((n) => a.retegek[n]), 'every switch is back where it was').toBe(true)
   expect(a).toMatchObject({ nezetRogzitett: null, db: 150000, skala: 1 })
@@ -1104,14 +1093,11 @@ test.describe('chapters 0 to 2 as a scene', () => {
 })
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// V4, V6, V5: chapters 3 to 5 are scenes of their own (the diagram of the years, the sheets of the dossier, the address). What a software frame proves: each chapter's scene is the one drawn at its key,
+// V4, V6, V5: chapters 3 and 4 are scenes of their own (the works station, the address; the diagram of the years and the sheets of the dossier left the route on 2026-12-03). What a software frame proves: each chapter's scene is the one drawn at its key,
 // the hand-over draws two, every caption, readout and label is the content file's own text, and the twin has every one of them. How they look is for the owner's eyes on a real GPU.
-test.describe('chapters 3 to 5 as scenes', () => {
+test.describe('chapters 3 and 4 as scenes', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  const epites = Math.max(new Date().getFullYear(), ...IDOVONAL.map((i) => i.veg ?? i.kezdet))
-  const evekD = evekAdat(IDOVONAL, epites)
-  const palyD = palyazatAdat(KALAND.palyazat.lapok)
   const opacity = async (e: ReturnType<Page['locator']>): Promise<number> => Number(await e.evaluate((x) => getComputedStyle(x).opacity))
   const lathatoSzovegek = (page: Page, tip: string): Promise<string[]> =>
     page.locator(`.vilag-felirat[data-tip="${tip}"]`).evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) > 0.05).map((e) => e.textContent ?? ''))
@@ -1139,40 +1125,18 @@ test.describe('chapters 3 to 5 as scenes', () => {
     await expect(cim.locator('[data-fejezet="munkak"]')).toContainText(KALAND.munkak.mondat)
     await expect(olvasat(page)).toHaveText(KALAND.munkak.tetelek.find((t) => t.id === ALLOMAS_MUNKAK[0])!.cim)
 
-    // Évek: the lanes' areas as the page writes them and the year of every cell, nothing else; the readout names the span and the number of periods
-    await ugrik(page, nyug('evek'))
-    await expect(cim.locator('[data-fejezet="evek"]')).toContainText(KALAND.evek.mondat)
-    await expect(cim.locator('[data-fejezet="evek"]')).toContainText(KALAND.evek.zaro)
-    expect((await lathatoSzovegek(page, 'terulet')).sort()).toEqual(IDOVONAL.map((i) => i.terulet).sort())
-    expect(await lathatoSzovegek(page, 'ev')).toEqual(evekD.tengely.cellak.map(String))
-    const c = evekD.tengely.cellak
-    await expect(olvasat(page)).toHaveText(KALAND.evek.osszkep(c[0], c[c.length - 1], IDOVONAL.length))
-    // while the cursor sweeps the years the readout follows the year under it
-    await ugrik(page, jelenetHely('evek', 0.304))
-    await expect(olvasat(page)).toHaveText(new RegExp(`^(${c.join('|')}) \\u00b7 \\d+\\u00a0időszak$`))
-
-    // Pályázat: one sheet per thing he named, in the sentence's order, each with its title and its sentence; the readout names the sheet in the light
-    await ugrik(page, nyug('palyazat'))
-    await expect(cim.locator('[data-fejezet="palyazat"]')).toContainText(KALAND.palyazat.vallalas)
-    await expect(cim.locator('[data-fejezet="palyazat"]')).toContainText(KALAND.palyazat.hatar)
-    expect(await lathatoSzovegek(page, 'lapcim')).toEqual(KALAND.palyazat.lapok.map((l) => l.cim))
-    expect(await lathatoSzovegek(page, 'lapszoveg')).toEqual(KALAND.palyazat.lapok.map((l) => l.mondat))
-    const pl = jelenetPl('palyazat', nyug('palyazat'))
-    await expect(olvasat(page)).toHaveText(KALAND.palyazat.lapok[palyD.minta(pl, 1.6) ?? 0].cim)
-
     // Kapcsolat: the stage carries no label (the address is drawn by the particles and is real text in the page's contact line and in the twin), the readout is the response time
     await ugrik(page, nyug('kapcsolat'))
     await expect(cim.locator('[data-fejezet="kapcsolat"]')).toContainText(KALAND.kapcsolat.mondat)
     await expect(cim.locator('[data-fejezet="kapcsolat"]')).toContainText(KALAND.kapcsolat.valaszido)
     expect(await lathatoSzovegek(page, 'terulet')).toHaveLength(0)
-    expect(await lathatoSzovegek(page, 'lapcim')).toHaveLength(0)
     await expect(olvasat(page)).toHaveText(KALAND.kapcsolat.valaszido)
     await expect(dialog(page).getByRole('link', { name: KALAND.kapcsolat.felirat, exact: true })).toHaveAttribute('href', KALAND.kapcsolat.href)
   })
 
   test('the hand-over draws two scenes at once with weights that add up to one; at the chapter\'s own key only one is drawn', async ({ page }) => {
     await nyit(page, { proba: SZOFTVERES, nyugodt: true })
-    const par = [['reszecskek', 'munkak'], ['munkak', 'evek'], ['evek', 'palyazat'], ['palyazat', 'kapcsolat']] as const
+    const par = [['reszecskek', 'munkak'], ['munkak', 'kapcsolat']] as const
     for (const [i, k] of ATMENET_KOZEP.entries()) {
       await ugrik(page, k)
       const a = await allapot(page)
@@ -1186,7 +1150,7 @@ test.describe('chapters 3 to 5 as scenes', () => {
     expect((await allapot(page)).jelenetek.map((j) => j.id)).toEqual(['reszecskek'])
   })
 
-  test('every chapter\'s frame is lit, dark around it and different from the others; the diagram builds along the route', async ({ page }) => {
+  test('every chapter\'s frame is lit, dark around it and different from the others', async ({ page }) => {
     await nyit(page, { proba: SZOFTVERES, nyugodt: true })
     await csakVaszon(page)
     const kepek: Kep[] = []
@@ -1199,40 +1163,24 @@ test.describe('chapters 3 to 5 as scenes', () => {
       kepek.push(k)
     }
     for (let i = 1; i < kepek.length; i++) expect(Buffer.compare(kepek[i - 1].png, kepek[i].png)).not.toBe(0)
-    // the diagram of the years is built by the cursor: early on there is less of it lit than at the end
-    await ugrik(page, jelenetHely('evek', 0.275))
-    const korai = await vaszonKep(page)
-    await ugrik(page, nyug('evek'))
-    const kesz = await vaszonKep(page)
-    expect(Buffer.compare(korai.png, kesz.png)).not.toBe(0)
   })
 
-  test('the twin has every chapter\'s words: the page\'s own table, the sheets with the sentence and the limit, the address as a link, the response time and the talk request', async ({ page }) => {
+  test('the twin has every chapter\'s words: the works, the address as a link, the response time and the talk request', async ({ page }) => {
     await nyit(page, { proba: SZOFTVERES, nyugodt: true })
     const iker = page.locator('.vilag-iker')
-    for (const h of [KALAND.munkak.cim, KALAND.evek.cim, KALAND.palyazat.cim, KALAND.kapcsolat.cim]) await expect(dialog(page).getByRole('heading', { name: h, exact: true })).toHaveCount(1)
+    for (const h of [KALAND.munkak.cim, KALAND.kapcsolat.cim]) await expect(dialog(page).getByRole('heading', { name: h, exact: true })).toHaveCount(1)
     // the works: the station's order, each with the home page's own title, sentence and link
     for (const id of ALLOMAS_MUNKAK) {
       const t = KALAND.munkak.tetelek.find((x) => x.id === id)!
       await expect(dialog(page).getByRole('heading', { name: t.cim, exact: true })).toHaveCount(1)
       await expect(iker).toContainText(t.mondat)
     }
-    await expect(iker).toContainText(KALAND.evek.mondat)
-    await expect(iker).toContainText(KALAND.evek.zaro)
-    for (const sor of KALAND.evek.sorok) {
-      await expect(iker.getByRole('row').filter({ hasText: sor.terulet })).toContainText(sor.ev)
-    }
-    await expect(iker.getByRole('row')).toHaveCount(KALAND.evek.sorok.length + 1)
-    await expect(iker).toContainText(KALAND.palyazat.vallalas)
-    await expect(iker).toContainText(KALAND.palyazat.hatar)
-    for (const l of KALAND.palyazat.lapok) await expect(iker.getByRole('listitem').filter({ hasText: `${l.cim}: ${l.mondat}` })).toHaveCount(1)
-    await expect(iker.getByRole('link', { name: KALAND.palyazat.level.nev, exact: true })).toHaveAttribute('href', KALAND.palyazat.level.href)
     await expect(iker.getByRole('link', { name: KALAND.kapcsolat.adat, exact: true })).toHaveAttribute('href', KALAND.kapcsolat.href)
     await expect(iker).toContainText(KALAND.kapcsolat.valaszido)
     await expect(iker.getByRole('link', { name: KALAND.kapcsolat.beszelgetes.felirat, exact: true })).toHaveAttribute('href', KALAND.kapcsolat.beszelgetes.href)
   })
 
-  test('on a phone-sized screen the three chapters still draw, keep the page free of a horizontal scroll and do not print a label over the strips of the controls', async ({ page }) => {
+  test('on a phone-sized screen the two formation chapters still draw, keep the page free of a horizontal scroll and do not print a label over the strips of the controls', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 })
     await nyit(page, { proba: SZOFTVERES, nyugodt: true })
     await csakVaszon(page)

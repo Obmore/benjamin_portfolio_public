@@ -1,19 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { KALAND as KALAND_ALAP } from '../src/content/kaland'
-import { GEPADAT_SOROK } from '../src/content/panelek'
-import { PALYAZAT } from '../src/content/palyazat'
+import { KARTYA_SORREND } from '../src/content/bemutatok'
+import { kartyaSzovegek } from '../src/content/bemutatok-kartya'
+import { KALAND } from '../src/content/kaland'
 import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
-// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
-const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
 
 // Stage 3 of the world home page: the information panels and their rhythm (docs/vilag-panelek.md §8). The stops are the stage-1 sections
-// (src/site/fooldal/VilagMegallok.tsx and the Nyitás, Partnerek, Kapcsolat sections); their layout is in the page's own stylesheet (fooldal/vilag-elrendezes.css),
+// (src/site/fooldal/VilagMegallok.tsx and the Nyitás and Kapcsolat sections); their layout is in the page's own stylesheet (fooldal/vilag-elrendezes.css),
 // so it is there from the first paint. Chromium on SwiftShader, the world admitted through the CI hook, as in e2e/vilag-fooldal.spec.ts.
 test.describe.configure({ timeout: 240_000 })
 
-/** The panels: the four chapter panels, the works' labels and the two page sections that are panels in world mode (the opening is a first screen, not a sticky panel). */
-const PANEL = '.vf-panel, #partnerek > .in, #kapcsolat > .in'
+/** The panels: the Bemutatók and Honlap panels, the works' labels and the one page section that is a panel in world mode (the opening is a first screen, not a sticky panel). */
+const PANEL = '.vf-panel, #kapcsolat > .in'
 
 // Window.__vilagProba and Window.__vilagFooldal are declared by e2e/vilag-fooldal.spec.ts (one global declaration for the e2e project).
 
@@ -53,15 +51,15 @@ async function panelekFedokMost(page: Page): Promise<void> {
       return { hatter: s.backgroundColor, szuro: s.backdropFilter, tulcsord: s.overflow, attetszo: s.opacity }
     }),
   )
-  // the four chapter panels, the two page sections, and one label per work (each work's label is a panel while the label layer does not pin it)
-  expect(panelek).toHaveLength(6 + MUNKA_MEGALLOK.length)
+  // the two stop panels, the Kapcsolat section, and one label per work (each work's label is a panel while the label layer does not pin it)
+  expect(panelek).toHaveLength(3 + MUNKA_MEGALLOK.length)
   for (const p of panelek) {
     expect(p.hatter).toMatch(/^rgb\(/) // rgb(), not rgba(): alpha 1
     expect(p.szuro === 'none' || p.szuro === '').toBe(true)
     expect(p.tulcsord).toBe('visible')
     expect(p.attetszo).toBe('1')
   }
-  const r = await new AxeBuilder({ page }).include('.vf-megallok').include('#partnerek').include('#kapcsolat').withRules(['color-contrast']).analyze()
+  const r = await new AxeBuilder({ page }).include('.vf-megallok').include('#kapcsolat').withRules(['color-contrast']).analyze()
   expect(r.violations).toEqual([])
 }
 
@@ -93,7 +91,7 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
   await test.step('opaque, unclipped panels pass axe contrast (light)', () => panelekFedok(page))
 
   await test.step('at each chapter the camera is at that chapter while its panel is in view', async () => {
-    for (const id of ['gepadat', 'honlap', 'evek', 'palyazat'] as const) {
+    for (const id of ['bemutatok', 'honlap'] as const) {
       await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
       await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { timeout: 30_000 }).toBe(id)
       // the stop is current as soon as the smooth scroll passes the midpoint; the panel is in view once the scroll has ended
@@ -109,15 +107,13 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
   // The old rhythm (a gap after each panel where no panel is in view) gave way on 2026-12-01 to the label layer (owner decision "A munkák a világban"): the current stop's label is pinned
   // in a room of its own and the world draws its object beside it, never under it. e2e/vilag-fooldal.spec.ts checks that at every stop.
 
-  await test.step('one fact, one place: the range sentence and the simulated-data notice once, every hung label in the panels', async () => {
+  await test.step('one fact, one place: the simulated-data notice once, every card string of the build in the Bemutatók panel', async () => {
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
     const szoveg = await fooSzoveg(page)
-    expect(elofordul(szoveg, KALAND.gepadat.ikerOsszegzes)).toBe(1)
     expect(elofordul(szoveg, KALAND.gepadat.szimulalt)).toBe(1)
-    for (const s of GEPADAT_SOROK) expect(szoveg, `the hung label "${s}"`).toContain(ny(s))
+    // the small labels of a card are set in capitals (innerText gives them as drawn), so the comparison ignores case
+    for (const s of kartyaSzovegek(KARTYA_SORREND)) expect(szoveg.toLowerCase(), `the card string "${s}"`).toContain(ny(s).toLowerCase())
     for (const s of [KALAND.gepadat.feliratok.szeles, KALAND.gepadat.feliratok.magas]) expect(elofordul(szoveg, s)).toBe(1)
-    for (const s of KALAND.evek.sorok) expect(szoveg).toContain(ny(s.terulet))
-    for (const l of KALAND.palyazat.lapok) expect(szoveg).toContain(ny(l.mondat))
   })
 })
 
@@ -126,7 +122,7 @@ test('dark theme: opaque, unclipped panels pass axe contrast', async ({ page }) 
   await panelekFedok(page)
 })
 
-/** Waits until the stop's label is pinned, the world has the stop's object on screen (Partnerek has none) and the camera is at the stop; returns the label, the object and the world's frame. */
+/** Waits until the stop's label is pinned, the world has the stop's object on screen (every stop has one) and the camera is at the stop; returns the label, the object and the world's frame. */
 async function telefonCimke(page: Page, id: MegalloId) {
   type D = { x0: number; y0: number; x1: number; y1: number }
   let ki: { cimke: D; doboz: D | null; keret: D | null; savAlja: number } | null = null
@@ -139,7 +135,7 @@ async function telefonCimke(page: Page, id: MegalloId) {
             const a = window.__vilagFooldal?.vilag()?.allapot()
             const el = document.querySelector<HTMLElement>(`[data-vilag-megallo="${m}"] .vf-cimke`)
             const t = a?.targyak.find((x) => x.id === m) ?? null
-            if (!a || !el || el.dataset.cimke !== 'be' || (m !== 'partnerek' && !t) || Math.abs(a.p - cel) > 1e-3) return null
+            if (!a || !el || el.dataset.cimke !== 'be' || !t || Math.abs(a.p - cel) > 1e-3) return null
             if (!a.keret || Object.values(a.keret).some((v) => Math.abs(v - Math.round(v)) > 1e-6)) return null
             const r = el.getBoundingClientRect()
             return { cimke: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }, doboz: t ? t.doboz : null, keret: a.keret, savAlja: document.querySelector('[data-vilag-sav]')?.getBoundingClientRect().bottom ?? 0 }
@@ -162,7 +158,7 @@ test('on a phone each label stands in the band at the bottom, off its object, th
   await page.setViewportSize({ width: 360, height: 740 })
   await vilagNyit(page)
   for (const d of await page.locator('.vf-reszlet').all()) expect(await d.evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false)
-  for (const id of ['gepadat', 'honlap', 'evek', 'palyazat', 'partnerek', 'kapcsolat'].filter((x) => MEGALLOK.includes(x as MegalloId)) as MegalloId[]) {
+  for (const id of ['bemutatok', 'honlap', 'kapcsolat'].filter((x) => MEGALLOK.includes(x as MegalloId)) as MegalloId[]) {
     await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
     const c = await telefonCimke(page, id)
     const ki = JSON.stringify(c)

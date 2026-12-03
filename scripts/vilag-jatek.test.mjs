@@ -3,22 +3,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { MINTAK, blokkAtlag, blokkRacs, honlapRGBA, honlapSorrend as tartalomSorrend } from '../src/content/mintak.ts'
-import { IDOVONAL } from '../src/content/tapasztalat.ts'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal.ts'
-import { CSOPORT_MAX } from '../src/vilag/cel.ts'
-import { EV, evekAdat } from '../src/vilag/evek.ts'
 import { szondaMinta } from '../src/vilag/feliratok.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, jelenetPl } from '../src/vilag/idovonal.ts'
 import {
   BURST_LECSENGES,
   HOSSZU_NYOMAS,
   JATEK_ESEMENY,
-  KIEMELES_HALVANY,
-  KIEMELES_IDO,
   KOPPINTAS_IDO,
   KOPPINTAS_MOZGAS,
   NEM_VILAG,
-  SAV_TAV,
   UJRAGEPELES_HOSSZ,
   blokkKepponton,
   burstErosseg,
@@ -32,9 +26,7 @@ import {
   honlapSorozat,
   honlapSorrend,
   kepre,
-  kiemelesAlfa,
   nyomasFajta,
-  savAt,
   ujragepeles,
   ujragepelesAllas,
   vilagKattintas,
@@ -47,7 +39,6 @@ import path from 'node:path'
 import { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { gepadatAdatOlvas, gepadatAdatok, gepadatOlvasat } from '../src/content/gepadat-olvasat.ts'
 
 const G = MINTAK.gepadat
 const H = MINTAK.honlap
@@ -66,7 +57,7 @@ function elsoVp(pl, asp = SW / SH) {
   return { vp: matrix(p.eye, p.tgt, FOV, asp, p.shift ?? 0), eye: p.eye, forma: p.forma, feny: null, kep: null }
 }
 
-test('the contract: one event name, and the four games', () => {
+test('the contract: one event name', () => {
   assert.equal(JATEK_ESEMENY, 'vilag:jatek')
 })
 
@@ -181,67 +172,6 @@ test('Honlap: the button walks a fixed order of content blocks, never the backgr
   assert.equal(honlapSorozat(0, []), null)
 })
 
-test('Évek: from the overview, each lane\'s channel names that lane, a point between two names the nearer, a far point names none', () => {
-  const E = evekAdat(IDOVONAL, 2026)
-  assert.equal(E.savok.length, IDOVONAL.length)
-  assert.ok(E.savok.length <= CSOPORT_MAX, 'every lane has a group of its own')
-  const pl = jelenetPl('evek', nyugalom('evek'))
-  for (const asp of [0.6, 1.6]) {
-    const sh = 800
-    const sw = sh * asp
-    const c = E.poz(pl, asp, NEZETEK.muszer.kamera)
-    const vp = matrix(c.eye, c.tgt, c.fov, asp, c.shift ?? 0)
-    const kozepek = E.savok.map((s) => kepre(vp, [(s.xA + s.xB) / 2, EV.mag, s.z], sw, sh))
-    E.savok.forEach((_, i) => assert.equal(savAt(E.savok, vp, sw, sh, kozepek[i].x, kozepek[i].y), i, `aspect ${asp}, lane ${i}`))
-    // between lanes 1 and 2, a third of the way: lane 1 is nearer
-    const a = kozepek[1]
-    const b = kozepek[2]
-    const kozel = savAt(E.savok, vp, sw, sh, a.x + (b.x - a.x) / 3, a.y + (b.y - a.y) / 3)
-    assert.ok(kozel === 1 || kozel === null, `nearer lane or none (${kozel})`)
-    assert.equal(savAt(E.savok, vp, sw, sh, -1000, -1000), null)
-  }
-  assert.ok(SAV_TAV > 0)
-})
-
-test('Évek: the kept lane stays bright, the others dim by the set amount, nothing dims when nothing is chosen', () => {
-  const n = IDOVONAL.length
-  const a = kiemelesAlfa(n, 2, 1)
-  assert.equal(a.length, CSOPORT_MAX * 4)
-  for (let g = 0; g < n; g++) assert.equal(a[g * 4 + 3], g === 2 ? 1 : Math.fround(1 - KIEMELES_HALVANY), `group ${g}`)
-  for (let g = 0; g < CSOPORT_MAX; g++) assert.deepEqual([a[g * 4], a[g * 4 + 1], a[g * 4 + 2]], [0, 0, 0], 'no group moves')
-  assert.ok(kiemelesAlfa(n, null, 1).every((v, i) => (i % 4 === 3 ? v === 1 : v === 0)))
-  assert.ok(kiemelesAlfa(n, 3, 0).every((v, i) => (i % 4 === 3 ? v === 1 : v === 0)), 'strength 0 is no dimming')
-  assert.equal(kiemelesAlfa(n, 1, 0.5)[3], Math.fround(1 - KIEMELES_HALVANY * 0.5))
-  // more lanes than groups: the last group is shared and stays bright when one of its lanes is kept
-  assert.equal(kiemelesAlfa(12, 10, 1)[(CSOPORT_MAX - 1) * 4 + 3], 1)
-})
-
-test('Évek: the scene keeps one lane bright through its own groups, at once when asked and over KIEMELES_IDO otherwise, and the kept lane stays kept while the others brighten', () => {
-  const E = evekAdat(IDOVONAL, 2026)
-  const n = E.savok.length
-  const alfa = () => Array.from(E.csoportok(0))
-  const vart = (kept, ero) => Array.from(kiemelesAlfa(n, kept, ero))
-  assert.deepEqual(alfa(), vart(null, 0), 'nothing chosen: every group bright')
-  E.kiemel(2, true)
-  assert.deepEqual(alfa(), vart(2, 1))
-  assert.equal(E.kiemelesLep(1 / 60), false, 'at rest nothing moves')
-  E.kiemel(null, true)
-  assert.deepEqual(alfa(), vart(null, 0))
-  E.kiemel(4)
-  assert.deepEqual(alfa(), vart(4, 0), 'the dimming has not started')
-  assert.equal(E.kiemelesLep(KIEMELES_IDO / 2), true)
-  assert.deepEqual(alfa(), vart(4, 0.5))
-  E.kiemelesLep(KIEMELES_IDO)
-  assert.deepEqual(alfa(), vart(4, 1))
-  E.kiemel(null)
-  E.kiemelesLep(KIEMELES_IDO / 2)
-  assert.deepEqual(alfa(), vart(4, 0.5), 'fading out, lane 4 is still the kept one')
-  E.kiemelesLep(Infinity)
-  assert.deepEqual(alfa(), vart(null, 0))
-  assert.equal(E.kiemelesLep(1 / 60), false)
-  assert.ok(KIEMELES_IDO > 0 && KIEMELES_IDO <= 0.5, 'a short ease')
-})
-
 test('Kapcsolat: the replay starts from nothing, types the whole address in its time, never shows more than the route does, and leaves the route\'s clock alone otherwise', () => {
   const teljes = 1.3
   assert.equal(ujragepeles(0.8, null, 10, teljes), 0.8)
@@ -279,14 +209,14 @@ test('press kinds: a short still press is a tap, a long still press is a long pr
   assert.equal(nyomasFajta(0, 12, 900), null)
 })
 
-test('Gépadat: at the Gépadat stop, the minute the e2e spec taps (102) is on screen and the probe names it back, wide and narrow', () => {
+test('Gépadat: at the Bemutatók stop (the ribbon rest position), the minute the e2e spec taps (102) is on screen and the probe names it back, wide and narrow', () => {
   for (const [w, h] of [
     [1280, 720],
     [360, 740],
   ]) {
     const asp = w / h
-    const pl = jelenetPl('reszecskek', MEGALLO_P.gepadat)
-    const poz = P.poz(pl, asp, nezetAt(MEGALLO_P.gepadat).kamera)
+    const pl = jelenetPl('reszecskek', MEGALLO_P.bemutatok)
+    const poz = P.poz(pl, asp, nezetAt(MEGALLO_P.bemutatok).kamera)
     const vp = matrix(poz.eye, poz.tgt, FOV, asp, poz.shift)
     const pt = gepadatPont(P, 102, vp, w, h)
     assert.ok(pt && pt.x >= 0 && pt.x <= w && pt.y >= 0 && pt.y <= h, `minute 102 on screen at ${w}x${h}`)
@@ -328,25 +258,6 @@ after(async () => {
   await vite.close()
 })
 const { KALAND } = await vite.ssrLoadModule('/src/content/kaland.ts')
-
-test('Gépadat: the range carries only the values, and the page formats every minute exactly as the content does', () => {
-  const a = gepadatAdatok(G.ertekek, G.kezdetPerc)
-  const tokenek = a['data-ertekek'].split(' ')
-  assert.equal(tokenek.length, N)
-  for (const t of tokenek) {
-    assert.match(t, /^-?\d+(?:\.\d)?$/)
-  }
-  const vissza = gepadatAdatOlvas(a['data-ertekek'], a['data-kezdet'])
-  assert.notEqual(vissza, null)
-  assert.equal(vissza.kezdetPerc, G.kezdetPerc)
-  for (let i = 0; i < N; i++) {
-    assert.equal(gepadatOlvasat(i, vissza.ertekek[i], vissza.kezdetPerc), KALAND.gepadat.olvasat(i), `minute ${i}`)
-  }
-  assert.equal(gepadatAdatOlvas('51.5 x', '360'), null)
-  assert.equal(gepadatAdatOlvas('51.5', '6:00'), null)
-  assert.equal(gepadatAdatOlvas(undefined, '360'), null)
-  assert.equal(gepadatAdatOlvas('', '360'), null)
-})
 
 test('Honlap burst: the burst decays exponentially and scales pointer strength up to the cap', () => {
   assert.equal(BURST_LECSENGES, 3)
@@ -458,30 +369,4 @@ test('Honlap sentence: formats 1-indexed row and column numbers and inclusive pi
   assert.ok(utolso.includes(`${H.kep.szelesseg - 1}.`))
   assert.ok(utolso.includes(`${H.kep.magassag - 1}.`))
   assert.ok(!utolso.includes('{'))
-})
-
-test('Évek panel: a visible output under the range names the chosen row, the same text as the range value text, and starts on "nothing highlighted"', async () => {
-  const { createElement } = await import('react')
-  const { renderToStaticMarkup } = await import('react-dom/server')
-  const { VilagMegallok } = await vite.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
-  const html = renderToStaticMarkup(createElement(VilagMegallok))
-  const nyito = html.match(/<div\b[^>]*\bdata-jatek="evek"[^>]*>/)
-  assert.notEqual(nyito, null)
-  const blokk = html.slice(nyito.index, html.indexOf('</div>', nyito.index))
-  const input = blokk.match(/<input\b[^>]*>/)
-  assert.notEqual(input, null)
-  const output = blokk.match(/<output\b([^>]*)>([^<]*)<\/output>/)
-  assert.notEqual(output, null, 'the Évek control has an output')
-  assert.ok(blokk.indexOf(output[0]) > blokk.indexOf(input[0]), 'the output sits under the range')
-  const attr = (tag, nev) => {
-    const m = tag.match(new RegExp(`\\b${nev}="([^"]*)"`))
-    return m ? m[1] : null
-  }
-  assert.equal(attr(output[0], 'aria-live'), 'off')
-  assert.equal(attr(output[0], 'for'), attr(input[0], 'id'))
-  assert.equal(output[2], KALAND.jatek.evek.nincs)
-  assert.equal(attr(input[0], 'aria-valuetext'), KALAND.jatek.evek.nincs)
-  const szovegek = JSON.parse(attr(input[0], 'data-szovegek').replaceAll('&quot;', '"'))
-  assert.equal(szovegek[0], KALAND.jatek.evek.nincs)
-  assert.equal(szovegek.length, IDOVONAL.length + 1)
 })

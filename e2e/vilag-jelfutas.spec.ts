@@ -33,13 +33,13 @@ test('J1: at the top of the page the opening picture is the whole picture and th
   expect(a?.jelenetek.find((j) => j.id === 'reszecskek')?.suly, 'the ribbon has no weight at the top').toBeLessThan(0.01)
 })
 
-test('J2: at the Gépadat stop the ribbon of the real trace has taken over and the opening picture is gone', async ({ page }) => {
+test('J2: at the Bemutatók stop the ribbon of the real trace has taken over and the opening picture is gone', async ({ page }) => {
   await vilagNyit(page)
-  await page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="gepadat"]').click()
+  await page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="bemutatok"]').click()
   await expect
     .poll(async () => {
       const a = await allapot(page)
-      return a && Math.abs(a.p - MEGALLO_P.gepadat) < 0.005 ? 'ott' : JSON.stringify(a)
+      return a && Math.abs(a.p - MEGALLO_P.bemutatok) < 0.005 ? 'ott' : JSON.stringify(a)
     }, { timeout: 60_000 })
     .toBe('ott')
   const a = await allapot(page)

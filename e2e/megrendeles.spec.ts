@@ -863,7 +863,7 @@ test.describe('/megrendeles/', () => {
 
   test('the home page links /megrendeles/ and the shared header\'s "Csomagok" reaches this page', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' })
-    await expect(page.locator('a[href="/megrendeles/"]')).toHaveCount(2)
+    await expect(page.locator('a[href="/megrendeles/"]')).toHaveCount(3) // header, partners section, and the world-only Bemutatók stop
     await gotoOrder(page)
     await expect(page.locator('.hdr nav a[href="/megrendeles/"]')).toHaveText('Csomagok')
     // The header marks this page current: waits for the shared header's current-page input (A2); fails until then.

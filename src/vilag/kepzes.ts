@@ -1,4 +1,4 @@
-// The formation scene: chapters 3 to 5 (Évek, Pályázat, Kapcsolat) are all this one class fed with different data (cel.ts `KepzesAdat`, built by evek.ts, palyazat.ts and kapcsolat.ts from true data).
+// The formation scene: the works station and Kapcsolat are both this one class fed with different data (cel.ts `KepzesAdat`, built by munkaallomas.ts and kapcsolat.ts from true data).
 // Particles are computed in the vertex shader from gl_VertexID and the integer hash: each belongs to one TARGET (a short segment or a point in a float texture), starts far upstream along the scene's
 // arrival direction and settles into its target when the scene's formation clock passes the target's delay; a flowing target streams its particles along the segment. Static hairlines (the floor, guides,
 // frames, the thread) are drawn from one small vertex buffer; the reticle rings are the targets that say so. Atmosphere is the dressing (the arrival, the arc, the mirror, the depth of field); what carries
