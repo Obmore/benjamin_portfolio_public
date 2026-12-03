@@ -14,7 +14,8 @@ import { NEM_VILAG, blokkKepponton, honlapSorozat, honlapSorrend } from '../src/
 // the only other page loads are the two cases without a running world: a world that fails to start, and a world module that never arrives.
 test.describe.configure({ timeout: 240_000 })
 // Every assertion of this file waits up to 15 s instead of the default 5 s: the group runs next to another software world on the runner, where a frame takes seconds and the
-// default window failed a different test on each run of 2026-12-03 (a probe ring that stands still, a replay that starts, a highlight). Windows given on purpose stay as written.
+// default window failed a different test on each run of 2026-12-03 (a probe ring that stands still, a replay that starts, a highlight, a burst that decays); the explicit windows that wait
+// for an end (a burst or replay reaching zero, a highlight going out) are lifted to the same 15 s, the ones that wait for a start or a state were long already.
 const expect = baseExpect.configure({ timeout: 15_000 })
 
 const HONLAP_GOMB = '#vilag-honlap-minta'
@@ -87,8 +88,8 @@ async function alaphelyzet(page: Page): Promise<void> {
     await kuld(page, id, null, 'lap')
     await kuld(page, id, null, 'vilag')
   }
-  await expect.poll(() => replay(page), { timeout: 5_000 }).toBe(0)
-  await expect(page.locator(KAPCSOLAT_LINK)).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 5_000 })
+  await expect.poll(() => replay(page), { timeout: 15_000 }).toBe(0)
+  await expect(page.locator(KAPCSOLAT_LINK)).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 15_000 })
   await ugrikOda(page, 'bemutatok')
   await expect.poll(async () => (await jatek(page))?.i).toBeNull()
   await expect(page.locator(HONLAP_KIIRAS)).toHaveText('')
@@ -420,7 +421,7 @@ test.describe('the chapter games on one world load', () => {
   test('Honlap burst: tapping an uncovered block in the world triggers a particle burst that decays and updates the panel', async () => {
     await ugrikOda(page, 'honlap')
     const { c, i } = await kepPont(page)
-    await expect.poll(async () => (await burst(page)) ?? 1, { timeout: 5_000 }).toBeLessThan(0.05)
+    await expect.poll(async () => (await burst(page)) ?? 1, { timeout: 15_000 }).toBeLessThan(0.05)
     // kepPont chose the block with the page button: clear both sides, so only the world tap can bring the sentence and the pin back
     await kuld(page, 'honlap', null, 'lap')
     await kuld(page, 'honlap', null, 'vilag')
@@ -429,7 +430,7 @@ test.describe('the chapter games on one world load', () => {
     const tap = await koppintCsucs(page, c.x, c.y)
     expect(tap.hol).toBe('vilag')
     expect(tap.csucs).toBeGreaterThan(0.9)
-    await expect.poll(async () => (await burst(page)) ?? 1, { timeout: 2_000 }).toBeLessThan(0.05)
+    await expect.poll(async () => (await burst(page)) ?? 1, { timeout: 15_000 }).toBeLessThan(0.05)
     await expect.poll(() => jatek(page)).toEqual({ id: 'honlap', i })
     const b = { sor: Math.floor(i / HO.racs.oszlop), oszlop: i % HO.racs.oszlop }
     await expect(page.locator(HONLAP_KIIRAS)).toHaveText(blokkSzoveg(b))
@@ -507,8 +508,8 @@ test.describe('the chapter games on one world load', () => {
         () => document.activeElement === (window as unknown as { __aktivElem: Element | null }).__aktivElem,
       ),
     ).toBe(true)
-    await expect.poll(() => replay(page), { timeout: 1_500 }).toBe(0)
-    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 4_000 })
+    await expect.poll(() => replay(page), { timeout: 15_000 }).toBe(0)
+    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 15_000 })
     const mondatBox = await page.locator('#kapcsolat .cmz-mondat').boundingBox()
     expect(mondatBox).not.toBeNull()
     expect(
@@ -524,7 +525,7 @@ test.describe('the chapter games on one world load', () => {
     await expect(page.locator('#kapcsolat .cmz-gomb')).toBeAttached()
     expect(await masolasReplay(page), 'the world replays the address, seen in the page right after the copy').toBeGreaterThan(0)
     await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
-    await expect.poll(() => replay(page), { timeout: 1_500 }).toBe(0)
+    await expect.poll(() => replay(page), { timeout: 15_000 }).toBe(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
     await expect(page.locator(KAPCSOLAT_LINK)).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
   })
@@ -541,7 +542,7 @@ test.describe('the chapter games on one world load', () => {
     await page.locator('#kapcsolat .cmz-gomb').dispatchEvent('click')
     await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
     expect(await replay(page)).toBe(0)
-    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 4_000 })
+    await expect(link).not.toHaveClass(/(^|\s)vf-kiemelt(\s|$)/, { timeout: 15_000 })
   })
 
   test('Kapcsolat long press: the replay survives a frame clock that runs behind the event clock', async () => {
