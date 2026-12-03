@@ -3,14 +3,11 @@
 import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
 import { FEJEZETEK, SZAKASZOK, munkaPl, type FejezetId } from '../../vilag/idovonal.ts'
 
-/** The works station's stops, one per work in the station's order (src/content/munkak.ts `ALLOMAS_MUNKAK`). */
-export const MUNKA_MEGALLOK = ALLOMAS_MUNKAK.map((id) => `munka-${id}` as const)
-export type MunkaMegalloId = (typeof MUNKA_MEGALLOK)[number]
 /**
- * The stops of the route in reading order (Látványpékség v1, owner decision 2026-12-03: Évek, Pályázat and the Partnerek name list left the route). `bemutatok` is the first scene's ribbon (the chapter
- * `gepadat`), `honlap` its block mosaic, the works are the works station's screens, `kapcsolat` the address.
+ * The six stops of the route in reading order (Látványpékség v1, owner decisions 2026-12-02 and 2026-12-03). `bemutatok` is the first scene's ribbon (the chapter `gepadat`), `honlap` its block mosaic (the stop
+ * is named Eset; its id stays `honlap`, like the chapter's and the game's), `bizonyitek` the works station's wall of screens (one stop for the five), `bizalom` the small scene of five nodes, `kapcsolat` the address.
  */
-const MINDEN_MEGALLO = ['nyitas', 'bemutatok', 'honlap', ...MUNKA_MEGALLOK, 'kapcsolat'] as const
+const MINDEN_MEGALLO = ['nyitas', 'bemutatok', 'honlap', 'bizonyitek', 'bizalom', 'kapcsolat'] as const
 export type MegalloId = (typeof MINDEN_MEGALLO)[number]
 
 /** The home page's stops (scripts/vilag-panelek.test.mjs keeps this list equal to src/content/panelek.ts `MEGALLOK`). */
@@ -22,17 +19,21 @@ const nyugalom = (id: FejezetId): number => FEJEZETEK.find((f) => f.id === id)!.
 /** The works station's stretch of the route. */
 const MUNKA_SZAKASZ = SZAKASZOK.find((s) => s.jelenet === 'munkak')!
 
-/** Route position of a work's stop: where the station's camera rests at that work's screen (idovonal.ts `munkaPl`). */
+/** Route position where the station's camera rests at screen `k` of the station's `ALLOMAS_MUNKAK.length` (idovonal.ts `munkaPl`). */
 export function munkaHely(k: number): number {
-  return MUNKA_SZAKASZ.tol + (MUNKA_SZAKASZ.ig - MUNKA_SZAKASZ.tol) * munkaPl(k, MUNKA_MEGALLOK.length)
+  return MUNKA_SZAKASZ.tol + (MUNKA_SZAKASZ.ig - MUNKA_SZAKASZ.tol) * munkaPl(k, ALLOMAS_MUNKAK.length)
 }
+
+/** The Bizonyíték stop rests at the middle screen of the wall: the label stands beside the wall with screens on both sides, and the camera walks on to the last screen as the visitor goes toward Bizalom. */
+const BIZONYITEK_KEPERNYO = Math.floor((ALLOMAS_MUNKAK.length - 1) / 2)
 
 /** Where on the world's route (0..1) each stop puts the camera. */
 export const MEGALLO_P: Readonly<Record<MegalloId, number>> = {
   nyitas: 0,
   bemutatok: nyugalom('gepadat'),
   honlap: nyugalom('honlap'),
-  ...(Object.fromEntries(MUNKA_MEGALLOK.map((id, k) => [id, munkaHely(k)])) as Record<MunkaMegalloId, number>),
+  bizonyitek: munkaHely(BIZONYITEK_KEPERNYO),
+  bizalom: nyugalom('bizalom'),
   kapcsolat: 1,
 }
 

@@ -153,4 +153,12 @@ export const KALAND = {
     retegek: RETEG.nevek,
     mind: JEL.munkak.mind,
   },
+  /**
+   * Chapter 4, "Bizalom" (Látványpékség v1, owner decision 2026-12-03): the small scene of five nodes on a line, one per step of a job (src/vilag/bizalom.ts). The chapter's name and its heading are Ú
+   * (the stop's words are src/content/hat-megallo.ts `BIZALOM`, which takes these two from here, so the hud and the page say the same).
+   */
+  bizalom: {
+    cim: 'Bizalom',
+    mondat: 'Kinek való, és hogyan megy.',
+  },
 } as const

@@ -1,25 +1,29 @@
 // The information panels of the world home page (stage 3, docs/vilag-panelek.md §4): what each world stop's panel says, as data.
 // Every string is imported from src/content/ (KALAND, JEL, the demo cards); nothing here is new wording. The components in src/site/fooldal/VilagMegallok.tsx only render these.
+import { formatHuf } from '../data/pricing.ts'
 import { KARTYA_SORREND, KARTYA_SZOVEG } from './bemutatok.ts'
 import { kartyaSzovegek } from './bemutatok-kartya.ts'
 import { JEL } from './fooldal.ts'
+import { BIZALOM, BIZONYITEK, ESET } from './hat-megallo.ts'
 import { KALAND } from './kaland.ts'
-import { ALLOMAS_MUNKAK } from './munkak.ts'
 
-/** The works station's stops, one per work in the station's order (src/content/munkak.ts `ALLOMAS_MUNKAK`). */
-export const MUNKA_MEGALLOK = ALLOMAS_MUNKAK.map((id) => `munka-${id}` as const)
-export type MunkaMegalloId = (typeof MUNKA_MEGALLOK)[number]
-/** The stops of the route in reading order (Látványpékség v1, owner decision 2026-12-03: Évek, Pályázat and the Partnerek name list are not stops any more). */
-const MINDEN_MEGALLO = ['nyitas', 'bemutatok', 'honlap', ...MUNKA_MEGALLOK, 'kapcsolat'] as const
+/**
+ * The six stops of the route in reading order (Látványpékség v1, owner decisions 2026-12-02 and 2026-12-03): Nyitás, Bemutatók (the ribbon of the real trace), Eset (the Lélek & Nyelv block mosaic; the stop's
+ * id stays `honlap`, like the chapter's and the game's), Bizonyíték (the works station's screens, one stop for the five), Bizalom (the small scene of five nodes) and Kapcsolat (the address).
+ */
+const MINDEN_MEGALLO = ['nyitas', 'bemutatok', 'honlap', 'bizonyitek', 'bizalom', 'kapcsolat'] as const
 export type MegalloId = (typeof MINDEN_MEGALLO)[number]
 
 export const MEGALLOK: readonly MegalloId[] = MINDEN_MEGALLO
 
 const G = KALAND.gepadat
 const H = KALAND.honlap
-const M = KALAND.munkak
-/** The works the station's stops show, in the station's order (each one is a work of the home page, so its words are the home page's own: J). */
-const ALLOMAS_TETELEK = ALLOMAS_MUNKAK.map((id) => M.tetelek.find((t) => t.id === id)).filter((t) => t !== undefined)
+const NBSP = ' '
+const E = ESET
+const B = BIZONYITEK
+const Z = BIZALOM
+/** The Eset package's price as the stop prints it (an amount of src/data/pricing.ts and the package's suffix). */
+const ESET_AR = `${formatHuf(E.csomag.ar.osszeg, 'hu', NBSP)}${E.csomag.ar.utotag}`
 
 /**
  * Every Ú string (a proposal the owner has not approved, see the header of kaland.ts) that a panel renders. Stage 7 (the live switch) is the owner's approval of exactly this list;
@@ -29,6 +33,26 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   // the Bemutatók stop: its short name in the rail, and the caption of the ribbon behind the cards (what it is: the sentence is Ú, the simulated notice after it is J)
   KARTYA_SZOVEG.megallo,
   G.mondat,
+  // the Eset stop (the Honlap stop's id): its short name, the three row labels (the sentences under them are the /munkaim/ page's own: J), the package label and the mail button
+  E.megallo,
+  ...E.sorok.map((r) => r.cimke),
+  E.csomag.cimke,
+  E.gomb,
+  // the Bizonyíték stop: its short name, heading and the two words over each area's lists
+  B.megallo,
+  B.cim,
+  B.bizonyitekCimke,
+  B.jelentesCimke,
+  // the Bizalom stop: its name and heading (src/content/kaland.ts), the three list headings, what each addressee gets, the composed "not for" line, and the steps' times, names and lines that are not approved sentences
+  Z.megallo,
+  Z.cim,
+  Z.kinekValoCimke,
+  Z.kinekNemCimke,
+  Z.folyamatCimke,
+  ...Z.kinekValo.map((k) => k.mit),
+  Z.kinekNem[2]!,
+  ...Z.lepesek.flatMap((l) => [l.mikor, l.cim]),
+  ...Z.lepesek.slice(0, 3).map((l) => l.szoveg),
   // the Honlap game control: its button, the original picture summary, and the template of every sentence its output can show
   KALAND.jatek.honlap.gomb,
   KALAND.jatek.honlap.kep,
@@ -46,9 +70,21 @@ export const PANEL_JOVAHAGYOTT: readonly string[] = [
   G.szimulalt,
   JEL.partnerek.ajanlat,
   JEL.partnerek.link.felirat,
-  H.cim,
-  H.mondat,
-  H.link.felirat,
-  M.cim,
-  ...ALLOMAS_TETELEK.flatMap((t) => [t.cim, t.mondat, t.link.felirat]),
+  // the Eset stop: the work's kind and name, the /munkaim/ page's three sentences, the package's name, price and time, and the live-site button
+  E.fajta,
+  E.cim,
+  ...E.sorok.map((r) => r.szoveg),
+  E.csomag.nev,
+  ESET_AR,
+  ...(typeof E.csomag.ido === 'string' ? [E.csomag.ido] : []),
+  E.csomag.idoCimke,
+  E.elo.felirat,
+  // the Bizonyíték stop: each area's name and two approved sentences, each proof's kind and name, and the closing sentence of the "Évek" section
+  ...B.teruletek.flatMap((t) => [t.cim, t.mit, t.jelentes, ...t.bizonyitekok.flatMap((b) => [b.fajta, b.nev])]),
+  B.zaro,
+  // the Bizalom stop: each addressee's own word, the two approved "not for" sentences, and the two approved step lines
+  ...Z.kinekValo.map((k) => k.kinek),
+  Z.kinekNem[0]!,
+  Z.kinekNem[1]!,
+  ...Z.lepesek.slice(3).map((l) => l.szoveg),
 ]

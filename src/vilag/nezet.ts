@@ -69,9 +69,9 @@ export interface Kulcskocka {
  * The keyframes on the route (`p`, 0..1 over ALL the chapters, in order). The first scene (chapters 1 and 2) runs over the first `ELSO_SZAKASZ` of the route as its own 0..1, so its keyframes
  * are written in that progress and scaled: the wide opening is Mérőműszer (a readable chart, real hours, real extremes) and, as the camera goes into the flight (its own move is over by 0.22),
  * it cross-fades to Áramlás (hairline comets); chapter 2 "Képernyő" is Színpad, which is complete before the picture is (the picture forms 0.55 to 0.97 of the first scene).
- * The works station (2026-12-01) keeps chapter 2's Színpad: its screens are objects on a floor too. Kapcsolat is Áramlás (the signal arrives: comets converge and settle into the address). The keyframes
- * between the chapters sit inside the hand-overs (idovonal.ts `ATMENET_KOZEP`), so a look changes while one scene thins out and the next forms: the works' Színpad cross-fades to Kapcsolat's Áramlás
- * inside the hand-over at 0.64, so the look never changes inside Kapcsolat.
+ * The works station (2026-12-01) keeps chapter 2's Színpad: its screens are objects on a floor too. Bizalom and Kapcsolat are Áramlás (the signal arrives: comets converge and settle into the line of five nodes
+ * and into the address). The keyframes between the chapters sit inside the hand-overs (idovonal.ts `ATMENET_KOZEP`), so a look changes while one scene thins out and the next forms: the works' Színpad
+ * cross-fades to Áramlás inside the hand-over at 0.64, so the look never changes inside Bizalom or Kapcsolat.
  */
 export const KULCSKOCKAK: readonly Kulcskocka[] = [
   { p: 0, nezet: 'muszer' },

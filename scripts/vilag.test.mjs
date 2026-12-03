@@ -163,7 +163,7 @@ test('warm-up: only an unmetered, visible, gate-passing visitor downloads ahead 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the chapter timeline and the progress
 test('timeline: chapters take over in order, and the route lane keys point at the place where a chapter reads best', () => {
-  assert.deepEqual(FEJEZETEK.map((f) => f.id), ['gepadat', 'honlap', 'munkak', 'kapcsolat'])
+  assert.deepEqual(FEJEZETEK.map((f) => f.id), ['gepadat', 'honlap', 'munkak', 'bizalom', 'kapcsolat'])
   for (let i = 1; i < FEJEZETEK.length; i++) assert.ok(FEJEZETEK[i].tol > FEJEZETEK[i - 1].tol, 'strictly increasing')
   assert.equal(FEJEZETEK[0].tol, 0)
   for (const f of FEJEZETEK) assert.equal(fejezetAt(f.nyugalom).id, f.id, `${f.id}'s rest position is inside the chapter`)
@@ -511,7 +511,7 @@ test('looks: Mérőműszer opens, Áramlás flies, Színpad stages, and each for
   const E = ELSO_SZAKASZ
   for (const [p, nev] of [[0, 'muszer'], [0.05 * E, 'muszer'], [0.22 * E, 'aramlas'], [0.35 * E, 'aramlas'], [0.5 * E, 'aramlas'], [0.85 * E, 'szinpad'], [E, 'szinpad']]) assert.equal(nezetNev(p), nev, `p ${p}`)
   for (const f of FEJEZETEK) {
-    const nev = { gepadat: 'muszer', honlap: 'szinpad', munkak: 'szinpad', kapcsolat: 'aramlas' }[f.id]
+    const nev = { gepadat: 'muszer', honlap: 'szinpad', munkak: 'szinpad', bizalom: 'aramlas', kapcsolat: 'aramlas' }[f.id]
     if (f.id !== 'gepadat') assert.equal(nezetNev(f.nyugalom), nev, `${f.id} at its rest position`)
   }
   assert.equal(nezetAt(0), NEZETEK.muszer)

@@ -10,7 +10,7 @@ import { NEZET_NEV, type NezetId } from './nezet.ts'
 import { palya } from './palya.ts'
 import CSS from './vilag.css?inline'
 
-/** A chapter's title. Pályázat's comes from its own module and only in a build that has the chapter (src/content/kapcsolok.ts). */
+/** A chapter's title (the content file's own words: src/content/kaland.ts). */
 const fejezetCim = (id: FejezetId): string => KALAND[id].cim
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, klassz?: string, szoveg?: string): HTMLElementTagNameMap[K] {
@@ -286,6 +286,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
     gepadat: [KALAND.gepadat.cim, KALAND.gepadat.mondat, KALAND.gepadat.szimulalt],
     honlap: [KALAND.honlap.cim, KALAND.honlap.mondat, KALAND.honlap.minta],
     munkak: [KALAND.munkak.cim, KALAND.munkak.mondat, ''],
+    bizalom: [KALAND.bizalom.cim, KALAND.bizalom.mondat, ''],
     kapcsolat: [KALAND.kapcsolat.cim, KALAND.kapcsolat.mondat, KALAND.kapcsolat.valaszido],
   }
   for (const fe of FEJEZETEK) {

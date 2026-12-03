@@ -8,7 +8,7 @@ import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
-import { MEGALLOK, MUNKA_MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
@@ -384,14 +384,13 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
     cimkek.aktualis(jelenlegiMegallo)
     ertesit()
-    // a click on a work's screen in the world: the page scrolls to that work's stop (the page owns the scroll; the route, and with it the camera, follows)
+    // a click on a work's screen in the world: the page scrolls to the Bizonyíték stop, the one stop of the wall (the page owns the scroll; the route, and with it the camera, follows)
     document.addEventListener(
       JATEK_ESEMENY,
       (e: Event) => {
         const d = (e as CustomEvent<JatekEsemeny>).detail
         if (!d || d.forras !== 'vilag' || d.jatek !== 'munkak' || d.i === null) return
-        const id = MUNKA_MEGALLOK[d.i]
-        if (id) vezerlo.ugrik(id)
+        vezerlo.ugrik('bizonyitek')
       },
       { signal },
     )
@@ -498,11 +497,11 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           simaNezet()
           return
         }
-        // the works are in the world now: a link to the plain page's works (or their layers) goes to the works station's first stop
+        // the works are in the world now: a link to the plain page's works (or their layers) goes to the Bizonyíték stop, where the works station's wall stands
         if (cel.closest('a[href="#munkak"], a[href="#retegek"]')) {
           if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
           e.preventDefault()
-          vezerlo.ugrik(MUNKA_MEGALLOK[0]!)
+          vezerlo.ugrik('bizonyitek')
         }
       },
       { capture: true, signal },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, aktualisMegallo, horgonyok, munkaHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, munkaHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
 import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
@@ -9,7 +9,7 @@ import { nezetNev } from '../src/vilag/nezet.ts'
 const EPS = 1e-12
 
 test('MEGALLO_P: values in MEGALLOK order are strictly increasing and match the route positions', () => {
-  const vart = [0, 0.15, 0.39, 0.465, 0.4993, 0.5336, 0.5679, 0.6022, 1]
+  const vart = [0, 0.15, 0.39, 0.5336, 0.775, 1]
   const ertekek = MEGALLOK.map((id) => MEGALLO_P[id])
   assert.equal(ertekek.length, vart.length)
   for (let i = 0; i < ertekek.length; i++) {
@@ -23,7 +23,7 @@ const N = MEGALLOK.length
 const ALJA = (N - 1) * 800
 
 test('horgonyok: equal stops and strictly increasing anchors on overlap', () => {
-  assert.equal(N, 9)
+  assert.equal(N, 6)
   assert.deepEqual(horgonyok([], 800, ALJA), [])
 
   const meretek = MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 }))
@@ -121,12 +121,13 @@ test('horgonyok with a top inset centres short panels in the free area and place
   assert.ok(Math.abs(m[3].teteje + m[3].magassag / 2 - utolso.y - szabadKozep) < EPS)
 })
 
-test('stops: the opening, the first scene\'s two chapters, the works, Kapcsolat, each at its chapter\'s rest position', () => {
-  assert.deepEqual([...MEGALLOK], ['nyitas', 'bemutatok', 'honlap', ...MUNKA_MEGALLOK, 'kapcsolat'])
+test('stops: the opening, the first scene\'s two chapters, the works wall, Bizalom, Kapcsolat, each at its chapter\'s rest position (the wall at its middle screen)', () => {
+  assert.deepEqual([...MEGALLOK], ['nyitas', 'bemutatok', 'honlap', 'bizonyitek', 'bizalom', 'kapcsolat'])
   const nyugalom = (id) => FEJEZETEK.find((f) => f.id === id).nyugalom
-  // the Bemutatók stop is the first chapter's ribbon, the Honlap stop the second chapter's mosaic
+  // the Bemutatók stop is the first chapter's ribbon, the Honlap stop (named Eset) the second chapter's mosaic
   assert.equal(MEGALLO_P.bemutatok, nyugalom('gepadat'))
   assert.equal(MEGALLO_P.honlap, nyugalom('honlap'))
+  assert.equal(MEGALLO_P.bizalom, nyugalom('bizalom'))
   assert.equal(MEGALLO_P.kapcsolat, nyugalom('kapcsolat'))
   const ertekek = MEGALLOK.map((id) => MEGALLO_P[id])
   for (let i = 1; i < ertekek.length; i++) {
@@ -141,20 +142,20 @@ test('stops: the opening, the first scene\'s two chapters, the works, Kapcsolat,
   assert.deepEqual(h.map((x) => x.y), MEGALLOK.map((_, i) => i * 800))
 })
 
-test('works stops: one per work in the station\'s order, each where the station\'s camera rests at that screen, all inside the works chapter and its own look', () => {
-  assert.deepEqual(MUNKA_MEGALLOK, ALLOMAS_MUNKAK.map((id) => `munka-${id}`))
+test('Bizonyíték stop: the one stop of the works wall, where the station\'s camera rests at the middle screen, inside the works chapter and its own look, with nothing else drawn', () => {
   const munkak = FEJEZETEK.find((f) => f.id === 'munkak')
-  assert.ok(Math.abs(munkaHely(0) - munkak.nyugalom) < EPS, 'the route lane\'s Munkák key goes to the first work')
-  MUNKA_MEGALLOK.forEach((id, k) => {
-    const p = MEGALLO_P[id]
-    assert.equal(p, munkaHely(k))
-    assert.ok(Math.abs(jelenetPl('munkak', p) - munkaPl(k, MUNKA_MEGALLOK.length)) < EPS, `${id}: the station's own progress`)
-    assert.equal(fejezetAt(p).id, 'munkak', id)
-    // nothing of another scene is drawn at a work's stop, and the look is the station's Színpad
-    const l = lathatok(p)
-    assert.equal(l.length, 1, id)
-    assert.equal(l[0].jelenet, 'munkak', id)
-    assert.ok(l[0].gain > 0.999, id)
-    assert.equal(nezetNev(p), 'szinpad', id)
-  })
+  assert.ok(Math.abs(munkaHely(0) - munkak.nyugalom) < EPS, 'the route lane\'s Munkák key goes to the first screen')
+  const kozep = Math.floor((ALLOMAS_MUNKAK.length - 1) / 2)
+  const p = MEGALLO_P.bizonyitek
+  assert.equal(p, munkaHely(kozep))
+  assert.ok(Math.abs(jelenetPl('munkak', p) - munkaPl(kozep, ALLOMAS_MUNKAK.length)) < EPS, 'the station\'s own progress')
+  assert.equal(fejezetAt(p).id, 'munkak')
+  // the first and the last screen of the wall are on both sides of the stop, so the camera walks the whole wall between Eset and Bizalom
+  assert.ok(munkaHely(0) < p && p < munkaHely(ALLOMAS_MUNKAK.length - 1))
+  // nothing of another scene is drawn at the stop, and the look is the station's Színpad
+  const l = lathatok(p)
+  assert.equal(l.length, 1)
+  assert.equal(l[0].jelenet, 'munkak')
+  assert.ok(l[0].gain > 0.999)
+  assert.equal(nezetNev(p), 'szinpad')
 })

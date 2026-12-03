@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { modValaszt, SAV_KULCS } from './support/tema'
 import AxeBuilder from '@axe-core/playwright'
 import type { Proba, Vilag } from '../src/vilag/tipusok'
-import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
+import { MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // The home page in the 3D world (plan "Kaland: a világ mint főoldal", stage 1; src/site/vilag-fooldal/vilag-fooldal.ts): the page's own native scroll moves the
 // world's camera (the engine's background mode) and the page's text shows as HTML panels, the stops; whenever the world may not run or stops, the page is
@@ -16,9 +16,9 @@ import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site
 // nothing overflows at 360 px and every request stays same-origin. What it cannot prove: GPU frame times, the look on hardware, phones, Safari or screen readers.
 test.describe.configure({ timeout: 240_000 })
 
-// The stops and where each puts the camera are the page's own (src/site/vilag-fooldal/utvonal.ts): the opening, Bemutatók, Honlap, one stop per work of the works station and Kapcsolat.
-/** The two world stops with a section of their own: their panels exist only in world mode (the works station's stops are articles inside one section). */
-const FEJEZETEK = ['bemutatok', 'honlap'] as const
+// The stops and where each puts the camera are the page's own (src/site/vilag-fooldal/utvonal.ts): the opening, Bemutatók, Eset (the Honlap stop's id), Bizonyíték, Bizalom and Kapcsolat.
+/** The four world stops with a section of their own: their panels exist only in world mode (the opening and Kapcsolat are the page's own sections). */
+const FEJEZETEK = ['bemutatok', 'honlap', 'bizonyitek', 'bizalom'] as const
 const SIMA_FELIRAT = 'Sima nézet'
 
 /** The world home page's controller as the page exposes it under the CI hook (src/site/vilag-fooldal/vilag-fooldal.ts). */
@@ -381,7 +381,7 @@ test('at 360 px the world page has no horizontal overflow', async ({ page }) => 
             .map((el) => `${el.closest('section')?.id ?? '?'} .${el.className}`),
         }
       })
-      expect(m.db, 'two stop panels, one label per work and two sections').toBe(FEJEZETEK.length + MUNKA_MEGALLOK.length + 2)
+      expect(m.db, 'one panel per stop: four stop labels and the opening and Kapcsolat sections').toBe(MEGALLOK.length)
       expect(m.gorgetes, 'no horizontal scroll').toBeLessThanOrEqual(m.w)
       expect(m.kilog, 'every panel inside the viewport').toEqual([])
     })
@@ -782,37 +782,9 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
   }
 })
 
-test('the works station: a click on another work\'s screen scrolls the page to that work\'s stop, and a page link to the works goes to the first one', async ({ page }) => {
+test('a page link to the works goes to the Bizonyíték stop, where the works station\'s wall stands', async ({ page }) => {
   await vilagNyit(page)
-  await ugrikOda(page, MUNKA_MEGALLOK[0])
-  const c = await cimkeAllas(page, MUNKA_MEGALLOK[0])
-  // a point on another screen that is neither on the current screen nor under the label nor under a control of the page
-  const pont = await page.evaluate(
-    ({ c }) => {
-      const benne = (d: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number) => x >= d.x0 && x <= d.x1 && y >= d.y0 && y <= d.y1
-      for (const t of c.tobbi) {
-        const d = t.doboz
-        for (const fy of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-          for (const fx of [0.9, 0.8, 0.7, 0.5, 0.3, 0.2, 0.1]) {
-            const x = d.x0 + (d.x1 - d.x0) * fx
-            const y = d.y0 + (d.y1 - d.y0) * fy
-            if (x < 2 || y < 2 || x > c.w - 2 || y > c.h - 2) continue
-            if (benne(c.doboz!, x, y) || benne(c.cimke, x, y)) continue
-            const el = document.elementFromPoint(x, y)
-            if (el && el.closest('a, button, input, .vf-panel, .vsav, [data-vilag-sav], .hdr')) continue
-            return { id: t.id, x, y }
-          }
-        }
-      }
-      return null
-    },
-    { c },
-  )
-  expect(pont, `another work's screen can be clicked: ${JSON.stringify(c)}`).not.toBeNull()
-  await page.mouse.click(pont!.x, pont!.y)
-  await helyen(page, pont!.id as MegalloId)
-
-  // a link of the page to the plain page's works section goes to the station's first work in world mode, not away from the page
+  // a link of the page to the plain page's works section goes to the Bizonyíték stop in world mode, not away from the page
   await page.evaluate(() => {
     const a = document.createElement('a')
     a.href = '#munkak'
@@ -822,7 +794,7 @@ test('the works station: a click on another work\'s screen scrolls the page to t
     document.body.append(a)
   })
   await page.locator('#proba-munkak').click()
-  await helyen(page, MUNKA_MEGALLOK[0])
+  await helyen(page, 'bizonyitek')
   expect(new URL(page.url()).pathname).toBe('/')
   expect(await fazis(page), 'still in world mode').toBe('nyitva')
 })

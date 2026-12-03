@@ -11,6 +11,8 @@ const SZEL = 16
 const RES = 24
 /** Below this viewport height (CSS px) the pinned label takes the tighter type also in the column. */
 const TOMOR_ALATT = 600
+/** A wide screen shorter than this (a laptop at 1280 x 720) gets the label's compact type and cards (data-cimke-alacsony); the full type fits from about this height up. */
+const ALACSONY_ALATT = 900
 
 export interface CimkeReteg {
   /** The world's latest object boxes (an empty list: none on screen). */
@@ -70,6 +72,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       emelt = null
     }
     root.removeAttribute('data-cimke-tomor')
+    root.removeAttribute('data-cimke-alacsony')
     svg.style.display = 'none'
   }
 
@@ -88,7 +91,9 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     }
     const k: Keret = { sw: root.clientWidth, sh: window.innerHeight, fent: Math.max(0, fent()), lent: 0, szel: SZEL, res: RES }
     // the tighter type (vilag-elrendezes.css) in the narrow band layout and on a short screen; it follows the sizes the layout uses, so the two never disagree
-    root.toggleAttribute('data-cimke-tomor', elonyOldal(k.sw, k.sh) === 'alatt' || k.sh < TOMOR_ALATT)
+    const tomor = elonyOldal(k.sw, k.sh) === 'alatt' || k.sh < TOMOR_ALATT
+    root.toggleAttribute('data-cimke-tomor', tomor)
+    root.toggleAttribute('data-cimke-alacsony', !tomor && k.sh < ALACSONY_ALATT)
     // lifted first, then measured at its full height: the pinned label has its own width (vilag-elrendezes.css), never wider than the screen left of the chapter rail where it stands at the side
     const sav = Math.max(0, jobb())
     el.setAttribute('data-cimke', 'be')

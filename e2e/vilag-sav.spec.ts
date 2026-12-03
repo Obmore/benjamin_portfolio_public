@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import { modValaszt, palettaValaszt, SAV_KULCS, temaMenuNyit } from './support/tema'
 import AxeBuilder from '@axe-core/playwright'
-import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
+import { MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // Stage 2 fixed control bar on the world home page (contract K1-K10).
 // Chromium on SwiftShader: world mode is admitted via `window.__vilagProba = { szoftveres: true }`.
 test.describe.configure({ timeout: 240_000 })
 
-/** The rail's keys: one per stop, except the works station's five works, which are one key (the first work's stop). */
-const SIN = MEGALLOK.filter((id) => !id.startsWith('munka-') || id === MUNKA_MEGALLOK[0])
+/** The rail's keys: one per stop (the six stops of the route; no stop shares a chapter key since the works station is the one Bizonyíték stop). */
+const SIN = [...MEGALLOK]
 
 const html = (page: Page) => page.locator('html')
 const osztaly = (nev: string) => new RegExp(`(^|\\s)${nev}(\\s|$)`)
@@ -130,7 +130,7 @@ test('K3: the bar replaces the header navigation in world mode and Kapcsolat mov
   expect(await fazis(page)).toBe('nyitva')
 })
 
-test('K6: the chapter rail lists the stops in order, the five works as one key, jumps on click and tracks scroll', async ({ page }) => {
+test('K6: the chapter rail lists the six stops in order, one key each, jumps on click and tracks scroll', async ({ page }) => {
   await vilagNyit(page)
   const gombok = page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet')
   const ids = await gombok.evaluateAll((els) => els.map((el) => el.getAttribute('data-megallo')))
@@ -138,10 +138,10 @@ test('K6: the chapter rail lists the stops in order, the five works as one key, 
   expect(megallokIds).toEqual([...MEGALLOK])
   expect(ids).toEqual(SIN)
 
-  // any work's stop makes the works key current
-  await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), MUNKA_MEGALLOK[2])
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe(MUNKA_MEGALLOK[2])
-  await expect(page.locator(`[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="${MUNKA_MEGALLOK[0]}"]`)).toHaveAttribute('aria-current', 'step')
+  // the Bizonyíték stop (the works' wall) is one key of its own
+  await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), 'bizonyitek' as MegalloId)
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe('bizonyitek')
+  await expect(page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="bizonyitek"]')).toHaveAttribute('aria-current', 'step')
   await expect(page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[aria-current="step"]')).toHaveCount(1)
 
   const harmadikId = SIN[2]

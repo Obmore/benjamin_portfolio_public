@@ -3,14 +3,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { KARTYA_SORREND } from '../src/content/bemutatok'
 import { kartyaSzovegek } from '../src/content/bemutatok-kartya'
 import { KALAND } from '../src/content/kaland'
-import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
+import { MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // Stage 3 of the world home page: the information panels and their rhythm (docs/vilag-panelek.md §8). The stops are the stage-1 sections
 // (src/site/fooldal/VilagMegallok.tsx and the Nyitás and Kapcsolat sections); their layout is in the page's own stylesheet (fooldal/vilag-elrendezes.css),
 // so it is there from the first paint. Chromium on SwiftShader, the world admitted through the CI hook, as in e2e/vilag-fooldal.spec.ts.
 test.describe.configure({ timeout: 240_000 })
 
-/** The panels: the Bemutatók and Honlap panels, the works' labels and the one page section that is a panel in world mode (the opening is a first screen, not a sticky panel). */
+/** The panels: the label of each of the stops Bemutatók, Eset, Bizonyíték and Bizalom, and the one page section that is a panel in world mode (the opening is a first screen, not a sticky panel). */
 const PANEL = '.vf-panel, #kapcsolat > .in'
 
 // Window.__vilagProba and Window.__vilagFooldal are declared by e2e/vilag-fooldal.spec.ts (one global declaration for the e2e project).
@@ -51,8 +51,8 @@ async function panelekFedokMost(page: Page): Promise<void> {
       return { hatter: s.backgroundColor, szuro: s.backdropFilter, tulcsord: s.overflow, attetszo: s.opacity }
     }),
   )
-  // the two stop panels, the Kapcsolat section, and one label per work (each work's label is a panel while the label layer does not pin it)
-  expect(panelek).toHaveLength(3 + MUNKA_MEGALLOK.length)
+  // one panel per stop after the opening: the label of each of the five stops with a label, and the Kapcsolat section
+  expect(panelek).toHaveLength(MEGALLOK.length - 1)
   for (const p of panelek) {
     expect(p.hatter).toMatch(/^rgb\(/) // rgb(), not rgba(): alpha 1
     expect(p.szuro === 'none' || p.szuro === '').toBe(true)
@@ -84,8 +84,7 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     const ids = await page.locator('main#tartalom [data-vilag-megallo]').evaluateAll((els) => els.map((e) => e.getAttribute('data-vilag-megallo')))
     expect(ids).toEqual([...MEGALLOK])
     await expect(page.locator('h1')).toHaveCount(1)
-    // a work's stop is one article of the works section (its h2 is the section's): its heading is an h3
-    for (const id of MEGALLOK.slice(1)) await expect(page.locator(`[data-vilag-megallo="${id}"] ${id.startsWith('munka-') ? 'h3' : 'h2'}`)).toHaveCount(1)
+    for (const id of MEGALLOK.slice(1)) await expect(page.locator(`[data-vilag-megallo="${id}"] h2`)).toHaveCount(1)
   })
 
   await test.step('opaque, unclipped panels pass axe contrast (light)', () => panelekFedok(page))
@@ -110,7 +109,8 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
   await test.step('one fact, one place: the simulated-data notice once, every card string of the build in the Bemutatók panel', async () => {
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
     const szoveg = await fooSzoveg(page)
-    expect(elofordul(szoveg, KALAND.gepadat.szimulalt)).toBe(1)
+    // once in the Bemutatók card of the demo and once in the Bizonyíték row of the same demo (each notice stands next to the demo it is about)
+    expect(elofordul(szoveg, KALAND.gepadat.szimulalt)).toBe(2)
     // the small labels of a card are set in capitals (innerText gives them as drawn), so the comparison ignores case
     for (const s of kartyaSzovegek(KARTYA_SORREND)) expect(szoveg.toLowerCase(), `the card string "${s}"`).toContain(ny(s).toLowerCase())
     for (const s of [KALAND.gepadat.feliratok.szeles, KALAND.gepadat.feliratok.magas]) expect(elofordul(szoveg, s)).toBe(1)

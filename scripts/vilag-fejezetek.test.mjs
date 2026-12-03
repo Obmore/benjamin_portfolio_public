@@ -33,7 +33,7 @@ const KALAND = KALAND_ALAP
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the route: scenes, hand-overs, captions
 test('route: the scenes follow each other, overlap only in the hand-overs, and every chapter\'s rest position is covered by exactly its own scene', () => {
-  assert.deepEqual(SZAKASZOK.map((s) => s.jelenet), ['reszecskek', 'munkak', 'kapcsolat'])
+  assert.deepEqual(SZAKASZOK.map((s) => s.jelenet), ['reszecskek', 'munkak', 'bizalom', 'kapcsolat'])
   assert.equal(SZAKASZOK[0].tol, 0)
   assert.equal(SZAKASZOK[0].ig, ELSO_SZAKASZ)
   assert.equal(SZAKASZOK.at(-1).ig, 1)
