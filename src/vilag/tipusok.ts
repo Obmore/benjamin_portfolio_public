@@ -63,7 +63,7 @@ export interface TargyHely {
   id: string
   doboz: { x0: number; y0: number; x1: number; y1: number }
   horgony: { x: number; y: number } | null
-  /** The object's whole screen box where `doboz` is only its part inside the free area (Honlap, Évek, Pályázat, Kapcsolat); left out where `doboz` is the whole object or, for Gépadat, the free area itself. A test aid: the e2e spec checks that the world frames the object inside the free area. */
+  /** The object's whole screen box where `doboz` is only its part inside the free area (Honlap, Kapcsolat); left out where `doboz` is the whole object or, for the Bemutatók stop, the free area itself. A test aid: the e2e spec checks that the world frames the object inside the free area. */
   teljes?: { x0: number; y0: number; x1: number; y1: number }
 }
 
@@ -111,14 +111,13 @@ export interface Allapot {
   db: number
   /** The size the canvas really has, in device pixels. */
   vaszon: { w: number; h: number }
-  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still); replay is the Kapcsolat replay's progress (0 when none runs, also while the world is still); cim is the drawn address' screen box in CSS px of the viewport while the Kapcsolat scene is on screen, else null (a test aid: the e2e helper `cimPont` reads it); savok is each Évek lane's high channel as a segment in CSS px of the viewport (null for a lane with an end behind the camera) while the Évek scene is on screen, else null (a test aid: the e2e helper `savPont` reads it). */
+  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still); replay is the Kapcsolat replay's progress (0 when none runs, also while the world is still); cim is the drawn address' screen box in CSS px of the viewport while the Kapcsolat scene is on screen, else null (a test aid: the e2e helper `cimPont` reads it). */
   jatek: {
     id: JatekId | null
     i: number | null
     burst: number
     replay: number
     cim: { x0: number; y0: number; x1: number; y1: number } | null
-    savok: readonly ({ x0: number; y0: number; x1: number; y1: number } | null)[] | null
   }
   /** The object boxes the page's label layer got last (Beallitas.targyak), CSS px of the viewport; empty while none is on screen. A test aid: the e2e spec checks that a label never covers its object. */
   targyak: readonly TargyHely[]

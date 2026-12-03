@@ -2,8 +2,6 @@
 // same true fact. This file holds the hit tests and the numbers, as functions of the data the chapters already draw; the event the two sides talk through is src/site/jatek-esemeny.ts (re-exported
 // here). The page module never imports this file. Pure: no DOM, no GL (the node tests import it). Nothing imports it yet: the wiring is phase 4b, after stages 1 to 3.
 import { blokkRacs, type BlokkTeglalap } from '../content/mintak.ts'
-import { CSOPORT_MAX } from './cel.ts'
-import { EV } from './evek.ts'
 import { korl, type V3 } from './matek.ts'
 import { AMPY, PICW, ZP, cx, type Palya } from './palya.ts'
 
@@ -123,65 +121,6 @@ export function honlapSorozat(k: number, sorrend: readonly { sor: number; oszlop
   if (sorrend.length === 0) return null
   return sorrend[((Math.floor(k) % sorrend.length) + sorrend.length) % sorrend.length]
 }
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------
-// Évek: the lane under the pointer, and the dimming of the others
-
-/** What the hit test needs of a lane (evek.ts `EvekAdat.savok`): its depth and its channel's edges in the world. */
-export interface SavGeo {
-  z: number
-  xA: number
-  xB: number
-}
-
-/** How near the pointer must be to a lane's channel, in CSS pixels, to pick that lane. */
-export const SAV_TAV = 28
-
-function szakaszTav(p: Pont, a: Pont, b: Pont): number {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const l2 = dx * dx + dy * dy
-  const t = l2 > 0 ? korl(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1) : 0
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
-}
-
-/** The lane whose high channel or rising edge is nearest to a screen point, within `tav` pixels; null when none is. Segments with an end behind the camera are skipped. */
-export function savAt(savok: readonly SavGeo[], vp: Float32Array, sw: number, sh: number, px: number, py: number, tav = SAV_TAV): number | null {
-  const p = { x: px, y: py }
-  let jo: number | null = null
-  let jd = tav
-  savok.forEach((s, i) => {
-    const also = kepre(vp, [s.xA, EV.padlo, s.z], sw, sh)
-    const fel = kepre(vp, [s.xA, EV.mag, s.z], sw, sh)
-    const veg = kepre(vp, [s.xB, EV.mag, s.z], sw, sh)
-    let d = Infinity
-    if (fel && veg) d = Math.min(d, szakaszTav(p, fel, veg))
-    if (also && fel) d = Math.min(d, szakaszTav(p, also, fel))
-    if (d <= jd) {
-      jd = d
-      jo = i
-    }
-  })
-  return jo
-}
-
-/** How much the other lanes dim at full strength: they keep 1 − this of their light. */
-export const KIEMELES_HALVANY = 0.65
-
-/** The groups' offsets and alphas (CSOPORT_MAX rows of dx dy dz alpha, the layout of `KepzesAdat.csoportok`) with lane `kiemelt` kept and the other `n` lanes dimmed by `ero` (0..1). */
-export function kiemelesAlfa(n: number, kiemelt: number | null, ero: number): Float32Array {
-  const ki = new Float32Array(CSOPORT_MAX * 4)
-  const e = korl(ero, 0, 1)
-  for (let g = 0; g < CSOPORT_MAX; g++) {
-    // lanes past the last group share it (evek.ts); a shared group stays bright when any of its lanes is the kept one
-    const kept = kiemelt === null || g === Math.min(kiemelt, CSOPORT_MAX - 1) || g >= n
-    ki[g * 4 + 3] = kept ? 1 : 1 - KIEMELES_HALVANY * e
-  }
-  return ki
-}
-
-/** How long the dimming takes to come or to go, in seconds (a still world switches it at once). */
-export const KIEMELES_IDO = 0.25
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Kapcsolat: the address types itself again

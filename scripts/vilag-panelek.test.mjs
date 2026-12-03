@@ -5,10 +5,7 @@ import path from 'node:path'
 import test, { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from '../src/content/mintak.ts'
-import { IDOVONAL, evSzoveg } from '../src/content/tapasztalat.ts'
 import { FEJEZETEK } from '../src/vilag/idovonal.ts'
-import { palya } from '../src/vilag/palya.ts'
 
 // the content files import through Vite's resolution (extensionless imports), so they and the panel components are loaded the way the site's own render path loads them
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -22,12 +19,11 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 })
 after(async () => { await server.close() })
-const { KALAND: KALAND_ALAP } = await server.ssrLoadModule('/src/content/kaland.ts')
-const { PALYAZAT } = await server.ssrLoadModule('/src/content/palyazat.ts')
-// the Pályázat chapter left KALAND for src/content/palyazat.ts, the build switch; the tests below read it as KALAND.palyazat as before
-const KALAND = { ...KALAND_ALAP, palyazat: PALYAZAT }
-const { GEPADAT_INDEXEK, GEPADAT_SOROK, MEGALLOK, megallokLista, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadModule('/src/content/panelek.ts')
+const { KALAND } = await server.ssrLoadModule('/src/content/kaland.ts')
+const { MEGALLOK, MUNKA_MEGALLOK, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadModule('/src/content/panelek.ts')
+const { KARTYA_SORREND, KARTYA_SZOVEG } = await server.ssrLoadModule('/src/content/bemutatok.ts')
 const { VilagMegallok } = await server.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
+const { EpitesContext } = await server.ssrLoadModule('/src/site/util.tsx')
 const UTVONAL = await server.ssrLoadModule('/src/site/vilag-fooldal/utvonal.ts')
 const { createElement } = await import('react')
 const { renderToStaticMarkup } = await import('react-dom/server')
@@ -39,25 +35,21 @@ function szovegek(html) {
   for (const m of html.replace(/<[^>]+>/g, '\u0000').split('\u0000')) if (m.trim()) ki.push(dek(m))
   return ki
 }
-const RENDER = [renderToStaticMarkup(createElement(VilagMegallok))]
-
-const G = MINTAK.gepadat
-const szam = (x) => x.toFixed(1).replace('.', ',').replace('-', '\u{2212}')
+/** The world panels as the build renders them: with every demo of the build (preview: all four cards). */
+const epites = { eles: false, demok: [...KARTYA_SORREND], ev: 2026 }
+const RENDER = [renderToStaticMarkup(createElement(EpitesContext.Provider, { value: epites }, createElement(VilagMegallok)))]
 
 const MUNKA = ['munka-kezikonyv', 'munka-lapszabaszat', 'munka-adatgyujto', 'munka-rollin', 'munka-lelek-es-nyelv']
 
-test('panels: the stops are the route chapters in order (the works chapter one stop per work), plus the opening and Partnerek', () => {
-  assert.deepEqual(MEGALLOK, ['nyitas', 'gepadat', 'honlap', ...MUNKA, 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
+test('panels: the stops are the six of the route (the works chapter one stop per work), and the same list the scroll-to-route mapping uses', () => {
+  assert.deepEqual(MEGALLOK, ['nyitas', 'bemutatok', 'honlap', ...MUNKA, 'kapcsolat'])
+  assert.deepEqual([...MUNKA_MEGALLOK], MUNKA)
   assert.deepEqual([...MEGALLOK], [...UTVONAL.MEGALLOK], 'the same stops as the scroll-to-route mapping')
+  assert.ok(!MEGALLOK.some((m) => ['gepadat', 'evek', 'palyazat', 'partnerek'].includes(m)), 'Gépadat, Évek, Pályázat and Partnerek are not stops any more')
   const fejezetek = FEJEZETEK.map((f) => f.id)
-  // a works stop stands for the works chapter; the chapter's first stop is where its route key goes
-  const fejezetSor = [...new Set(MEGALLOK.map((m) => (m.startsWith('munka-') ? 'munkak' : m)))]
+  // a works stop stands for the works chapter; the first stop that belongs to a chapter is where its route key goes (the Bemutatók stop sits on the first chapter's ribbon)
+  const fejezetSor = [...new Set(MEGALLOK.map((m) => (m.startsWith('munka-') ? 'munkak' : m === 'bemutatok' ? 'gepadat' : m)))]
   assert.deepEqual(fejezetSor.filter((m) => fejezetek.includes(m)), fejezetek, 'every world chapter has a stop, in the route order')
-})
-
-test('panels: a build without the Pályázat chapter has the eleven other stops, in the same order', () => {
-  assert.deepEqual([...megallokLista(true)], ['nyitas', 'gepadat', 'honlap', ...MUNKA, 'evek', 'palyazat', 'partnerek', 'kapcsolat'])
-  assert.deepEqual([...megallokLista(false)], ['nyitas', 'gepadat', 'honlap', ...MUNKA, 'evek', 'partnerek', 'kapcsolat'])
 })
 
 test('panels: the works stops are the home page\'s own works, each with its own words and link, one rail key between them', () => {
@@ -76,39 +68,27 @@ test('panels: the works stops are the home page\'s own works, each with its own 
   }
 })
 
-test('panels: the Gépadat list uses the route\'s own hour marks and extremes (one rule, not two)', () => {
-  const P = palya(G.ertekek, MINTAK.honlap.racs.oszlop, MINTAK.honlap.racs.sor, G.kezdetPerc)
-  assert.deepEqual([...GEPADAT_INDEXEK.ora], [...P.oraIdx])
-  assert.equal(GEPADAT_INDEXEK.max, P.iMax)
-  assert.equal(GEPADAT_INDEXEK.min, P.iMin)
-})
-
-test('panels: every number in the Gépadat list is a sample of the run at its own clock time', () => {
-  const ertekek = new Set(G.ertekek.map(szam))
-  const orak = new Set([...G.ertekek.map((_, i) => gepadatIdo(i)), gepadatIdo(G.muszakValtas.perc - G.kezdetPerc)])
-  for (const sor of GEPADAT_SOROK) {
-    for (const ido of sor.match(/\d{1,2}:\d{2}/g) ?? []) assert.ok(orak.has(ido), `${ido} is a clock time of the run (${sor})`)
-    for (const v of sor.match(/\u{2212}?\d+,\d/gu) ?? []) assert.ok(ertekek.has(v), `${v} is a reading of the run (${sor})`)
-  }
-  assert.ok(GEPADAT_SOROK.some((s) => s.includes(szam(GEPADAT_MAX))), 'the maximum is listed')
-  assert.ok(GEPADAT_SOROK.some((s) => s.includes(szam(GEPADAT_MIN))), 'the minimum is listed')
-  assert.ok(KALAND.gepadat.ikerOsszegzes.includes(szam(GEPADAT_MIN)) && KALAND.gepadat.ikerOsszegzes.includes(szam(GEPADAT_MAX)), 'the range sentence states the true range')
+test('panels: the Bemutatók stop shows one card per demo of the build, each with its own mail button and demo link', () => {
+  const html = RENDER[0]
+  const blokk = html.slice(html.indexOf('data-vilag-megallo="bemutatok"'), html.indexOf('data-vilag-megallo="honlap"'))
+  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'), 'the box is the label the layer pins, in the wide column')
+  const kartyak = [...blokk.matchAll(/id="vilag-bemutato-([^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(kartyak, [...KARTYA_SORREND], 'the cards of the build, in the cards\' order')
+  assert.equal([...blokk.matchAll(/data-esemeny="email"/g)].length, KARTYA_SORREND.length, 'one mail button per card')
+  assert.ok(szovegek(blokk).includes(KARTYA_SZOVEG.cim))
+  // a build without a demo does not show its card
+  const kevesebb = renderToStaticMarkup(createElement(EpitesContext.Provider, { value: { ...epites, demok: KARTYA_SORREND.slice(0, 2) } }, createElement(VilagMegallok)))
+  assert.equal([...kevesebb.matchAll(/id="vilag-bemutato-/g)].length, 2)
 })
 
 test('panels: the dimension labels are said once, by the Honlap panel', () => {
   const { szeles, magas } = KALAND.gepadat.feliratok
   assert.ok(KALAND.honlap.meretek.includes(szeles) && KALAND.honlap.meretek.includes(magas))
-  assert.ok(!GEPADAT_SOROK.includes(szeles) && !GEPADAT_SOROK.includes(magas))
 })
 
-test('panels: the simulated-data notice is inside the range sentence, and is not a panel string of its own', () => {
-  assert.ok(KALAND.gepadat.ikerOsszegzes.endsWith(KALAND.gepadat.szimulalt))
-  const minden = [...PANEL_UJ_SZOVEGEK, ...PANEL_JOVAHAGYOTT]
-  assert.ok(!minden.includes(KALAND.gepadat.szimulalt))
-})
-
-test('panels: the years table is the page\'s own data, row for row (no typed year)', () => {
-  assert.deepEqual(KALAND.evek.sorok.map((s) => s.ev), IDOVONAL.map(evSzoveg))
+test('panels: the simulated-data notice of the Bemutatók ribbon is the approved one, and is not a string of the Ú list', () => {
+  assert.ok(PANEL_JOVAHAGYOTT.includes(KALAND.gepadat.szimulalt))
+  assert.ok(!PANEL_UJ_SZOVEGEK.includes(KALAND.gepadat.szimulalt))
 })
 
 test('panels: every Ú string a panel renders is on the approval list, and no string is on both lists', () => {
@@ -116,7 +96,7 @@ test('panels: every Ú string a panel renders is on the approval list, and no st
   for (const s of PANEL_JOVAHAGYOTT) assert.ok(!uj.has(s), `approved and unapproved at once: ${s}`)
   // the Ú fields of the world chapters that a panel shows (docs/vilag-panelek.md §4 "Status"): each must be on the list
   const k = KALAND
-  for (const s of [k.gepadat.mondat, k.gepadat.ikerOsszegzes, k.gepadat.ikerCim, k.honlap.minta, k.honlap.meretek, k.evek.mondat, k.palyazat.cim, k.palyazat.vallalas, k.palyazat.hatar, k.palyazat.ikerCim, k.palyazat.level.nev, ...k.palyazat.lapok.flatMap((l) => [l.cim, l.mondat]), ...GEPADAT_SOROK]) {
+  for (const s of [KARTYA_SZOVEG.megallo, k.gepadat.mondat, k.honlap.minta, k.honlap.meretek, k.jatek.honlap.gomb, k.jatek.honlap.kep, k.jatek.honlap.sablon]) {
     assert.ok(uj.has(s), `missing from PANEL_UJ_SZOVEGEK: ${s}`)
   }
 })
@@ -129,8 +109,9 @@ test('panels: every text a world panel renders is an approved or a listed Ú str
   const ismert = [...PANEL_UJ_SZOVEGEK, ...PANEL_JOVAHAGYOTT]
   for (const html of RENDER) {
     for (const t of szovegek(html)) {
-      if (t === ': ' || t === ' ') continue // the joiners between a sheet's title and its sentence, between two sentences
-      assert.ok(ismert.some((s) => s === t || s === t.trim()), `a panel renders a string that is on neither list: ${JSON.stringify(t)}`)
+      if (t === ' ') continue // the joiner between two sentences
+      const tiszta = t.replace(/^: /, '') // the screen-reader suffix of a link (": the demo's name")
+      assert.ok(ismert.some((s) => s === tiszta || s === tiszta.trim()), `a panel renders a string that is on neither list: ${JSON.stringify(t)}`)
     }
   }
 })

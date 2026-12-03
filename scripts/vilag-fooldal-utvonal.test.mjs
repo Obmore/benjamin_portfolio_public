@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, aktualisMegallo, horgonyok, megallokLista, munkaHely, partnerekHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, aktualisMegallo, horgonyok, munkaHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
-import { ATMENET_FEL, atmenetLista, fejezetAt, fejezetLista, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
+import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
 
 const EPS = 1e-12
 
 test('MEGALLO_P: values in MEGALLOK order are strictly increasing and match the route positions', () => {
-  const vart = [0, 0.15, 0.39, 0.465, 0.4993, 0.5336, 0.5679, 0.6022, 0.717, 0.834, 0.84, 1]
+  const vart = [0, 0.15, 0.39, 0.465, 0.4993, 0.5336, 0.5679, 0.6022, 1]
   const ertekek = MEGALLOK.map((id) => MEGALLO_P[id])
   assert.equal(ertekek.length, vart.length)
   for (let i = 0; i < ertekek.length; i++) {
@@ -23,7 +23,7 @@ const N = MEGALLOK.length
 const ALJA = (N - 1) * 800
 
 test('horgonyok: equal stops and strictly increasing anchors on overlap', () => {
-  assert.equal(N, 12)
+  assert.equal(N, 9)
   assert.deepEqual(horgonyok([], 800, ALJA), [])
 
   const meretek = MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 }))
@@ -59,7 +59,7 @@ test('utvonalHely: anchor values, midpoint interpolation, clamping and identical
 
   const azonosY = [
     { id: 'nyitas', y: 100, p: 0 },
-    { id: 'gepadat', y: 100, p: 0.15 },
+    { id: 'bemutatok', y: 100, p: 0.15 },
     { id: 'kapcsolat', y: 200, p: 1 },
   ]
   assert.equal(utvonalHely(100, azonosY), 0.15)
@@ -71,12 +71,12 @@ test('aktualisMegallo: nearest anchor and earlier stop on a tie', () => {
   const meretek = MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 }))
   const h = horgonyok(meretek, 800, 4800)
   assert.equal(aktualisMegallo(100, h), 'nyitas')
-  assert.equal(aktualisMegallo(700, h), 'gepadat')
+  assert.equal(aktualisMegallo(700, h), 'bemutatok')
   assert.equal(aktualisMegallo(400, h), 'nyitas')
-  assert.equal(aktualisMegallo(1200, h), 'gepadat')
+  assert.equal(aktualisMegallo(1200, h), 'bemutatok')
 
   const azonosY = [
-    { id: 'partnerek', y: 1000, p: 0.8 },
+    { id: 'honlap', y: 1000, p: 0.39 },
     { id: 'kapcsolat', y: 1000, p: 1 },
   ]
   assert.equal(aktualisMegallo(1000, azonosY), 'kapcsolat')
@@ -103,11 +103,8 @@ test('horgonyok with a top inset centres short panels in the free area and place
   const szabadKozep = fent + (nezet - fent) / 2
   const m = [
     { id: 'nyitas', teteje: 114, magassag: 320 },
-    { id: 'gepadat', teteje: 1000, magassag: 300 },
+    { id: 'bemutatok', teteje: 1000, magassag: 300 },
     { id: 'honlap', teteje: 2000, magassag: 700 },
-    { id: 'evek', teteje: 2000, magassag: 700 },
-    { id: 'palyazat', teteje: 3200, magassag: 360 },
-    { id: 'partnerek', teteje: 4200, magassag: 340 },
     { id: 'kapcsolat', teteje: 5200, magassag: 280 },
   ]
   const h = horgonyok(m, nezet, max, fent)
@@ -121,44 +118,32 @@ test('horgonyok with a top inset centres short panels in the free area and place
   }
   const utolso = h[h.length - 1]
   assert.ok(utolso.y < max)
-  assert.ok(Math.abs(m[6].teteje + m[6].magassag / 2 - utolso.y - szabadKozep) < EPS)
+  assert.ok(Math.abs(m[3].teteje + m[3].magassag / 2 - utolso.y - szabadKozep) < EPS)
 })
 
-test('stops without Pályázat: the eleven other stops in order, at the same route positions', () => {
-  const nelkul = megallokLista(false)
-  assert.deepEqual(nelkul, ['nyitas', 'gepadat', 'honlap', ...MUNKA_MEGALLOK, 'evek', 'partnerek', 'kapcsolat'])
-  assert.deepEqual(megallokLista(true), [...MEGALLOK])
-  const teljes = fejezetLista(true)
-  for (const id of ['gepadat', 'honlap', 'evek', 'palyazat']) {
-    assert.equal(MEGALLO_P[id], teljes.find((f) => f.id === id).nyugalom)
-  }
-  const ertekek = nelkul.map((id) => MEGALLO_P[id])
+test('stops: the opening, the first scene\'s two chapters, the works, Kapcsolat, each at its chapter\'s rest position', () => {
+  assert.deepEqual([...MEGALLOK], ['nyitas', 'bemutatok', 'honlap', ...MUNKA_MEGALLOK, 'kapcsolat'])
+  const nyugalom = (id) => FEJEZETEK.find((f) => f.id === id).nyugalom
+  // the Bemutatók stop is the first chapter's ribbon, the Honlap stop the second chapter's mosaic
+  assert.equal(MEGALLO_P.bemutatok, nyugalom('gepadat'))
+  assert.equal(MEGALLO_P.honlap, nyugalom('honlap'))
+  assert.equal(MEGALLO_P.kapcsolat, nyugalom('kapcsolat'))
+  const ertekek = MEGALLOK.map((id) => MEGALLO_P[id])
   for (let i = 1; i < ertekek.length; i++) {
     assert.ok(ertekek[i] > ertekek[i - 1], `not strictly increasing at ${i}`)
   }
   const h = horgonyok(
-    nelkul.map((id, i) => ({ id, teteje: i * 800, magassag: 800 })),
+    MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 })),
     800,
-    (nelkul.length - 1) * 800,
+    (MEGALLOK.length - 1) * 800,
   )
-  assert.deepEqual(h.map((x) => x.id), nelkul)
-  assert.deepEqual(h.map((x) => x.y), nelkul.map((_, i) => i * 800))
-})
-
-test('Partnerek without Pályázat: just before the hand-over into Kapcsolat, after the Évek rest', () => {
-  assert.equal(partnerekHely(true), 0.84)
-  assert.equal(MEGALLO_P.partnerek, 0.84)
-  const kezdet = atmenetLista(false).at(-1) - ATMENET_FEL
-  const evek = fejezetLista(false).find((f) => f.id === 'evek')
-  assert.ok(partnerekHely(false) < kezdet)
-  assert.ok(partnerekHely(false) > evek.nyugalom)
-  assert.ok(Math.abs(partnerekHely(false) - 0.72) < EPS)
-  assert.ok(Math.abs((kezdet - partnerekHely(false)) - (atmenetLista(true).at(-1) - ATMENET_FEL - 0.84)) < EPS)
+  assert.deepEqual(h.map((x) => x.id), [...MEGALLOK])
+  assert.deepEqual(h.map((x) => x.y), MEGALLOK.map((_, i) => i * 800))
 })
 
 test('works stops: one per work in the station\'s order, each where the station\'s camera rests at that screen, all inside the works chapter and its own look', () => {
   assert.deepEqual(MUNKA_MEGALLOK, ALLOMAS_MUNKAK.map((id) => `munka-${id}`))
-  const munkak = fejezetLista(true).find((f) => f.id === 'munkak')
+  const munkak = FEJEZETEK.find((f) => f.id === 'munkak')
   assert.ok(Math.abs(munkaHely(0) - munkak.nyugalom) < EPS, 'the route lane\'s Munkák key goes to the first work')
   MUNKA_MEGALLOK.forEach((id, k) => {
     const p = MEGALLO_P[id]

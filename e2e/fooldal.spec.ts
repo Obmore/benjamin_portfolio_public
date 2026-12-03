@@ -162,9 +162,9 @@ test.describe('removed features are gone; the subpages stay reachable', () => {
     expect(requests.filter((u) => /rajz-|kliens-|fonts\.googleapis|fonts\.gstatic/.test(u))).toEqual([])
   })
 
-  test('the packages page is linked twice (the shared header and the partners section); the main nav holds only the packages page; every footer link answers 200', async ({ homeFull: page, request }) => {
+  test('the packages page is linked three times (the shared header, the partners section and the world-only Bemutatók stop); the main nav holds only the packages page; every footer link answers 200', async ({ homeFull: page, request }) => {
     await resizeTo(page, 1280, 720)
-    await expect(page.locator('a[href="/megrendeles/"]')).toHaveCount(2)
+    await expect(page.locator('a[href="/megrendeles/"]')).toHaveCount(3) // the third one is in the world-only Bemutatók stop (hidden in the plain page)
     await expect(page.locator('header.fejlec a[href^="/"]:not(.mklink)')).toHaveCount(1) // Csomagok
     for (const href of ['/impresszum/', '/aszf/', '/adatkezeles/', '/megrendeles/', '/munkaim/']) {
       expect((await request.get(href)).status(), href).toBe(200)

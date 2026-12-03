@@ -185,7 +185,7 @@ test('K7: the pause and sound switches drive the world controller and reflect it
 test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does not scroll back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await vilagNyit(page)
-  const id: MegalloId = 'evek'
+  const id: MegalloId = 'bemutatok'
   const gomb = page.locator(`[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[data-megallo="${id}"]`)
   await gomb.focus()
   await page.keyboard.press('Enter')

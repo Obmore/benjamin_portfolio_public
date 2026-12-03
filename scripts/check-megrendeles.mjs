@@ -43,8 +43,8 @@ if (main) {
   mustNotInclude('main', main, 'VITE_SHOW_ORDER_LINK')
   // Since 2026-11-16 the home page is the signal-path page (direction D): it links the package page exactly once (the "Csomagok és
   // árak" line of the partners section) and has no price list of its own (the prices live on /megrendeles/).
-  // Since PR 4 the shared header's "Csomagok" link is the second one.
-  if (count(main, /href="\/megrendeles\/"/g) !== 2) errors.push('main: must link /megrendeles/ exactly twice (the header and the partners section)')
+  // Since PR 4 the shared header's "Csomagok" link is the second one. Since Látványpékség v1 (2026-12-03) the world's Bemutatók stop carries the same line under its cards (hidden in the plain page): the third.
+  if (count(main, /href="\/megrendeles\/"/g) !== 3) errors.push('main: must link /megrendeles/ exactly three times (the header, the partners section and the Bemutatók stop)')
   mustNotInclude('main', main, '59 000')
   // No CV, career timeline or technology list on the site (owner's decision, 2026-11-04).
   mustNotInclude('main', main, '/cv/')

@@ -24,10 +24,11 @@ test('from a world panel to a subpage the page turns with a view transition and 
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().fazis ?? null), { timeout: 120_000 }).toBe('nyitva')
   expect(await page.locator('.vilag').evaluate((el) => getComputedStyle(el).viewTransitionName)).toBe('vilag')
 
-  await page.evaluate(() => window.__vilagFooldal!.ugrik('evek'))
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { timeout: 30_000 }).toBe('evek')
-  await page.locator('#vilag-evek .vf-link a').click()
-  await expect(page).toHaveURL(/\/munkaim\/$/)
+  // the Bemutatók stop's line to the packages is a same-origin link to a page of the site
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('bemutatok'))
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { timeout: 30_000 }).toBe('bemutatok')
+  await page.locator('#vilag-bemutatok .vf-jegyzet a').click()
+  await expect(page).toHaveURL(/\/megrendeles\/$/)
   await expect(page.locator('h1')).toBeVisible()
   const atadva = JSON.parse((await page.evaluate(() => sessionStorage.getItem('e2e-pageswap'))) ?? 'null') as { vt: boolean; nevek: string[] } | null
   expect(atadva?.vt, 'the old page hands a view transition over').toBe(true)

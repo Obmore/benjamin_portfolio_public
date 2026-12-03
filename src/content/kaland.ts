@@ -9,9 +9,7 @@ import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
 import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
 import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat.ts'
-import { EVEK } from './munkaim.ts'
 import { RETEG } from './retegek.ts'
-import { IDOVONAL, evSzoveg } from './tapasztalat.ts'
 
 const NBSP = '\u{a0}'
 
@@ -56,7 +54,7 @@ export const KALAND = {
   fooldal: {
     gorgess: 'Görgess',
     vissza: 'Vissza a világba',
-    megallok: { nyitas: 'Nyitás', partnerek: 'Partnerek' },
+    megallok: { nyitas: 'Nyitás' },
     /** Ú: the opening's picture (src/vilag/jelfutas.ts): the three stations' captions under it and what the probe says over each (a visual aid, aria-hidden; the H1 and the subline carry the words). */
     jelfutas: {
       cimkek: ['01 \u{b7} JEL', '02 \u{b7} ADAT', '03 \u{b7} OLDAL'] as const,
@@ -65,14 +63,6 @@ export const KALAND = {
   },
   /** Ú: the chapter games' page controls (stage 4, docs/brief/4-jatekos-reteg.md §4): the labels of the panel controls. All Ú. */
   jatek: {
-    /** The Gépadat panel's range over the minutes of the run (§4.1). */
-    gepadat: 'Mérés ideje',
-    /** The Évek panel's range over the periods (§4.3): its label, the value text of 0 (no row chosen), and the value text of a row: the row as the table shows it ("2023–2025 · Szoftverfejlesztés: …"). */
-    evek: {
-      felirat: 'Időszak',
-      nincs: 'Nincs kiemelve',
-      sor: (ev: string, terulet: string): string => `${ev} \u{b7} ${terulet}`,
-    },
     /** The Honlap panel's sample button, original picture disclosure and block sentence (§4.2). All Ú. */
     honlap: {
       gomb: 'Mutass egy mintát',
@@ -97,6 +87,22 @@ export const KALAND = {
     mondat: JEL.kapcsolat.cim,
     valaszido: VALASZIDO,
     beszelgetes: { felirat: HIVAS_LEVEL.felirat, href: levelCim(HIVAS_LEVEL) },
+    /**
+     * Ú: the four-field form next to the mailto (Látványpékség v1, brief item 7). Version 1 composes the mail in the visitor's own mail program (nothing leaves the page, so no privacy notice is needed
+     * yet); an endpoint comes later, the owner's decision. The labels, the button, the note, the sentence after the press and the mail's subject. The "Honnan hallott rólam?" field is optional.
+     */
+    urlap: {
+      cim: 'Üzenet űrlappal',
+      nev: 'Név',
+      email: 'E-mail-cím',
+      miben: 'Miben segíthetek?',
+      honnan: 'Honnan hallott rólam?',
+      nemKotelezo: 'nem kötelező',
+      gomb: 'Levél összeállítása',
+      megjegyzes: 'A levél a saját levelezőprogramjában nyílik meg, onnan Ön küldi el. Amíg el nem küldi, semmi nem kerül hozzám.',
+      kesz: 'A levelezőprogramja megnyílik a kész levéllel. Ha nem, írjon a fenti címre.',
+      targy: 'Megkeresés az oldalról',
+    },
   },
   /** Chapter 1, "Gépadat" (section 4.3). The title, the simulated notice and the link are J; the sentence and the readout format are Ú. */
   gepadat: {
@@ -146,23 +152,5 @@ export const KALAND = {
     tetelek: JEL.munkak.tetelek,
     retegek: RETEG.nevek,
     mind: JEL.munkak.mind,
-  },
-  /**
-   * Chapter 4, "Évek" (section 4.5): the live page's timing diagram as a scene. The title, the table heads, the rows and the closing sentence are J (imported: the page's own words and data);
-   * the sentence under the title and the readout formats are Ú. A number in a readout is data (the years of the axis, how many periods run in a year), never typed.
-   */
-  evek: {
-    cim: EVEK.cim,
-    /** Ú: what the picture is (each lane is one row of the page's table; the newest start is in front; time runs from left to right). */
-    mondat: 'Minden sáv egy időszak, elöl a legutóbbi. Az évek balról jobbra telnek.',
-    tablazat: EVEK.tablazat,
-    /** The twin's table: the year text and the area, row for row as the page has them (J, import). */
-    sorok: IDOVONAL.map((i) => ({ ev: evSzoveg(i), terulet: i.terulet })),
-    /** The closing sentence of the page's "Évek" section (J, import): the world keeps it where the page has it. */
-    zaro: EVEK.zaro,
-    /** The readout while the camera follows the years: the year under it and how many periods run in it (Ú format). */
-    olvasat: (ev: number, futnak: number): string => `${ev} \u{b7} ${futnak}${NBSP}időszak`,
-    /** The readout once the whole diagram is in view: the span of the axis and the number of periods (Ú format). */
-    osszkep: (elso: number, utolso: number, db: number): string => `${elso}\u{2013}${utolso} \u{b7} ${db}${NBSP}időszak`,
   },
 } as const

@@ -1,5 +1,5 @@
-// What a "formation" scene is made of (kepzes.ts draws it): a list of TARGETS the particles settle into and a list of static LINES, both built from true data by pure functions (evek.ts,
-// palyazat.ts, kapcsolat.ts), so the node tests can check every number. Pure: no DOM, no GL.
+// What a "formation" scene is made of (kepzes.ts draws it): a list of TARGETS the particles settle into and a list of static LINES, both built from true data by pure functions (munkaallomas.ts,
+// kapcsolat.ts), so the node tests can check every number. Pure: no DOM, no GL.
 //
 // A target is a short segment (or a point): the particles that belong to it spread along it, stream along it when it has a flow, and arrive from far away along the scene's arrival direction when
 // the scene forms. Four RGBA32F texels per target (the shader reads them with texelFetch, 1024 texels a row):

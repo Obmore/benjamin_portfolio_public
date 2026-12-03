@@ -21,7 +21,7 @@ test('a click on a data-esemeny link calls umami.track with its value and the li
     w.umami = { track: (name) => void w.__esemenyek.push(name) }
   })
   await page.goto('/')
-  const link = page.locator('a[data-esemeny="email"]').first()
+  const link = page.locator('a[data-esemeny="email"]:visible').first() // the world-only Bemutatók stop has hidden ones in the plain page
   const name = await link.getAttribute('data-esemeny')
   // A bubbling listener records whether the default action is still allowed, then cancels it so the test stays on the page.
   await page.evaluate(() => {
@@ -46,6 +46,6 @@ test('a click works without umami loaded (blocked or not yet ready)', async ({ p
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await page.evaluate(() => document.addEventListener('click', (e) => e.preventDefault()))
-  await page.locator('a[data-esemeny="email"]').first().click()
+  await page.locator('a[data-esemeny="email"]:visible').first().click()
   expect(errors).toEqual([])
 })

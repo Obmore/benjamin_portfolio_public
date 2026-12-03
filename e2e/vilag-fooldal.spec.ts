@@ -16,9 +16,9 @@ import { MEGALLOK, MEGALLO_P, MUNKA_MEGALLOK, type MegalloId } from '../src/site
 // nothing overflows at 360 px and every request stays same-origin. What it cannot prove: GPU frame times, the look on hardware, phones, Safari or screen readers.
 test.describe.configure({ timeout: 240_000 })
 
-// The stops and where each puts the camera are the page's own (src/site/vilag-fooldal/utvonal.ts): the opening, the chapters, one stop per work of the works station, Partnerek and Kapcsolat.
-/** The four world chapters with a section of their own: their panels exist only in world mode (the works station's stops are articles inside one section). */
-const FEJEZETEK = ['gepadat', 'honlap', 'evek', 'palyazat'] as const
+// The stops and where each puts the camera are the page's own (src/site/vilag-fooldal/utvonal.ts): the opening, Bemutatók, Honlap, one stop per work of the works station and Kapcsolat.
+/** The two world stops with a section of their own: their panels exist only in world mode (the works station's stops are articles inside one section). */
+const FEJEZETEK = ['bemutatok', 'honlap'] as const
 const SIMA_FELIRAT = 'Sima nézet'
 
 /** The world home page's controller as the page exposes it under the CI hook (src/site/vilag-fooldal/vilag-fooldal.ts). */
@@ -368,7 +368,7 @@ test('at 360 px the world page has no horizontal overflow', async ({ page }) => 
       await animaciokVege(page)
       const m = await page.evaluate(() => {
         const w = window.innerWidth
-        const elemek = Array.from(document.querySelectorAll<HTMLElement>('.vf-panel, #nyitas > .in, #partnerek > .in, #kapcsolat > .in'))
+        const elemek = Array.from(document.querySelectorAll<HTMLElement>('.vf-panel, #nyitas > .in, #kapcsolat > .in'))
         return {
           w,
           gorgetes: document.documentElement.scrollWidth,
@@ -381,7 +381,7 @@ test('at 360 px the world page has no horizontal overflow', async ({ page }) => 
             .map((el) => `${el.closest('section')?.id ?? '?'} .${el.className}`),
         }
       })
-      expect(m.db, 'four chapter panels, one label per work and three sections').toBe(FEJEZETEK.length + MUNKA_MEGALLOK.length + 3)
+      expect(m.db, 'two stop panels, one label per work and two sections').toBe(FEJEZETEK.length + MUNKA_MEGALLOK.length + 2)
       expect(m.gorgetes, 'no horizontal scroll').toBeLessThanOrEqual(m.w)
       expect(m.kilog, 'every panel inside the viewport').toEqual([])
     })
@@ -626,7 +626,7 @@ test('in world mode every stop is in view when the page stops there', async ({ p
 type Doboz = { x0: number; y0: number; x1: number; y1: number }
 
 /**
- * The pinned label of a stop, its leader line, the object box the world gave the page for it (null for a stop with no object of its own: Partnerek) and the world's frame (the free area the
+ * The pinned label of a stop, its leader line, the object box the world gave the page for it (every stop of the route has one) and the world's frame (the free area the
  * camera director draws into), CSS px of the viewport, once the label is pinned and everything has come to rest: the camera at the stop, the frame eased all the way to the area the page asked
  * for (the page asks in whole px, and an easing frame is never whole), and the same answer on two reads.
  */
@@ -673,7 +673,7 @@ async function cimkeAllas(page: Page, id: MegalloId) {
               tobbi: a.targyak.filter((x) => x.id !== m).map((x) => ({ id: x.id, doboz: x.doboz })),
             }
           },
-          { m: id, cel: MEGALLO_P[id], targyas: id !== 'partnerek' },
+          { m: id, cel: MEGALLO_P[id], targyas: true },
         )
         const most = JSON.stringify(ki)
         const all = ki !== null && most === elozo
@@ -730,12 +730,12 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
           // the label never reaches under the chapter rail where it stands at the side (the frame ends where the rail begins), in the band too
           expect(k.x1, `the label ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
           if (c.doboz) {
-            // the object as a whole (the world publishes only its part inside the frame), framed into the free area beside the label: Gépadat's object is the frame itself (the thread runs
+            // the object as a whole (the world publishes only its part inside the frame), framed into the free area beside the label: the Bemutatók stop's object is the frame itself (the thread runs
             // on past the screen), so there the line's end, the minute it names, must be in the frame
             const d = c.teljes ?? c.doboz
             expect(fedi(k, d), `the label does not cover its object: ${ki}`).toBe(false)
-            if (id === 'gepadat') {
-              expect(c.horgony, `the Gépadat line names a minute in the frame: ${ki}`).not.toBeNull()
+            if (id === 'bemutatok') {
+              expect(c.horgony, `the Bemutatók line names a minute in the frame: ${ki}`).not.toBeNull()
             } else {
               expect(bentArany(d, f), `the world frames its object inside the free area: ${ki}`).toBeGreaterThanOrEqual(0.9)
             }
@@ -937,7 +937,7 @@ test('a fragment of a world stop at load starts the world at that stop', async (
   test.setTimeout(2 * 240_000) // two world loads
   await szoftveresEngedely(page)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  for (const id of ['kapcsolat', 'partnerek'] as const) {
+  for (const id of ['kapcsolat'] as const) {
     await test.step(`#${id}`, async () => {
       // A page load each time: from one fragment of / to another, goto would only move within the same document.
       await page.goto('about:blank')
@@ -1017,9 +1017,9 @@ test('a plain-only fragment that arrives while the controller chunk is still loa
   await expect(vissza(page), 'no back key after a fragment').toBeHidden()
 })
 
-test('at partnerek and kapcsolat the Sima nézet key aligns and focuses that section', async ({ page }) => {
+test('at kapcsolat the Sima nézet key aligns and focuses that section', async ({ page }) => {
   test.setTimeout(2 * 240_000) // two world loads
-  for (const id of ['partnerek', 'kapcsolat'] as const) {
+  for (const id of ['kapcsolat'] as const) {
     await test.step(id, async () => {
       await page.goto('about:blank')
       await vilagNyit(page)
@@ -1040,7 +1040,7 @@ test('at partnerek and kapcsolat the Sima nézet key aligns and focuses that sec
 
 test('in world mode a hash change to a world stop moves the route to that stop', async ({ page }) => {
   await vilagNyit(page)
-  for (const id of ['kapcsolat', 'partnerek'] as const) {
+  for (const id of ['kapcsolat'] as const) {
     await test.step(`#${id}`, async () => {
       await page.evaluate((h) => {
         location.hash = `#${h}`

@@ -18,12 +18,6 @@ declare module '*?worker&url&munk' {
   export default src
 }
 
-// The year of the build, defined by the build of the adventure world (vite.config.ts `vilag()`, scripts/vilag-attekintes.mjs): chapter 3's axis runs to it. Undefined elsewhere (the world then reads the clock).
-declare const __EPITES_EV__: number | undefined
-
-// Whether the build includes the Pályázat chapter, defined by vite.config.ts from palyazatBuild(); read only by src/content/kapcsolok.ts.
-declare const __VILAG_PALYAZAT__: boolean | undefined
-
 // The URL of the adventure world's self-contained module (vite.config.ts `vilagUrl()`, src/site/vilag-fooldal/vilag-fooldal.ts).
 declare module 'virtual:vilag-url' {
   const url: string

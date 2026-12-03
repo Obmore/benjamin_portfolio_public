@@ -18,7 +18,6 @@
     "check:static": "node scripts/check-static-pages.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
     "check:site": "node scripts/check-site.mjs",
-    "check:palyazat": "node scripts/check-palyazat.mjs",
     "test:e2e": "playwright test",
     "vitals": "node scripts/web-vitals.mjs",
     "check": "npm run lint && npm run test:scripts && npm run build && npm run check:size && npm run check:hardening && npm run check:motion && npm run check:megrendeles && npm run check:static && npm run check:privacy && npm run check:site"

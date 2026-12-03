@@ -1,9 +1,8 @@
 // The chapter timeline and the progress state. The visitor's only navigation is depth (wheel, touch, keys, the slider, the route lane all set the same number), and depth is time:
 // 0 is the opening, 1 is the end of the route. Pure: no DOM, no GL (the node tests import it).
-import { PALYAZAT_BE } from '../content/kapcsolok.ts'
 import { korl, sm } from './matek.ts'
 
-export type FejezetId = 'gepadat' | 'honlap' | 'munkak' | 'evek' | 'palyazat' | 'kapcsolat'
+export type FejezetId = 'gepadat' | 'honlap' | 'munkak' | 'kapcsolat'
 
 export interface Fejezet {
   id: FejezetId
@@ -16,24 +15,19 @@ export interface Fejezet {
 }
 
 /**
- * The route is one number, 0 to 1, and six chapters, five in a build without Pályázat (src/content/kapcsolok.ts), on it. A SCENE draws one or two chapters; the scenes follow each other with a hand-over: while the visitor passes a boundary the old scene
+ * The route is one number, 0 to 1, and four chapters on it (Látványpékség v1, owner decision 2026-12-03: the Évek and Pályázat chapters left the route). A SCENE draws one or two chapters; the scenes follow each other with a hand-over: while the visitor passes a boundary the old scene
  * thins out and the new one forms (both are drawn, each with its own camera, added together; `gain` below is each one's weight).
  *
  * The first scene is chapters 1 and 2 (the particle scene of V2 and V3): it runs over the first `ELSO_SZAKASZ` of the route as its own 0..1, so every number written for it (the picture forms from
- * 0.55, is complete at 0.97, the camera's flight is over at 0.22) is still true in its own progress. `ATMENET_KOZEP` are the centres of this build's hand-overs (four, three without Pályázat), `ATMENET_FEL` their half width.
+ * 0.55, is complete at 0.97, the camera's flight is over at 0.22) is still true in its own progress. `ATMENET_KOZEP` are the centres of the hand-overs, `ATMENET_FEL` their half width.
  */
 export const ELSO_SZAKASZ = 0.4
-const MINDEN_ATMENET = [0.43, 0.64, 0.76, 0.88] as const
+export const ATMENET_KOZEP: readonly number[] = [0.43, 0.64]
 export const ATMENET_FEL = 0.035
-
-/** Hand-over centres along the route for the given Pályázat build switch (without Pályázat, Évek hands over straight to Kapcsolat at Pályázat's first hand-over). */
-export function atmenetLista(palyazat: boolean): readonly number[] {
-  return palyazat ? MINDEN_ATMENET : MINDEN_ATMENET.slice(0, 3)
-}
 
 /**
  * The works station's walk in its own progress (src/vilag/munkaallomas.ts): the camera reaches the first screen at `a` (the station has formed by then) and the last at `b`, a hair before the
- * hand-over into Évek begins, so at the last work's stop nothing of the next scene is drawn yet. The stops between are evenly spaced.
+ * hand-over into Kapcsolat begins, so at the last work's stop nothing of the next scene is drawn yet. The stops between are evenly spaced.
  */
 export const MUNKA_SETA = { a: 0.25, b: 0.74 } as const
 
@@ -46,11 +40,11 @@ export function munkaPl(k: number, db: number): number {
  * The route. Chapter 1 "Gépadat": the camera opens wide on the trace and flies back along the ribbon. Chapter 2 "Honlap": the same particles settle into the client page's block means.
  * (In the first scene's own progress the picture starts to form at 0.55 and is complete at 0.97; the chapter takes over at 0.9, where M0b switched its readout, so the readout names what is on screen. Its route key sits a hair before the
  * first hand-over begins, so at the key nothing of the next scene is drawn yet.)
- * Chapter 3 "Munkák" is the works station (every work as a screen drawn from its real picture; its key goes to the first work), chapter 4 "Évek" the timing diagram of the years, chapter 5
- * "Pályázat" the dossier's sheets, chapter 6 "Kapcsolat" the address the particles write. Each has a scene of its own (a formation scene, kepzes.ts).
+ * Chapter 3 "Munkák" is the works station (every work as a screen drawn from its real picture; its key goes to the first work), chapter 4 "Kapcsolat" the address the particles write.
+ * Each has a scene of its own (a formation scene, kepzes.ts).
  */
-export function fejezetLista(palyazat: boolean): readonly Fejezet[] {
-  const k = atmenetLista(palyazat)
+export const FEJEZETEK: readonly Fejezet[] = (() => {
+  const k = ATMENET_KOZEP
   const munkaTol = k[0] - ATMENET_FEL
   const munkaIg = k[1] + ATMENET_FEL
   return [
@@ -58,11 +52,9 @@ export function fejezetLista(palyazat: boolean): readonly Fejezet[] {
     { id: 'gepadat', tol: 0, nyugalom: 0.15, jelenet: 'reszecskek' },
     { id: 'honlap', tol: 0.9 * ELSO_SZAKASZ, nyugalom: ELSO_SZAKASZ - 0.01, jelenet: 'reszecskek' },
     { id: 'munkak', tol: k[0], nyugalom: munkaTol + (munkaIg - munkaTol) * MUNKA_SETA.a, jelenet: 'munkak' },
-    { id: 'evek', tol: k[1], nyugalom: 0.717, jelenet: 'evek' },
-    ...(palyazat ? [{ id: 'palyazat' as const, tol: k[2], nyugalom: 0.834, jelenet: 'palyazat' }] : []),
     { id: 'kapcsolat', tol: k[k.length - 1], nyugalom: 1, jelenet: 'kapcsolat' },
   ]
-}
+})()
 
 /** A scene's stretch of the route: its own progress `pl` runs 0..1 from `tol` to `ig`. */
 export interface Szakasz {
@@ -71,18 +63,14 @@ export interface Szakasz {
   ig: number
 }
 
-const SZINTEK = ['reszecskek', 'munkak', 'evek', 'palyazat', 'kapcsolat'] as const
+const SZINTEK = ['reszecskek', 'munkak', 'kapcsolat'] as const
 
-/** Scene stretches along the route for the given Pályázat build switch. */
-export function szakaszLista(palyazat: boolean): readonly Szakasz[] {
-  const k = atmenetLista(palyazat)
-  const szintek = palyazat ? SZINTEK : SZINTEK.filter((jelenet) => jelenet !== 'palyazat')
-  return szintek.map((jelenet, i) => ({
-    jelenet,
-    tol: i === 0 ? 0 : k[i - 1] - ATMENET_FEL,
-    ig: i === 0 ? ELSO_SZAKASZ : i < k.length ? k[i] + ATMENET_FEL : 1,
-  }))
-}
+/** Scene stretches along the route. */
+export const SZAKASZOK: readonly Szakasz[] = SZINTEK.map((jelenet, i) => ({
+  jelenet,
+  tol: i === 0 ? 0 : ATMENET_KOZEP[i - 1] - ATMENET_FEL,
+  ig: i === 0 ? ELSO_SZAKASZ : i < ATMENET_KOZEP.length ? ATMENET_KOZEP[i] + ATMENET_FEL : 1,
+}))
 
 export interface Utvonal {
   atmenetek: readonly number[]
@@ -90,19 +78,7 @@ export interface Utvonal {
   szakaszok: readonly Szakasz[]
 }
 
-/** Build the route's hand-overs, chapters and scene stretches for the given Pályázat build switch. */
-export function utvonalEpit(palyazat: boolean): Utvonal {
-  return {
-    atmenetek: atmenetLista(palyazat),
-    fejezetek: fejezetLista(palyazat),
-    szakaszok: szakaszLista(palyazat),
-  }
-}
-
-export const UTVONAL: Utvonal = utvonalEpit(PALYAZAT_BE)
-export const ATMENET_KOZEP: readonly number[] = UTVONAL.atmenetek
-export const FEJEZETEK: readonly Fejezet[] = UTVONAL.fejezetek
-export const SZAKASZOK: readonly Szakasz[] = UTVONAL.szakaszok
+export const UTVONAL: Utvonal = { atmenetek: ATMENET_KOZEP, fejezetek: FEJEZETEK, szakaszok: SZAKASZOK }
 
 /** A scene that is on screen at route position `p`: its own progress and its weight (1 inside its chapter, 0 beyond the hand-over). */
 export interface LathatoJelenet {
@@ -137,8 +113,7 @@ export function lathatok(p: number, u: Utvonal = UTVONAL): LathatoJelenet[] {
 
 /**
  * How visible each chapter's caption is at route position `p` (0..1): the first two as they were (the first scene's own progress), the others from the hand-over before them until the one after
- * (a caption starts only once the one before it has gone, so two never print over each other). A short chapter (the works station's first stop comes right after its hand-over; Évek and
- * Pályázat share the route's last third with Kapcsolat) is fully there by its rest position and starts to go only after it.
+ * (a caption starts only once the one before it has gone, so two never print over each other). A short chapter (the works station's first stop comes right after its hand-over) is fully there by its rest position and starts to go only after it.
  */
 export function cimLathato(id: FejezetId, p: number, u: Utvonal = UTVONAL): number {
   const pl1 = p / ELSO_SZAKASZ

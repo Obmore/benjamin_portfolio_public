@@ -46,6 +46,8 @@ export const UJ_KEP = { alap: '/work/demo-termekoldal-ellenorzo', szelesseg: 120
 
 export const KARTYA_SZOVEG = {
   cim: 'Kipróbálható bemutatók',
+  /** Ú: the stop's short name in the world's chapter rail (Látványpékség v1, the home page's Bemutatók stop); the heading above is the approved one. */
+  megallo: 'Bemutatók',
   bevezeto: 'Itt nem leírást olvas, hanem kipróbálja: minden kártya egy valódi bemutatóra mutat, kitalált adatokkal.',
   fajta: 'Bemutató',
   uj: 'Új',

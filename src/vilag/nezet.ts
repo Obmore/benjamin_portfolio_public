@@ -11,7 +11,6 @@
 //   gr floor grid gain, gr2 drop lines gain, mk markers on the true extremes, rf mirror gain, lb labels (1: hours and extremes, 2: also the value at each hour), gl glow behind the focus, hl thread tube,
 //   cu curtain (the hairlines from the thread to the floor, a sheet of light made of the true samples), fr the picture's frame (crop marks, ticks, dimension lines), fe the picture's light spilling on the floor.
 // The camera's offsets belong to the look: `kamera` = the offset sideways, up and the look-ahead at the wide opening, then the same three in the flight.
-import { PALYAZAT_BE } from '../content/kapcsolok.ts'
 import { korl, sm } from './matek.ts'
 import type { HatasKapcsolo, HatasNev, RetegNev } from './hatasok.ts'
 import { ELSO_SZAKASZ } from './idovonal.ts'
@@ -67,43 +66,23 @@ export interface Kulcskocka {
 }
 
 /**
- * The keyframes on the route (`p`, 0..1 over ALL six chapters, in order). The first scene (chapters 1 and 2) runs over the first `ELSO_SZAKASZ` of the route as its own 0..1, so its keyframes
+ * The keyframes on the route (`p`, 0..1 over ALL the chapters, in order). The first scene (chapters 1 and 2) runs over the first `ELSO_SZAKASZ` of the route as its own 0..1, so its keyframes
  * are written in that progress and scaled: the wide opening is Mérőműszer (a readable chart, real hours, real extremes) and, as the camera goes into the flight (its own move is over by 0.22),
  * it cross-fades to Áramlás (hairline comets); chapter 2 "Képernyő" is Színpad, which is complete before the picture is (the picture forms 0.55 to 0.97 of the first scene).
- * Then the chapters of the formation scenes, as the owner approved the mapping (the private plan kaland-v2 4.1): Évek is the Mérőműszer idiom again (a labelled axis, a grid, a faint mirror),
- * Pályázat is Színpad (the sheets are objects: depth, a floor, light) and Kapcsolat is Áramlás (the signal arrives: comets converge and settle into the address). The works station (2026-12-01)
- * keeps chapter 2's Színpad: its screens are objects on a floor too. The keyframes between the chapters sit inside the hand-overs (idovonal.ts `ATMENET_KOZEP`), so a look changes while one
- * scene thins out and the next forms. In a build without the Pályázat chapter (src/content/kapcsolok.ts) Évek's Mérőműszer cross-fades straight to Kapcsolat's Áramlás inside the hand-over at
- * 0.76, so the look never changes inside Kapcsolat.
+ * The works station (2026-12-01) keeps chapter 2's Színpad: its screens are objects on a floor too. Kapcsolat is Áramlás (the signal arrives: comets converge and settle into the address). The keyframes
+ * between the chapters sit inside the hand-overs (idovonal.ts `ATMENET_KOZEP`), so a look changes while one scene thins out and the next forms: the works' Színpad cross-fades to Kapcsolat's Áramlás
+ * inside the hand-over at 0.64, so the look never changes inside Kapcsolat.
  */
-const KOZOS_KULCSKOCKAK: readonly Kulcskocka[] = [
+export const KULCSKOCKAK: readonly Kulcskocka[] = [
   { p: 0, nezet: 'muszer' },
   { p: 0.22 * ELSO_SZAKASZ, nezet: 'aramlas' },
   { p: 0.5 * ELSO_SZAKASZ, nezet: 'aramlas' },
   { p: 0.85 * ELSO_SZAKASZ, nezet: 'szinpad' },
   { p: ELSO_SZAKASZ, nezet: 'szinpad' },
   { p: 0.62, nezet: 'szinpad' },
-  { p: 0.67, nezet: 'muszer' },
-  { p: 0.74, nezet: 'muszer' },
+  { p: 0.66, nezet: 'aramlas' },
+  { p: 1, nezet: 'aramlas' },
 ]
-
-export function kulcskockaLista(palyazat: boolean): readonly Kulcskocka[] {
-  return palyazat
-    ? [
-        ...KOZOS_KULCSKOCKAK,
-        { p: 0.78, nezet: 'szinpad' },
-        { p: 0.86, nezet: 'szinpad' },
-        { p: 0.9, nezet: 'aramlas' },
-        { p: 1, nezet: 'aramlas' },
-      ]
-    : [
-        ...KOZOS_KULCSKOCKAK,
-        { p: 0.78, nezet: 'aramlas' },
-        { p: 1, nezet: 'aramlas' },
-      ]
-}
-
-export const KULCSKOCKAK: readonly Kulcskocka[] = kulcskockaLista(PALYAZAT_BE)
 
 const kev = (a: number, b: number, t: number): number => a + (b - a) * t
 
