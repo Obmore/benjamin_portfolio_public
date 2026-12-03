@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expect as baseExpect, test, type BrowserContext, type Page } from '@playwright/test'
 import { KALAND } from '../src/content/kaland'
 import { MINTAK, honlapRGBA } from '../src/content/mintak'
 import { JATEK_ESEMENY } from '../src/site/jatek-esemeny'
@@ -13,6 +13,9 @@ import { NEM_VILAG, blokkKepponton, honlapSorozat, honlapSorrend } from '../src/
 // (a second running world on another worker starves both on the software renderer, so no world-on test runs outside it);
 // the only other page loads are the two cases without a running world: a world that fails to start, and a world module that never arrives.
 test.describe.configure({ timeout: 240_000 })
+// Every assertion of this file waits up to 15 s instead of the default 5 s: the group runs next to another software world on the runner, where a frame takes seconds and the
+// default window failed a different test on each run of 2026-12-03 (a probe ring that stands still, a replay that starts, a highlight). Windows given on purpose stay as written.
+const expect = baseExpect.configure({ timeout: 15_000 })
 
 const HONLAP_GOMB = '#vilag-honlap-minta'
 const HONLAP_KIIRAS = '[data-jatek="honlap"] output'
