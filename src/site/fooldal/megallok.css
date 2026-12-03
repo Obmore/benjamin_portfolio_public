@@ -1,0 +1,554 @@
+/* The stops' content as one block of styles, shared by the two ways the home page shows them (Látványpékség v1): as the panels of the 3D world (the label layer and the world layout are in
+   vilag-elrendezes.css, which sits on top of this file) and as ordinary sections of the plain page, where the world does not run (phones, tablets, reduced motion, "Sima nézet", a weak or refused GPU, no script).
+   The first part is the panel content (cards, rows, lists, steps), tuned for the world's narrow label; the second part is the plain page's own layout and type scale (`:root:not(.vilag-var)`). Tokens only; no motion. */
+:root .vf-megallok .vf-panel h2,
+:root .vf-megallok .vf-panel p,
+:root .vf-megallok .vf-panel ul {
+  margin: 0;
+}
+
+:root .vf-megallok .vf-panel ul,
+:root .vf-megallok .vf-panel ol,
+:root .vf-megallok .vf-panel h3 {
+  margin: 0;
+}
+
+:root .vf-megallok .vf-reszlet summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+  color: var(--kezel);
+  cursor: pointer;
+}
+
+:root .vf-megallok .vf-reszlet > :not(summary) {
+  margin-block-start: 0.5rem;
+}
+
+:root .vf-megallok .vf-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+:root .vf-megallok .vf-jegyzet {
+  color: var(--tinta-halk);
+}
+
+:root .vf-megallok .vf-panel h3 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+:root .vf-megallok .vf-kartyak {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+:root .vf-megallok .vf-kartya {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.75rem 0.875rem 0.875rem;
+  border: 1px solid var(--oldal);
+}
+
+:root .vf-megallok .vf-kartya p {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+:root .vf-megallok .vf-fajta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-halk);
+}
+
+:root .vf-megallok .vf-kartya .vf-fajta {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+:root .vf-megallok .vf-uj {
+  padding: 0 0.5rem;
+  border: 1px solid var(--jel);
+  border-radius: 999px;
+  color: var(--tinta);
+}
+
+:root .vf-megallok .vf-kartya h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+
+:root .vf-megallok .vf-adat {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+:root .vf-megallok .vf-adat li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0 0.5rem;
+}
+
+:root .vf-megallok .vf-cimke-szo,
+:root .vf-megallok .vf-afa {
+  color: var(--tinta-halk);
+}
+
+:root .vf-megallok .vf-cimke-szo {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root .vf-megallok .vf-kartya-akciok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-block-start: auto;
+  padding-block-start: 0.25rem;
+}
+
+:root .vf-megallok .vf-kartya-akciok .lnk {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+:root .vf-megallok .vf-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  border-radius: 1.375rem;
+  background: var(--jel);
+  color: var(--jel-tinta);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 650;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+:root .vf-megallok .vf-cta:hover {
+  background: color-mix(in srgb, var(--jel) 90%, var(--tinta));
+}
+
+:root .vf-megallok .vf-cta-nyil {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--papir);
+  color: var(--jel);
+}
+
+/* The Eset stop (Látványpékség v1, the Honlap stop's id): the case as three rows (a small label over its sentence), the package under it as label and value, the pill and the live-site link in the
+   cards' own action row. The label is the narrow column: the picture beside it is a portrait mosaic. Tokens only. */
+:root .vf-megallok .vf-sorok {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+:root .vf-megallok .vf-sorok > div {
+  display: grid;
+  gap: 0.125rem;
+}
+
+:root .vf-megallok .vf-sorok dt {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+:root .vf-megallok .vf-sorok dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+:root .vf-megallok .vf-eset .vf-adat li {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+
+:root .vf-megallok .vf-ertek {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+/* The Bizonyíték stop: a wide label, two areas side by side from 1000 px (one under the other below it); each area is its name over its sentence, the proofs as pill and link, and what it means.
+   The closing sentence stands across the foot. */
+:root .vf-megallok .vf-teruletek {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: terulet;
+}
+
+@media (min-width: 1000px) {
+  :root .vf-megallok .vf-teruletek {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+:root .vf-megallok .vf-terulet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--oldal);
+}
+
+:root .vf-megallok .vf-terulet-cim::before {
+  counter-increment: terulet;
+  content: '0' counter(terulet);
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  letter-spacing: 0.06em;
+  color: var(--jel);
+}
+
+:root .vf-megallok .vf-terulet .vf-cimke-szo {
+  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+:root .vf-megallok .vf-bizonyitekok {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .vf-megallok .vf-bizonyitekok li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: 44px;
+}
+
+:root .vf-megallok .vf-bizonyitekok .vf-fajta {
+  padding: 0 0.5rem;
+  border: 1px solid var(--oldal);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+:root .vf-megallok .vf-bizonyitekok .vf-jegyzet {
+  flex-basis: 100%;
+  margin-block-start: -0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+:root .vf-megallok .vf-zaro {
+  margin-block-start: 0.25rem;
+  font-weight: 600;
+}
+
+/* The Bizalom stop: a wide label; who it is for and who it is not for side by side from 1000 px, each item with a small square in the data pen (for) or an empty one (not for), then the five steps
+   down a thin line with a node at each step, the first one filled (the scene behind the label is the same line of five nodes). */
+:root .vf-megallok .vf-bizalom-listak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 1.5rem;
+}
+
+@media (min-width: 1000px) {
+  :root .vf-megallok .vf-bizalom-listak {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the small labels of the stop ("Kinek való", the steps' times) are the same small capitals as the other stops' labels */
+:root .vf-megallok .vf-bizalom .vf-cimke-szo {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+:root .vf-megallok .vf-lista {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .vf-megallok .vf-lista li {
+  position: relative;
+  padding-inline-start: 1.125rem;
+}
+
+:root .vf-megallok .vf-lista li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.5rem;
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--jel);
+}
+
+:root .vf-megallok .vf-lista-igen li::before {
+  background: var(--jel);
+}
+
+:root .vf-megallok .vf-lista-nem li::before {
+  border-color: var(--tinta-halk);
+}
+
+:root .vf-megallok .vf-kinek {
+  font-weight: 600;
+}
+
+:root .vf-megallok .vf-kinek::after {
+  content: ':';
+}
+
+:root .vf-megallok .vf-lepesek {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  margin-inline-start: 0.25rem;
+  padding: 0 0 0 1rem;
+  list-style: none;
+  border-inline-start: 1px solid var(--oldal);
+}
+
+:root .vf-megallok .vf-lepesek li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 0.75rem;
+}
+
+:root .vf-megallok .vf-lepesek li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1rem - 4px);
+  inset-block-start: 0.375rem;
+  box-sizing: border-box;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border: 1.5px solid var(--jel);
+  border-radius: 50%;
+  background: var(--papir);
+}
+
+:root .vf-megallok .vf-lepesek li:first-child::before {
+  background: var(--jel);
+}
+
+@media (min-width: 1000px) {
+  :root .vf-megallok .vf-lepesek li {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+
+  :root .vf-megallok .vf-lepesek .vf-cimke-szo {
+    grid-row: 1 / span 2;
+  }
+
+  :root .vf-megallok .vf-lepesek li > :not(.vf-cimke-szo) {
+    grid-column: 2;
+  }
+}
+
+/* ---- The plain page: the stops as ordinary sections (no world: `vilag-var` is not on the root) ----
+   The same 12-column grid as the page's other sections (keret.css `.in`: 64 px at the sides, the lane's column first, the content from the second column on; a phone has the 32 px lane and a 12 px gap),
+   the section heading in the page's own size, the panel as a flat block on the page's paper (no box: the world's panels are boxes because the canvas moves behind them). The world-only parts (the Honlap game
+   control, the sentences about the picture behind the label) are `data-vilag-csak` and stay hidden here. */
+:root:not(.vilag-var) .vf-megallok {
+  padding-block-end: 80px;
+  background-color: var(--papir);
+  background-image: var(--grain);
+  background-blend-mode: var(--gblend);
+  color: var(--tinta);
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-megallo {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 80px 64px 0;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-panel {
+  grid-column: 2 / 12;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere; /* a doubled default font size on a 320 px phone: a long word or an unbreakable amount gives way instead of pushing the page wide */
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-panel h2 {
+  font-stretch: 112%;
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 48px;
+  margin-block-end: 0.5rem;
+  text-wrap: balance;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-panel p,
+:root:not(.vilag-var) .vf-megallok .vf-panel li,
+:root:not(.vilag-var) .vf-megallok .vf-panel dd {
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-panel :is(.vf-fajta, .vf-cimke-szo) {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-panel .vf-jegyzet {
+  font-size: 0.9375rem;
+  line-height: 1.4375rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-kartyak {
+  gap: 1.25rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-kartya {
+  gap: 0.5rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  background-color: var(--lap);
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-kartya h3 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-kartya p {
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-adat {
+  gap: 0.25rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-adat li {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-eset .vf-adat li {
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-cta {
+  min-height: 48px;
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-sorok {
+  gap: 0.875rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-sorok dt {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-teruletek {
+  gap: 1.5rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-lepesek {
+  gap: 1rem;
+}
+
+/* The compounds of headings and buttons stay whole (kotojeles.ts wraps them in .nb; the other pages' stylesheets say the same). */
+:root:not(.vilag-var) .vf-megallok .nb {
+  white-space: nowrap;
+}
+
+/* em, not px: the query follows the browser's default font size. A doubled size on a phone (320 px = 10em) stacks the rows' label over its value and lets a compound give way; a normal 320 px phone is 20em and keeps its layout. */
+@media (max-width: 15em) {
+  :root:not(.vilag-var) .vf-megallok .vf-adat li,
+  :root:not(.vilag-var) .vf-megallok .vf-eset .vf-adat li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root:not(.vilag-var) .vf-megallok .nb {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 1199px) {
+  :root:not(.vilag-var) .vf-megallok .vf-panel h2 {
+    font-size: 36px;
+    line-height: 40px;
+  }
+}
+
+@media (max-width: 726px) {
+  :root:not(.vilag-var) .vf-megallok .vf-megallo {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 64px 16px 0 0;
+  }
+
+  :root:not(.vilag-var) .vf-megallok .vf-panel {
+    grid-column: 2;
+  }
+
+  :root:not(.vilag-var) .vf-megallok .vf-panel h2 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  :root:not(.vilag-var) .vf-megallok .vf-kartyak {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root:not(.vilag-var) .vf-megallok .vf-kartya {
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  :root:not(.vilag-var) .vf-megallok .vf-kartya h3 {
+    font-size: 1.25rem;
+    line-height: 1.625rem;
+  }
+}

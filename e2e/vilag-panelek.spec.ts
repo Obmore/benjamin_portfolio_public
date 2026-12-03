@@ -176,10 +176,35 @@ test('on a phone each label stands in the band at the bottom, off its object, th
   const m = await page.evaluate(() => ({ g: document.documentElement.scrollWidth, s: document.documentElement.clientWidth }))
   expect(m.g).toBeLessThanOrEqual(m.s)
 })
-test('the plain page keeps the panels out of sight and shows the plain sections', async ({ page }) => {
+test('the plain page shows the four stops as ordinary sections, in order, without the world-only parts', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.locator('html')).not.toHaveClass(/(^|\s)vilag-var(\s|$)/)
-  await expect(page.locator('.vf-megallok')).toBeHidden()
+  await expect(page.locator('.vf-megallok')).toBeVisible()
+  const ids = ['bemutatok', 'honlap', 'bizonyitek', 'bizalom']
+  for (const id of ids) {
+    const szakasz = page.locator(`.vf-megallo[data-vilag-megallo="${id}"]`)
+    await expect(szakasz, `${id} is a section of the plain page`).toBeVisible()
+    await expect(szakasz.locator('h2')).toBeVisible()
+  }
+  // in reading order, after the opening and before the plain page's own sections and the contact end
+  const sorrend = await page.evaluate(() =>
+    ['#nyitas', ...['bemutatok', 'honlap', 'bizonyitek', 'bizalom'].map((id) => `.vf-megallo[data-vilag-megallo="${id}"]`), '#kapcsolat'].map((q) => document.querySelector(q)!.getBoundingClientRect().top + window.scrollY),
+  )
+  expect([...sorrend].sort((x, y) => x - y)).toEqual(sorrend)
+  // the parts that only explain the world's picture stay hidden: the Honlap game control and the sentences about the mosaic
+  for (const el of await page.locator('.vf-megallok [data-vilag-csak]').all()) await expect(el).toBeHidden()
+  await expect(page.locator('#vilag-honlap .vf-honlap')).toBeHidden()
+  // the cards' mail buttons and demo links work as links
+  await expect(page.locator('#vilag-bemutatok .vf-cta').first()).toBeVisible()
   await expect(page.locator('#munkak')).toBeVisible()
+})
+test('the plain page has no horizontal overflow with the stops at 360, 390 and 768 px', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of [360, 390, 768]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const m = await page.evaluate(() => ({ g: document.documentElement.scrollWidth, s: document.documentElement.clientWidth }))
+    expect(m.g, `${width}px`).toBeLessThanOrEqual(m.s)
+  }
 })

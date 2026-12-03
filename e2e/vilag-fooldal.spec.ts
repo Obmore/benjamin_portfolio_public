@@ -178,7 +178,8 @@ test('the static HTML of / carries the world marker, the hidden world-only parts
   expect(jel.csak, 'world-only parts exist').toBe(true)
   expect(jel.csakRejtett, 'every world-only part is hidden in the static HTML').toBe(true)
   expect(jel.fejezetek).toEqual(
-    FEJEZETEK.map((id) => ({ id, tag: 'SECTION', megallo: id, h2: `h-vilag-${id}`, cimke: `h-vilag-${id}`, vilagCsak: true })),
+    // not world-only: the four stops are sections of the plain page too (src/site/fooldal/megallok.css); only parts of them that explain the world's picture are `data-vilag-csak`
+    FEJEZETEK.map((id) => ({ id, tag: 'SECTION', megallo: id, h2: `h-vilag-${id}`, cimke: `h-vilag-${id}`, vilagCsak: false })),
   )
   expect(jel.megallok, 'the stops in document order').toEqual([...MEGALLOK])
   expect(jel.cimek, 'every stop has a title').toBe(true)

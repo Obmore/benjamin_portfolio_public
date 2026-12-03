@@ -571,10 +571,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 // the slots are answered one after another, so some step shows only part of them still waiting.
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`the bus answers its slots one by one when it is already in view at load (${reducedMotion})`, async ({ browser }) => {
-    // 3800: the page is 720 px taller since the "Rétegek" section stands under the first screen at 1280, and the bus must still be in view at load
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 3800 }, reducedMotion })
+    // 7600: the plain page is tall: the "Rétegek" section stands under the first screen at 1280, and the four stops (Bemutatók, Eset, Bizonyíték, Bizalom) stand between them and the bus; the bus must still be in view at load
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 7600 }, reducedMotion })
     const page = await ctx.newPage()
-    await open(page, { width: 1280, height: 3800 })
+    await open(page, { width: 1280, height: 7600 })
     const total = await page.locator('.slot').count()
     const seen: number[] = []
     // sampled until the last slot is answered (the run lasts 1.3 s reduced, 2.6 s full), not for a fixed 8 s

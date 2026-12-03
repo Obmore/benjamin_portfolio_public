@@ -158,6 +158,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       stilus = null
       root.classList.remove('vilag-fooldal')
       root.classList.remove('vilag-var')
+      root.classList.remove('vf-gorgetett')
       fokusztalan =
         !akt ||
         !akt.isConnected ||
@@ -240,6 +241,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   const frissitPozicio = (): void => {
     if (lezart) return
     const y = window.scrollY
+    // The opening's "Görgess" cue has done its work once the visitor scrolls: it fades out instead of passing under the transparent control bar (vilag-elrendezes.css, `.vf-gorgetett`).
+    root.classList.toggle('vf-gorgetett', y > 24)
     const p = utvonalHely(y, aktualisHorgonyok)
     ;(vilagObj ?? induloVilag)?.allit(p)
     const ujMegallo = aktualisMegallo(y, aktualisHorgonyok)

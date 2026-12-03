@@ -343,6 +343,8 @@ test.describe('partners and the phone poll', () => {
       await expect(page.locator('html')).toHaveClass(/jel-vege/)
       const hot = await hotRgb(page)
       const y = await page.evaluate(() => document.querySelector('.bus')!.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.55)
+      // The four stops above the partners make the page long on a phone: jump to within about two screens of the bus, then scroll the rest with the wheel.
+      await page.evaluate((to) => window.scrollTo({ top: Math.max(0, to), behavior: 'instant' }), y - 1600)
       for (let i = 0; i < 40; i++) {
         const cur = await page.evaluate(() => window.scrollY)
         if (Math.abs(y - cur) < 4) break

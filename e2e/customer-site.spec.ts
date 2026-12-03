@@ -89,9 +89,17 @@ test.describe('the home page (direction D: the signal path)', () => {
 test.describe('prices: one source for the home page and /megrendeles/', () => {
   test('the shown entry prices exist on /megrendeles/ with their VAT label', async ({ page }) => {
     await page.goto('/megrendeles/')
-    // The home page shows no price at all since 2026-11-16 (the packages and prices are on /megrendeles/).
+    const csomagAr = amounts(await page.locator('main').innerText())
+    // The home page shows prices only where the owner asked for them (2026-12-03): the entry package's own amount on the Bemutatók cards and in the Eset stop, which are sections of the plain page
+    // as well as panels of the world. Every amount on it is one /megrendeles/ shows too, and each carries the VAT exemption right beside it.
     await page.goto('/')
-    expect(amounts(await page.locator('main').innerText())).toEqual([])
+    const fooldalAr = amounts(await page.locator('main').innerText())
+    expect(fooldalAr.length, 'the stops show their prices').toBeGreaterThan(0)
+    for (const ar of fooldalAr) expect(csomagAr, `${ar} is a price of /megrendeles/`).toContain(ar)
+    for (const sor of await page.locator('.vf-megallok .vf-adat li').all()) {
+      const text = await sor.innerText()
+      if (amounts(text).length > 0) expect(normalize(text), 'VAT label beside the amount').toContain(VAT)
+    }
     // The entry panels on /megrendeles/ label each plate amount with the VAT exemption.
     await page.goto('/megrendeles/')
     for (const plate of await page.locator('.adl-ar').all()) {
