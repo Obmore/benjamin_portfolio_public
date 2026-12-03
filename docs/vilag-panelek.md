@@ -1,5 +1,7 @@
 # Stage 3 brief: information panels and rhythm on the world home page
 
+> **Historical (note of 2026-12-03).** This brief was written for a twelve-stop route. Since 2026-12-03 the route has six stops (Nyitás, Bemutatók, Eset, Bizonyíték, Bizalom, Kapcsolat); the stops are listed in `src/content/panelek.ts` and drawn by `src/site/fooldal/*Megallo.tsx`, and since the plain-page change they are shown as ordinary sections where the world does not run (`src/site/fooldal/megallok.css`), so §1.3 holds. The tables in §4 describe stops that no longer exist (Gépadat, Évek, Pályázat, Partnerek); §7 (the rhythm) still applies.
+
 Status: **ready to implement after stage 1 merges** (stage 1 = the world is the home page and native scroll drives the camera;
 stage 2 = the unified control bar). Written 2026-11-30 against `main` 6e34732. Risk level of this document: C (docs only).
 Risk level of the implementation: A (visible text, numbers, CI) and B (layout).
