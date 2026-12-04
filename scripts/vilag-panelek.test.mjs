@@ -110,7 +110,7 @@ test('panels: the Bizalom stop says who it is for and who it is not for and show
   assert.equal(BIZALOM.kinekValo.length, 4)
   assert.equal(BIZALOM.kinekNem.length, 3)
   assert.equal(BIZALOM.lepesek.length, 5)
-  for (const t of [BIZALOM.cim, BIZALOM.kinekValoCimke, BIZALOM.kinekNemCimke, BIZALOM.folyamatCimke, ...BIZALOM.kinekNem, ...BIZALOM.kinekValo.flatMap((k) => [k.kinek, k.mit]), ...BIZALOM.lepesek.flatMap((l) => [l.mikor, l.cim, l.szoveg])]) {
+  for (const t of [BIZALOM.cim, BIZALOM.kinekValoCimke, BIZALOM.kinekNemCimke, BIZALOM.folyamatCimke, ...BIZALOM.kinekNem, ...BIZALOM.kinekValo.flatMap((k) => [k.kinek, k.mit]), ...BIZALOM.lepesek.flatMap((l) => [l.mikor, l.cim, ...(l.szoveg ? [l.szoveg] : [])])]) {
     assert.ok(sz.includes(t), `Bizalom: ${t}`)
   }
   assert.equal([...blokk.matchAll(/<li><span class="vf-cimke-szo">/g)].length, 5, 'one list item per step')

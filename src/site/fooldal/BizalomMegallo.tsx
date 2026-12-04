@@ -40,7 +40,7 @@ export function BizalomMegallo() {
             <li key={l.cim}>
               <span className="vf-cimke-szo">{l.mikor}</span>
               <strong>{l.cim}</strong>
-              <span>{l.szoveg}</span>
+              {l.szoveg ? <span>{l.szoveg}</span> : null}
             </li>
           ))}
         </ol>

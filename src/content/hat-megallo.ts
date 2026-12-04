@@ -150,9 +150,11 @@ export const BIZALOM = {
   /** The way a job goes: when (Ú), what (Ú) and a line (J where a sentence exists, Ú otherwise). */
   lepesek: [
     { mikor: '0. nap', cim: 'Levelet ír', szoveg: 'Röviden: mi működjön, és mi kerüljön képernyőre.' },
-    { mikor: 'A következő munkanap végéig', cim: 'Válaszolok', szoveg: 'Nincs közvetítő: Ön velem beszél.' },
-    { mikor: 'Ön választ időpontot', cim: '15 perces beszélgetés', szoveg: 'E-mailben egyeztetett időpontra.' },
+    // no line under step 2: "Nincs közvetítő: Ön velem beszél." repeated the closing sentence of the Bizonyíték stop right above it (owner list T5 (a), 2026-12-04)
+    { mikor: 'A következő munkanap végéig', cim: 'Válaszolok' },
+    // the time label follows the approved line under it, "E-mailben egyeztetett időpontra." (owner list T5 (b), 2026-12-04: it said "Ön választ időpontot")
+    { mikor: 'Időpontot egyeztetünk', cim: '15 perces beszélgetés', szoveg: 'E-mailben egyeztetett időpontra.' },
     { mikor: 'A munka előtt', cim: 'Fix díjas ajánlat', szoveg: elsoMondat(CSOMAGOK_LAB.dij) },
     { mikor: 'Az első rész átadása után', cim: 'Első rész, majd döntés', szoveg: elsoMondat(CSOMAGOK_LAB.fizetes) },
-  ] as const,
+  ] as readonly { mikor: string; cim: string; szoveg?: string }[],
 } as const
