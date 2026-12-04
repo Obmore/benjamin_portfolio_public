@@ -52,7 +52,7 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   ...Z.kinekValo.map((k) => k.mit),
   Z.kinekNem[2]!,
   ...Z.lepesek.flatMap((l) => [l.mikor, l.cim]),
-  ...Z.lepesek.slice(0, 3).map((l) => l.szoveg),
+  ...Z.lepesek.slice(0, 3).flatMap((l) => (l.szoveg ? [l.szoveg] : [])),
   // the Honlap game control: its button, the original picture summary, and the template of every sentence its output can show
   KALAND.jatek.honlap.gomb,
   KALAND.jatek.honlap.kep,
@@ -86,5 +86,5 @@ export const PANEL_JOVAHAGYOTT: readonly string[] = [
   ...Z.kinekValo.map((k) => k.kinek),
   Z.kinekNem[0]!,
   Z.kinekNem[1]!,
-  ...Z.lepesek.slice(3).map((l) => l.szoveg),
+  ...Z.lepesek.slice(3).flatMap((l) => (l.szoveg ? [l.szoveg] : [])),
 ]

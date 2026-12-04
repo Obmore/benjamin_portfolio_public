@@ -9,7 +9,7 @@ const T = KARTYA_SZOVEG
 /**
  * The demo cards (Látványpékség v1, brief item 2): what a demo is for, how long it takes, the price and the call to action. One card per demo that is in this build (a link never points at a
  * 404). The price is the entry package's own (src/content/belepok.ts, an amount of src/data/pricing.ts, AAM) and the time is its segment page's; a demo without a fixed package (Gépadatok egy
- * helyen) has no price and its "Ársáv" row links to that part of "Csomagok és árak"; a package without a stated time shows a placeholder in the preview and no row in the live build
+ * helyen) has no price and its "Ár" row links to that part of "Csomagok és árak"; a package without a stated time shows a placeholder in the preview and no row in the live build
  * (ELES_BUILD), see src/content/bemutatok.ts. The card is built from the tokens only, so a theme change repaints it.
  */
 export function BemutatoKartyak() {

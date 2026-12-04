@@ -5,7 +5,7 @@
 // Az ár és az idő NEM itt él (Benjámin döntése, 2026-12-02: „Igen” a koordinátor javaslatára): a kártya a bemutatóhoz tartozó belépő csomagra mutat (`csomag`), az ára a
 // src/content/belepok.ts-ből jön (ami a src/data/pricing.ts-t olvassa: fix belépő-ár, AAM), az ideje a csomag szegmensoldalának „ido” sorából (src/content/szegmensek/).
 // Mindhárom csomag ideje megadva (Benjámin jóváhagyta, 2026-12-02); ahol egy csomagnak nincs (`ido: null`), az idő sora nem jelenik meg. A Gépadatok egy helyen bemutatónak nincs fix csomagja
-// (az adatok feldolgozása óradíjas, előre egyeztetett felső kerettel), ezért a kártyáján nincs ár és idő: az „Ársáv” helyén a „Csomagok és árak” megfelelő pontjának linkje áll.
+// (az adatok feldolgozása óradíjas, előre egyeztetett felső kerettel), ezért a kártyáján nincs ár és idő: az „Ár” helyén a „Csomagok és árak” megfelelő pontjának linkje áll (a címke 2026-12-04-ig „Ársáv” volt; Benjámin jóváhagyta az „Ár”-ra cserét, mert minden kártyán fix ár áll).
 // Kitalált ár nem kerülhet ki. Az új szövegek jóváhagyva (2026-12-02). Egy még nyitott ár vagy idő a src/content/kerdes.ts helyőrzője lehetne (előnézetben látszik, az éles build a kártyán nem áll le miatta,
 // `ertekMegjelenik`); jelenleg nincs ilyen.
 // Tiszta adatmodul (nincs DOM): a scripts/bemutatok.test.mjs Node-ban olvassa.
@@ -52,10 +52,10 @@ export const KARTYA_SZOVEG = {
   fajta: 'Bemutató',
   uj: 'Új',
   ido: 'Idő',
-  ar: 'Ársáv',
+  ar: 'Ár',
   proba: 'Kipróbálom',
   gomb: 'Ilyet szeretnék a saját adatainkkal',
-  /** Ár nélkül élesedő kártyán az „Ársáv” helyén álló link felirata (a „Csomagok és árak” oldal címe, CSOMAGOK_OLDAL.cim) és címe. */
+  /** Ár nélkül élesedő kártyán az „Ár” helyén álló link felirata (a „Csomagok és árak” oldal címe, CSOMAGOK_OLDAL.cim) és címe. */
   arNelkul: { felirat: 'Csomagok és árak', href: '/megrendeles/' },
   /** A levél tárgya: a bemutató neve + ez. */
   targy: 'ilyet szeretnék a saját adatainkkal',

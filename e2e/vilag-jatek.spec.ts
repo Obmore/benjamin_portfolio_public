@@ -164,27 +164,30 @@ function burst(page: Page): Promise<number | null> {
 }
 
 /**
- * Clicks the Kapcsolat copy key and watches the world's replay from inside the page, in the same evaluate as the click, and resolves with the largest replay progress seen (0 when none
- * within `ms`). The replay is a 0.7 s wall-clock window: a Playwright round trip after the click (a separate evaluate per poll) can land after it on a slow runner and then never sees it.
- * A timer in the page samples every few milliseconds, whatever the frame rate. The click is the one `locator.dispatchEvent('click')` makes.
- * The horizon is long on purpose: the world starts the replay in its next frame, and two software worlds on a loaded runner (CI shard 3/4 of 2026-12-03, and earlier runs) can be more than
- * 5 s from that frame; a replay that never starts still fails, only later.
+ * Clicks the Kapcsolat copy key and resolves with the replay progress the world reports in the very task in which the page's copy event reaches it (0 when no such event comes within `ms`,
+ * or when the world ignored it). The replay is a 0.7 s wall-clock window and a frame of the software world can block the page for longer than that on a runner (a frame took 0.9 s and more on the
+ * private runners, 2 vCPU): a sample taken later, by a timer or by a Playwright round trip after the click, then finds the window already over and sees 0 although the replay did start (the press of
+ * 2026-12-04: the event arrived 2 ms after the click, the first sample 868 ms after it). The listener below is added after the world's own listener on `document`, so it runs right after it in the same
+ * dispatch and no frame can come between the two; `ujragepelesAllas` never reports less than 0.001 while a replay is running, so a started replay reads above 0 even at its first instant.
+ * The click is the one `locator.dispatchEvent('click')` makes.
  */
 function masolasReplay(page: Page, ms = 25_000): Promise<number> {
   return page.evaluate(
-    (hatar) =>
+    ({ hatar, esemeny }) =>
       new Promise<number>((resolve) => {
-        document.querySelector('#kapcsolat .cmz-gomb')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }))
-        const t0 = performance.now()
-        let legtobb = 0
-        const mintaz = (): void => {
-          legtobb = Math.max(legtobb, window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? 0)
-          if (legtobb > 0 || performance.now() - t0 > hatar) resolve(legtobb)
-          else setTimeout(mintaz, 4)
+        let kesz = false
+        const lezar = (ertek: number): void => {
+          if (kesz) return
+          kesz = true
+          document.removeEventListener(esemeny, figyel)
+          resolve(ertek)
         }
-        mintaz()
+        const figyel = (): void => lezar(window.__vilagFooldal?.vilag()?.allapot().jatek.replay ?? 0)
+        document.addEventListener(esemeny, figyel)
+        setTimeout(() => lezar(0), hatar)
+        document.querySelector('#kapcsolat .cmz-gomb')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }))
       }),
-    ms,
+    { hatar: ms, esemeny: JATEK_ESEMENY },
   )
 }
 
@@ -523,7 +526,7 @@ test.describe('the chapter games on one world load', () => {
     await ugrikOda(page, 'kapcsolat')
     await masolasEngedve(page)
     await expect(page.locator('#kapcsolat .cmz-gomb')).toBeAttached()
-    expect(await masolasReplay(page), 'the world replays the address, seen in the page right after the copy').toBeGreaterThan(0)
+    expect(await masolasReplay(page), 'the world replays the address, seen in the task in which the copy event reaches it').toBeGreaterThan(0)
     await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
     await expect.poll(() => replay(page), { timeout: 15_000 }).toBe(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
