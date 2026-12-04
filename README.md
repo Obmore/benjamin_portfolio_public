@@ -56,7 +56,7 @@ src/
 
 - **Prices have one source**, `src/data/pricing.ts`. Static pages use `{{huf:…}}` and `{{vat}}` placeholders; never type an
   amount into HTML or content (`e2e/customer-site.spec.ts`, `check:megrendeles`).
-- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` (Grafit, light and dark) holds colour literals; every
+- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` (the three palettes, each light and dark) holds colour literals; every
   other stylesheet uses `var(--…)`. `check:site` also limits hex colours in all other sources to the palette in
   `scripts/color-allowlist.json`.
 - **Only real, sourced values** appear in a drawing or a number: each is a demo's own data or computation, with the file
@@ -117,6 +117,8 @@ official Playwright container whose image tag must match `@playwright/test` in `
   `www.ottbenjamin.hu`, and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
   must set `globalPrivacyControl`, or it counts as a visitor.
 - **Theme:** three palettes (Aranypor, the default; Cianotípia; Smaragd), each light and dark. The "Téma" key opens a menu with the palette and light / dark / system; until a choice is made the page follows the system theme in the default palette. The choices are remembered in `localStorage` (`jel-paletta`, `jel-tema`; "Rendszer" removes the stored theme). The head snippet (`src/site/jel-fej.ts`) puts `data-paletta` and `data-tema` on `<html>` before the first paint; the colours are only in `src/site/fooldal/jel-tokens.css` (Aranypor is its base rule, the other palettes are the same tokens under `html[data-paletta]`).
+- **Home page modes:** the same six sections everywhere. Where the visitor's device can run it (motion allowed, a fine hovering pointer, WebGL2 and a real GPU) the opening and the stops are the 3D world (`src/vilag/`, `src/site/vilag-fooldal/`, panel layout in `src/site/fooldal/vilag-elrendezes.css`); everywhere else (phones, tablets, reduced motion, "Sima nézet", Save-Data, a refused or stalled world, no script) the opening shows its poster (`docs/poszter.md`) and the stops are ordinary sections of the page (`src/site/fooldal/megallok.css`, the plain part). The stops' markup is one set (`VilagMegallok.tsx`); parts that only make sense beside the world's picture are `data-vilag-csak`.
+- **Link preview and icons:** `public/og.png` (1200 x 630), `public/apple-touch-icon.png` and `public/favicon.svg` use the default palette's night tokens. After a change of the opening's words or of the default palette run `npm run build && CHROMIUM=<browser binary> node scripts/og-kep.mjs` (it reads the words and the poster picture from `dist/index.html`) and commit both pictures; the favicon's two colours are edited by hand.
 - **Third-party material and licences:** `docs/THIRD_PARTY.md`, served as `public/third-party-notices.txt`.
 - **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement, Hungarian only.
 - **Docs:** `docs/teendo-2027-01-01-mkik.md` (the registry authority changes from NAV to MKIK on 2027-01-01). The planning

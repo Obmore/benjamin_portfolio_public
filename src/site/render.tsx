@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SITE_URL, TELEFON, VALLALKOZO } from '@/content/alapadatok'
 import { CSOMAGOK_META } from '@/content/csomagok'
-import { META } from '@/content/fooldal'
+import { JEL, META } from '@/content/fooldal'
 import { isKerdes } from '@/content/kerdes'
 import { MUNKAIM_META } from '@/content/munkaim'
 import { OLDALAK, type OldalId } from '@/content/oldalak'
@@ -25,8 +25,8 @@ interface OldalTartalom {
   elem: ReactElement
 }
 
-/** Az og.png minden oldalon ugyanaz, ezért az alt szövege is közös. */
-const OG_KEP_ALT = 'Ott Benjámin – ami ma PDF-ben, Excelben vagy telefonon megy, abból rendezett online adat lesz'
+/** Az og.png minden oldalon ugyanaz, ezért az alt szövege is közös. A képen a nyitás saját szavai állnak (scripts/og-kep.mjs olvassa őket a lapból), az alt ugyanezekből készül. */
+const OG_KEP_ALT = `${JEL.kicker}: ${JEL.h1.sorok.join(' ')} ${JEL.alcim.elso}`
 
 const TARTALMAK: Record<OldalId, OldalTartalom> = {
   fooldal: { cim: META.cim, leiras: META.leiras, elem: <Fooldal /> },

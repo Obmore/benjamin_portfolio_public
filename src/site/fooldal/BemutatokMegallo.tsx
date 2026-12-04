@@ -80,9 +80,12 @@ export function BemutatokMegallo() {
             )
           })}
         </ul>
-        {/* the ribbon behind the cards is the demo machine's real trace (the Gépadatok egy helyen demo's data): what it is, and that its data are simulated */}
+        {/* the ribbon behind the cards is the demo machine's real trace (the Gépadatok egy helyen demo's data): what it is (only beside the ribbon: world only), and that its data are simulated (everywhere) */}
         <p className="vf-jegyzet">
-          <span>{G.mondat}</span> <span>{G.szimulalt}</span>
+          <span data-vilag-csak="" hidden>
+            {G.mondat}
+          </span>{' '}
+          <span>{G.szimulalt}</span>
         </p>
         <p className="vf-jegyzet">
           {JEL.partnerek.ajanlat}{' '}

@@ -71,10 +71,15 @@ export function EsetMegallo() {
             {E.elo.felirat}
           </a>
         </div>
-        <p className="vf-jegyzet">{H.minta}</p>
-        <p className="vf-jegyzet">{H.meretek}</p>
+        {/* The sentences about the mosaic and its game control only make sense beside the world's picture: world only (hidden elsewhere, the page's other visitors have no picture to explain). */}
+        <p className="vf-jegyzet" data-vilag-csak="" hidden>
+          {H.minta}
+        </p>
+        <p className="vf-jegyzet" data-vilag-csak="" hidden>
+          {H.meretek}
+        </p>
         {/* The Honlap game control: the sample button, the block readout, and the original picture with the block outline. */}
-        <div className="vf-honlap" data-jatek="honlap" data-x={HONLAP_X} data-y={HONLAP_Y} data-sorrend={HONLAP_SORREND}>
+        <div className="vf-honlap" data-vilag-csak="" hidden data-jatek="honlap" data-x={HONLAP_X} data-y={HONLAP_Y} data-sorrend={HONLAP_SORREND}>
           <button type="button" className="lnk tlnk" id="vilag-honlap-minta">
             {KALAND.jatek.honlap.gomb}
           </button>
