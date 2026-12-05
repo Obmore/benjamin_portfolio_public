@@ -1,0 +1,84 @@
+/* The plain home page is alive (a visitor who allows motion, on the plain page: html.elo-var, set by main.ts `eloKer`; the first screen's self-play is in nyito.ts).
+   Two things, both driven by the page's own scroll and so free while it rests (no loop, no timer, nothing repaints when the visitor stops):
+   1. a reading head: a lit point on the lane that stays at 58 % of the screen while the page flows past it, breathing once per screen of scrolling (narrow layout only, where the lane is at --lane-c);
+   2. the stops' content, the headings and the works list fade up 26 px as they arrive (view-timeline reveals, inside @supports: a browser without them shows the page as it always was).
+   Screen only (print never sees an unrevealed block), and only inside prefers-reduced-motion: no-preference (scripts/check-motion.mjs). Tokens only. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 726px) {
+    :root.elo-var body::before {
+      content: "";
+      position: fixed;
+      z-index: 3;
+      left: calc(var(--lane-c) - 1.5px);
+      top: calc(58vh - 140px);
+      top: calc(58dvh - 140px);
+      width: 3px;
+      height: 140px;
+      background: linear-gradient(to bottom, transparent, var(--jel-forro));
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    :root.elo-var body::after {
+      content: "";
+      position: fixed;
+      z-index: 3;
+      left: calc(var(--lane-c) - 7px);
+      top: 58vh;
+      top: 58dvh;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--jel-forro);
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--jel) 35%, transparent),
+        0 0 22px 6px color-mix(in srgb, var(--jel) 55%, transparent);
+      pointer-events: none;
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    @media (max-width: 726px) {
+      :root.elo-var body::after {
+        animation: elo-lueg linear both;
+        animation-timeline: scroll(root block);
+        animation-iteration-count: 14;
+      }
+    }
+
+    @keyframes elo-lueg {
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.3);
+      }
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    :root.elo-var .vf-panel > *,
+    :root.elo-var .vf-sorok > *,
+    :root.elo-var .tsec:not(.opening) .h2,
+    :root.elo-var .sec-works .wl,
+    :root.elo-var .sec-works .dview {
+      animation: elo-be linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 60%;
+    }
+
+    @keyframes elo-be {
+      from {
+        opacity: 0;
+        transform: translateY(26px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}

@@ -29,4 +29,9 @@ interface Window {
   __vilagFooldal?: import('./site/vilag-fooldal/vilag-fooldal.ts').VilagFooldal
   /** The WebGL verdict of the head script's quick gate (index.html), set only when it made its throwaway context; main.ts reuses it instead of making a second one. */
   __vilagFejKapu?: boolean
+  /**
+   * The CI hook of the plain home page's life (main.ts `eloKer`): the page never sets it. Automated browsers get no life (self-playing first screen, reading head, reveals) unless a test
+   * opts in with it; `kezdet` and `kozt` shorten the first screen's self-play (ms before the first change, ms between changes).
+   */
+  __eloProba?: { kezdet?: number; kozt?: number }
 }

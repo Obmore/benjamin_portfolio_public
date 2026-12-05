@@ -191,9 +191,23 @@ function vilagLehetseges(): boolean {
 }
 
 let simaElindult = false
+// The plain home page is alive (a first screen that plays its four pairs by itself, a lit reading head on the lane, content that fades up as it arrives: fooldal/elo.css and fooldal/nyito.ts)
+// for a visitor who allows motion and did not ask for the plain view. The class is set here, before the home chunk starts, and only on the plain page: the world path never reaches this,
+// "Sima nézet" is a choice for calm, and an automated browser gets the page as it always was unless a test opts in (window.__eloProba), so the geometry and contrast tests stay what they were.
+function eloKer() {
+  try {
+    if (!document.querySelector('.opening')) return
+    if (!matchMedia('(prefers-reduced-motion: no-preference)').matches || taroltSima()) return
+    if (navigator.webdriver === true && window.__eloProba === undefined) return
+    root.classList.add('elo-var')
+  } catch {
+    /* no life: the page as it was */
+  }
+}
 // Fallback from world mode to the plain home page: starts the home chunk (jel) and the "Rétegek" stacks once when the world exits or fails to load.
 function simaIndit() {
   root.classList.remove('vilag-var')
+  eloKer()
   if (simaElindult) return
   simaElindult = true
   for (const init of [jel, retegekBetoltes]) {
@@ -229,6 +243,7 @@ if (vilagEngedelyezett && !simaValasztott) {
 } else {
   // the head script's quick gate let the world layout in, but the world may not run: the plain layout
   root.classList.remove('vilag-var')
+  eloKer()
   simaElindult = true
   for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
