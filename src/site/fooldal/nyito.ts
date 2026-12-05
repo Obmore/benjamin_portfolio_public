@@ -241,6 +241,7 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
     settle()
     startClock()
     htmlEl.classList.add('jel-vege')
+    armAuto()
   }
 
   function setArrived(on: boolean, instant?: boolean) {
@@ -449,6 +450,44 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
   }
   if (runbtn) runbtn.addEventListener('click', () => { if (!red()) setRun(!S.run) }, { signal: L.sig })
 
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // The first screen plays itself (the plain page's invitation to press the keys; main.ts `eloKer` sets html.elo-var only where that is welcome: motion allowed, the plain page, no automation).
+  // After the load each pair comes once in turn through the keys' own arrival, ending on the live one (Gépadat, whose clock and run key are the page's own); the first press, touch, wheel
+  // or key anywhere ends it for good, and it waits while the first screen is out of view. The readout is not a live region while it plays, so a screen reader is not read to every 4 s.
+  const AUTO = { first: window.__eloProba?.kezdet ?? 2600, gap: window.__eloProba?.kozt ?? 3800 }
+  let autoOn = false
+  let autoSpent = false
+  let autoTouched = false
+  let autoTimer: number | undefined
+  const autoOk = () => !red() && htmlEl.classList.contains('elo-var')
+  function autoStop() {
+    if (!autoOn) return
+    autoOn = false
+    if (autoTimer !== undefined) { L.cancel(autoTimer); autoTimer = undefined }
+    ro.setAttribute('aria-live', 'polite')
+  }
+  function autoNext() {
+    autoTimer = undefined
+    if (!autoOn) return
+    if (!autoOk()) { autoStop(); return }
+    if (!S.vis || document.hidden || S.loading) { autoTimer = L.later(autoNext, AUTO.gap); return }
+    const i = PAROK.indexOf(S.target)
+    if (i < 0 || i >= PAROK.length - 1) { autoStop(); return }
+    select(PAROK[i + 1]!)
+    // the last pair is the live one: the loop ends there, once its arrival has settled (the readout changes with the swap, still silent)
+    autoTimer = L.later(i + 1 >= PAROK.length - 1 ? autoStop : autoNext, i + 1 >= PAROK.length - 1 ? 1200 : AUTO.gap)
+  }
+  function armAuto() {
+    if (autoSpent || autoTouched || !autoOk() || S.target !== PAROK[0]) return
+    autoSpent = true
+    autoOn = true
+    ro.setAttribute('aria-live', 'off')
+    autoTimer = L.later(autoNext, AUTO.first)
+  }
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) {
+    window.addEventListener(ev, () => { autoTouched = true; autoStop() }, { capture: true, passive: true, signal: L.sig })
+  }
+
   const O = {
     taps,
     relayout: () => layout(),
@@ -487,6 +526,7 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
       if (S.busy) { S.busy.stop(); S.busy = null }
       S.target = S.par
       finishLoad()
+      if (!autoOk()) autoStop()
       settle()
       runLabel()
       stopClock()
