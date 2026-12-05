@@ -16,10 +16,12 @@
         // src/site/main.ts runs the full gate again and takes the class off when the world may not run after all.
         try {
           var w = window, n = navigator, soft = !!(w.__vilagProba && w.__vilagProba.szoftveres), h = location.hash.slice(1), gl = null, ok = false
-          // The world is for a desktop: motion allowed and a fine, hovering main pointer. A phone, a tablet or a visitor who asked for less motion gets the poster instead (below).
+          // The world is for everyone whose device allows motion: a visitor who asked for less motion gets the poster instead (below), and so does a weak touch device (a main pointer that is not a
+          // fine, hovering one, with under 4 GB of memory or under 4 cores where the browser says so: src/vilag/kapu.ts erintoGyenge). A phone or a tablet that passes gets the world on its light tier.
           var quiet = matchMedia('(prefers-reduced-motion: no-preference)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches
+          var weak = !fine && ((n.deviceMemory !== undefined && n.deviceMemory < 4) || (n.hardwareConcurrency !== undefined && n.hardwareConcurrency < 4))
           try { h = decodeURIComponent(h) } catch (e) { /* the raw text */ }
-          if (quiet && fine && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
+          if (quiet && !weak && sessionStorage.getItem('vilag-nezet') !== 'sima' &&
               '|munkak|retegek|munkaim|projektek|kompetenciak|demok|munka|naplo|muhely|'.indexOf('|' + h + '|') < 0 && (n.webdriver !== true || w.__vilagProba !== undefined) && typeof WebGL2RenderingContext !== 'undefined' &&
               !(n.connection && n.connection.saveData) && !(n.connection && /^(slow-)?2g$/.test(n.connection.effectiveType)) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
             gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !soft })
@@ -33,7 +35,8 @@
             w.__vilagFejKapu = ok
           }
           if (ok) r.classList.add('vilag-var')
-          // The poster (fooldal/poszter.css) stands in for the 3D where the device says it does not belong: reduced motion, or a main pointer that is not a fine hovering one (a phone, a tablet).
+          // The poster (fooldal/poszter.css) stands in for the 3D where the device says it does not belong or the gate says no: reduced motion, or a main pointer that is not a fine hovering one (a phone,
+          // a tablet) whose world did not pass (a weak device, a software renderer, Save-Data, a slow connection, the visitor's "Sima nézet").
           // A desktop whose WebGL gate fails keeps the plain page. Automated browsers get the plain page unless a test opts in through window.__vilagProba, as for the world.
           else if ((!quiet || !fine) && (n.webdriver !== true || w.__vilagProba !== undefined)) r.classList.add('poszter-var')
         } catch (e) { /* the plain layout; main.ts decides */ }

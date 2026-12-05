@@ -97,11 +97,11 @@ test('the markup is small and carries no colour (the stylesheet paints it with t
   assert.ok(!/animation|transition|@keyframes/.test(css), 'the poster does not move')
 })
 
-test('the head script and the entry script put the poster where the world does not run, and automation opts in like it does for the world', async () => {
+test('the head script and the entry script put the poster where the world does not run (reduced motion, a touch device the world did not admit), and automation opts in like it does for the world', async () => {
   const fej = await readFile(path.join(root, 'index.html'), 'utf8')
   assert.ok(fej.includes("classList.add('poszter-var')"), 'the head script sets poszter-var')
   assert.ok(/\(!quiet \|\| !fine\) && \(n\.webdriver !== true \|\| w\.__vilagProba !== undefined\)/.test(fej), 'reduced motion or a non-fine main pointer, outside automation')
-  assert.ok(/if \(quiet && fine && /.test(fej), 'the world needs motion allowed and a fine hovering pointer')
+  assert.ok(/if \(quiet && !weak && /.test(fej), 'the world needs motion allowed and a device that is not weak (a touch device is admitted, see vilag-kemenyites.test.mjs)')
   const main = await readFile(path.join(root, 'src/site/main.ts'), 'utf8')
   assert.ok(main.includes("matchMedia('(hover: hover) and (pointer: fine)').matches"), 'the entry script tests the same pointer')
 })
