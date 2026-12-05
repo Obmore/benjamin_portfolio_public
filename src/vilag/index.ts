@@ -24,7 +24,7 @@ import { Kepzes, KepzesProgramok } from './kepzes.ts'
 import { kapuIndok, rendererNev } from './kapu.ts'
 import { kontextus } from './gl.ts'
 import { Jelfutas, jelfutasElrendezes, jelfutasKamera, jelfutasZona, szondaSzinpad, type JelfutasKamera } from './jelfutas.ts'
-import { Letra, type LetraLepes } from './letra.ts'
+import { Letra, kockaKihagy, type LetraLepes } from './letra.ts'
 import { munkaAllomasAdat, munkaTalalat, type MunkaAllomasAdat } from './munkaallomas.ts'
 import { TELJES_KERET, korl, sm, type Keretezes, type V3 } from './matek.ts'
 import { NEZET_NEV, NEZETEK, hatasos, nezetAt, nezetNev, type NezetId } from './nezet.ts'
@@ -49,7 +49,7 @@ interface Meszet {
   pl: number
 }
 
-/** A phone-sized viewport starts on the light tier (the ladder only ever goes down). */
+/** A phone-sized viewport starts on the light tier, and so does every touch device (the ladder only ever goes down). */
 const TELEFON_SZELESSEG = 727
 
 const lin = (b: number): number => {
@@ -119,7 +119,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   const rm = matchMedia('(prefers-reduced-motion: reduce)')
   // Chromium caches `matches` on read; a read between the change and the media-query check swallows the event, and the frame loop reads `rm` every frame.
   const rmValtas = matchMedia('(prefers-reduced-motion: reduce)')
-  const telefon = innerWidth < TELEFON_SZELESSEG
+  // A phone-sized viewport starts light; so does every touch device, a tablet too: its main pointer is not a fine, hovering one (the gate of the page is the same media query).
+  const erintes = !matchMedia('(hover: hover) and (pointer: fine)').matches
+  const telefon = innerWidth < TELEFON_SZELESSEG || erintes
 
   const hud = hudEpit(diagnosztika, hatter)
   const root = hud.gyoker
@@ -947,6 +949,11 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   function ciklus(now: number): void {
     raf = 0
     if (!nyitott || fazis !== 'nyitva' || merjFut || !gl) return
+    // a touch device draws at most ~60 frames a second (a 120 Hz phone would double the heat for the same picture): an early frame is skipped, the clock below stays on the drawn one
+    if (kockaKihagy(now, last, erintes)) {
+      raf = requestAnimationFrame(ciklus)
+      return
+    }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60
     last = now
     const still = mozdulatlan()

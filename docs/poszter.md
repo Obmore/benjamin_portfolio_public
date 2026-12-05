@@ -4,12 +4,19 @@ A főoldal nyitóképe a „Jelfutás”: arany porból álló jel, amely nyersk
 
 ## Kinek mi jár
 
+2026-12-05-től a 3D-világot a telefon és a tablet is megkapja, ha a mozgás engedélyezett és a kapu átengedi. A poszter a **tartalék**: azoké, akiknek a világ nem jár, vagy akiknél feladta.
+
 | Látogató | Mit kap | Honnan tudjuk |
 | --- | --- | --- |
-| Asztali gép: mozgás engedélyezve, **finom, lebegő fő mutató** (`(hover: hover) and (pointer: fine)`), a WebGL-kapu átengedi | a 3D-világ (`vilag-var`) | `index.html` fejszkript és `src/site/main.ts` |
-| Telefon, tablet (a fő mutató nem finom és lebegő), vagy `prefers-reduced-motion: reduce` | poszter (`poszter-var`), a világ fájljait nem kéri le | ugyanaz a fejszkript, első festés előtt |
+| Mozgás engedélyezve, a WebGL-kapu átengedi, és az eszköz nem gyenge. Asztali gépen (finom, lebegő fő mutató: `(hover: hover) and (pointer: fine)`) | a 3D-világ (`vilag-var`) teljes szinten | `index.html` fejszkript és `src/site/main.ts` |
+| Ugyanez érintőeszközön (telefon, tablet: a fő mutató nem finom és lebegő) | a 3D-világ **könnyű szinten** (30 000 részecske, nincs tükör és effekt, 1x felbontás, legfeljebb kb. 60 kép/s) | ugyanaz; a szint: `src/vilag/index.ts` (`erintes`), a képkocka-korlát: `src/vilag/letra.ts` (`kockaKihagy`) |
+| Érintőeszköz, amely azt jelenti, hogy kevesebb mint 4 GB memóriája (`navigator.deviceMemory`, csak Chromium) vagy kevesebb mint 4 magja van | poszter (`poszter-var`), a világ fájljait nem kéri le | `src/vilag/kapu.ts` `erintoGyenge`, a fejszkript ugyanazt a két számot teszteli |
+| `prefers-reduced-motion: reduce`, vagy érintőeszközön a kapu nem engedi át (szoftveres renderelő, adatmentés, 2G, „Sima nézet”) | poszter (`poszter-var`) | fejszkript, első festés előtt |
+| Érintőeszköz, ahol a világ elindult, de később feladja (a letöltés elakad, a minőségi létra alja, a kapu mégis nemet mond, „Sima nézet”) | a sima oldal poszterrel | `src/site/main.ts` `posztertKer` |
 | Asztali gép, de a kapu nem engedi át (nincs WebGL2, szoftveres renderelő, adatmentés, 2G, „Sima nézet”) | a sima oldal poszter nélkül, mint eddig | fejszkript |
-| Automata böngésző (WebDriver) | a sima oldal; a poszterhez a teszt `window.__vilagProba = {}`-t állít be, mint a világhoz | fejszkript |
+| Automata böngésző (WebDriver) | a sima oldal; a poszterhez és a világhoz a teszt `window.__vilagProba`-t állít be (`{}` a poszterhez, `{ szoftveres: true }` a világhoz) | fejszkript |
+
+A memória- és magszám-küszöb (4 GB, 4 mag) **műszaki biztonsági döntés, nem mérés**: egy gyenge telefon, amelynek a GPU-ja átmegy a kontextus-próbán, nem kap esélyt a világra. Ha a böngésző nem jelenti a számot (Safari, Firefox), az nem számít az eszköz ellen. A két küszöb a `kapu.ts`-ben egy-egy konstans (`ERINTO_MIN_MEMORIA_GB`, `ERINTO_MIN_MAGOK`).
 
 A poszter csak a nyitókép „képét” pótolja. A szöveg (H1, ajánlat, gomb) mindenhol ugyanaz a statikus HTML.
 
@@ -39,6 +46,7 @@ Cél (75. percentilis, mobil): LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
 
 ## Nyitott
 
+- **Valódi telefonon a világ sebessége még nincs mérve** (a felhőben csak szoftveres rajzolás van). A minőségi létra és a sima oldalra váltás védi a látogatót, de a szintek, a küszöbök és az 1x felbontás Benjámin telefonján, az előnézeten (preview.ottbenjamin.hu) ellenőrzendők, és legalább egy közepes Android-telefonon is, mielőtt élesre kerül.
 - A poszter feliratait (01 · JEL, 02 · ADAT, 03 · OLDAL; ugyanazok a szövegek, mint a világ nyitóképén) Benjámin 2026-12-02-án jóváhagyta. A főoldal többi új szövegére ez nem vonatkozik.
 - A három paletta és a téma-váltó egy másik szál munkája (téma-szerződés, 2026-12-02). A poszter megfelel neki: csak a `--jel`, `--jel-forro`, `--tinta`, `--tinta-halk` tokent használja, nincs benne színliterál, nem tárol tokenértéket (ezért a `jel-tema` eseményre sem kell feliratkoznia: a böngésző festi át), nincs `z-index`, és a tesztje a nyitás saját token-hatóköréből olvas (ott az éjszakai „shim" is látszik). A végleges képeket az igazi paletták színeivel akkor érdemes újra megnézni, amikor a témák PR-ja felkerül.
 - Valódi telefonon a laborbecslés nem pótolja a Chrome UX/terepi mérést.
