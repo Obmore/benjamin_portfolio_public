@@ -1,6 +1,5 @@
 /* The poster of the opening (src/site/fooldal/Poszter.tsx, poszter-rajz.ts): the Jelfutás picture as a still, for the visitors the 3D world is not for. The head script of index.html sets
-   `poszter-var` on <html> before the first paint where the world does not run: motion is reduced, or a touch device (a phone, a tablet; a main pointer that is not a fine hovering one) the world
-   was not admitted to (a weak device, a software renderer, Save-Data, a slow connection, the visitor's "Sima nézet"). src/site/main.ts adds it too when a world gives up later on such a device. Every colour is a token,
+   `poszter-var` on <html> before the first paint when motion is reduced or the main pointer is not a fine hovering one (a phone, a tablet), and the world does not run there. Every colour is a token,
    so the poster follows the page's theme; nothing here moves. Dots are zero-length strokes with round caps at a fixed pixel size (non-scaling-stroke), so they stay dust at any width.
    The poster is a band above the opening's own grid: it takes its own room, so the opening below keeps its layout. */
 .poszter { display: none; }

@@ -19,22 +19,6 @@ export function lassuKapcsolat(tipus: string | undefined): boolean {
 /** Software renderers the gate refuses (a CPU draws every frame: far too slow, and it heats a laptop). */
 export const SZOFTVERES = /swiftshader|llvmpipe|softpipe|basic render|microsoft basic|warp/i
 
-/**
- * Touch devices (a main pointer that is not a fine, hovering one: a phone, a tablet) are admitted to the world on its light tier, behind the same gate and the quality ladder as everyone.
- * What the gate cannot see is a weak phone whose GPU still passes the context test, so a touch device that says it has less than 4 GB of memory (`navigator.deviceMemory`, Chromium
- * only) or fewer than 4 cores (`navigator.hardwareConcurrency`) keeps the poster and the plain page. A decision of 2026-12-05, not a measurement: a phone below it never got a
- * measured chance, and a value the browser does not report (Safari, Firefox) does not count against the device. The head script of index.html tests the same two numbers.
- */
-export const ERINTO_MIN_MEMORIA_GB = 4
-export const ERINTO_MIN_MAGOK = 4
-
-/** The reason a touch device is too weak for the world, or null (also when the browser reports nothing). Call it only for a main pointer that is not a fine hovering one. */
-export function erintoGyenge(memoria: number | undefined, magok: number | undefined): string | null {
-  if (memoria !== undefined && memoria < ERINTO_MIN_MEMORIA_GB) return `weak-touch-device: ${memoria} GB`
-  if (magok !== undefined && magok < ERINTO_MIN_MAGOK) return `weak-touch-device: ${magok} cores`
-  return null
-}
-
 export interface KapuBemenet {
   /** `typeof WebGL2RenderingContext !== 'undefined'`. */
   webgl2: boolean
