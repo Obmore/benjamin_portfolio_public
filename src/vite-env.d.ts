@@ -30,3 +30,8 @@ interface Window {
   /** The WebGL verdict of the head script's quick gate (index.html), set only when it made its throwaway context; main.ts reuses it instead of making a second one. */
   __vilagFejKapu?: boolean
 }
+
+interface Navigator {
+  /** Approximate device memory in GB (Chromium only: 0.25 to 8); undefined elsewhere. The world's gate reads it for touch devices (src/vilag/kapu.ts erintoGyenge). */
+  readonly deviceMemory?: number
+}

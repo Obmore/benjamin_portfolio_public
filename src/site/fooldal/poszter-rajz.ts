@@ -1,4 +1,4 @@
-// The poster: the Jelfutás picture (src/vilag/jelfutas.ts) as a still, for the visitors the 3D world is not for (phones and tablets, reduced motion). The same three stations as the world's opening:
+// The poster: the Jelfutás picture (src/vilag/jelfutas.ts) as a still, for the visitors the 3D world is not for (reduced motion, weak or refused touch devices). The same three stations as the world's opening:
 // a signal of dust, raw and noisy at the left (01 JEL), the clean line of the demo machine's real temperature trace (02 ADAT), the outline of a web page at the right (03 OLDAL).
 //
 // It is drawn from the same ingredients as the scene, on the CPU: the dust is the scene's own particle formula (the integer hash, the spread that narrows along the signal, the dust a little denser
