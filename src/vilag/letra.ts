@@ -133,15 +133,3 @@ export class Letra {
     return { tipus: 'marad', ort: st.ort, gpu }
   }
 }
-
-/**
- * A touch device draws at most about 60 frames a second: a 120 Hz phone would otherwise draw twice the frames for the same picture, with twice the heat and battery. A frame that
- * arrives less than this many ms after the last drawn one is skipped (the interval stays measured from the drawn frame, so the animation clock does not drift). 9 ms lets 60 and
- * 90 Hz screens through untouched and halves 120 Hz and above. A desktop is never capped.
- */
-export const MIN_KOCKA_MS = 9
-
-/** Whether this frame is skipped (see MIN_KOCKA_MS). `elozo` is the timestamp of the last drawn frame, 0 before the first. */
-export function kockaKihagy(most: number, elozo: number, erintes: boolean): boolean {
-  return erintes && elozo > 0 && most - elozo < MIN_KOCKA_MS
-}

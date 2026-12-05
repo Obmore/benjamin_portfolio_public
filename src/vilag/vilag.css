@@ -113,9 +113,6 @@ html.vilag-nyitva { overflow: hidden; }
 
 .vilag[data-hatter] { z-index: 0; pointer-events: none; touch-action: auto; overscroll-behavior: auto; opacity: 0; }
 .vilag[data-hatter][data-nyitva] { opacity: 1; }
-/* On a touch device the browser's toolbars slide away while the visitor scrolls, and a fixed box that follows them (inset: 0) changes size on every step of that slide: the canvas would reallocate its frame
-   buffers each time. In background mode the box is as tall as the largest viewport instead and keeps that size (where the browser knows the unit; a desktop has no toolbars, so nothing changes there). */
-@supports (height: 100lvh) { .vilag[data-hatter] { bottom: auto; height: 100lvh; } }
 .vilag[data-hatter] :is(.vilag-fej, .vilag-diag, .vilag-als, .vilag-iker, .vilag-toltes, .vilag-hiba-doboz) { display: none !important; }
 /* In background mode the page panel says the fact, so the world draws only the ring. */
 .vilag[data-hatter] .vilag-szonda-szoveg { display: none; }
