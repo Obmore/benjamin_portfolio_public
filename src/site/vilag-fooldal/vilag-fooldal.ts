@@ -8,6 +8,7 @@ import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
+import type { Doboz } from '../../vilag/cimkek.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
@@ -63,6 +64,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
 
   const root = document.documentElement
   const voltJelVar = root.classList.contains('jel-var')
+  // The touch layout (fooldal/vilag-elrendezes.css, `vf-folyam`, set by the head script and main.ts): every stop is a window onto the world with its card under it in the page's own flow, so there is no label to
+  // pin and no label layer; the camera frames the stop's object into the window above the card instead, and the anchors are the stops' tops.
+  const folyam = root.classList.contains('vf-folyam')
   const ac = new AbortController()
   const { signal } = ac
   const figyelok = new Set<() => void>()
@@ -72,7 +76,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let sav: Sav | null = null
   let cimkek: CimkeReteg | null = null
   /** The free area the label layer asked for last (the world may not exist yet when it asks; it gets it when it is made). */
-  let keretUtolso: { x0: number; y0: number; x1: number; y1: number } | null = null
+  let keretUtolso: Doboz | null = null
   let rafId: number | null = null
   let aktualisHorgonyok: Horgony[] = []
   let jelenlegiMegallo: MegalloId = 'nyitas'
@@ -157,7 +161,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       stilus?.remove()
       stilus = null
       root.classList.remove('vilag-fooldal')
-      root.classList.remove('vilag-var')
+      root.classList.remove('vilag-var', 'vf-folyam')
       root.classList.remove('vf-gorgetett')
       fokusztalan =
         !akt ||
@@ -235,7 +239,42 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     const nezet = window.innerHeight
     const max = Math.max(0, root.scrollHeight - nezet)
-    aktualisHorgonyok = horgonyok(meretek, nezet, max, fent)
+    aktualisHorgonyok = horgonyok(meretek, nezet, max, fent, folyam)
+  }
+
+  /** The free area of the world: hands it to the camera director (the world may not exist yet; it gets the last one when it is made). Only a changed area is sent. */
+  const keretAllit = (d: Doboz | null): void => {
+    const a = keretUtolso
+    if (a === d || (a !== null && d !== null && a.x0 === d.x0 && a.y0 === d.y0 && a.x1 === d.x1 && a.y1 === d.y1)) return
+    keretUtolso = d
+    ;(vilagObj ?? induloVilag)?.keret(d)
+  }
+
+  /** The width the chapter rail takes at the right of the screen where it stands at the side (from 700 px), with a margin: the world's object stays clear of it. 0 where it does not. */
+  const savSinSzeles = (): number => {
+    const sin = sav?.gyoker.querySelector<HTMLElement>('.vsav-fejezetek')
+    if (!sin || getComputedStyle(sin).position !== 'fixed') return 0
+    const r = sin.getBoundingClientRect()
+    return r.width > 0 ? Math.max(0, root.clientWidth - r.left + 16) : 0
+  }
+
+  /**
+   * The touch layout's frame: the window above the current stop's card, from under the control bar to the card's top edge (the stop section's top padding, which the stylesheet makes as tall as
+   * the window), a little short of it so the object never touches the card; the whole screen at the opening, which has no card. The window never gets under 120 px.
+   */
+  const folyamKeret = (): void => {
+    if (!folyam || lezart) return
+    let d: Doboz | null = null
+    const el = jelenlegiMegallo === 'nyitas' ? null : document.querySelector<HTMLElement>(`[data-vilag-megallo="${jelenlegiMegallo}"]`)
+    if (el) {
+      const fent = Math.round(sav ? Math.max(0, sav.gyoker.getBoundingClientRect().bottom) : 0)
+      const ablak = parseFloat(getComputedStyle(el).paddingBlockStart)
+      if (Number.isFinite(ablak)) {
+        const sw = root.clientWidth
+        d = { x0: 0, y0: fent, x1: Math.round(Math.max(1, sw - savSinSzeles())), y1: Math.round(Math.max(fent + 120, fent + ablak - 12)) }
+      }
+    }
+    keretAllit(d)
   }
 
   const frissitPozicio = (): void => {
@@ -249,6 +288,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     if (ujMegallo !== jelenlegiMegallo) {
       jelenlegiMegallo = ujMegallo
       cimkek?.aktualis(ujMegallo)
+      folyamKeret()
       ertesit()
     }
   }
@@ -258,6 +298,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     merHorgonyok()
     frissitPozicio()
     cimkek?.frissit()
+    folyamKeret()
   }
 
   const vezerlo: VilagFooldal = {
@@ -343,20 +384,13 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     kovesdARendszert(temaAlkalmaz, signal)
     // a palette or a theme was put on <html> (the menu, in the bar or in the header): the world reads the tokens again and eases to them
     window.addEventListener('jel-tema', () => { (vilagObj ?? induloVilag)?.szinFrissit() }, { signal })
-    cimkek = cimkeRetegEpit(
-      () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0),
-      // the chapter rail, where it stands at the right side of the screen (from 700 px), with a margin: the world's object stays clear of it
-      () => {
-        const sin = sav?.gyoker.querySelector<HTMLElement>('.vsav-fejezetek')
-        if (!sin || getComputedStyle(sin).position !== 'fixed') return 0
-        const r = sin.getBoundingClientRect()
-        return r.width > 0 ? Math.max(0, root.clientWidth - r.left + 16) : 0
-      },
-      (d) => {
-        keretUtolso = d
-        ;(vilagObj ?? induloVilag)?.keret(d)
-      },
-    )
+    if (!folyam) {
+      cimkek = cimkeRetegEpit(
+        () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0),
+        savSinSzeles,
+        keretAllit,
+      )
+    }
 
     merHorgonyok()
     let hashId = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
@@ -385,7 +419,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       }
     }
     jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
-    cimkek.aktualis(jelenlegiMegallo)
+    cimkek?.aktualis(jelenlegiMegallo)
+    folyamKeret()
     ertesit()
     // a click on a work's screen in the world: the page scrolls to the Bizonyíték stop, the one stop of the wall (the page owns the scroll; the route, and with it the camera, follows)
     document.addEventListener(

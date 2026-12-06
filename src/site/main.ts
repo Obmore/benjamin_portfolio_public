@@ -218,7 +218,7 @@ function eloKer() {
 }
 // Fallback from world mode to the plain home page: starts the home chunk (jel) and the "Rétegek" stacks once when the world exits or fails to load.
 function simaIndit() {
-  root.classList.remove('vilag-var')
+  root.classList.remove('vilag-var', 'vf-folyam')
   posztertKer()
   eloKer()
   if (simaElindult) return
@@ -243,6 +243,8 @@ if (vilagEngedelyezett) {
 if (vilagEngedelyezett && !simaValasztott) {
   // the world layout of the page's own stylesheet (fooldal/vilag-elrendezes.css) from now on, before the world's files arrive: no plain-then-world jump
   root.classList.add('vilag-var')
+  // a touch device's world page flows with the finger (fooldal/vilag-elrendezes.css, "vf-folyam"): the head script's rule, kept equal (scripts/vilag-kemenyites.test.mjs)
+  try { if (!matchMedia('(hover: hover) and (pointer: fine)').matches) root.classList.add('vf-folyam') } catch { /* the pinned layout */ }
   for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes, jatekokBetoltes]) {
     try { init() } catch { /* each init is independent */ }
   }
@@ -255,7 +257,7 @@ if (vilagEngedelyezett && !simaValasztott) {
   }, 10_000)
 } else {
   // the head script's quick gate let the world layout in, but the world may not run: the plain layout
-  root.classList.remove('vilag-var')
+  root.classList.remove('vilag-var', 'vf-folyam')
   posztertKer()
   eloKer()
   simaElindult = true

@@ -34,19 +34,21 @@
             // main.ts reuses this verdict instead of making a second throwaway context (stage 6); it runs the full gate itself only when this probe did not run.
             w.__vilagFejKapu = ok
           }
-          if (ok) r.classList.add('vilag-var')
+          // On a touch device (a main pointer that is not a fine, hovering one) the world page flows with the finger (fooldal/vilag-elrendezes.css, "vf-folyam"): each stop's card is an ordinary block of the page
+          // under a window onto the world, never a pinned box with a scroll of its own. src/site/main.ts sets the same class by the same rule.
+          if (ok) { r.classList.add('vilag-var'); if (!fine) r.classList.add('vf-folyam') }
           // The poster (fooldal/poszter.css) stands in for the 3D where the device says it does not belong or the gate says no: reduced motion, or a main pointer that is not a fine hovering one (a phone,
           // a tablet) whose world did not pass (a weak device, a software renderer, Save-Data, a slow connection, the visitor's "Sima nézet").
           // A desktop whose WebGL gate fails keeps the plain page. Automated browsers get the plain page unless a test opts in through window.__vilagProba, as for the world.
           else if ((!quiet || !fine) && (n.webdriver !== true || w.__vilagProba !== undefined)) r.classList.add('poszter-var')
         } catch (e) { /* the plain layout; main.ts decides */ }
         document.addEventListener('error', function (e) {
-          if (e.target && e.target.tagName === 'SCRIPT' && e.target.hasAttribute('data-jel-modul')) r.classList.remove('jel-var', 'vilag-var')
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.hasAttribute('data-jel-modul')) r.classList.remove('jel-var', 'vilag-var', 'vf-folyam')
         }, true)
       })()
     </script>
     <!-- A browser without module support never runs the page script: show the static page at once. -->
-    <script nomodule>document.documentElement.classList.remove('jel-var', 'vilag-var')</script>
+    <script nomodule>document.documentElement.classList.remove('jel-var', 'vilag-var', 'vf-folyam')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <meta name="author" content="Ott Benjámin" />

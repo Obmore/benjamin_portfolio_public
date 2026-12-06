@@ -76,3 +76,16 @@ test('the head script and the entry script admit a touch device that is not weak
   assert.ok(main.includes('erintoGyenge(navigator.deviceMemory, navigator.hardwareConcurrency) === null'), 'the entry script asks the same helper')
   assert.ok(main.includes('posztertKer()'), 'a world that gives up on a touch device leaves the poster page behind')
 })
+
+test('the touch layout flag (vf-folyam) is set by the same pointer rule in the head script and the entry script, and every way back to the plain page takes it off', async () => {
+  const fej = await readFile(path.join(root, 'index.html'), 'utf8')
+  const main = await readFile(path.join(root, 'src/site/main.ts'), 'utf8')
+  assert.ok(fej.includes("if (ok) { r.classList.add('vilag-var'); if (!fine) r.classList.add('vf-folyam') }"), 'the head script: the world layout, and the flow on a main pointer that is not a fine hovering one')
+  assert.ok(main.includes("if (!matchMedia('(hover: hover) and (pointer: fine)').matches) root.classList.add('vf-folyam')"), 'the entry script: the same rule')
+  assert.equal((main.match(/classList\.remove\('vilag-var', 'vf-folyam'\)/g) ?? []).length, 2, 'both ways back (the world gives up; the full gate says no) take the flow off with the world layout')
+  assert.ok(fej.includes("classList.remove('jel-var', 'vilag-var', 'vf-folyam')"), 'the head script\'s own fallbacks take it off too')
+  const host = await readFile(path.join(root, 'src/site/vilag-fooldal/vilag-fooldal.ts'), 'utf8')
+  assert.ok(host.includes("root.classList.remove('vilag-var', 'vf-folyam')"), 'the world host takes it off when it exits')
+  const css = await readFile(path.join(root, 'src/site/fooldal/vilag-elrendezes.css'), 'utf8')
+  assert.ok(!/(^|[\s,])\.vf-folyam/.test(css.replace(/:root\.vilag-var\.vf-folyam/g, '')), 'every flow rule is under the world layout class, so the plain page never feels it')
+})
