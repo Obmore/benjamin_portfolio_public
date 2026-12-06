@@ -6,7 +6,7 @@ import jatekokUrl from './fooldal/jatekok.ts?worker&url'
 import meresUrl from './meres-futtat.ts?worker&url'
 import retegekUrl from './retegek-futtat.ts?worker&url'
 import vilagFooldalUrl from './vilag-fooldal-futtat.ts?worker&url'
-import { kapuProba, lassuKapcsolat } from '../vilag/kapu.ts'
+import { erintoGyenge, kapuProba, lassuKapcsolat } from '../vilag/kapu.ts'
 import { csakSimaHorgony } from './vilag-fooldal/sima-horgony.ts'
 
 const root = document.documentElement
@@ -175,8 +175,9 @@ function vilagLehetseges(): boolean {
     return (
       !!document.querySelector('[data-vilag-fooldal]') &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches &&
-      // The world is for a desktop: a fine, hovering main pointer (a phone or a tablet gets the poster, fooldal/poszter.css); the head script tests the same.
-      matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      // The world is for every device that allows motion; a touch device (a main pointer that is not a fine, hovering one: a phone, a tablet) is admitted unless it says it is weak (memory
+      // under 4 GB, under 4 cores: erintoGyenge), and then it gets the poster (fooldal/poszter.css). The head script tests the same.
+      (matchMedia('(hover: hover) and (pointer: fine)').matches || erintoGyenge(navigator.deviceMemory, navigator.hardwareConcurrency) === null) &&
       !csakSimaHorgony(location.hash) &&
       // Automated browsers (tests, WebDriver-driven crawlers) get the plain page unless a test opts in through window.__vilagProba; the CI WebKit gate otherwise passes on a masked renderer.
       (navigator.webdriver !== true || window.__vilagProba !== undefined) &&
@@ -191,6 +192,17 @@ function vilagLehetseges(): boolean {
 }
 
 let simaElindult = false
+// The poster stands where the world does not belong (the head script's rule: reduced motion, or a main pointer that is not a fine, hovering one). A world that gives up after the head script
+// let it in (the download stalled, the quality ladder ran out, the full gate said no) leaves the same page behind, so the visitor on a phone is not left without the opening picture.
+function posztertKer() {
+  try {
+    const nyugodt = matchMedia('(prefers-reduced-motion: no-preference)').matches
+    const finom = matchMedia('(hover: hover) and (pointer: fine)').matches
+    if ((!nyugodt || !finom) && (navigator.webdriver !== true || window.__vilagProba !== undefined)) root.classList.add('poszter-var')
+  } catch {
+    /* no poster: the plain page */
+  }
+}
 // The plain home page is alive (a first screen that plays its four pairs by itself, a lit reading head on the lane, content that fades up as it arrives: fooldal/elo.css and fooldal/nyito.ts)
 // for a visitor who allows motion and did not ask for the plain view. The class is set here, before the home chunk starts, and only on the plain page: the world path never reaches this,
 // "Sima nézet" is a choice for calm, and an automated browser gets the page as it always was unless a test opts in (window.__eloProba), so the geometry and contrast tests stay what they were.
@@ -206,7 +218,8 @@ function eloKer() {
 }
 // Fallback from world mode to the plain home page: starts the home chunk (jel) and the "Rétegek" stacks once when the world exits or fails to load.
 function simaIndit() {
-  root.classList.remove('vilag-var')
+  root.classList.remove('vilag-var', 'vf-folyam')
+  posztertKer()
   eloKer()
   if (simaElindult) return
   simaElindult = true
@@ -230,6 +243,8 @@ if (vilagEngedelyezett) {
 if (vilagEngedelyezett && !simaValasztott) {
   // the world layout of the page's own stylesheet (fooldal/vilag-elrendezes.css) from now on, before the world's files arrive: no plain-then-world jump
   root.classList.add('vilag-var')
+  // a touch device's world page flows with the finger (fooldal/vilag-elrendezes.css, "vf-folyam"): the head script's rule, kept equal (scripts/vilag-kemenyites.test.mjs)
+  try { if (!matchMedia('(hover: hover) and (pointer: fine)').matches) root.classList.add('vf-folyam') } catch { /* the pinned layout */ }
   for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes, jatekokBetoltes]) {
     try { init() } catch { /* each init is independent */ }
   }
@@ -242,7 +257,8 @@ if (vilagEngedelyezett && !simaValasztott) {
   }, 10_000)
 } else {
   // the head script's quick gate let the world layout in, but the world may not run: the plain layout
-  root.classList.remove('vilag-var')
+  root.classList.remove('vilag-var', 'vf-folyam')
+  posztertKer()
   eloKer()
   simaElindult = true
   for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {

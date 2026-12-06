@@ -226,6 +226,14 @@ did not fit the home page's CSS budget in stage 1, so it belongs to this stage.
 - Touch targets at least 44 by 44 CSS px (the site's own size), nothing depends on hover.
 - At 360 px wide: no horizontal page scroll, the mail address wraps or fits (it already fits in the contact end).
 
+### Touch devices: the flow layout (2026-12-06)
+
+A phone or tablet (main pointer not a fine, hovering one) gets `vf-folyam` on `<html>` (head script and `main.ts`, the same rule) and a different layout from the sticky panel above, because a pinned
+box with a scroll of its own took the swipes of a real phone (#36, reverted in #37). In the flow layout each stop after the opening is a window onto the world (the section's top padding,
+`--vf-ablak`, 57svh from the top of the screen) with its card in the page's own flow under it: no label layer, no `fixed`/`sticky`, no `max-height`, no `overflow`, the Bemutatók cards one under the
+other. The stop's anchor is the section's top under the bar (`horgonyok(..., felulrol)`), and the camera frames the stop's object into the window (`folyamKeret()` in `vilag-fooldal.ts`). Proof is by
+finger: `e2e/vilag-folyam.spec.ts` swipes with CDP touch events that begin on a card. Not measured: a real phone's GPU, battery, thermals, iOS Safari.
+
 ## 8. Acceptance tests: write these first
 
 New spec `e2e/vilag-panelek.spec.ts` (Playwright + axe, the repo's own config; in the cloud set

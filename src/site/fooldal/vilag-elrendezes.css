@@ -550,4 +550,59 @@
     stroke: var(--tinta-halk);
     stroke-width: 1;
   }
+
+  /* The touch layout (owner pick 2026-12-06, "Oldallal haladó kártya"). The head script and src/site/main.ts set `vf-folyam` on <html> when the main pointer is not a fine, hovering one (a phone, a tablet); the label layer
+     is not built there (src/site/vilag-fooldal/vilag-fooldal.ts), so nothing is pinned and nothing scrolls in itself: a swipe anywhere is the page's own scroll, the world behind it follows. Every non-opening stop is a
+     window onto the world (the section's top padding, --vf-ablak tall from the screen's top, the control bar included) with the stop's card under it in the normal flow; the stop's anchor is the section's top
+     (utvonal.ts horgonyok, felulrol), so at a stop the world stands in the window and the card's top edge at --vf-ablak; the page then scrolls the card up over the world, and the next stop's window opens under it.
+     The camera frames the stop's object into the window (vilag-fooldal.ts folyamKeret). The card keeps the panel's opaque --lap backing (contrast against what is really behind the text), full height, no
+     max-height and no overflow, so there is no scroll box inside the page; the Bemutatók cards stand one under the other, not as a sideways strip. Tokens only. */
+  :root.vilag-var.vf-folyam {
+    --vf-ablak: 57svh;
+  }
+
+  /* a phone on its side has little height: the card only peeks in at the bottom, the world gets the rest */
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root.vilag-var.vf-folyam {
+      --vf-ablak: calc(100svh - 9rem);
+    }
+  }
+
+  :root.vilag-var.vf-folyam [data-vilag-megallo]:not(#nyitas) {
+    min-height: 0;
+    align-content: start;
+    padding-block: max(4rem, calc(var(--vf-ablak) - var(--vf-sav-magassag, var(--vf-sav-alap)))) 0;
+    margin-block-end: 0;
+  }
+
+  :root.vilag-var.vf-folyam .vf-panel,
+  :root.vilag-var.vf-folyam #kapcsolat > .in {
+    position: relative;
+    inset: auto;
+    max-height: none;
+    overflow: visible;
+    width: min(calc(100% - 2rem), 44rem);
+    max-width: none;
+    margin-inline: auto;
+  }
+
+  /* the control bar's top row is a soft veil over the world (vilag-sav/sav.css); here a card's lines would pass under it and under the keys on it, so on a touch screen it is solid like the chapter rail below it */
+  :root.vilag-var.vf-folyam .vsav-sor {
+    background: var(--papir);
+  }
+
+  /* from 700 px the chapter rail stands at the right edge (vilag-sav/sav.css): the card keeps to the left of it, as the desktop's panels do */
+  @media (min-width: 700px) {
+    :root.vilag-var.vf-folyam .vf-panel,
+    :root.vilag-var.vf-folyam #kapcsolat > .in {
+      width: min(44rem, calc(100% - max(1rem, 6vw) - 12rem));
+      margin-inline: max(1rem, 6vw) auto;
+    }
+  }
+
+  @media (max-width: 699px) {
+    :root.vilag-var.vf-folyam .vf-kartyak {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }

@@ -3,7 +3,7 @@ import { KALAND } from '@/content/kaland'
 import { MINTAK } from '@/content/mintak'
 import { poszterRajz } from './poszter-rajz'
 
-// The poster of the opening (src/site/fooldal/poszter-rajz.ts): the Jelfutás picture as a still, shown by poszter.css where the 3D world does not run (phones and tablets, reduced motion).
+// The poster of the opening (src/site/fooldal/poszter-rajz.ts): the Jelfutás picture as a still, shown by poszter.css where the 3D world does not run (reduced motion, and the touch devices it was not admitted to: weak ones, software renderers, Save-Data, slow connections).
 // Decorative (aria-hidden): the H1, the subline and the actions are the opening's words, the machine's trace is on the page as the Gépadat pair. It is in the HTML of every visit, painted
 // with the page's tokens, and costs no request.
 const R = poszterRajz(MINTAK.gepadat.ertekek)

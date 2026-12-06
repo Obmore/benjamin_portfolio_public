@@ -35,3 +35,8 @@ interface Window {
    */
   __eloProba?: { kezdet?: number; kozt?: number }
 }
+
+interface Navigator {
+  /** Approximate device memory in GB (Chromium only: 0.25 to 8); undefined elsewhere. The world's gate reads it for touch devices (src/vilag/kapu.ts erintoGyenge). */
+  readonly deviceMemory?: number
+}

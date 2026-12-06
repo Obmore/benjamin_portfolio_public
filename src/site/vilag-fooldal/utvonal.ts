@@ -49,7 +49,12 @@ export interface Horgony {
   p: number
 }
 
-export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number, fent = 0): Horgony[] {
+/**
+ * The scroll offset of each stop's anchor (where the camera rests at the stop). A stop no taller than the free screen is centred in it (the pinned-label layout: a stop is a tall stretch with a sticky panel);
+ * with `felulrol` (the touch layout, whose stop is a window onto the world above its card: fooldal/vilag-elrendezes.css `vf-folyam`) every stop is anchored at its top, under the control bar, whatever its height,
+ * so the window stands on screen exactly where the card's top edge is meant to be.
+ */
+export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number, fent = 0, felulrol = false): Horgony[] {
   if (m.length === 0) return []
   const celMax = Math.max(0, max)
   const felso = Math.max(0, fent)
@@ -58,7 +63,7 @@ export function horgonyok(m: readonly MegalloMeret[], nezet: number, max: number
   for (let i = 0; i < m.length; i++) {
     const elem = m[i]!
     const nyers =
-      elem.magassag <= szabad
+      !felulrol && elem.magassag <= szabad
         ? elem.teteje + elem.magassag / 2 - (felso + szabad / 2)
         : elem.teteje - felso
     let y = Math.min(celMax, Math.max(0, nyers))

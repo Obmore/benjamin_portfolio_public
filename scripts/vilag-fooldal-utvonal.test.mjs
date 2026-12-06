@@ -159,3 +159,26 @@ test('Bizonyíték stop: the one stop of the works wall, where the station\'s ca
   assert.ok(l[0].gain > 0.999)
   assert.equal(nezetNev(p), 'szinpad')
 })
+
+test('horgonyok felulrol: every stop is anchored at its top under the bar, however short it is (the touch layout: a window above a card)', () => {
+  const nezet = 800
+  const fent = 113
+  // short stops (under the free screen) would be centred; from the top they are not
+  const meretek = MEGALLOK.map((id, i) => ({ id, teteje: 800 + i * 600, magassag: 600 }))
+  const kozepen = horgonyok(meretek, nezet, 9999, fent)
+  const felulrol = horgonyok(meretek, nezet, 9999, fent, true)
+  for (let i = 1; i < N; i++) {
+    assert.equal(felulrol[i].y, meretek[i].teteje - fent, `stop ${i}: top minus the bar`)
+    assert.notEqual(kozepen[i].y, felulrol[i].y, `stop ${i}: the centred anchor is another place`)
+  }
+  assert.equal(felulrol[0].y, 0, 'the opening stays at the top of the page')
+  // the last stop is held to the bottom of the page
+  const alja = horgonyok(meretek, nezet, 3500, fent, true)
+  assert.equal(alja[N - 1].y, 3500)
+  for (let i = 1; i < N; i++) assert.ok(alja[i].y > alja[i - 1].y, 'strictly increasing')
+  // the camera follows the scroll between the anchors, as in the other layout
+  const mid = (felulrol[1].y + felulrol[2].y) / 2
+  const p = utvonalHely(mid, felulrol)
+  assert.ok(p > MEGALLO_P[MEGALLOK[1]] && p < MEGALLO_P[MEGALLOK[2]], 'between the two stops')
+  assert.equal(aktualisMegallo(felulrol[3].y, felulrol), MEGALLOK[3])
+})
