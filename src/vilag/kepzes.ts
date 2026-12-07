@@ -57,6 +57,8 @@ export class Kepzes implements Jelenet {
   readonly sarkok: readonly V3[]
   /** Optional formation-clock override set by the engine for the Kapcsolat scene during a replay (docs/brief/4-jatekos-reteg.md 4.4). */
   oraFelulir: ((ora: number) => number) | null = null
+  /** A brightness factor per group, set by the engine (the page points at some of the works station's screens: the others dim); null: every group as the scene's own movement has it. */
+  csoportSuly: Float32Array | null = null
   private readonly gl: WebGL2RenderingContext
   private readonly adat: KepzesAdat
   private readonly pr: KepzesProgramok
@@ -132,6 +134,8 @@ export class Kepzes implements Jelenet {
     const farok = korl(N.len * 60, 0.05, 4) // a comet's length in world units (the look's number is a fraction of the first scene's ribbon)
     const grp = new Float32Array(CSOPORT_MAX * 4)
     grp.set(csop.subarray(0, CSOPORT_MAX * 4))
+    const suly = this.csoportSuly
+    if (suly) for (let i = 0; i < CSOPORT_MAX; i++) grp[i * 4 + 3] *= suly[i]
 
     /** Every uniform of a particle draw, through the locations of the program that is about to draw. `g`: the draw's brightness factor (the mirror's share); `tukor`: mirrored, with this gain; `gyuru`: the ring pass. */
     const be = (u: Record<Egyenruha, WebGLUniformLocation | null>, g: number, tukor: number, gyuru: boolean): void => {

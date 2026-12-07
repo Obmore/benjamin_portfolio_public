@@ -18,6 +18,7 @@ import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, 
 import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, UJRAGEPELES_HOSSZ, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, honlapSarkok, kepre, nyomasFajta, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
 import { bizalomAdat } from './bizalom.ts'
+import { CSOPORT_MAX } from './cel.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
 import { Kepzes, KepzesProgramok } from './kepzes.ts'
@@ -33,7 +34,7 @@ import { Reszecskek } from './reszecskek.ts'
 import { Toltoszal, toltesIndex } from './toltoszal.ts'
 import { LEPESEK, Lepesek } from './toltes.ts'
 import { Utofeldolgozas } from './utofeldolgozas.ts'
-import type { Allapot, Beallitas, BezarOk, TargyHely, Vilag } from './tipusok.ts'
+import type { Allapot, Beallitas, BezarOk, TargyHely, TargyReszlet, Vilag } from './tipusok.ts'
 
 export type { Allapot, Beallitas, BezarOk, Proba, TargyHely, Vilag } from './tipusok.ts'
 export { bemelegitesIndok, kapuProba } from './kapu.ts'
@@ -100,6 +101,8 @@ function szinekOlvas(gyoker: HTMLElement): Szinek {
 const BIZALOM_LEPESEK = 5
 
 const SZIN_ATMENET_MS = 450
+/** The brightness the works station's other screens dim to while the page points at some of them (a marker or a proof row of the Bizonyíték stop). */
+const MUNKA_HALVANY = 0.4
 const keverV3 = (a: V3, b: V3, x: number): V3 => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x]
 const keverSzinek = (a: Szinek, b: Szinek, x: number): Szinek => ({
   toll: keverV3(a.toll, b.toll, x),
@@ -171,6 +174,12 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let munkaD: MunkaAllomasAdat | null = null
   let targyakKulcs = ''
   let targyakUtolso: readonly TargyHely[] = []
+  /**
+   * The page points at works (a marker or a proof row of the Bizonyíték stop under the mouse or in focus): the station's screens it names keep their light, the others dim (`MUNKA_HALVANY`),
+   * eased per group so a hover never flashes the wall. `munkaEmel` is the screen indices (null: none pointed at), `munkaSuly` the eased brightness factor per group.
+   */
+  let munkaEmel: readonly number[] | null = null
+  const munkaSuly = new Float32Array(CSOPORT_MAX).fill(1)
   /**
    * The camera director (owner decision 2026-12-01: the world frames its object beside the page's label, never under it): the free part of the screen the page asked for (Vilag.keret), in CSS px
    * of the viewport as the page sent it (made fractions of the canvas each frame, so an area sent before the canvas has its size, or across a resize, still lands), or null for the whole canvas;
@@ -394,7 +403,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     kapcsolatDoboz = kAdat.doboz
     kapcsolatTeljes = 1 + kAdat.idotartam
     // Bizalom's line has one node per step of the label's "Hogyan megy" row (scripts/vilag-bizalom.test.mjs keeps the two equal)
-    const uj = [new Kepzes(g, munkaD, kp), new Kepzes(g, bizalomAdat(BIZALOM_LEPESEK), kp), kJelenet]
+    const munkaK = new Kepzes(g, munkaD, kp)
+    munkaK.csoportSuly = munkaSuly
+    const uj = [munkaK, new Kepzes(g, bizalomAdat(BIZALOM_LEPESEK), kp), kJelenet]
     kesz('chapters')
     post = p
     jelenetek.set(sz.id, sz)
@@ -666,7 +677,13 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       }
       const f = Math.round(A.fokusz(mu.pl))
       const doboz = targyDoboz(A.sarkok(f, mu.pl), mu.v.vp, sw, sh)
-      if (doboz) targyak.push({ id: 'bizonyitek', doboz, horgony: kepre(mu.v.vp, A.horgony(f, mu.pl), sw, sh) })
+      // every screen of the wall with its own box and anchor: the page's markers stand on them (a screen behind the camera or off the canvas has none)
+      const reszek: TargyReszlet[] = []
+      for (let k = 0; k < A.kepernyok.length; k++) {
+        const d = targyDoboz(A.sarkok(k, mu.pl), mu.v.vp, sw, sh)
+        if (d) reszek.push({ i: k, id: A.kepernyok[k].id, doboz: d, horgony: kepre(mu.v.vp, A.horgony(k, mu.pl), sw, sh), fokusz: k === f })
+      }
+      if (doboz) targyak.push({ id: 'bizonyitek', doboz, horgony: kepre(mu.v.vp, A.horgony(f, mu.pl), sw, sh), reszek })
     }
     // the chapters' objects, each the part of it inside the free area (the picture runs on behind the label, its object is framed beside it): the Bemutatók stop's is the whole thread (the line ends at the
     // pinned minute, else at the minute under the camera), Eset (the stop with the id `honlap`) the mosaic (at the chosen block), Bizalom and Kapcsolat the box of their targets
@@ -700,7 +717,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   function targyakKozol(lista: TargyHely[]): void {
     // the anchor too: a chapter's box can stay while its anchor moves (the pinned Gépadat minute, the chosen Honlap block), and the leader line follows the anchor
     const px = (d: { x0: number; y0: number; x1: number; y1: number } | undefined): string => (d ? [d.x0, d.y0, d.x1, d.y1].map(Math.round).join(',') : '-')
-    const kulcs = lista.map((t) => `${t.id}:${px(t.doboz)}:${t.horgony ? `${Math.round(t.horgony.x)},${Math.round(t.horgony.y)}` : '-'}:${px(t.teljes)}`).join('|')
+    const kulcs = lista.map((t) => `${t.id}:${px(t.doboz)}:${t.horgony ? `${Math.round(t.horgony.x)},${Math.round(t.horgony.y)}` : '-'}:${px(t.teljes)}:${(t.reszek ?? []).map((r) => `${r.i}${r.fokusz ? '*' : ''}${px(r.doboz)}${r.horgony ? `${Math.round(r.horgony.x)},${Math.round(r.horgony.y)}` : '-'}`).join(';')}`).join('|')
     if (kulcs === targyakKulcs) return
     targyakKulcs = kulcs
     targyakUtolso = lista
@@ -711,6 +728,27 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     } catch {
       /* the page's own error never stops the world */
     }
+  }
+
+  /** Takes the screens the page points at (indices of the works station; unknown ones are ignored, none: every screen back to full light). */
+  function munkaKijelol(lista: readonly number[]): void {
+    const n = munkaD?.kepernyok.length ?? 0
+    const jo = lista.filter((i) => Number.isInteger(i) && i >= 0 && i < n)
+    munkaEmel = jo.length > 0 ? jo : null
+    keres()
+  }
+
+  /** Eases the per-group brightness toward the pointed-at screens (time constant 0.12 s, at once for `dt` Infinity); true while it moves. */
+  function munkaSulyLep(dt: number): boolean {
+    let mozog = false
+    const f = dt === Infinity ? 1 : 1 - Math.exp(-dt / 0.12)
+    for (let k = 0; k < CSOPORT_MAX; k++) {
+      const cel = munkaEmel === null || munkaEmel.includes(k) ? 1 : MUNKA_HALVANY
+      const uj = munkaSuly[k] + (cel - munkaSuly[k]) * f
+      munkaSuly[k] = Math.abs(cel - uj) < 0.004 ? cel : uj
+      if (munkaSuly[k] !== cel) mozog = true
+    }
+    return mozog
   }
 
   /** Pins or clears minute `i` of the Gépadat run, and notifies the page when the change came from the world. */
@@ -961,6 +999,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     const mozog = halado.lep(dt, still) || giris < 1
     // the camera director's frame eases toward the area the page keeps free, at once while the world is still
     const keretMozog = keretLep(still ? Infinity : dt)
+    const munkaMozog = munkaSulyLep(still ? Infinity : dt)
     if (burstT0 !== null) {
       burst = still ? 0 : burstErtek((now - burstT0) / 1000)
       if (burst === 0) burstT0 = null
@@ -1008,7 +1047,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         if (!nyitott) return
       }
     } else if (still) letra.nullaz()
-    if (!still || mozog || keretMozog || szinCel !== null || mutato.er > 0.01 || jelfutasFeny > 0.01 || burst > 0 || replayKezdet !== null) keres()
+    if (!still || mozog || keretMozog || munkaMozog || szinCel !== null || mutato.er > 0.01 || jelfutasFeny > 0.01 || burst > 0 || replayKezdet !== null) keres()
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
@@ -1148,6 +1187,10 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   const onJatek = (e: Event): void => {
     const d = (e as CustomEvent<JatekEsemeny>).detail
     if (!d || d.forras !== 'lap') return
+    if (d.jatek === 'munkak') {
+      munkaKijelol(d.kijeloltek ?? (typeof d.i === 'number' ? [d.i] : []))
+      return
+    }
     if (d.jatek === 'kapcsolat') {
       if (vetitesek.some((w) => w.id === 'kapcsolat' && w.gain > 0.5)) kapcsolatUjra(false)
       return
@@ -1605,7 +1648,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran() },
-        targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null, ...(t.teljes ? { teljes: { ...t.teljes } } : {}) })),
+        munkak: { emel: munkaEmel ? [...munkaEmel] : null, suly: Array.from(munkaSuly.subarray(0, munkaD?.kepernyok.length ?? 0)) },
+        targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null, ...(t.teljes ? { teljes: { ...t.teljes } } : {}), ...(t.reszek ? { reszek: t.reszek.map((r) => ({ ...r, doboz: { ...r.doboz }, horgony: r.horgony ? { ...r.horgony } : null })) } : {}) })),
         keret:
           keretMost.x0 === 0 && keretMost.y0 === 0 && keretMost.x1 === 1 && keretMost.y1 === 1
             ? null
