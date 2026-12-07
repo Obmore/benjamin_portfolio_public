@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { KARTYA_SORREND } from '../src/content/bemutatok'
+import { KARTYA_SORREND, KARTYA_SZOVEG } from '../src/content/bemutatok'
 import { kartyaSzovegek } from '../src/content/bemutatok-kartya'
 import { KALAND } from '../src/content/kaland'
 import { MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
@@ -110,11 +110,20 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
     // the Eset game block (the sentences about the mosaic's size are in it) is shut at first in the world's accordion: opened here, the test is about where the text stands, not about what a visitor has opened
     await page.locator('#vilag-honlap .vf-szakasz-gomb[aria-expanded="false"]').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()))
+    // the Bemutatók rows are the world's accordion, one open at a time: each is opened in turn and its text read (a shut row's text is display: none, not on the screen)
+    const sorok: string[] = []
+    for (const g of await page.locator('#vilag-bemutatok .vf-szakasz-gomb').all()) {
+      await g.click()
+      sorok.push(await page.locator('#vilag-bemutatok').evaluate((e) => (e as HTMLElement).innerText.replace(/\s+/g, ' ')))
+    }
     const szoveg = await fooSzoveg(page)
-    // once in the Bemutatók card of the demo and once in the Bizonyíték row of the same demo (each notice stands next to the demo it is about)
+    // once in the Bemutatók note under the demos and once in the Bizonyíték row of the same demo (each notice stands next to the demo it is about)
     expect(elofordul(szoveg, KALAND.gepadat.szimulalt)).toBe(2)
-    // the small labels of a card are set in capitals (innerText gives them as drawn), so the comparison ignores case
-    for (const s of kartyaSzovegek(KARTYA_SORREND)) expect(szoveg.toLowerCase(), `the card string "${s}"`).toContain(ny(s).toLowerCase())
+    // the small labels of a card are set in capitals (innerText gives them as drawn), so the comparison ignores case. In the docked column the page's lead is replaced by the world's own (the rows are not cards)
+    // and the new demo's mark is drawn from the heading's `data-uj` (generated content: not in the text; e2e/vilag-bemutatok.spec.ts checks it)
+    const bemutatok = `${szoveg} ${sorok.join(' ')}`.toLowerCase()
+    expect(bemutatok).toContain(ny(KARTYA_SZOVEG.bevezetoVilag).toLowerCase())
+    for (const s of kartyaSzovegek(KARTYA_SORREND).filter((x) => x !== KARTYA_SZOVEG.bevezeto && x !== KARTYA_SZOVEG.uj)) expect(bemutatok, `the card string "${s}"`).toContain(ny(s).toLowerCase())
     for (const s of [KALAND.gepadat.feliratok.szeles, KALAND.gepadat.feliratok.magas]) expect(elofordul(szoveg, s)).toBe(1)
   })
 })

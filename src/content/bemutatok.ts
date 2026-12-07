@@ -49,6 +49,8 @@ export const KARTYA_SZOVEG = {
   /** Ú: the stop's short name in the world's chapter rail (Látványpékség v1, the home page's Bemutatók stop); the heading above is the approved one. */
   megallo: 'Bemutatók',
   bevezeto: 'Itt nem leírást olvas, hanem kipróbálja: minden kártya egy valódi bemutatóra mutat, kitalált adatokkal.',
+  /** The same lead in the world's docked column (concept B, owner pick 2026-12-07, "Szalag"): the demos stand there as rows of an accordion, not as cards, so the word "kártya" would name nothing the visitor sees. Preview wording: it needs the owner's approval before it goes live. The plain page and /munkaim/ keep `bevezeto`. */
+  bevezetoVilag: 'Itt nem leírást olvas, hanem kipróbálja: minden bemutató valódi, kitalált adatokkal.',
   fajta: 'Bemutató',
   uj: 'Új',
   ido: 'Idő',

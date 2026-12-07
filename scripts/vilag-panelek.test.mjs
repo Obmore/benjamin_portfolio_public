@@ -126,6 +126,13 @@ test('panels: the Bizalom stop says who it is for and who it is not for and show
 test('panels: the Bemutatók stop shows one card per demo of the build, each with its own mail button and demo link', () => {
   const blokk = megallo('bemutatok', 'honlap')
   assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'), 'the box is the label the layer pins, in the wide column')
+  assert.ok(blokk.includes('data-cimke-dokk'), 'and the docked column of the desktop world (concept B), where the cards are the rows of an accordion')
+  // the lead: the page's own sentence, and the world's variant that does not call the rows cards (world only, hidden in the page's own flow)
+  assert.ok(new RegExp(`<span class="vf-bev-lap">${KARTYA_SZOVEG.bevezeto}</span>`).test(blokk), 'the page keeps its own lead')
+  assert.ok(new RegExp(`<span class="vf-bev-vilag" data-vilag-csak="" hidden="">${KARTYA_SZOVEG.bevezetoVilag}</span>`).test(blokk), 'the docked column has the world-only lead')
+  assert.ok(!/kártya/i.test(KARTYA_SZOVEG.bevezetoVilag), 'the column\'s lead names no cards')
+  // the new demo's mark is on its heading (the column draws it beside the name); the old demos have none
+  assert.equal([...blokk.matchAll(/<h3 data-uj="Új">/g)].length, 1)
   const kartyak = [...blokk.matchAll(/id="vilag-bemutato-([^"]+)"/g)].map((m) => m[1])
   assert.deepEqual(kartyak, [...KARTYA_SORREND], 'the cards of the build, in the cards\' order')
   assert.equal([...blokk.matchAll(/data-esemeny="email"/g)].length, KARTYA_SORREND.length, 'one mail button per card')
@@ -150,7 +157,7 @@ test('panels: every Ú string a panel renders is on the approval list, and no st
   for (const s of PANEL_JOVAHAGYOTT) assert.ok(!uj.has(s), `approved and unapproved at once: ${s}`)
   // the Ú fields of the world chapters that a panel shows (docs/vilag-panelek.md §4 "Status"): each must be on the list
   const k = KALAND
-  for (const s of [KARTYA_SZOVEG.megallo, k.gepadat.mondat, k.honlap.minta, k.honlap.meretek, k.jatek.honlap.gomb, k.jatek.honlap.kep, k.jatek.honlap.sablon]) {
+  for (const s of [KARTYA_SZOVEG.megallo, KARTYA_SZOVEG.bevezetoVilag, k.gepadat.mondat, k.honlap.minta, k.honlap.meretek, k.jatek.honlap.gomb, k.jatek.honlap.kep, k.jatek.honlap.sablon]) {
     assert.ok(uj.has(s), `missing from PANEL_UJ_SZOVEGEK: ${s}`)
   }
 })
