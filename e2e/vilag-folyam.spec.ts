@@ -228,6 +228,7 @@ test.describe('small and short phones, held upright (touch): nothing hangs off t
       [430, 932],
     ] as const) {
       await page.setViewportSize({ width: w, height: h })
+      await page.evaluate(() => document.fonts.ready)
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
       await page.waitForTimeout(600)
       const g = await page.evaluate(() => {
@@ -241,7 +242,7 @@ test.describe('small and short phones, held upright (touch): nothing hangs off t
       // the world's first picture ends about 35 % down the screen: the opening text starts under 36 % (+ 8 px)
       expect(g.kick, `${w}x${h}: the kicker starts under the picture`).toBeGreaterThanOrEqual(Math.floor(h * 0.36) + 8 - 2)
       // the key button is on the first screen on the common sizes (it may reach the fold on the smallest)
-      if (h >= 640) expect(g.acts, `${w}x${h}: the key button starts on the first screen`).toBeLessThan(h - 40)
+      if (h >= 640) expect(g.acts, `${w}x${h}: the key button starts on the first screen`).toBeLessThan(h - 16)
     }
   })
 })

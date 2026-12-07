@@ -98,8 +98,13 @@
   .vsav .tmenu { position: static; width: min(18rem, 100%); margin-top: 0.5rem; }
 }
 /* a narrow phone (360 px and under 380): the three things of the top row (the name, the plain-page key, the menu key) need about 360 px at their usual spacing, so the menu key touched the screen's edge at
-   360 px and hung off it at 320 px. Tighter gaps and letter spacing bring the row to about 280 px, with its side space kept. */
+   360 px and hung off it at 320 px. Tighter gaps and letter spacing bring the row to about 280 px, with its side space kept (the second rule, under 340 px, goes further). */
 @media (width < 380px) {
   .vsav-sor { gap: 6px; padding-inline: 10px; }
   .vsav-sima, .vsav-kulcs { padding-inline: 0.6rem; letter-spacing: 0.05em; }
+}
+/* under 340 px (a small old phone) the row gets a size smaller still: the continuous integration's renderer set the same row about 9 px wider than the one here, so it keeps a good deal of room */
+@media (width < 340px) {
+  .vsav-marka { gap: 0.5rem; margin-inline-end: 0; font-size: 0.875rem; }
+  .vsav-sima, .vsav-kulcs { font-size: 0.625rem; }
 }
