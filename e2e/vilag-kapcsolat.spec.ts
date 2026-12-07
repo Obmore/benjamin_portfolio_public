@@ -205,6 +205,19 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
       )
       .toBe(true)
     await expect(page.locator(`${CIMKE} .cmz-mezo`)).toBeHidden()
+    // where the room under the form is a third of the screen or more (1920 x 1080), the world draws the address there, under the form; at 1280 x 720 it stays under the label
+    if (w >= 1920) {
+      await expect
+        .poll(
+          async () => {
+            const also = await page.locator(CIMKE).evaluate((e) => e.getBoundingClientRect().bottom)
+            const t = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().targyak.find((x) => x.id === 'kapcsolat')?.doboz ?? null)
+            return t !== null && t.y0 >= also
+          },
+          { message: 'the address stands under the open form', timeout: 30_000 },
+        )
+        .toBe(true)
+    }
     await page.locator(`${CIMKE} summary`).click()
     await expect(page.locator(CIMKE)).not.toHaveAttribute('data-cimke-urlap', '')
     await expect(page.locator(`${CIMKE} .cmz-mezo`)).toBeVisible()

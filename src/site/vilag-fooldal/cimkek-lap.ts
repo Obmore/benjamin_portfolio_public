@@ -3,7 +3,7 @@
 // src/vilag/cimkek.ts `szabadTer`); the camera director (Vilag.keret) gets the rest of the screen, so the world frames the stop's object there, beside the label and never under it. While the
 // world shows the object (Beallitas.targyak hands over its screen box) the label stands level with it and a thin leader line runs to it. Every other label stays in the flow, faded out but
 // focusable (focusing one scrolls the page to its stop, and the stop becomes the current one). A stop without a label (the opening) gives the world the whole screen.
-import { elonyOldal, szabadTer, zonaHely, type CimkeHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
+import { SZABAD_MIN, elonyOldal, szabadTer, zonaHely, type CimkeHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
 import type { TargyHely } from '../../vilag/tipusok.ts'
 
 /** The margins of the label layer, CSS px: the side margin and the gap between an object and its label. */
@@ -270,6 +270,13 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
         : urlapMod
           ? { x: zona().x, y: Math.round(k.fent + k.szel), oldal, vonal: null }
           : zona()
+    // in form mode the room under the risen label takes the world's object when it is a third of the screen or more (1920 x 1080: the address stands under the form); on a shorter screen
+    // the object stays in the band's free area, under the label, until the form is closed
+    if (urlapMod) {
+      const alatta = Math.round(hely.y + hFer + RES)
+      const also = Math.round(k.sh - k.lent - SZEL)
+      if (also - alatta >= SZABAD_MIN * (k.sh - k.fent)) keretKuld({ x0: 0, y0: alatta, x1: Math.round(Math.max(1, k.sw - sav)), y1: also })
+    }
     el.style.left = `${hely.x}px`
     el.style.top = `${hely.y}px`
     el.setAttribute('data-oldal', hely.oldal)
