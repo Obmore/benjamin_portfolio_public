@@ -83,7 +83,7 @@ export const texRGBA32F = (gl: WebGL2RenderingContext, w: number, h: number, f32
 export const texRGBA8 = (gl: WebGL2RenderingContext, w: number, h: number, u8: Uint8Array): WebGLTexture => textura(gl, w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, u8)
 
 export type Uniformok<K extends string> = Record<K, WebGLUniformLocation | null>
-export function uniformok<K extends string>(gl: WebGL2RenderingContext, prog: WebGLProgram, nevek: readonly K[]): Uniformok<K> {
+function uniformok<K extends string>(gl: WebGL2RenderingContext, prog: WebGLProgram, nevek: readonly K[]): Uniformok<K> {
   const m = {} as Uniformok<K>
   for (const n of nevek) m[n] = gl.getUniformLocation(prog, n)
   return m

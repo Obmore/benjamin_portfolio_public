@@ -10,7 +10,7 @@ import { AMPY, FOV, LZ, palya, type Palya } from './palya.ts'
 import { KAMERA_NYITAS } from './nezet.ts'
 import { RACS_KULCS, racs } from './racs.ts'
 
-export const TOLT_VS = `#version 300 es
+const TOLT_VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec3 a_p; in vec2 a_k;   // the floor's lines only: position; (kind 0 rail, 1 minute rung, 2 hour rung; t across the floor -1..1)
 uniform sampler2D u_ser;    // R32F, N x 1: the true series, index 0 = oldest minute
@@ -62,7 +62,7 @@ void main(){
   }
 }`
 // The loader draws straight to the screen (no post stack), so its colours are made sRGB here; the world's own composite does the same on its way out.
-export const TOLT_FS = `#version 300 es
+const TOLT_FS = `#version 300 es
 precision highp float;
 in vec3 v_c; in vec2 v_e; out vec4 o;
 vec3 lin2srgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }

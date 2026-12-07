@@ -29,7 +29,7 @@ function gomb(szoveg: string, nev?: string, nyomhato = false): HTMLButtonElement
 }
 
 /** The labels hung in the scene: DOM text in the site's own type, `aria-hidden` (the twin lists the same facts). */
-export interface FeliratReteg {
+interface FeliratReteg {
   /** Builds one element per label (once; a second call replaces them). */
   keszit(lista: readonly Felirat[]): void
   /** Places the labels; only a changed value is written. */
@@ -37,7 +37,7 @@ export interface FeliratReteg {
 }
 
 /** The review build's keys under the diagnostic line: the look, the costly effects, the layers. Nothing here exists for a visitor. */
-export interface Kulcsok {
+interface Kulcsok {
   nezet: ReadonlyMap<NezetId | 'auto', HTMLButtonElement>
   hatas: ReadonlyMap<HatasNev, HTMLButtonElement>
   reteg: ReadonlyMap<RetegNev, HTMLButtonElement>

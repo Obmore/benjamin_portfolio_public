@@ -127,7 +127,7 @@ html.jel-kesz .wi-extra { display: none; }
 .leg { fill: var(--oldal); stroke: var(--tinta); stroke-width: var(--w-d); }
 .legt, .lt { font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; text-anchor: middle; letter-spacing: .02em; text-transform: uppercase; }
 .legt { fill: var(--tinta); font-size: 14px; }
-.lt { fill: var(--tinta); font-size: 12px; } .lt.kwh { text-anchor: start; font-size: 12px; }
+.lt { fill: var(--tinta); font-size: 12px; }
 @media (max-width: 726px) { .legt { font-size: 12px; } .lt { font-size: 10.5px; } }
 .bd { fill: var(--lap); stroke: var(--tinta); stroke-width: var(--w-s); stroke-linejoin: round; }
 .bi { fill: none; stroke: var(--tinta); stroke-width: var(--w-d); }
@@ -147,7 +147,7 @@ html.jel-kesz .wi-extra { display: none; }
 }
 
 /* the one dimetric figure: the opened controller */
-svg .s, svg .e, svg .d, svg .t, svg .la, svg .kc { fill: none; stroke: var(--tinta); stroke-linecap: round; stroke-linejoin: round; }
+svg .s, svg .e, svg .d, svg .t, svg .kc { fill: none; stroke: var(--tinta); stroke-linecap: round; stroke-linejoin: round; }
 svg .s { stroke-width: var(--w-s); } svg .e { stroke-width: var(--w-e); } svg .d { stroke-width: var(--w-d); }
 svg .t { stroke: var(--tinta-halk); stroke-width: 1px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 svg .kc { stroke: var(--kezel); stroke-width: var(--w-s); }

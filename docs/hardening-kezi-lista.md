@@ -14,7 +14,7 @@ Ez a lap a „világ mint főoldal” terv 6. szakaszának előkészítése. Az 
 | Ugyanezek Firefoxon, Safarin (WebKit), Pixel 7-en, iPhone 14-en | `playwright.hardening.config.ts` | csak kézzel (Actions-keret miatt nincs CI-ben) |
 | Minőségi létra (lépcsők, lefelé menő irány) | `e2e/vilag.spec.ts` (a `leptek`-es tesztek) | főkonfig; már megvan, nem másoltuk |
 
-A „világ-főoldal” tesztek (`world home page` blokkok) addig kihagyottak, amíg a főoldalon nincs `data-vilag-fooldal` jelölő. Bekapcsolás: `VILAG_FOOLDAL=1 npx playwright test hardening`, vagy amikor az 1. szakasz beérkezik, az `e2e/support/vilag-fooldal.ts` egyetlen fájlban igazítandó a valódi jelölőhöz, indító gombhoz és a „Sima nézet/oldal” felirathoz. Ha a valódi jelölés eltér, ott kell javítani, a specekben nem.
+A „világ-főoldal” tesztek (`world home page` blokkok) minden buildben futnak: a főoldal a világ főoldala (`data-vilag-fooldal`), a közös segédek az `e2e/support/vilag-fooldal.ts` fájlban vannak.
 
 ## A 6. szakaszban elkészült (Claude, felhőben, 2026-11-30)
 
@@ -23,7 +23,7 @@ A „világ-főoldal” tesztek (`world home page` blokkok) addig kihagyottak, a
 3. **2G és slow-2g → sima oldal (döntés).** Ezeken a kapcsolatokon a világ el sem indul, külön indító sincs, a sima oldal a 2G-élmény, ahogy az adatmentő módban is. Indok: a világ JS-e kb. 50 KB gzip, ami 2G-n percnyi rádióidő és akku egy díszért, a tények pedig mind a sima oldalon vannak. A szabály egy helyen van (`src/vilag/kapu.ts`, `LASSU_KAPCSOLAT`), és a fejléc-szkript ugyanazt teszteli. Az `effectiveType` csak Chromiumban létezik, máshol a letöltési határidő a védelem.
 4. **Egy WebGL-kontextussal kevesebb betöltéskor.** A `main.ts` a fejléc-szkript WebGL-ítéletét használja (`__vilagFejKapu`), nem hoz létre egy második eldobható kontextust.
 5. **A minőségi létra alja → sima oldal.** Ez már az 1. szakasz óta így működik, és a `vilag-fooldal.spec.ts` teszteli („a world that gives up (the quality ladder) leaves the plain page”).
-6. **Firefox és WebKit:** `VILAG_FOOLDAL=1 npx playwright test -c playwright.hardening.config.ts`. A felhő nem tud WebKitet futtatni. Ez Benjámin gépén megy, vagy egyszeri `workflow_dispatch`-csel a nyilvános repón (ott az Actions szabványos futói ingyenesek).
+6. **Firefox és WebKit:** `npx playwright test -c playwright.hardening.config.ts`. A felhő nem tud WebKitet futtatni. Ez Benjámin gépén megy, vagy egyszeri `workflow_dispatch`-csel a nyilvános repón (ott az Actions szabványos futói ingyenesek).
 
 ## Kézi lépések Benjáminnak (nem helyettesíthetők géppel)
 
@@ -44,7 +44,7 @@ A „világ-főoldal” tesztek (`world home page` blokkok) addig kihagyottak, a
 
 **Valódi GPU**
 
-10. Az `Mérés` és `Minőség` billentyűk (diagnosztikai nézet, az előnézeti buildben) a saját gépeden és a telefonon: a GPU-költség sora nem mehet 9,6 ms fölé (a korábban elfogadott legrosszabb érték). Az eredményt írd be a PR-ba a gép típusával.
+10. A `Mérés` és `Minőség` billentyűk (diagnosztikai nézet; az oldal maga nem mutatja, a `node scripts/vilag-attekintes.mjs` egyfájlos átnézési oldala igen) a saját gépeden és a telefonon: a GPU-költség sora nem mehet 9,6 ms fölé (a korábban elfogadott legrosszabb érték). Az eredményt írd be a PR-ba a gép típusával.
 
 **Keresők és megosztás**
 

@@ -1,4 +1,4 @@
-// The contract of the world's chapter mini-games (docs/brief/4-jatekos-reteg.md 2.2): the one file the world, the home page's game module and the copy station all import.
+// The contract of the world's chapter mini-games: the one file the world, the home page's game module and the copy station all import.
 // No imports, no code that runs: importing it can never pull the lazy world into the page, nor the page into the world.
 
 export type JatekId = 'gepadat' | 'honlap' | 'munkak' | 'kapcsolat'

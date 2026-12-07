@@ -1,4 +1,4 @@
-// The return strip of the four demos under /demos/ (design system 5.18): the one edge of the site on a demo, his mark and one link. The demos are
+// The return strip of the five demos under /demos/ (design system 5.18): the one edge of the site on a demo, his mark and one link. The demos are
 // self-contained files under public/demos/ that the build copies as they are, so vite.config.ts puts the strip in after the build (the same way as the page-turn
 // opt-in): a head part (fonts, the strip's colours per theme, print) and the strip itself as the first element of <body>.
 // The strip is a declarative shadow root: nothing of the demo's own CSS reaches it and it reaches nothing of the demo, and it shows without script.

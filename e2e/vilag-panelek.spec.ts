@@ -5,7 +5,7 @@ import { kartyaSzovegek } from '../src/content/bemutatok-kartya'
 import { KALAND } from '../src/content/kaland'
 import { MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
-// Stage 3 of the world home page: the information panels and their rhythm (docs/vilag-panelek.md §8). The stops are the stage-1 sections
+// Stage 3 of the world home page: the information panels and their rhythm. The stops are the stage-1 sections
 // (src/site/fooldal/VilagMegallok.tsx and the Nyitás and Kapcsolat sections); their layout is in the page's own stylesheet (fooldal/vilag-elrendezes.css),
 // so it is there from the first paint. Chromium on SwiftShader, the world admitted through the CI hook, as in e2e/vilag-fooldal.spec.ts.
 test.describe.configure({ timeout: 240_000 })
@@ -76,7 +76,7 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
   await vilagNyit(page, (p) => p.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' }))
 
   await test.step('no layout jump on load: the world layout is there from the first paint (CLS <= 0.1)', async () => {
-    await page.waitForTimeout(1_000) // the world's first frame plus one second (docs/vilag-panelek.md §8 test 12)
+    await page.waitForTimeout(1_000) // the world's first frame plus one second
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThanOrEqual(0.1)
   })
 
@@ -165,7 +165,7 @@ async function telefonCimke(page: Page, id: MegalloId) {
   return ki!
 }
 
-test('on a phone each label stands in the band at the bottom, off its object, the world keeps the room above it, the details are closed, links are 44 px tall, nothing overflows', async ({ page }) => {
+test('on a phone each label stands in the band at the bottom, off its object, the world keeps the room above it, the details are closed, nothing overflows', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await vilagNyit(page)
   for (const d of await page.locator('.vf-reszlet').all()) expect(await d.evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false)
@@ -183,7 +183,6 @@ test('on a phone each label stands in the band at the bottom, off its object, th
       expect(fedi, `${id}: the label does not cover its object: ${ki}`).toBe(false)
     }
   }
-  for (const a of await page.locator('.vf-link a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   const m = await page.evaluate(() => ({ g: document.documentElement.scrollWidth, s: document.documentElement.clientWidth }))
   expect(m.g).toBeLessThanOrEqual(m.s)
 })

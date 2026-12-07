@@ -25,7 +25,7 @@ const MAIN_BUDGETS = {
   preloadFonts: 74 * 1024,
 }
 
-// The adventure world (src/vilag/, the private plan kaland-v2 5): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
+// The adventure world (src/vilag/): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
 // Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). A warning since 2026-11-30, like the rest.
 const WORLD_BUDGETS = {
   js: 250 * 1024,

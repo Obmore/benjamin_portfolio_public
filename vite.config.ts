@@ -165,7 +165,7 @@ function jelModul(): Plugin {
 }
 
 /**
- * The adventure world (src/vilag/, the private plan kaland-v2) is built here as ONE self-contained ES module of its own, `vilag/vilag-<hash>.js` in the output, from a build of its own that no page entry shares
+ * The adventure world (src/vilag/) is built here as ONE self-contained ES module of its own, `vilag/vilag-<hash>.js` in the output, from a build of its own that no page entry shares
  * anything with: no shared chunk, no new head tag, no script on any page, and nothing counted in the pages' `allJs` (the files are outside `assets/`; scripts/check-budgets.mjs measures them against
  * their own budget). The world home page's script (src/site/vilag-fooldal/vilag-fooldal.ts) links it by URL in JS (`virtual:vilag-url`), still with no tag and no shared chunk.
  * The module has no top-level side effect: fetching it into the HTTP cache creates nothing, and `keszit()` / `elokeszit()` are the two stages that start it.

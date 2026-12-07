@@ -47,9 +47,15 @@ src/
 │   ├── fooldal/    the home page: build-time markup, drawings, the lazy behaviour chunk
 │   ├── retegek/    the "Rétegek" stacks (first screen, a section, the 404)
 │   ├── elemek/     shared components: the record panel (Adatlap), the contact end (Cimmezo)
+│   ├── vilag-fooldal/   the home page's side of the 3D world: loader and gate, label layer, markers, accordion column
+│   ├── vilag-sav/  the world's control bar
 │   ├── pages/      page components
 │   └── keret.css   the shared layer: base, grid, header with the "Téma" key, footer
+├── vilag/     the 3D world engine (raw WebGL2), built as one lazy file of its own, `vilag/vilag-<hash>.js`
 └── rollin/    the Zdog dock scene on /munkaim/
+e2e/           Playwright specs (chromium; the world specs in their own `vilag` project) and their helpers
+scripts/       build checks, their tests (`*.test.mjs`) and the generators (fonts, samples, link preview)
+docs/          see "Other" below
 ```
 
 ## Rules the checks enforce
@@ -79,13 +85,14 @@ src/
 ```bash
 npm ci
 npx playwright install chromium
-npm run check      # lint (oxlint + tsc of the e2e specs), script tests, build, and the six build checks below
+npm run check      # lint (oxlint + tsc of the e2e specs), script tests, build, and the seven build checks below
 npm run test:e2e   # builds, serves with vite preview, runs Playwright (chromium)
 ```
 
 | Check | What it guards |
 | --- | --- |
 | `check:size` | gzip budgets for JS and CSS, raw-size budgets for fonts and preloads (`scripts/check-budgets.mjs`) |
+| `check:hardening` | the first load, the world's download and estimated slow-network times (warnings only), and the facts that must hold: the world is not in the first load, one world file, the connection rule is in the code (`scripts/check-hardening.mjs`; `docs/hardening-kezi-lista.md`) |
 | `check:motion` | the motion rules above |
 | `check:megrendeles` | the order page: money formatting, no hand-typed amounts, shared-layer markup |
 | `check:static` | redirect stubs, the legal pages, each page's script list |
@@ -121,5 +128,8 @@ official Playwright container whose image tag must match `@playwright/test` in `
 - **Link preview and icons:** `public/og.png` (1200 x 630), `public/apple-touch-icon.png` and `public/favicon.svg` use the default palette's night tokens. After a change of the opening's words or of the default palette run `npm run build && CHROMIUM=<browser binary> node scripts/og-kep.mjs` (it reads the words and the poster picture from `dist/index.html`) and commit both pictures; the favicon's two colours are edited by hand.
 - **Third-party material and licences:** `docs/THIRD_PARTY.md`, served as `public/third-party-notices.txt`.
 - **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement, Hungarian only.
-- **Docs:** `docs/teendo-2027-01-01-mkik.md` (the registry authority changes from NAV to MKIK on 2027-01-01). The planning
-  documents of the adventure world are not part of this repository.
+- **Docs:** `docs/teendo-2027-01-01-mkik.md` (the registry authority changes from NAV to MKIK on 2027-01-01),
+  `docs/poszter.md` (the poster mode's contract), `docs/hardening-kezi-lista.md` (what a machine cannot check: real phone,
+  real GPU, screen reader; written in Hungarian), `docs/THIRD_PARTY.md`, `docs/privacy-content.sha256`. The planning
+  documents of the adventure world, and its early prototypes (`proto/kaland-m0*`, removed after the world went live), are not
+  part of this repository; the prototypes stay in the git history.

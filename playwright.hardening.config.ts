@@ -1,10 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 import config from './playwright.config'
 
-// Stage 6 cross-engine and phone run of the hardening specs. It is NOT in CI (the main config's chromium project already runs these specs on every PR; Firefox and WebKit are slow and the
-// Actions budget is tight, see playwright.compat.config.ts): run it by hand before the stage 6 merge:
+// Cross-engine and phone run of the hardening specs. It is NOT in CI (the main config's chromium project already runs these specs on every PR; Firefox and WebKit are slow and the
+// Actions budget is tight, see playwright.compat.config.ts): run it by hand before a merge that touches the world or the plain-page fallback:
 //   npx playwright test -c playwright.hardening.config.ts
-// With the world home page on the build: VILAG_FOOLDAL=1 npx playwright test -c playwright.hardening.config.ts
 export default defineConfig({
   ...config,
   testMatch: ['hardening-*.spec.ts'],

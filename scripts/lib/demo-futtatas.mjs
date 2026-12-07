@@ -1,5 +1,5 @@
 // Runs slices of the demos' own code in Node, so a number the site presents as "the demo's" is recomputed from the demo's source and never retyped.
-// Used by scripts/mintak-epit.mjs (writes src/content/mintak-adat.ts) and scripts/mintak.test.mjs (re-derives it and compares).
+// Used by scripts/mintak-epit.mjs (writes the generated regions of src/content/mintak.ts and src/content/munka-mintak.ts) and scripts/mintak.test.mjs (re-derives it and compares).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,4 +1,4 @@
-/* The layout of the home page's 3D world mode (plan "Kaland: a világ mint főoldal", stages 1 and 3; docs/vilag-panelek.md §7). Part of the page's own
+/* The layout of the home page's 3D world mode (stages 1 and 3). Part of the page's own
    stylesheet, so it is in place before the world's own files arrive: the head script of index.html runs the world's gate before the first paint and sets
    `vilag-var` on <html> when the world may run (src/site/main.ts confirms it or takes it off); the page is laid out for the world from then on, and the world only fades its canvas in behind it
    (src/site/vilag-fooldal/vilag-fooldal.css is paint only). Every fall back takes the class off again, and without it (no script, a blocked script, no
@@ -41,7 +41,7 @@
     display: block;
   }
 
-  /* The rhythm (docs/vilag-panelek.md §7): a stop is a tall stretch of the route whose panel is sticky, so it holds still while the camera moves through
+  /* The rhythm: a stop is a tall stretch of the route whose panel is sticky, so it holds still while the camera moves through
      the chapter; after each stop a gap of half a screen where no panel is in view and the world has the screen. The opening stays a first screen. */
   :root.vilag-var [data-vilag-megallo] {
     min-height: 100vh;

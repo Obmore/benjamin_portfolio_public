@@ -1,4 +1,4 @@
-// The information panels of the world home page (stage 3, docs/vilag-panelek.md §4): what each world stop's panel says, as data.
+// The information panels of the world home page (stage 3): what each world stop's panel says, as data.
 // Every string is imported from src/content/ (KALAND, JEL, the demo cards); nothing here is new wording. The components in src/site/fooldal/VilagMegallok.tsx only render these.
 import { formatHuf } from '../data/pricing.ts'
 import { KARTYA_SORREND, KARTYA_SZOVEG } from './bemutatok.ts'

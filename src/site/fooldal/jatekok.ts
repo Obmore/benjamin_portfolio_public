@@ -1,4 +1,4 @@
-// The page side of the world chapter games (docs/brief/4-jatekos-reteg.md §2, §4.2 and §4.4, the Honlap and Kapcsolat games): each game's native control in its panel and the sentence it writes.
+// The page side of the world chapter games (the Honlap and Kapcsolat games): each game's native control in its panel and the sentence it writes.
 // The page owns the words, so the sentence never waits for the world; it talks to the world only through the event of src/site/jatek-esemeny.ts, imports
 // nothing from src/vilag/ and nothing from src/content/, so its bundle carries no sample data.
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
@@ -71,7 +71,7 @@ function honlap(): void {
   })
 }
 
-/** Wires the Kapcsolat game (docs/brief/4-jatekos-reteg.md 4.4): highlights the real mail link for 2 s when the world replays the address. */
+/** Wires the Kapcsolat game: highlights the real mail link for 2 s when the world replays the address. */
 function kapcsolat(): void {
   const link = document.querySelector<HTMLAnchorElement>('#kapcsolat .cmz-linkek a[data-esemeny="email"]')
   if (!link) return

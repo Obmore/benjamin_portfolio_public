@@ -70,7 +70,7 @@ export function altKell(t: Forras, alt: string | undefined): string {
 }
 
 /** A blokk fejlécének jobb cellája: a munka linkjéből. Külső cím: a gazdagép (a Lélek & Nyelv és a Rollin címe így fér ki 360 px-en; a Rollin /hotel útvonala nem fér), belső: az útvonal. */
-export function cimke(href: string): string {
+function cimke(href: string): string {
   if (!/^https?:\/\//.test(href)) return href
   return new URL(href).hostname
 }

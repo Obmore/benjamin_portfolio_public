@@ -1,6 +1,6 @@
-// The strings of the adventure world ("Kaland", the private plan kaland-v2; the copy and its claims are the private plan kaland-szovegek, section numbers below).
+// The strings of the adventure world ("Kaland").
 //
-// Two kinds of string live here, marked as in that file:
+// Two kinds of string live here, marked as follows:
 //   J  approved wording of the live site: IMPORTED from where it lives, never retyped, so the world and the page cannot drift apart.
 //   Ú  a proposal, [copy: owner]: the owner has not approved it. The world's bundle: the home page links it; the Ú strings are proposals the owner approves
 //      before the site's production switch.
@@ -61,9 +61,9 @@ export const KALAND = {
       szonda: ['JEL \u{b7} NYERS', 'ADAT \u{b7} TISZTA JEL', 'OLDAL \u{b7} A JEL VÉGE'] as const,
     },
   },
-  /** Ú: the chapter games' page controls (stage 4, docs/brief/4-jatekos-reteg.md §4): the labels of the panel controls. All Ú. */
+  /** Ú: the chapter games' page controls (stage 4): the labels of the panel controls. All Ú. */
   jatek: {
-    /** The Honlap panel's sample button, original picture disclosure and block sentence (§4.2). All Ú. */
+    /** The Honlap panel's sample button, original picture disclosure and block sentence. All Ú. */
     honlap: {
       gomb: 'Mutass egy mintát',
       kep: 'Az eredeti kép',

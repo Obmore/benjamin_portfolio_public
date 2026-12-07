@@ -1,4 +1,4 @@
-// The true samples of the adventure world ("Kaland", the private plan kaland-v2): the numbers a chapter draws, each one a run or a measurement of a named source in this repository.
+// The true samples of the adventure world ("Kaland"): the numbers a chapter draws, each one a run or a measurement of a named source in this repository.
 // A pure data module (no DOM, no pixel, no network): the world's bundle, the node tests and the e2e spec all read it. What other content files already hold is not copied here:
 // "Évek" is src/site/evek.ts over IDOVONAL (src/content/tapasztalat.ts), the contact line is VALLALKOZO (src/content/alapadatok.ts), the first-screen QR modules and CNC-1's first hour are src/content/sorozatok.ts.
 //
@@ -141,8 +141,6 @@ const honlap = {
 
 /** Every set of true samples, by the pair or chapter it feeds (the keys follow SOROZATOK in sorozatok.ts). */
 export const MINTAK = { gepadat, honlap } as const
-
-export type MintaId = keyof typeof MINTAK
 
 /** The demo's clock for sample `i` of the Gépadat run ("6:00", "7:00", "13:59"): the demo's own `clock()` format (no leading zero on the hour). */
 export function gepadatIdo(i: number): string {
