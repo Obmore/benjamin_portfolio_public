@@ -8,7 +8,7 @@ import test, { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 import { BIZ, VONAL_CSOPORT, bizalomAdat, csomopontX } from '../src/vilag/bizalom.ts'
-import { CSOPORT_MAX, VONAL_RETEG, celSarkok } from '../src/vilag/cel.ts'
+import { CSOPORT_MAX, VONAL_KULCS, VONAL_RETEG, celSarkok } from '../src/vilag/cel.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const server = await createServer({
@@ -108,6 +108,19 @@ test('bizalom: the box holds every target, the lines stay inside the stage, and 
   const v = a.vonalak
   assert.ok(v.db[VONAL_RETEG.padlo] > 0 && v.db[VONAL_RETEG.vezeto] === 2 * N && v.db[VONAL_RETEG.keret] === 16 && v.db[VONAL_RETEG.szal] === 2, 'floor, one drop line per node, the frame\'s eight crop marks, the spine')
   assert.ok([...v.adat].every(Number.isFinite))
+})
+
+test('bizalom: the spine, the frame and the floor are the line\'s own group (they never dim when one step is lit), and each drop line is its node\'s group', () => {
+  const v = bizalomAdat(N).vonalak
+  // a line vertex is x y z, layer, colour class + 4 x group, gain (cel.ts VONAL_KULCS); the shader takes the group as floor(class / 4)
+  const csoport = (reteg) => {
+    const out = []
+    for (let i = v.tol[reteg]; i < v.tol[reteg] + v.db[reteg]; i++) out.push(Math.floor(v.adat[i * VONAL_KULCS + 4] / 4))
+    return out
+  }
+  for (const reteg of [VONAL_RETEG.szal, VONAL_RETEG.keret, VONAL_RETEG.padlo]) assert.ok(csoport(reteg).every((g) => g === VONAL_CSOPORT), `layer ${reteg} is the line's group`)
+  // two vertices per drop line, in node order
+  assert.deepEqual(csoport(VONAL_RETEG.vezeto), Array.from({ length: 2 * N }, (_, i) => Math.floor(i / 2)))
 })
 
 test('bizalom: the formation clock and the camera are continuous, finite at every aspect, and the picture is complete at the chapter\'s rest position', async () => {

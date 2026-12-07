@@ -100,4 +100,42 @@ test('Eset label: a short docked column at every size, the case whole in it, the
   await page.locator(GOMB).click()
   await expect(page.locator(GOMB)).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator('#vilag-honlap-minta')).toBeHidden()
+
+  // the original picture has no key of its own in the column ("Az eredeti kép" is a heading here, its summary hidden), so its details always stand open there: a page loaded in a window under 700 px
+  // wide starts with them shut (src/site/fooldal/jatekok.ts), and the column opens them, also in the band layout under 900 px (the 2026-12-07 review, H-03)
+  for (const [w, h] of [
+    [800, 900],
+    [1280, 720],
+  ] as const) {
+    await page.locator('#vilag-honlap .vf-reszlet').evaluate((d) => {
+      ;(d as HTMLDetailsElement).open = false
+    })
+    await page.setViewportSize({ width: w, height: h })
+    await esethez(page, false)
+    await expect(page.locator('#vilag-honlap .vf-reszlet'), `${w} x ${h}`).toHaveJSProperty('open', true)
+    await expect(page.locator('#vilag-honlap .vf-kep img'), `${w} x ${h}`).toBeVisible()
+  }
+
+  // a keyboard focus that lands in the part of a pinned column it scrolls in itself is brought into its window (the 2026-12-07 review, A-01: a 1366 x 768 laptop at 125 % is 1093 x 530 CSS px;
+  // Shift+Tab from the Bizonyíték column's first area key focuses the Eset column's last control, which the browser had scrolled to before the column was pinned and held to its room)
+  await page.setViewportSize({ width: 1093, height: 530 })
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('bizonyitek'))
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { timeout: 60_000 }).toBe('bizonyitek')
+  await page.locator('#vilag-bizonyitek .vf-szakasz-gomb').first().focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const el = document.activeElement as HTMLElement
+          const pin = el.closest<HTMLElement>('.vf-cimke[data-cimke="be"]')
+          if (!pin) return 'not in a pinned label'
+          const r = el.getBoundingClientRect()
+          const p = pin.getBoundingClientRect()
+          const also = Math.min(p.top + pin.clientTop + pin.clientHeight, innerHeight)
+          return r.top >= Math.max(p.top, 0) - 1 && r.bottom <= also + 1 ? 'in sight' : `out of sight: ${Math.round(r.top)}-${Math.round(r.bottom)} in ${Math.round(p.top)}-${Math.round(also)}`
+        }),
+      { message: 'the focused control is in the pinned column window', timeout: 30_000 },
+    )
+    .toBe('in sight')
 })

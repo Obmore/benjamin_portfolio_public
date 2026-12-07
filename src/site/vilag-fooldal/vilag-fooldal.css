@@ -561,6 +561,12 @@ html.vilag-fooldal [data-zarva][data-emel] {
   margin-block-start: 0;
 }
 
+/* Form mode (the 2026-12-07 review, option B; cimkek-lap.ts `urlapMod`): while the Kapcsolat form is open the address field, its copy key, the answer line and the two links fold away and the label stands at the
+   top of the screen with the heading, the summary (which closes the form again) and the whole form. Closing the form brings the rows and the label's place back. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-urlap][data-cimke='be']:not(#nyitas) .cmz {
+  display: none;
+}
+
 /* a marker of a part with no link (a step of Bizalom) only points */
 .vf-jelolo[data-pontos] {
   cursor: default;

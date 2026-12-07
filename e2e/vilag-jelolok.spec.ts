@@ -187,6 +187,16 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   }, fokusz.id)
   await page.mouse.click(hely.x, hely.y)
   await expect.poll(() => page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
+  // with Ctrl (or the middle button) the marker keeps the browser's meaning of the link: a new tab at the row link's address, this page stays (the 2026-12-07 review, H-06)
+  const href = await page.evaluate((id) => (document.querySelector(`.vf-bizonyitekok li[data-munka="${id}"] a`) as HTMLAnchorElement).href, fokusz.id)
+  const ujLapIgeret = page.context().waitForEvent('page')
+  await page.keyboard.down('Control')
+  await page.mouse.click(hely.x, hely.y)
+  await page.keyboard.up('Control')
+  const ujLap = await ujLapIgeret
+  await expect.poll(() => ujLap.url()).toBe(href)
+  await ujLap.close()
+  expect(await page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
   await page.mouse.move(1500, 150)
 
   // the keyboard: a row link in focus points at its marker too, and the markers are out of the Tab order and hidden from assistive technology

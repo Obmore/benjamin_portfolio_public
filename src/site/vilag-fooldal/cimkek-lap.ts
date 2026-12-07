@@ -174,6 +174,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     if (emelt) {
       ro?.unobserve(emelt)
       emelt.removeAttribute('data-cimke')
+      emelt.removeAttribute('data-cimke-urlap')
       emelt.style.removeProperty('left')
       emelt.style.removeProperty('top')
       emelt.style.removeProperty('max-height')
@@ -213,6 +214,10 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const sav = Math.max(0, jobb())
     const alul = el.hasAttribute('data-cimke-alul')
     const oldal = elonyOldal(k.sw, k.sh, alul)
+    // form mode (the 2026-12-07 review, option B for the Kapcsolat form): a label under its object whose form is open folds the rest of its rows away (vilag-fooldal.css) and rises to the top of the screen,
+    // under the control bar, over the object, so the whole form and its send key are in sight without a scroll inside the label (1280 x 720: the band under the address had 403 px for 821 px)
+    const urlapMod = alul && el.querySelector('details[open] form') !== null
+    el.toggleAttribute('data-cimke-urlap', urlapMod)
     // the side the label will take, on the root before it is measured: the column's own width (a label with data-cimke-dokk, vilag-fooldal.css) applies at the side only, in this layout's own terms
     root.setAttribute('data-cimke-oldal', oldal)
     el.setAttribute('data-cimke', 'be')
@@ -227,7 +232,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     keretKuld(szabad)
     // the label's own room: the column's height, or the band under the free area. A taller label (a short screen, a large zoom) is held to it and scrolls in itself, so it never covers its
     // object, never goes under the control bar and is never cut off below the screen
-    const hMax = Math.floor(oldal === 'bal' ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - SZEL - szabad.y1 - RES)
+    const hMax = Math.floor(oldal === 'bal' || urlapMod ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - SZEL - szabad.y1 - RES)
     const hFer = Math.max(3 * SZEL, Math.min(h, hMax))
     if (hFer < h) {
       el.style.maxHeight = `${hFer}px`
@@ -242,10 +247,13 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     // in the label's own room, level with its object while the world shows it (with the leader line to it), else at the start of the room
     // a docked label (data-cimke-dokk) at the side keeps to the top of its column, under the control bar, and has no leader line: its object carries its own markers (jelolok-lap.ts)
     const t = dobozok.get(aktualisId)
+    const zona = (): Pick<CimkeHely, 'x' | 'y' | 'oldal' | 'vonal'> => zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
     const hely: Pick<CimkeHely, 'x' | 'y' | 'oldal' | 'vonal'> =
       oldal === 'bal' && el.hasAttribute('data-cimke-dokk')
         ? { x: k.szel, y: Math.round(k.fent + k.szel), oldal: 'bal', vonal: null }
-        : zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
+        : urlapMod
+          ? { x: zona().x, y: Math.round(k.fent + k.szel), oldal, vonal: null }
+          : zona()
     el.style.left = `${hely.x}px`
     el.style.top = `${hely.y}px`
     el.setAttribute('data-oldal', hely.oldal)
