@@ -73,6 +73,11 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
       expect(b, sel).not.toBeNull()
       expect(b!.y + b!.height, sel).toBeLessThanOrEqual(d.bottom)
     }
+    // the contact line (src/site/elemek/masolo.ts) is a short stub before the address field, not a line from the window's left edge: the world hides the header, whose lane had read as x 0 and drew the line
+    // from the edge of the window as soon as the window was resized
+    await expect
+      .poll(async () => (await page.locator(`${CIMKE} .cmz-nod`).first().boundingBox())?.x ?? -9999, { message: 'the contact line starts near the label', timeout: 30_000 })
+      .toBeGreaterThan(d.x - 60)
     mert.push({ w, box: d.w, betu: d.fs })
   }
 
@@ -82,4 +87,18 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
   expect(mert[1].betu).toBeGreaterThan(14.5)
   expect(mert[1].betu).toBeLessThan(17)
   expect(mert[1].box).toBeGreaterThan(mert[0].box + 150)
+
+  // where the page ends the footer rises into the window under the pinned label: the label is cut at the footer's top edge, so the footer's legal links can be reached (they sat behind the label before).
+  // Last, as it moves the page.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const lablecTalalat = () =>
+    page.evaluate(() => {
+      const a = document.querySelector<HTMLElement>('footer.tsec a[href="/impresszum/"]')
+      if (!a) return false
+      const r = a.getBoundingClientRect()
+      const fent = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return !!fent && a.contains(fent)
+    })
+  await expect.poll(lablecTalalat, { message: 'the Impresszum link of the footer is not under the label', timeout: 60_000 }).toBe(true)
+  await expect(page.locator(CIMKE)).toHaveCSS('clip-path', /inset/)
 })

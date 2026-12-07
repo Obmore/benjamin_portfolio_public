@@ -57,6 +57,26 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     keret(d)
   }
 
+  /**
+   * Where the page ends the footer rises into the window under the pinned label. The label is cut at the footer's top edge: the footer's text and its legal links stay whole and reachable (a clip-path
+   * also takes the cut part out of hit-testing; the other three sides keep 40 px of room, so what hangs outside the box, like the contact line's node, is not cut). Done on a scroll and after a placement,
+   * one frame later, so what is measured is what is laid out. (A z-index over the label did the same, but it made the compositor draw a black band over the top of the world in the software renderer;
+   * the clip needs no stacking change.)
+   */
+  let vagRaf: number | null = null
+  const lablecVag = (): void => {
+    vagRaf = null
+    if (!emelt) return
+    const lablec = document.querySelector<HTMLElement>('footer.tsec')
+    const atfed = lablec ? Math.ceil(emelt.getBoundingClientRect().bottom - lablec.getBoundingClientRect().top) : 0
+    if (atfed > 0) emelt.style.clipPath = `inset(-40px -40px ${atfed}px -40px)`
+    else emelt.style.removeProperty('clip-path')
+  }
+  const vagKerj = (): void => {
+    if (vagRaf === null) vagRaf = requestAnimationFrame(lablecVag)
+  }
+  window.addEventListener('scroll', vagKerj, { passive: true })
+
   const cimkeElem = (id: string): HTMLElement | null =>
     id ? document.querySelector<HTMLElement>(`[data-vilag-megallo="${CSS.escape(id)}"] .vf-cimke`) : null
 
@@ -69,6 +89,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       emelt.style.removeProperty('max-height')
       emelt.style.removeProperty('max-width')
       emelt.style.removeProperty('overflow-y')
+      emelt.style.removeProperty('clip-path')
       emelt = null
     }
     root.removeAttribute('data-cimke-tomor')
@@ -136,6 +157,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     } else {
       svg.style.display = 'none'
     }
+    vagKerj()
   }
 
   const kerj = (): void => {
@@ -162,6 +184,9 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     megsemmisit() {
       if (raf !== null) cancelAnimationFrame(raf)
       raf = null
+      if (vagRaf !== null) cancelAnimationFrame(vagRaf)
+      vagRaf = null
+      window.removeEventListener('scroll', vagKerj)
       lerak()
       keretKuld(null)
       ro?.disconnect()
