@@ -26,14 +26,23 @@ const resz = (n: number, egesz: number) => Math.round((n / egesz) * 1000) / 10
 // The masks read only the gradients' opacity (no colour literal on the page, scripts/check-site.mjs): an alpha mask ignores the stops' colour.
 const ALFA: CSSProperties = { maskType: 'alpha' }
 
-/** The world's ground behind the page: a fixed layer under everything (the glow and the paper's grain are its CSS), the dust and the bokeh in an SVG that covers the viewport. */
+/** The ground's discs are drawn at this many CSS px per unit of the picture: the scale the picture has at 1440 x 900 (900 / 1000). */
+const BOKE_PX = 0.9
+/** On an upright screen only the discs of the picture's middle band are drawn (`.al-szel` in ./aloldal.css): the ones a cropped picture showed on a phone, so the page stays calm. */
+const szelen = (x: number) => x < 0.365 * TALAJ.w || x > 0.635 * TALAJ.w
+
+/**
+ * The world's ground behind the page: a fixed layer under everything (the glow and the paper's grain are its CSS), the dust and the bokeh in an SVG stretched over the viewport. Every mark
+ * is a dot (a zero-length line with a round cap and a stroke in screen pixels), so stretching moves the dots but keeps them round, and no part of the picture lies outside the viewport (a
+ * cropped picture would leave boxes past the page's edge, which the large-font check counts: e2e/kontraszt-nagy-betu.spec.ts). At 1440 x 900 it is the same picture as a cropped one.
+ */
 export function AlTalaj() {
   return (
     <div className="al-talaj" aria-hidden="true">
-      <svg viewBox={`0 0 ${TALAJ.w} ${TALAJ.h}`} preserveAspectRatio="xMidYMid slice" focusable="false">
+      <svg viewBox={`0 0 ${TALAJ.w} ${TALAJ.h}`} preserveAspectRatio="none" focusable="false">
         <g className="al-boke">
           {TALAJ.boke.map((b, i) => (
-            <circle key={i} cx={b.x} cy={b.y} r={b.r} opacity={b.o} />
+            <path key={i} className={szelen(b.x) ? 'al-szel' : undefined} d={`M${b.x} ${b.y}h0`} strokeWidth={Math.round(2 * b.r * BOKE_PX)} opacity={b.o} />
           ))}
         </g>
         <path className="al-por1" d={TALAJ.finom} />

@@ -378,7 +378,11 @@ test.describe('the contact end', () => {
     await expect(page.locator('.cmz')).toHaveAttribute('data-st', 'kesz')
     await expect(page.locator('.cmz-allapot')).toHaveText(JEL.kapcsolat.kimasolva)
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(VALLALKOZO.email)
-    await expect(page.locator('.cmz-svg .cmz-ter-be')).toBeVisible()
+    // a subpage has no lane (the world's look, 2026-12-07): the lamp and the underline answer, the line's terminal is not drawn
+    await expect(page.locator('.cmz-lampa')).toBeVisible()
+    // (a level line has no height, so Playwright never calls it visible: its style is read instead)
+    expect(await page.locator('.cmz-svg .cmz-ul').evaluate((el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility === 'visible' && cs.stroke !== 'none' })).toBe(true)
+    await expect(page.locator('.cmz-svg .cmz-ter-be')).toBeHidden()
     expect(home_chunk, 'the home chunk was not loaded on this page').toEqual([])
   })
 

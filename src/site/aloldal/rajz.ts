@@ -30,10 +30,19 @@ function porSav(r: () => number, db: number, y0: number, sd: number, x0: number,
   return d
 }
 
-/** The world's floor: lines towards one vanishing point and cross lines that crowd towards the horizon. */
+/**
+ * The world's floor: lines towards one vanishing point and cross lines that crowd towards the horizon. A line that would leave the box at a side ends on that side, so no part of the
+ * picture lies outside its box (the large-font check counts every box past the page's edge: e2e/kontraszt-nagy-betu.spec.ts).
+ */
 function racs(w: number, h: number, horizont: number, vx: number, sugarak: number, sorok: number): string {
   let d = ''
-  for (let i = -sugarak; i <= sugarak; i++) d += `M${k(vx + i * 8)} ${k(horizont)}L${k(vx + i * (w / sugarak) * 1.25)} ${k(h)}`
+  for (let i = -sugarak; i <= sugarak; i++) {
+    const x0 = vx + i * 8
+    const x1 = vx + i * (w / sugarak) * 1.25
+    const xv = Math.min(w, Math.max(0, x1))
+    const yv = x1 === x0 ? h : horizont + ((h - horizont) * (xv - x0)) / (x1 - x0)
+    d += `M${k(x0)} ${k(horizont)}L${k(xv)} ${k(yv)}`
+  }
   for (let j = 1; j <= sorok; j++) {
     const y = horizont + (h - horizont) * Math.pow(j / sorok, 1.9)
     d += `M0 ${k(y)}H${k(w)}`
