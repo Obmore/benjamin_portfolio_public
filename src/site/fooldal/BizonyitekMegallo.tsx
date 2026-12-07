@@ -8,12 +8,14 @@ const B = BIZONYITEK
  * 2026-11-04/05). Two areas of work; for each, the proof the visitor can open (a demo to try, a team work, a client work: each is a link) and what the area means for the customer; the closing
  * sentence is the "Évek" section's own. The picture behind the label is the works station's wall of screens, drawn from the works' own pictures (the wall is one stop, the five screens pass by as the
  * visitor goes on). The Gépadatok demo's data are simulated, and its row says so. Every sentence is approved text of the /munkaim/ page (J); the headings and the column words are Ú
- * (src/content/panelek.ts). The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts); `data-cimke-szeles` asks the layer for the wide column the two areas need.
+ * (src/content/panelek.ts). The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts); `data-cimke-dokk` asks the layer for a short column docked at the left under the control bar (concept B, owner pick 2026-12-07: the proofs
+ * stand on the world's screens as markers, jelolok-lap.ts, so the label is no longer the wide card); the two areas are an accordion there, one open at a time (teruletek-lap.ts). Without the world (the plain page, a
+ * touch screen) the markup is the two areas side by side, all open.
  */
 export function BizonyitekMegallo() {
   return (
     <section className="vf-megallo" id="vilag-bizonyitek" data-vilag-megallo="bizonyitek" data-vilag-cim={B.megallo} aria-labelledby="h-vilag-bizonyitek">
-      <div className="vf-panel vf-cimke vf-bizonyitek" data-cimke-szeles="">
+      <div className="vf-panel vf-cimke vf-bizonyitek" data-cimke-dokk="">
         <h2 id="h-vilag-bizonyitek">{B.cim}</h2>
         <ul className="vf-teruletek">
           {B.teruletek.map((t) => (

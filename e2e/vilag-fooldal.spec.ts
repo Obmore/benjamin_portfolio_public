@@ -694,7 +694,7 @@ const bentArany = (a: Doboz, b: Doboz) => {
   return t({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) }) / Math.max(1e-9, t(a))
 }
 
-test('every stop\'s label is pinned in its own room, level with its object, never over it, with a line to it, and the world is framed beside it', async ({ page }) => {
+test('every stop\'s label is pinned in its own room, level with its object (a docked label at the top of the column), never over it, with a line to it (a docked label has none), and the world is framed beside it', async ({ page }) => {
   test.setTimeout(3 * 300_000) // three world loads and every stop
   for (const meret of [
     { width: 1280, height: 800 },
@@ -713,6 +713,7 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
           const c = await cimkeAllas(page, id)
           const k = c.cimke
           const ki = JSON.stringify(c)
+          const dokkolt = oszlop && c.oldal === 'bal' && (await page.locator(`[data-vilag-megallo="${id}"] .vf-cimke[data-cimke-dokk]`).count()) > 0
           expect(k.x0, `inside the left edge: ${ki}`).toBeGreaterThanOrEqual(-0.5)
           expect(k.x1, `inside the right edge: ${ki}`).toBeLessThanOrEqual(c.w + 0.5)
           expect(k.y0, `below the control bar: ${ki}`).toBeGreaterThanOrEqual(c.savAlja - 0.5)
@@ -740,12 +741,18 @@ test('every stop\'s label is pinned in its own room, level with its object, neve
             } else {
               expect(bentArany(d, f), `the world frames its object inside the free area: ${ki}`).toBeGreaterThanOrEqual(0.9)
             }
-            expect(c.vonal, 'a leader line runs from the label to its object').not.toBeNull()
-            const v = c.vonal!
-            if (c.horgony) {
-              expect(Math.hypot(v.x2 - c.horgony.x, v.y2 - c.horgony.y), `the line ends at the object's anchor: ${ki}`).toBeLessThanOrEqual(1)
+            if (dokkolt) {
+              // a docked label (data-cimke-dokk, the Bizonyíték stop's: concept B) keeps to the top of its column right under the control bar and has no line: its object carries its own markers
+              expect(c.vonal, `a docked label has no leader line: ${ki}`).toBeNull()
+              expect(Math.abs(k.y0 - (c.savAlja + 16)), `a docked label stands right under the control bar: ${ki}`).toBeLessThanOrEqual(2)
             } else {
-              expect(v.x2 >= d.x0 - 1 && v.x2 <= d.x1 + 1 && v.y2 >= d.y0 - 1 && v.y2 <= d.y1 + 1, `the line ends on the object: ${ki}`).toBe(true)
+              expect(c.vonal, 'a leader line runs from the label to its object').not.toBeNull()
+              const v = c.vonal!
+              if (c.horgony) {
+                expect(Math.hypot(v.x2 - c.horgony.x, v.y2 - c.horgony.y), `the line ends at the object's anchor: ${ki}`).toBeLessThanOrEqual(1)
+              } else {
+                expect(v.x2 >= d.x0 - 1 && v.x2 <= d.x1 + 1 && v.y2 >= d.y0 - 1 && v.y2 <= d.y1 + 1, `the line ends on the object: ${ki}`).toBe(true)
+              }
             }
           } else {
             expect(c.vonal, `no object, no line: ${ki}`).toBeNull()

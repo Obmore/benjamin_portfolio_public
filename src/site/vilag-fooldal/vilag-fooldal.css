@@ -211,3 +211,127 @@ html.vilag-fooldal .vf-bizonyitekok li[data-emel] {
 html.vilag-fooldal .vf-terulet[data-emel] {
   border-block-start-color: var(--jel);
 }
+
+/* The Bizonyíték label as a docked column (concept B step 2, owner pick 2026-12-07; the label's markup is src/site/fooldal/BizonyitekMegallo.tsx, its place is src/site/vilag-fooldal/cimkek-lap.ts: the top left under
+   the control bar, no leader line, the markers on the screens do the pointing). Its type is fluid: the label's own font size grows with the screen (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560, as the markers'), and
+   every length inside it is in em, so the column's width, its padding and its rows scale together; a short screen (under 900 px: the label layer sets data-cimke-alacsony or -tomor on the root) takes a tighter
+   line and gap, never a smaller type. The areas are an accordion (src/site/vilag-fooldal/teruletek-lap.ts): one open, the other shut to its heading. The selectors carry the layer's own attributes so they outweigh
+   the generic pinned-label rules of vilag-elrendezes.css (rem sizes, the 24rem width); nothing here reaches the plain page or the touch layout, which never get the attributes. Tokens only. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) {
+  box-sizing: border-box;
+  font-size: clamp(0.8125rem, 0.3vw + 0.6rem, 1.1875rem);
+  gap: 0.7em;
+  padding: 1em 1.15em 1.1em;
+}
+
+:root.vilag-var[data-cimke-oldal='bal'] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) {
+  width: clamp(25em, 21vw, 36em);
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li) {
+  font-size: 1em;
+  line-height: 1.45;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(h2, .h2) {
+  font-size: 1.5em;
+  line-height: 1.15;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-teruletek {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet {
+  gap: 0.3em;
+  padding-block: 0.4em 0.55em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet:not([data-zarva]) {
+  border-block-start-color: var(--jel);
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet-cim {
+  position: relative;
+  font-size: 1.2em;
+  line-height: 1.3;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet-cim::before {
+  font-size: 0.65em;
+  line-height: 1.5;
+}
+
+/* the heading is a button over the whole header: its text, the number above it and the arrow at the right are one target */
+.vf-terulet-gomb {
+  appearance: none;
+  display: block;
+  margin: 0;
+  padding: 0 1.6em 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.vf-terulet-gomb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.vf-terulet-gomb::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0.35em;
+  inset-block-start: 50%;
+  width: 0.4em;
+  height: 0.4em;
+  border: solid var(--tinta-halk);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.vf-terulet-gomb[aria-expanded='true']::before {
+  transform: translateY(-30%) rotate(-135deg);
+}
+
+.vf-terulet-gomb:hover::before {
+  border-color: var(--tinta);
+}
+
+html.vilag-fooldal .vf-terulet[data-zarva] > :not(.vf-terulet-cim) {
+  display: none;
+}
+
+html.vilag-fooldal .vf-terulet[data-zarva][data-emel] {
+  background: color-mix(in srgb, var(--jel) 14%, transparent);
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-bizonyitekok li {
+  min-height: 2.4em;
+  gap: 0 0.5em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-fajta, .vf-cimke-szo, .vf-bizonyitekok .vf-jegyzet) {
+  font-size: 0.8em;
+  line-height: 1.4;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-zaro {
+  margin-block-start: 0.1em;
+}
+
+:root.vilag-var[data-cimke-alacsony][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas),
+:root.vilag-var[data-cimke-tomor][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) {
+  gap: 0.5em;
+  padding-block: 0.8em 0.9em;
+}
+
+:root.vilag-var[data-cimke-alacsony][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li),
+:root.vilag-var[data-cimke-tomor][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li) {
+  line-height: 1.35;
+}

@@ -83,7 +83,7 @@ test('panels: the Eset stop is the Lélek & Nyelv case in the /munkaim/ page\'s 
 test('panels: the Bizonyíték stop has two areas, each with two proofs that open on a click, what it means for the customer, and the closing sentence; the simulated-data notice stands under the demo', () => {
   const blokk = megallo('bizonyitek', 'bizalom')
   const sz = szovegek(blokk)
-  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'), 'its box is the label the layer pins, in the wide column')
+  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-dokk') && !blokk.includes('data-cimke-szeles'), 'its box is the label the layer pins, as the docked column')
   assert.equal(BIZONYITEK.teruletek.length, 2)
   for (const t of BIZONYITEK.teruletek) {
     assert.equal(t.bizonyitekok.length, 2, `${t.id}: two proofs`)
