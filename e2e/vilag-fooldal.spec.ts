@@ -739,7 +739,8 @@ test('every stop\'s label is pinned in its own room, level with its object (a do
                 .filter((e) => e.getClientRects().length > 0)
                 .map((e) => ({ el: `${e.tagName}.${e.className}`, right: e.getBoundingClientRect().right }))
             }, id)
-            for (const t of kt) expect(t.right, `the plate's ${t.el} ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
+            // 2 px of play: the frame's edge is a whole pixel, the footer's text column (where the plate's keys end) is fractional, and the rail's own label starts about 30 px further right
+            for (const t of kt) expect(t.right, `the plate's ${t.el} ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 2)
           } else {
             expect(k.x1, `the label ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
           }
