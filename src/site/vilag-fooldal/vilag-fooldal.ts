@@ -9,6 +9,7 @@ import type { Sav } from '../vilag-sav/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
 import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
+import { teruletekEpit, type TeruletReteg } from './teruletek-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
@@ -78,6 +79,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let cimkek: CimkeReteg | null = null
   /** The markers on the world's objects (jelolok-lap.ts): built with the label layer, on a pointer-and-hover screen only. */
   let jelolok: JeloloReteg | null = null
+  /** The Bizonyíték label's areas as an accordion (teruletek-lap.ts): built with the label layer, on a pointer-and-hover screen only. */
+  let teruletek: TeruletReteg | null = null
   /** The free area the label layer asked for last (the world may not exist yet when it asks; it gets it when it is made). */
   let keretUtolso: Doboz | null = null
   let rafId: number | null = null
@@ -146,6 +149,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       cimkek = null
       jelolok?.megsemmisit()
       jelolok = null
+      teruletek?.megsemmisit()
+      teruletek = null
       root.style.removeProperty('--vf-sav-magassag')
       if (root.getAttribute('style') === '') root.removeAttribute('style')
       ac.abort()
@@ -408,6 +413,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         keretAllit,
       )
       jelolok = jelolokEpit(() => keretUtolso, () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0))
+      teruletek = teruletekEpit()
     }
 
     merHorgonyok()

@@ -3,7 +3,7 @@
 // src/vilag/cimkek.ts `szabadTer`); the camera director (Vilag.keret) gets the rest of the screen, so the world frames the stop's object there, beside the label and never under it. While the
 // world shows the object (Beallitas.targyak hands over its screen box) the label stands level with it and a thin leader line runs to it. Every other label stays in the flow, faded out but
 // focusable (focusing one scrolls the page to its stop, and the stop becomes the current one). A stop without a label (the opening) gives the world the whole screen.
-import { elonyOldal, szabadTer, zonaHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
+import { elonyOldal, szabadTer, zonaHely, type CimkeHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
 import type { TargyHely } from '../../vilag/tipusok.ts'
 
 /** The margins of the label layer, CSS px: the side margin and the gap between an object and its label. */
@@ -73,6 +73,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     }
     root.removeAttribute('data-cimke-tomor')
     root.removeAttribute('data-cimke-alacsony')
+    root.removeAttribute('data-cimke-oldal')
     svg.style.display = 'none'
   }
 
@@ -96,14 +97,16 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     root.toggleAttribute('data-cimke-alacsony', !tomor && k.sh < ALACSONY_ALATT)
     // lifted first, then measured at its full height: the pinned label has its own width (vilag-elrendezes.css), never wider than the screen left of the chapter rail where it stands at the side
     const sav = Math.max(0, jobb())
+    const alul = el.hasAttribute('data-cimke-alul')
+    const oldal = elonyOldal(k.sw, k.sh, alul)
+    // the side the label will take, on the root before it is measured: the column's own width (a label with data-cimke-dokk, vilag-fooldal.css) applies at the side only, in this layout's own terms
+    root.setAttribute('data-cimke-oldal', oldal)
     el.setAttribute('data-cimke', 'be')
     el.style.removeProperty('max-height')
     el.style.removeProperty('overflow-y')
     el.style.maxWidth = `${Math.max(10 * SZEL, k.sw - sav - 2 * SZEL)}px`
     const w = el.offsetWidth
     const h = el.offsetHeight
-    const alul = el.hasAttribute('data-cimke-alul')
-    const oldal = elonyOldal(k.sw, k.sh, alul)
     const szabad = szabadTer(k, w, h, sav, alul)
     keretKuld(szabad)
     // the label's own room: the column's height, or the band under the free area. A taller label (a short screen, a large zoom) is held to it and scrolls in itself, so it never covers its
@@ -115,8 +118,12 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       el.style.overflowY = 'auto'
     }
     // in the label's own room, level with its object while the world shows it (with the leader line to it), else at the start of the room
+    // a docked label (data-cimke-dokk) at the side keeps to the top of its column, under the control bar, and has no leader line: its object carries its own markers (jelolok-lap.ts)
     const t = dobozok.get(aktualisId)
-    const hely = zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
+    const hely: Pick<CimkeHely, 'x' | 'y' | 'oldal' | 'vonal'> =
+      oldal === 'bal' && el.hasAttribute('data-cimke-dokk')
+        ? { x: k.szel, y: Math.round(k.fent + k.szel), oldal: 'bal', vonal: null }
+        : zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
     el.style.left = `${hely.x}px`
     el.style.top = `${hely.y}px`
     el.setAttribute('data-oldal', hely.oldal)
