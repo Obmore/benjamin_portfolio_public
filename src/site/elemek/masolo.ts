@@ -20,11 +20,12 @@ function mk<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return e
 }
 
-/** The x of the lane (the centre of the header's mark column), or null on a page without the shared header. */
+/** The x of the lane (the centre of the header's mark column), or null on a page without the shared header or while it is not drawn (the home page's world mode hides the header: its box is then 0 x 0 at the origin, not a lane). */
 function laneX(): number | null {
   const l = document.querySelector('.hdr .lane')
   if (!l) return null
   const r = l.getBoundingClientRect()
+  if (r.width === 0 && r.height === 0) return null
   return r.left + r.width / 2
 }
 

@@ -460,6 +460,11 @@ html.vilag-fooldal [data-zarva][data-emel] {
   font-size: 1.05em;
 }
 
+/* The form summary's own 16 px of margin came on top of the label's gap and the 44 px touch rows: the gap before it looked like a hole. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) .urlap {
+  margin-block-start: 0;
+}
+
 /* a marker of a part with no link (a step of Bizalom) only points */
 .vf-jelolo[data-pontos] {
   cursor: default;
