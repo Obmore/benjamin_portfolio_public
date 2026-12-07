@@ -88,17 +88,84 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
   expect(mert[1].betu).toBeLessThan(17)
   expect(mert[1].box).toBeGreaterThan(mert[0].box + 150)
 
-  // where the page ends the footer rises into the window under the pinned label: the label is cut at the footer's top edge, so the footer's legal links can be reached (they sat behind the label before).
-  // Last, as it moves the page.
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  const lablecTalalat = () =>
+  // at the stop itself the label is not lifted (the lift is for the end of the page only)
+  await expect(page.locator(CIMKE)).toHaveCSS('translate', 'none')
+
+  // where the page ends the footer (206 px tall, opaque) rises into the window under the pinned label. The label is lifted by the overlap, with 16 px of air under it, so its field, its copy key, its two
+  // links and the form row stay whole; it never goes higher than 24 px under the address the world draws. At 1920 x 1080 the room is enough (nothing is cut); at 1280 x 720 it is not: the field, the key and
+  // the two links stay whole, only the form row is cut at the footer's top edge, so the footer's legal links can still be reached. Last, as it moves the page.
+  const lablecAllapot = (): Promise<{
+    footerTop: number
+    top: number
+    bottom: number
+    targyAlja: number
+    clip: string
+    mezoBottom: number
+    gombBottom: number
+    linkekBottom: number
+    urlapBottom: number
+    vonalY1: number | null
+    impresszumLathato: boolean
+  }> =>
     page.evaluate(() => {
-      const a = document.querySelector<HTMLElement>('footer.tsec a[href="/impresszum/"]')
-      if (!a) return false
-      const r = a.getBoundingClientRect()
-      const fent = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-      return !!fent && a.contains(fent)
+      const c = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]')!
+      const r = c.getBoundingClientRect()
+      const bottomOf = (sel: string): number => c.querySelector(sel)!.getBoundingClientRect().bottom
+      const vonal = document.querySelector<SVGLineElement>('svg.vf-vezeto line')
+      const sv = document.querySelector<SVGElement>('svg.vf-vezeto')
+      const a = document.querySelector<HTMLElement>('footer.tsec a[href="/impresszum/"]')!
+      const ar = a.getBoundingClientRect()
+      const fent = document.elementFromPoint(ar.x + ar.width / 2, ar.y + ar.height / 2)
+      return {
+        footerTop: document.querySelector('footer.tsec')!.getBoundingClientRect().top,
+        top: r.top,
+        bottom: r.bottom,
+        targyAlja: window.__vilagFooldal!.vilag()!.allapot().targyak.find((t) => t.id === 'kapcsolat')!.doboz.y1,
+        clip: getComputedStyle(c).clipPath,
+        mezoBottom: bottomOf('.cmz-mezo'),
+        gombBottom: bottomOf('.cmz-gomb'),
+        linkekBottom: bottomOf('.cmz-linkek'),
+        urlapBottom: bottomOf('summary'),
+        vonalY1: vonal && sv && sv.style.display !== 'none' ? Number(vonal.getAttribute('y1')) : null,
+        impresszumLathato: !!fent && a.contains(fent),
+      }
     })
-  await expect.poll(lablecTalalat, { message: 'the Impresszum link of the footer is not under the label', timeout: 60_000 }).toBe(true)
-  await expect(page.locator(CIMKE)).toHaveCSS('clip-path', /inset/)
+  const vegeLap = async (): Promise<void> => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect.poll(() => page.evaluate(() => Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 1), { timeout: 30_000 }).toBe(true)
+  }
+
+  // 1920 x 1080 (the loop's last size): lifted whole, nothing cut
+  await vegeLap()
+  await expect
+    .poll(async () => {
+      const a = await lablecAllapot()
+      return a.bottom <= a.footerTop - 15 && a.clip === 'none'
+    }, { message: 'at 1920 x 1080 the label stands whole above the footer', timeout: 60_000 })
+    .toBe(true)
+  const nagy = await lablecAllapot()
+  expect(nagy.urlapBottom, 'the form row is whole').toBeLessThanOrEqual(nagy.footerTop)
+  expect(nagy.top, 'not into the address the world draws').toBeGreaterThanOrEqual(nagy.targyAlja + 23)
+  expect(nagy.impresszumLathato, 'the footer link is reachable').toBe(true)
+  if (nagy.vonalY1 !== null) expect(Math.abs(nagy.vonalY1 - nagy.top), 'the leader line leaves the lifted label').toBeLessThanOrEqual(2)
+
+  // 1280 x 720: the field, the key and the two links whole, the form row cut at the footer's edge
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await kapcsolathoz(page)
+  await vegeLap()
+  await expect
+    .poll(async () => (await lablecAllapot()).clip, { message: 'at 1280 x 720 the form row is still cut at the footer', timeout: 60_000 })
+    .toMatch(/inset/)
+  await expect
+    .poll(async () => {
+      const a = await lablecAllapot()
+      return a.linkekBottom <= a.footerTop
+    }, { message: 'at 1280 x 720 the two links stand whole above the footer', timeout: 60_000 })
+    .toBe(true)
+  const kicsi = await lablecAllapot()
+  expect(kicsi.mezoBottom).toBeLessThanOrEqual(kicsi.footerTop)
+  expect(kicsi.gombBottom).toBeLessThanOrEqual(kicsi.footerTop)
+  expect(kicsi.top, 'not into the address the world draws').toBeGreaterThanOrEqual(kicsi.targyAlja + 23)
+  expect(kicsi.impresszumLathato, 'the footer link is reachable').toBe(true)
+  if (kicsi.vonalY1 !== null) expect(Math.abs(kicsi.vonalY1 - kicsi.top), 'the leader line leaves the lifted label').toBeLessThanOrEqual(2)
 })
