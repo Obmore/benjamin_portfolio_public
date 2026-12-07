@@ -12,16 +12,22 @@ const G = KALAND.gepadat
  * The world's Bemutatók stop (Látványpékség v1, owner decision 2026-12-03: it replaces the Gépadat stop; the first scene's ribbon of the demo machine's real trace stays behind it). One card per demo that is in
  * this build, the same data and words as the cards of /munkaim/ (src/content/bemutatok.ts, bemutatok-kartya.ts), without their pictures (the world is the picture here): what the demo is for, the entry package's price and time, one button that writes the
  * mail, one link that opens the demo. The ribbon's own words (what it is, and that its data are simulated) stand under the cards. The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts);
- * `data-cimke-szeles` asks the layer for the wide column the cards need.
+ * `data-cimke-szeles` asks the layer for the wide column the cards need in the narrow band layout; `data-cimke-dokk` is the desktop world's docked column (concept B, owner pick 2026-12-07, "Szalag"): there the
+ * cards are the rows of an accordion (src/site/vilag-fooldal/harmonika-lap.ts), the heading the button, the lead a world-only variant without the word "kártya". The new mark of a demo is `data-uj` on its heading (the column draws it beside the name).
  */
 export function BemutatokMegallo() {
   const { eles, demok } = useEpites()
   const kartyak = KARTYA_SORREND.filter((id) => demok.includes(id))
   return (
     <section className="vf-megallo" id="vilag-bemutatok" data-vilag-megallo="bemutatok" data-vilag-cim={T.megallo} aria-labelledby="h-vilag-bemutatok">
-      <div className="vf-panel vf-cimke vf-bemutatok" data-cimke-szeles="">
+      <div className="vf-panel vf-cimke vf-bemutatok" data-cimke-szeles="" data-cimke-dokk="">
         <h2 id="h-vilag-bemutatok">{T.cim}</h2>
-        <p>{T.bevezeto}</p>
+        <p>
+          <span className="vf-bev-lap">{T.bevezeto}</span>
+          <span className="vf-bev-vilag" data-vilag-csak="" hidden>
+            {T.bevezetoVilag}
+          </span>
+        </p>
         <ul className="vf-kartyak">
           {kartyak.map((id) => {
             const k = kartyaAdat(id)
@@ -36,7 +42,7 @@ export function BemutatokMegallo() {
                     <span>{T.fajta}</span>
                     {a.uj ? <span className="vf-uj">{T.uj}</span> : null}
                   </p>
-                  <h3>{k.nev}</h3>
+                  <h3 data-uj={a.uj ? T.uj : undefined}>{k.nev}</h3>
                   <p>{k.mireJo}</p>
                   <ul className="vf-adat">
                     {ido.fajta === 'nincs' ? null : (

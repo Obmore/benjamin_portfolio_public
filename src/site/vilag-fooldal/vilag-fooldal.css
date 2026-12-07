@@ -243,7 +243,7 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   gap: 0.35em;
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-terulet, [data-szakasz]) {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-terulet, [data-szakasz], .vf-kartya-szov) {
   display: flex;
   flex-direction: column;
   gap: 0.3em;
@@ -251,7 +251,7 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   border-block-start: 1px solid var(--oldal);
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-terulet, [data-szakasz]):not([data-zarva]) {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-terulet, [data-szakasz], .vf-kartya-szov):not([data-zarva]) {
   border-block-start-color: var(--jel);
 }
 
@@ -427,6 +427,105 @@ html.vilag-fooldal [data-zarva][data-emel] {
 
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-honlap .vf-reszlet > .vf-kep {
   margin: 0;
+}
+
+/* The Bemutatók label in the column (concept B, owner pick 2026-12-07 "Szalag"; the markup is src/site/fooldal/BemutatokMegallo.tsx): the ribbon of the real trace stays the stop's object, the four demos are the rows of an accordion
+   (src/site/vilag-fooldal/harmonika-lap.ts), one open, the others shut to a numbered heading with the new mark of a new demo beside the name (`data-uj` on the heading). The kind line ("Bemutató", "Új") is the page's own and hidden here,
+   the lead is the world's variant (it does not call the rows cards), and the two notes under the rows stay. The card's own frame and padding are the row's here, and the strip of the short layouts (vilag-elrendezes.css) is a plain list. */
+.vf-bev-vilag {
+  display: none;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-bev-lap {
+  display: none;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-bev-vilag {
+  display: inline;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartyak {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  scroll-snap-type: none;
+  counter-reset: bemutato;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya {
+  flex: none;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > .vf-fajta {
+  display: none;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding-inline-end: 1.6em;
+  font-size: 1.2em;
+  line-height: 1.3;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > h3::before {
+  counter-increment: bemutato;
+  content: '0' counter(bemutato);
+  flex: none;
+  font-size: 0.6em;
+  letter-spacing: 0.06em;
+  color: var(--jel);
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > h3[data-uj]::after {
+  content: attr(data-uj);
+  flex: none;
+  align-self: center;
+  padding: 0 0.7em;
+  border: 1px solid var(--jel);
+  border-radius: 999px;
+  font-size: 0.55em;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta);
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > h3 .vf-szakasz-gomb {
+  min-width: 0;
+  padding: 0;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat {
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat li {
+  grid-template-columns: 3em minmax(0, 1fr);
+  gap: 0 0.6em;
+  font-size: 1em;
+  line-height: inherit;
+}
+
+/* a price that is a link (a demo without a fixed package): the link is as wide as its words, a row high, level with the row's name */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat li {
+  align-items: center;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat .lnk {
+  justify-self: start;
+  min-height: 2.2em;
 }
 
 /* The Kapcsolat label (concept B, step 5): it stands under the address the world draws, its left edge on the address's, so it is not a column like the others, but its type and width are fluid the same way (13.4 px at 1280, 15.4 at 1920,

@@ -33,6 +33,8 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   // the Bemutatók stop: its short name in the rail, and the caption of the ribbon behind the cards (what it is: the sentence is Ú, the simulated notice after it is J)
   KARTYA_SZOVEG.megallo,
   G.mondat,
+  // the Bemutatók column's lead (concept B "Szalag", 2026-12-07): the docked accordion's variant of the cards' lead, which does not call the rows cards (world only; the page keeps the approved one)
+  KARTYA_SZOVEG.bevezetoVilag,
   // the Eset stop (the Honlap stop's id): its short name, the three row labels (the sentences under them are the /munkaim/ page's own: J), the package label and the mail button
   E.megallo,
   ...E.sorok.map((r) => r.cimke),

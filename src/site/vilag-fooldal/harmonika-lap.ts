@@ -10,6 +10,8 @@ interface Harmonika {
   fejlec: string
   /** The block open at first (an index), or null: every block shut. */
   nyitott: number | null
+  /** A selector of the block that is open at first, when the build has it; otherwise `nyitott` decides. */
+  elso?: string
   /** The fewest blocks the stop needs for an accordion (default 2); a stop with one block that can be shut alone says 1. */
   legalabb?: number
 }
@@ -21,6 +23,8 @@ const HARMONIKAK: readonly Harmonika[] = [
   { megallo: 'bizalom', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: 2 },
   // Eset: the mosaic's sentences and the Honlap game control are one block, shut at first; the case itself is not a block (it is the column)
   { megallo: 'honlap', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: null, legalabb: 1 },
+  // Bemutatók: one row per demo; the one open at first is the demo whose real trace the world's ribbon draws (Gépadatok egy helyen), the first row if the build has not that demo
+  { megallo: 'bemutatok', blokk: '.vf-kartya-szov', fejlec: 'h3', nyitott: 0, elso: '#vilag-bemutato-adatgyujto > .vf-kartya-szov' },
 ]
 
 export interface HarmonikaReteg {
@@ -60,7 +64,8 @@ export function harmonikakEpit(): HarmonikaReteg {
       sajat.push(g)
       gombok.push(g)
     }
-    allit(h.nyitott === null ? null : (blokkok[h.nyitott] ?? blokkok[0] ?? null))
+    const elso = h.elso ? blokkok.find((b) => b.matches(h.elso as string)) : undefined
+    allit(h.nyitott === null ? null : (elso ?? blokkok[h.nyitott] ?? blokkok[0] ?? null))
   }
 
   return {
