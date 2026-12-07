@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
+import { WORLD_GROUPS, fileFilter, groupFilters, worldSpecFiles } from './e2e-world-groups.mjs'
 
 // .github/workflows/verify.yml selects every Playwright project by `--project=<name>` in exactly one job. A project added to
 // playwright.config.ts or playwright.compat.config.ts later would otherwise silently not run in CI, and every Playwright container
@@ -266,7 +267,7 @@ test('every Playwright project is selected in exactly one job, matrix and shards
   assert.deepEqual(checkWorkflow(workflow, configs), [])
 })
 
-test('playwright.config.ts runs chromium in a 2-shard job and vilag (the world specs) in its own 8-shard job', () => {
+test('playwright.config.ts runs chromium in a 2-shard job and vilag (the world specs) in its own job of one group per run', () => {
   assert.deepEqual(configs[MAIN_CONFIG], ['chromium', 'vilag'])
   const mainJobs = parseWorkflow(workflow).filter((job) => job.selections.some((s) => s.config === MAIN_CONFIG))
   assert.deepEqual(
@@ -275,11 +276,59 @@ test('playwright.config.ts runs chromium in a 2-shard job and vilag (the world s
   )
   const [chromium, vilag] = mainJobs
   assert.deepEqual(chromium.matrix.shard, ['1', '2'])
-  assert.deepEqual(vilag.matrix.shard, ['1', '2', '3', '4', '5', '6', '7', '8'])
+  // The world job has no --shard: its matrix is the groups of scripts/e2e-world-groups.mjs, see the tests below.
+  assert.equal(vilag.matrix.shard, undefined)
   assert.deepEqual(
     mainJobs.map((job) => job.selections.filter((s) => s.config === MAIN_CONFIG).map((s) => ({ project: s.project, shard: s.shard }))),
-    [[{ project: 'chromium', shard: { index: '${{ matrix.shard }}', total: 2 } }], [{ project: 'vilag', shard: { index: '${{ matrix.shard }}', total: 8 } }]],
+    [[{ project: 'chromium', shard: { index: '${{ matrix.shard }}', total: 2 } }], [{ project: 'vilag', shard: undefined }]],
   )
+})
+
+// The world job runs one group of spec files per matrix entry (scripts/e2e-world-groups.mjs); these tests keep that list, the matrix, the job name
+// and the command in step, and make sure every world spec runs in exactly one job.
+const worldJob = parseWorkflow(workflow).find((job) => job.id === 'e2e-vilag')
+const groupIds = Object.keys(WORLD_GROUPS)
+const e2eDir = new URL('../e2e', import.meta.url)
+const worldSpecs = worldSpecFiles(e2eDir)
+
+test('the world job runs one group of scripts/e2e-world-groups.mjs per matrix entry, named and counted like the groups', () => {
+  assert.ok(worldJob, 'no e2e-vilag job in verify.yml')
+  assert.deepEqual(groupIds, Array.from({ length: groupIds.length }, (_, i) => String(i + 1)), 'the group ids must be 1..N in order')
+  assert.deepEqual(worldJob.matrix.group, groupIds, 'the matrix `group:` of the e2e-vilag job must list exactly the group ids')
+  assert.match(worldJob.name ?? '', new RegExp(String.raw`\$\{\{\s*matrix\.group\s*\}\}\s*/\s*${groupIds.length}\)?$`), `the job name must end with "\${{ matrix.group }}/${groupIds.length}"`)
+  const workflowLines = workflow.split('\n').filter((line) => !/^\s*#/.test(line))
+  assert.ok(
+    workflowLines.some((line) => /filters="\$\(node scripts\/e2e-world-groups\.mjs \$\{\{\s*matrix\.group\s*\}\}\)"/.test(line)),
+    'the e2e-vilag job must take its filters with `filters="$(node scripts/e2e-world-groups.mjs ${{ matrix.group }})"` (a variable, so a failing script fails the step)',
+  )
+  assert.ok(workflowLines.some((line) => /--project=vilag \$filters\s*$/.test(line)), 'the e2e-vilag job must run `--project=vilag $filters`')
+  assert.equal(worldJob.shardUses.length, 0, 'the e2e-vilag job must not also use --shard')
+})
+
+test('every world spec of e2e/ is in exactly one group, and every listed file exists', () => {
+  const listed = Object.values(WORLD_GROUPS).flat()
+  assert.equal(new Set(listed).size, listed.length, `a world spec is listed in two groups: ${listed.filter((f, i) => listed.indexOf(f) !== i).join(', ')}`)
+  for (const file of listed) assert.ok(worldSpecs.includes(file), `${file} is in scripts/e2e-world-groups.mjs but is not a world spec of e2e/ (vilag-*.spec.ts, hardening-*.spec.ts)`)
+  for (const file of worldSpecs) assert.ok(listed.includes(file), `${file} is a world spec in no group: add it to a group of scripts/e2e-world-groups.mjs (it runs in the last group until then)`)
+  for (const [id, files] of Object.entries(WORLD_GROUPS)) assert.ok(files.length >= 1, `group ${id} has no spec`)
+})
+
+test('the file filters of the groups select every world spec once, and a spec in no group runs in the last group', () => {
+  const matching = (filters, file) => filters.filter((filter) => new RegExp(filter, 'i').test(`/work/repo/${file}`)).length
+  const all = groupIds.map((id) => groupFilters(id, WORLD_GROUPS, worldSpecs))
+  for (const file of worldSpecs) {
+    const hits = all.map((filters) => matching(filters, file))
+    assert.equal(hits.reduce((a, b) => a + b, 0), 1, `${file} is selected ${hits.join('+')} times over the groups; it must be exactly once`)
+  }
+  // A prefix of another name must not select it: `vilag.spec.ts` against `vilag-hud.spec.ts`, `vilag-jelolok` against `vilag-jelolok-bizalom`.
+  assert.equal(matching([fileFilter('e2e/vilag-jelolok.spec.ts')], 'e2e/vilag-jelolok-bizalom.spec.ts'), 0)
+  assert.equal(matching([fileFilter('e2e/vilag.spec.ts')], 'e2e/vilag-hud.spec.ts'), 0)
+  assert.equal(matching([fileFilter('e2e/vilag.spec.ts')], 'e2e/vilag.spec.ts'), 1)
+  const withNew = [...worldSpecs, 'e2e/vilag-new.spec.ts']
+  const last = groupIds[groupIds.length - 1]
+  assert.equal(matching(groupFilters(last, WORLD_GROUPS, withNew), 'e2e/vilag-new.spec.ts'), 1)
+  for (const id of groupIds.slice(0, -1)) assert.equal(matching(groupFilters(id, WORLD_GROUPS, withNew), 'e2e/vilag-new.spec.ts'), 0)
+  assert.throws(() => groupFilters('99', WORLD_GROUPS, worldSpecs), /unknown world group/)
 })
 
 test('the world-spec regex constant in playwright.config.ts matches only the world specs in e2e/ and drives testIgnore/testMatch', () => {

@@ -5,7 +5,7 @@ Website of Ott Benjámin e.v. (ottbenjamin.hu). Read README.md first: its "Rules
 ## Commands
 - Install: `npm ci` (Node version in `.nvmrc`).
 - Full gate, the same as the `verify` job: `npm run check`.
-- One e2e file: `npx playwright test e2e/<name>.spec.ts --project=chromium`. The 3D world specs run under `--project=vilag`.
+- One e2e file: `npx playwright test e2e/<name>.spec.ts --project=chromium`. The 3D world specs run under `--project=vilag`. CI runs them in five groups of files (`scripts/e2e-world-groups.mjs`); a new `vilag-*` or `hardening-*` spec has to be added to a group there, or `npm run check` fails.
 - Cross-browser specs: `npx playwright test -c playwright.compat.config.ts --project=webkit` (or `firefox`). Run them only before merge.
 - Cloud sessions: Chromium is at `/opt/pw-browsers/chromium`; pass it as `executablePath` and do not edit the Playwright config files.
 

@@ -2,8 +2,8 @@ name: Verify portfolio
 
 # What runs where. The owner's GitHub account hit its Actions spending limit on 2026-11-14, so everything runs on Linux
 # (the Windows-only hero-scene job was removed with the scene on 2026-11-16).
-#   - Every push to a pull request: `verify` (npm run check), `e2e (chromium 1/2)` and `e2e (chromium 2/2)`, `e2e (vilag 1/8)` to `e2e (vilag 8/8)`
-#     (the world specs in eight shards), `compatibility (firefox)` and `compatibility (webkit)` (one browser each), all on Linux.
+#   - Every push to a pull request: `verify` (npm run check), `e2e (chromium 1/2)` and `e2e (chromium 2/2)`, `e2e (vilag 1/5)` to `e2e (vilag 5/5)`
+#     (the world specs in five groups of files), `compatibility (firefox)` and `compatibility (webkit)` (one browser each), all on Linux.
 #   - Why the split: on pull request #118 (run 43963807503) `compatibility` was cancelled at its 15-minute job limit (test step
 #     14 min 06 s) and the single chromium job passed in 14 min 09 s (test step 13 min 21 s). The owner decided on 2026-11-17 to split
 #     the compatibility job by browser and to shard chromium in two (about +3 billed minutes per run) instead of raising a timeout
@@ -52,8 +52,8 @@ jobs:
   # `e2e (chromium 2/2)` reached 14 min 06 s of its 15-minute limit (vs 5 min 52 s in 1/2): 148 of the 963 tests were in `e2e/vilag*.spec.ts`
   # and `e2e/hardening-*.spec.ts`, which sort last under `fullyParallel: true` so every 3D software-rendered world test landed in shard 2.
   # Splitting those into the `vilag` project adds runner jobs per push, free on the public repository and about +1 billed minute each on a private one.
-  # The `vilag` project has its own job in shards (owner decision N6, 2026-12-01: four of them, because a world shard took about 13 minutes of its 15 in two shards and the works station
-  # adds world specs; eight since 2026-12-07, see the note at that job).
+  # The `vilag` project has its own job (owner decision N6, 2026-12-01: four shards, because a world shard took about 13 minutes of its 15 in two shards and the works station adds
+  # world specs; five groups of spec files since 2026-12-07, see the note at that job).
   e2e-chromium:
     name: e2e (chromium ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
@@ -91,9 +91,9 @@ jobs:
             test-results/
           retention-days: 7
 
-  # The world specs (the `vilag` project: software-rendered WebGL, the slowest tests), the same container and steps as `e2e-chromium`, in eight shards.
+  # The world specs (the `vilag` project: software-rendered WebGL, the slowest tests), the same container and steps as `e2e-chromium`, in five groups of spec files.
   e2e-vilag:
-    name: e2e (vilag ${{ matrix.shard }}/8)
+    name: e2e (vilag ${{ matrix.group }}/5)
     runs-on: ubuntu-latest
     # On e0471e9 `e2e (vilag 3/4)` was cancelled at 15 min 03 s with every test that had run passing. The cause is one serial group, "the chapter games
     # on one world load" in e2e/vilag-jatek.spec.ts: 18 tests on one shared world, about 50-60 s each in CI, so about 18 minutes on one worker.
@@ -102,23 +102,25 @@ jobs:
     # Playwright cuts shards as contiguous slices of the test list, so the four groups stayed in shard 3, ran two at a time on its two workers, and two software-rendered
     # worlds at once on this runner starved each other (two timing checks failed, 15.6 min). If this job nears 25 minutes, make the game tests faster instead.
     #
-    # Eight shards, 2026-12-07. Four were no longer enough: `e2e (vilag 3/4)` took 24 min 04 s on #52 (run 47838507214) and 18 min 25 s on #53 (run 47859611942) for the
-    # same kind of tests, and on the private copy of the repository (slower runners) shards 2/4 and 3/4 were cancelled at these 25 minutes with tests still pending.
-    # Why: `--shard=i/N` cuts the list of tests into contiguous slices of EQUAL TEST COUNT (49 / 49 / 49 / 48 of 195), not of equal time. The tests run from 0.2 s to 7 min,
-    # and the long ones (the stop specs, the Bizonyíték and Bizalom markers, the chapter games) sort into the middle of the list: shards 2 and 3 held 32 and 34 minutes of
-    # test time (two workers: 16 and 17.5 min), shards 1 and 4 held 2 and 6. Slicing the measured per-test times of those two runs the same way reproduces the longest
-    # four-shard job to within 0.5 min (17.3 against 17.5 measured, 23.0 against 23.4). The same model gives, for the longest shard in the fast run / the slow run:
-    # four shards 17.3 / 23.0 min, six 14.1 / 19.1, eight 11.0 / 14.7, ten 10.2 / 13.5. Beyond eight, shards only add jobs, because the floor is the serial group above
-    # (nine tests by now, about 10 / 13 min on one worker): no sharding shortens it. Eight leaves the longest job at 11-15 min on the public runners, which is 10-14 min under this limit; on a
-    # runner 1.5 times slower (the private repository's) it is 16-22 min, under the limit but not by much, and that margin is the serial group's.
-    # The cost: 13 jobs per pull request instead of 9 (free here; about +8 billed minutes per run on a private repository, whose runs are rare), and a few nearly empty
-    # shards (the 40 quick a11y tests fall into two of them), which equal-count slicing cannot avoid.
-    # When this job nears 25 minutes again, in this order: make the slowest tests and the serial group faster, then split the serial group, then add shards.
+    # Five groups of spec files, 2026-12-07 (scripts/e2e-world-groups.mjs says which file is in which group). Four count-based shards were no longer enough: shard 3/4 took
+    # 24 min 04 s on #52 (run 47838507214) and 18 min 25 s on #53 (run 47859611942) for the same kind of tests, and on the private copy of the repository (slower runners)
+    # shards 2/4 and 3/4 were cancelled at these 25 minutes with tests still pending.
+    # Why: `--shard=i/N` cuts the list of tests into contiguous slices of EQUAL TEST COUNT (49 / 49 / 49 / 48 of 195), not of equal time, and the world tests run from 0.2 s to
+    # 8 min: shards 2 and 3 held 32 and 34 minutes of test time (two workers: 16 and 17.5 min), shards 1 and 4 held 2 and 6. More count-based shards help only so far: eight
+    # (first commit of #56, run 47867100505) still left one job at 15 min 53 s, because the Bizalom and Bizonyíték marker specs (3 tests, 15 min of test time together) are
+    # neighbours in the list and fall into the same slice for 4 to 10 shards (and for most counts up to 16). Also, two long world tests side by side slow each other, so the
+    # test time of a job is not a fixed number: the chapter games took 10.1 min (run #53) and 13.3 min (run #52) in a shard with heavy neighbours and 5.8 min in a quiet one.
+    # So the groups are made by hand from measured time (per-file test time of three runs, 69-85 min in all): about 12-17 min of test time per group, two workers, heavy
+    # tests apart. A group's job time is about half its test time plus one minute of setup. Move whole files between groups when a job nears 15 min.
+    # Cost: 10 jobs per pull request instead of 9; the billed minutes should stay about the same (the same test time, five setups instead of four). A world spec that is in no
+    # group makes `npm run check` fail (scripts/e2e-matrix.test.mjs) and, until it is listed, runs in the last group.
+    # The serial group above (the chapter games, nine tests by now) is the floor of its job: no grouping shortens it.
+    # When this job nears 25 minutes again, in this order: make the slowest tests and the serial group faster, then split a group, then add one.
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        group: [1, 2, 3, 4, 5]
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --user 1001
@@ -138,11 +140,14 @@ jobs:
             echo "::error::Installed @playwright/test is $installed but the container image is v$IMAGE_TAG_VERSION. Update image and IMAGE_TAG_VERSION in verify.yml to match package-lock.json."
             exit 1
           fi
-      - run: npm run test:e2e -- --workers=2 --project=vilag --shard=${{ matrix.shard }}/8
+      # The filters are taken into a variable first: if the script failed inside the command line, Playwright would run every world spec in this job.
+      - run: |
+          filters="$(node scripts/e2e-world-groups.mjs ${{ matrix.group }})"
+          npm run test:e2e -- --workers=2 --project=vilag $filters
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: browser-failure-evidence-vilag-${{ matrix.shard }}
+          name: browser-failure-evidence-vilag-${{ matrix.group }}
           path: |
             playwright-report/
             test-results/
