@@ -97,3 +97,9 @@
   .vsav .tmenu-wrap { display: flex; flex-direction: column; align-items: flex-start; }
   .vsav .tmenu { position: static; width: min(18rem, 100%); margin-top: 0.5rem; }
 }
+/* a narrow phone (360 px and under 380): the three things of the top row (the name, the plain-page key, the menu key) need about 360 px at their usual spacing, so the menu key touched the screen's edge at
+   360 px and hung off it at 320 px. Tighter gaps and letter spacing bring the row to about 280 px, with its side space kept. */
+@media (width < 380px) {
+  .vsav-sor { gap: 6px; padding-inline: 10px; }
+  .vsav-sima, .vsav-kulcs { padding-inline: 0.6rem; letter-spacing: 0.05em; }
+}
