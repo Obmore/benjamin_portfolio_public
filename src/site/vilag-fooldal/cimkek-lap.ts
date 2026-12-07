@@ -58,17 +58,41 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
   }
 
   /**
-   * Where the page ends the footer rises into the window under the pinned label. The label is cut at the footer's top edge: the footer's text and its legal links stay whole and reachable (a clip-path
-   * also takes the cut part out of hit-testing; the other three sides keep 40 px of room, so what hangs outside the box, like the contact line's node, is not cut). Done on a scroll and after a placement,
-   * one frame later, so what is measured is what is laid out. (A z-index over the label did the same, but it made the compositor draw a black band over the top of the world in the software renderer;
-   * the clip needs no stacking change.)
+   * Where the page ends the footer rises into the window under the pinned label. First the label is lifted (`translate`, the leader line's label end with it) until it stands SZEL clear of the
+   * footer's top edge, but never higher than RES under the world's object (or SZEL under the control bar when the world shows none): the card keeps its field and its links whole. What the lift
+   * cannot save (a short window: the room under the object is smaller than the footer) is cut at the footer's top edge: the footer's text and its legal links stay whole and reachable (a clip-path
+   * also takes the cut part out of hit-testing; the other three sides keep 40 px of room, so what hangs outside the box, like the contact line's node, is not cut). Done on a scroll and after a
+   * placement, one frame later, so what is measured is what is laid out. The lift is the scroll's own position, not an animation (no transition on it). (A z-index over the label did the same
+   * as the clip, but it made the compositor draw a black band over the top of the world in the software renderer; the clip needs no stacking change.)
    */
   let vagRaf: number | null = null
+  /** The lift in px (0: none) and the leader line's y1 before it (null: no line). */
+  let emeles = 0
+  let vonalY1: number | null = null
+  const vonalIgazit = (): void => {
+    if (vonalY1 !== null) vonal.setAttribute('y1', String(vonalY1 - emeles))
+  }
   const lablecVag = (): void => {
     vagRaf = null
     if (!emelt) return
     const lablec = document.querySelector<HTMLElement>('footer.tsec')
-    const atfed = lablec ? Math.ceil(emelt.getBoundingClientRect().bottom - lablec.getBoundingClientRect().top) : 0
+    const r = emelt.getBoundingClientRect()
+    // where the label stands unlifted: the box includes the lift
+    const alja = r.bottom + emeles
+    const foTeteje = lablec ? lablec.getBoundingClientRect().top : Infinity
+    let uj = 0
+    if (alja > foTeteje - SZEL) {
+      const t = dobozok.get(aktualisId)
+      const padlo = t ? t.doboz.y1 + RES : Math.max(0, fent()) + SZEL
+      uj = Math.max(0, Math.round(Math.min(alja - (foTeteje - SZEL), r.top + emeles - padlo)))
+    }
+    if (uj !== emeles) {
+      emeles = uj
+      if (uj > 0) emelt.style.translate = `0 ${-uj}px`
+      else emelt.style.removeProperty('translate')
+      vonalIgazit()
+    }
+    const atfed = Math.ceil(alja - emeles - foTeteje)
     if (atfed > 0) emelt.style.clipPath = `inset(-40px -40px ${atfed}px -40px)`
     else emelt.style.removeProperty('clip-path')
   }
@@ -90,8 +114,11 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       emelt.style.removeProperty('max-width')
       emelt.style.removeProperty('overflow-y')
       emelt.style.removeProperty('clip-path')
+      emelt.style.removeProperty('translate')
       emelt = null
     }
+    emeles = 0
+    vonalY1 = null
     root.removeAttribute('data-cimke-tomor')
     root.removeAttribute('data-cimke-alacsony')
     root.removeAttribute('data-cimke-oldal')
@@ -149,12 +176,14 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     el.style.top = `${hely.y}px`
     el.setAttribute('data-oldal', hely.oldal)
     if (hely.vonal) {
+      vonalY1 = hely.vonal.y1
       vonal.setAttribute('x1', String(hely.vonal.x1))
-      vonal.setAttribute('y1', String(hely.vonal.y1))
+      vonal.setAttribute('y1', String(hely.vonal.y1 - emeles))
       vonal.setAttribute('x2', String(hely.vonal.x2))
       vonal.setAttribute('y2', String(hely.vonal.y2))
       svg.style.display = ''
     } else {
+      vonalY1 = null
       svg.style.display = 'none'
     }
     vagKerj()

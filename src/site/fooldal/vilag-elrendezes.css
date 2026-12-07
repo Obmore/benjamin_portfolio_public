@@ -536,6 +536,75 @@
     transition: opacity 0.2s ease-out;
   }
 
+  /* The pinned label's arrival, in the site's plotter language (linear or steps, drawing and opacity, each move up to 300 ms; the world runs for visitors who allow motion only, so this block is
+     already the no-preference one). The box stands at once (it is opaque, so a fade of the whole box would only fade the words and their backing together); a 3 px pen line of the signal colour is
+     drawn along its top edge in 12 steps (240 ms) and then lifts off (160 ms), and the label's blocks follow one after another, 60 ms apart, 160 ms linear each (the first at 80 ms; the sixth and
+     every later one share the sixth's delay, so the whole arrival is over in 540 ms). The blocks have no fill after the end (the animation is gone, no stacking context is left behind). It runs
+     when the label becomes the pinned one (data-cimke is set: once per stop change, not again on a resize), and the label that leaves keeps its 0.2 s fade above. */
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] {
+    transition: none;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] > * {
+    animation: vf-cimke-blokk 0.16s linear 0.08s backwards;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] > :nth-child(2) {
+    animation-delay: 0.14s;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] > :nth-child(3) {
+    animation-delay: 0.2s;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] > :nth-child(4) {
+    animation-delay: 0.26s;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] > :nth-child(5) {
+    animation-delay: 0.32s;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] > :nth-child(n + 6) {
+    animation-delay: 0.38s;
+  }
+
+  :root.vf-cimkek .vf-cimke[data-cimke='be']::before {
+    content: '';
+    position: absolute;
+    inset: -1px -1px auto;
+    height: 3px;
+    background: var(--jel);
+    pointer-events: none;
+    animation:
+      vf-cimke-toll 0.24s steps(12, jump-end) both,
+      vf-cimke-ki 0.16s linear 0.24s both;
+  }
+
+  @keyframes vf-cimke-blokk {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes vf-cimke-toll {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes vf-cimke-ki {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
   .vf-vezeto {
     position: fixed;
     inset: 0;
