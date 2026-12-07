@@ -168,4 +168,58 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
   expect(kicsi.top, 'not into the address the world draws').toBeGreaterThanOrEqual(kicsi.targyAlja + 23)
   expect(kicsi.impresszumLathato, 'the footer link is reachable').toBe(true)
   if (kicsi.vonalY1 !== null) expect(Math.abs(kicsi.vonalY1 - kicsi.top), 'the leader line leaves the lifted label').toBeLessThanOrEqual(2)
+
+  // a keyboard visitor coming back from the footer (Shift+Tab) lands on the cut form row: the page goes back up until it is whole above the footer, and the stop stays Kapcsolat (the 2026-12-07
+  // review, H-01/A-02: the focused summary was 15 % visible, the fields under it 0 %)
+  await page.locator('footer.tsec a').first().focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator(`${CIMKE} summary`)).toBeFocused()
+  await expect
+    .poll(async () => {
+      const a = await lablecAllapot()
+      return a.urlapBottom <= a.footerTop - 1 && a.clip === 'none'
+    }, { message: 'the focused form row stands whole above the footer', timeout: 30_000 })
+    .toBe(true)
+  expect(await page.evaluate(() => window.__vilagFooldal!.aktualis())).toBe('kapcsolat')
+
+  // form mode: at the stop, the open form folds the address rows away and the label rises under the control bar, so every field and the send key are in sight with nothing scrolling inside
+  // (the 2026-12-07 review, V-01: at 1280 x 720 the band held 403 px of the 821 px label and only "Név" showed). Closing it brings the rows and the band back.
+  for (const [w, h] of [
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h })
+    await kapcsolathoz(page)
+    await page.locator(`${CIMKE} summary`).click()
+    await expect(page.locator(CIMKE)).toHaveAttribute('data-cimke-urlap', '')
+    await expect
+      .poll(
+        () =>
+          page.locator(CIMKE).evaluate((e) => {
+            const r = e.getBoundingClientRect()
+            const g = e.querySelector('form button[type="submit"]')!.getBoundingClientRect()
+            const sav = document.querySelector('[data-vilag-sav]')!.getBoundingClientRect().bottom
+            return Math.abs(r.top - (sav + 16)) <= 2 && e.scrollHeight - e.clientHeight <= 1 && g.bottom <= r.bottom && r.bottom <= innerHeight - 8
+          }),
+        { message: `${w} x ${h}: the open form stands whole under the control bar`, timeout: 30_000 },
+      )
+      .toBe(true)
+    await expect(page.locator(`${CIMKE} .cmz-mezo`)).toBeHidden()
+    // where the room under the form is a third of the screen or more (1920 x 1080), the world draws the address there, under the form; at 1280 x 720 it stays under the label
+    if (w >= 1920) {
+      await expect
+        .poll(
+          async () => {
+            const also = await page.locator(CIMKE).evaluate((e) => e.getBoundingClientRect().bottom)
+            const t = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().targyak.find((x) => x.id === 'kapcsolat')?.doboz ?? null)
+            return t !== null && t.y0 >= also
+          },
+          { message: 'the address stands under the open form', timeout: 30_000 },
+        )
+        .toBe(true)
+    }
+    await page.locator(`${CIMKE} summary`).click()
+    await expect(page.locator(CIMKE)).not.toHaveAttribute('data-cimke-urlap', '')
+    await expect(page.locator(`${CIMKE} .cmz-mezo`)).toBeVisible()
+  }
 })

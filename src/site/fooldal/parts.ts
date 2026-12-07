@@ -34,7 +34,8 @@ var E = JL.E, clamp = JL.clamp, mk = JL.mkEl;
   function $<T extends Element = Loose>(r: ParentNode, s: string): T | null { return r.querySelector<T>(s); }
   function $$<T extends Element = Loose>(r: ParentNode, s: string): T[] { return [].slice.call(r.querySelectorAll(s)); }
   /* an HTML element is laid out again here; an SVG element has no offsetWidth (the read is undefined and lays out nothing) */
-  function reflow(el: Element & { offsetWidth?: number }) { void el.offsetWidth; }
+  /* forces a style and layout flush, so a class removed and added again restarts its animation. getBoundingClientRect, not offsetWidth: the elements here are SVG, which has no offsetWidth (reading it flushed nothing and the redraw did not restart on a second switch) */
+  function reflow(el: Element) { void el.getBoundingClientRect(); }
 
   /* ======================= CONTROLLER: the one dimetric figure, opened along the scroll axis ======================= */
   var WORKS: Work[] = [];

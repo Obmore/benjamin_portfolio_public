@@ -3,16 +3,24 @@
 // src/vilag/cimkek.ts `szabadTer`); the camera director (Vilag.keret) gets the rest of the screen, so the world frames the stop's object there, beside the label and never under it. While the
 // world shows the object (Beallitas.targyak hands over its screen box) the label stands level with it and a thin leader line runs to it. Every other label stays in the flow, faded out but
 // focusable (focusing one scrolls the page to its stop, and the stop becomes the current one). A stop without a label (the opening) gives the world the whole screen.
-import { elonyOldal, szabadTer, zonaHely, type CimkeHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
+import { SZABAD_MIN, elonyOldal, szabadTer, zonaHely, type CimkeHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
 import type { TargyHely } from '../../vilag/tipusok.ts'
 
 /** The margins of the label layer, CSS px: the side margin and the gap between an object and its label. */
 const SZEL = 16
 const RES = 24
+/** The room kept around a focused control brought into sight (its focus ring stands a few px outside it). */
+const FOKUSZ_RES = 8
 /** Below this viewport height (CSS px) the pinned label takes the tighter type also in the column. */
 const TOMOR_ALATT = 600
 /** A wide screen shorter than this (a laptop at 1280 x 720) gets the label's compact type and cards (data-cimke-alacsony); the full type fits from about this height up. */
 const ALACSONY_ALATT = 900
+/** How long after a keyboard focus arrives in a label (ms) the layer keeps that control in sight while the label is pinned and placed (a software-rendered frame can take 0.2 s). */
+const FOKUSZ_IDO = 3000
+/** What can take a keyboard focus in a label. */
+const FOKUSZALHATO = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+/** The keys that scroll the page: pressed while a focused control is being kept in sight, they hand the scroll back to the visitor. */
+const LAPOZO = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
 
 export interface CimkeReteg {
   /** The world's latest object boxes (an empty list: none on screen). */
@@ -95,7 +103,80 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const atfed = Math.ceil(alja - emeles - foTeteje)
     if (atfed > 0) emelt.style.clipPath = `inset(-40px -40px ${atfed}px -40px)`
     else emelt.style.removeProperty('clip-path')
+    if (fokuszCel) fokuszLatszik(atfed > 0 ? foTeteje : Infinity)
   }
+
+  /**
+   * Keeps a keyboard focus in the pinned label in sight (WCAG 2.4.7, 2.4.11). Two things can hide it: the label is held to its room and scrolls in itself, but it was pinned after the browser had
+   * scrolled the page to the focused control in the flow, so the control can sit in the part scrolled off (a 1366 x 768 laptop at 125 %: Shift+Tab into the Eset column); and at the page's end
+   * the footer's cut hides the label's last rows (1280 x 720: the form row). The label's own scroll brings the control into its window; for the cut, the page goes back up by what the cut hides,
+   * so the footer moves down and the lift and the cut follow on the scroll (lablecVag). Only for a focus that came by keyboard (`:focus-visible`) and only for FOKUSZ_IDO after it arrived (the
+   * pinning comes a frame or two after the focus): a click, a wheel, a touch or a paging key hands the page back to the visitor, so a mouse visitor who scrolls on is never pulled back. `vagas`:
+   * the footer's top edge where it cuts the label (Infinity: no cut).
+   */
+  let fokuszCel: Element | null = null
+  let fokuszIg = 0
+  const fokuszLatszik = (vagas: number): void => {
+    const f = fokuszCel
+    if (!f || !emelt) return
+    if (performance.now() > fokuszIg || !f.isConnected || document.activeElement !== f) {
+      fokuszCel = null
+      return
+    }
+    if (!emelt.contains(f)) return
+    let r = f.getBoundingClientRect()
+    if (r.width === 0 && r.height === 0) return
+    if (emelt.scrollHeight > emelt.clientHeight + 1) {
+      const c = emelt.getBoundingClientRect()
+      const ablakFent = c.top + emelt.clientTop + FOKUSZ_RES
+      const ablakLent = c.top + emelt.clientTop + emelt.clientHeight - FOKUSZ_RES
+      const le = r.bottom > ablakLent ? Math.min(r.bottom - ablakLent, r.top - ablakFent) : r.top < ablakFent ? r.top - ablakFent : 0
+      if (Math.abs(le) >= 1) {
+        emelt.scrollTop += Math.round(le)
+        r = f.getBoundingClientRect()
+      }
+    }
+    const takart = r.bottom + FOKUSZ_RES - vagas
+    if (takart >= 1) window.scrollBy({ top: -Math.ceil(takart + SZEL), behavior: 'instant' })
+  }
+  /**
+   * A control focused while its label was still in the flow (the browser scrolled the page to it, so the stop changed and the label was pinned) can be one the pinned layout hides: the Eset
+   * column hides the picture's summary. The focus would fall to the page's start; it goes to the label's nearest shown control before it instead (the first one when none is before it).
+   */
+  const fokuszMent = (el: HTMLElement): void => {
+    const f = document.activeElement
+    if (!(f instanceof HTMLElement) || f === el || !el.contains(f) || f.getClientRects().length > 0) return
+    const lathato = [...el.querySelectorAll<HTMLElement>(FOKUSZALHATO)].filter((x) => x.getClientRects().length > 0)
+    const cel = lathato.filter((x) => x.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1) ?? lathato[0]
+    if (!cel) return
+    cel.focus({ preventScroll: true })
+    if (fokuszCel === f) fokuszCel = cel
+  }
+  const fokuszBe = (e: FocusEvent): void => {
+    const t = e.target
+    if (!(t instanceof Element) || !t.closest('.vf-cimke')) return
+    let billentyu = true
+    try {
+      billentyu = t.matches(':focus-visible')
+    } catch {
+      /* a browser without :focus-visible: treat it as a keyboard focus */
+    }
+    if (!billentyu) return
+    fokuszCel = t
+    fokuszIg = performance.now() + FOKUSZ_IDO
+    vagKerj()
+  }
+  const fokuszEl = (): void => {
+    fokuszCel = null
+  }
+  const lapozo = (e: KeyboardEvent): void => {
+    if (LAPOZO.has(e.key)) fokuszCel = null
+  }
+  document.addEventListener('focusin', fokuszBe)
+  window.addEventListener('wheel', fokuszEl, { passive: true })
+  window.addEventListener('touchstart', fokuszEl, { passive: true })
+  window.addEventListener('pointerdown', fokuszEl, { passive: true })
+  window.addEventListener('keydown', lapozo)
   const vagKerj = (): void => {
     if (vagRaf === null) vagRaf = requestAnimationFrame(lablecVag)
   }
@@ -108,6 +189,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     if (emelt) {
       ro?.unobserve(emelt)
       emelt.removeAttribute('data-cimke')
+      emelt.removeAttribute('data-cimke-urlap')
       emelt.style.removeProperty('left')
       emelt.style.removeProperty('top')
       emelt.style.removeProperty('max-height')
@@ -147,9 +229,15 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const sav = Math.max(0, jobb())
     const alul = el.hasAttribute('data-cimke-alul')
     const oldal = elonyOldal(k.sw, k.sh, alul)
+    // form mode (owner pick 2026-12-07, option B of the review's three for the Kapcsolat form): a label under its object whose form is open folds the rest of its rows away (vilag-fooldal.css) and rises to the top of the screen,
+    // under the control bar, over the object, so the whole form and its send key are in sight without a scroll inside the label (1280 x 720: the band under the address had 403 px for 821 px)
+    const urlapMod = alul && el.querySelector('details[open] form') !== null
+    el.toggleAttribute('data-cimke-urlap', urlapMod)
     // the side the label will take, on the root before it is measured: the column's own width (a label with data-cimke-dokk, vilag-fooldal.css) applies at the side only, in this layout's own terms
     root.setAttribute('data-cimke-oldal', oldal)
     el.setAttribute('data-cimke', 'be')
+    // the label's own scroll survives a re-placement (the world's frame easing re-places it every frame): measuring it at full height drops the scroll box
+    const gorgetve = el.scrollTop
     el.style.removeProperty('max-height')
     el.style.removeProperty('overflow-y')
     el.style.maxWidth = `${Math.max(10 * SZEL, k.sw - sav - 2 * SZEL)}px`
@@ -159,19 +247,36 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     keretKuld(szabad)
     // the label's own room: the column's height, or the band under the free area. A taller label (a short screen, a large zoom) is held to it and scrolls in itself, so it never covers its
     // object, never goes under the control bar and is never cut off below the screen
-    const hMax = Math.floor(oldal === 'bal' ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - SZEL - szabad.y1 - RES)
+    const hMax = Math.floor(oldal === 'bal' || urlapMod ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - SZEL - szabad.y1 - RES)
     const hFer = Math.max(3 * SZEL, Math.min(h, hMax))
     if (hFer < h) {
       el.style.maxHeight = `${hFer}px`
       el.style.overflowY = 'auto'
+      if (gorgetve > 0) el.scrollTop = gorgetve
     }
+    // a details whose summary this layout hides (the Eset column shows its picture with no "Az eredeti kép" key) cannot be opened by the visitor: it stands open
+    for (const d of el.querySelectorAll('details')) {
+      const s = d.querySelector(':scope > summary')
+      if (!d.open && s && getComputedStyle(s).display === 'none') d.open = true
+    }
+    fokuszMent(el)
     // in the label's own room, level with its object while the world shows it (with the leader line to it), else at the start of the room
     // a docked label (data-cimke-dokk) at the side keeps to the top of its column, under the control bar, and has no leader line: its object carries its own markers (jelolok-lap.ts)
     const t = dobozok.get(aktualisId)
+    const zona = (): Pick<CimkeHely, 'x' | 'y' | 'oldal' | 'vonal'> => zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
     const hely: Pick<CimkeHely, 'x' | 'y' | 'oldal' | 'vonal'> =
       oldal === 'bal' && el.hasAttribute('data-cimke-dokk')
         ? { x: k.szel, y: Math.round(k.fent + k.szel), oldal: 'bal', vonal: null }
-        : zonaHely(szabad, t ? t.doboz : null, t ? t.horgony : null, w, hFer, k, oldal)
+        : urlapMod
+          ? { x: zona().x, y: Math.round(k.fent + k.szel), oldal, vonal: null }
+          : zona()
+    // in form mode the room under the risen label takes the world's object when it is a third of the screen or more (1920 x 1080: the address stands under the form); on a shorter screen
+    // the object stays in the band's free area, under the label, until the form is closed
+    if (urlapMod) {
+      const alatta = Math.round(hely.y + hFer + RES)
+      const also = Math.round(k.sh - k.lent - SZEL)
+      if (also - alatta >= SZABAD_MIN * (k.sh - k.fent)) keretKuld({ x0: 0, y0: alatta, x1: Math.round(Math.max(1, k.sw - sav)), y1: also })
+    }
     el.style.left = `${hely.x}px`
     el.style.top = `${hely.y}px`
     el.setAttribute('data-oldal', hely.oldal)
@@ -216,6 +321,12 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       if (vagRaf !== null) cancelAnimationFrame(vagRaf)
       vagRaf = null
       window.removeEventListener('scroll', vagKerj)
+      document.removeEventListener('focusin', fokuszBe)
+      window.removeEventListener('wheel', fokuszEl)
+      window.removeEventListener('touchstart', fokuszEl)
+      window.removeEventListener('pointerdown', fokuszEl)
+      window.removeEventListener('keydown', lapozo)
+      fokuszCel = null
       lerak()
       keretKuld(null)
       ro?.disconnect()

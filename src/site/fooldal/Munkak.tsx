@@ -29,7 +29,8 @@ export function Munkak() {
               <span className="mono">{M.skala}</span>
             </div>
             <div className="dv-box" data-dv>
-              {elso.kep ? <img alt={elso.kep.alt} src={`/work/${elso.kep.fajl}`} width={1200} height={750} /> : null}
+              {/* below the fold and hidden in world mode: lazy, so it is not preloaded with the first load */}
+              {elso.kep ? <img alt={elso.kep.alt} src={`/work/${elso.kep.fajl}`} width={1200} height={750} loading="lazy" /> : null}
             </div>
             <figcaption className="dv-cap">
               <span className="sr" aria-live="polite" data-dv-live />

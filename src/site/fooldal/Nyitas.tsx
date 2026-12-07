@@ -166,15 +166,17 @@ export function Nyitas() {
           fej={N.kijelzo}
           olvasat={elso.fejOlvasat}
           erdeklodes={erdeklodesHref(elso.munka)}
+          // the first panel's picture is the plain page's first-screen image (its LCP) and loads at once; the two panels that start hidden load theirs when shown (loading="lazy"), so the
+          // server renderer writes no image preload for them and the first load does not fetch them (the world never shows them)
           kezelo={[
             <div className="kp kp-p" data-p="honlap" key="honlap" {...rejt('honlap')}>
               <img src={`/work/${N.honlap.kep.fajl}`} width={N.honlap.kep.szelesseg} height={N.honlap.kep.magassag} alt={N.honlap.kep.alt} />
             </div>,
             <div className="kp kp-l" data-p="rendeles" key="rendeles" {...rejt('rendeles')}>
-              <img src={`/work/${N.rendeles.kep.fajl}`} width={N.rendeles.kep.szelesseg} height={N.rendeles.kep.magassag} alt={N.rendeles.kep.alt} />
+              <img src={`/work/${N.rendeles.kep.fajl}`} width={N.rendeles.kep.szelesseg} height={N.rendeles.kep.magassag} alt={N.rendeles.kep.alt} loading="lazy" />
             </div>,
             <div className="kp kp-p" data-p="gepkonyv" key="gepkonyv" {...rejt('gepkonyv')}>
-              <img src={`/work/${N.gepkonyv.kep.fajl}`} width={N.gepkonyv.kep.szelesseg} height={N.gepkonyv.kep.magassag} alt={N.gepkonyv.kep.alt} />
+              <img src={`/work/${N.gepkonyv.kep.fajl}`} width={N.gepkonyv.kep.szelesseg} height={N.gepkonyv.kep.magassag} alt={N.gepkonyv.kep.alt} loading="lazy" />
             </div>,
             <div className="kp kp-l" data-p="gepadat" key="gepadat" {...rejt('gepadat')}>
               <GepKartya />

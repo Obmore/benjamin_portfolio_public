@@ -47,6 +47,8 @@ function ellenoriz() {
   const scripts = new Set()
   const styles = new Set()
   const fonts = new Set()
+  // images the page preloads (the server renderer writes one for every <img> without loading="lazy" or fetchPriority="low"): not in the FIRST LOAD sum (calibrated without them), shown on a row of their own
+  const kepek = new Set()
   for (const m of html.matchAll(/<script\b[^>]*>/gi)) {
     const a = attrs(m[0])
     if (a.src) scripts.add(abs(a.src))
@@ -57,8 +59,9 @@ function ellenoriz() {
     if (rel === 'modulepreload' && a.href) scripts.add(abs(a.href))
     if (rel === 'stylesheet' && a.href) styles.add(abs(a.href))
     if (rel === 'preload' && a.as === 'font' && a.href) fonts.add(abs(a.href))
+    if (rel === 'preload' && a.as === 'image' && a.href) kepek.add(abs(a.href))
   }
-  const hianyzo = [...scripts, ...styles, ...fonts].filter((f) => !fs.existsSync(f))
+  const hianyzo = [...scripts, ...styles, ...fonts, ...kepek].filter((f) => !fs.existsSync(f))
   if (hianyzo.length) {
     console.error(`Referenced but missing in dist: ${hianyzo.map((f) => path.relative(dist, f)).join(', ')}`)
     process.exit(1)
@@ -79,6 +82,7 @@ function ellenoriz() {
   const cssGz = [...styles].reduce((n, f) => n + gz(f), 0)
   const fontRaw = [...fonts].reduce((n, f) => n + raw(f), 0)
   const elsoBetoltes = htmlGz + jsGz + cssGz + fontRaw
+  const kepRaw = [...kepek].reduce((n, f) => n + raw(f), 0)
 
   const vilagDir = path.join(dist, 'vilag')
   const vilagFajlok = walk(vilagDir, () => true)
@@ -93,6 +97,7 @@ function ellenoriz() {
     sor('Home page stylesheets (gzip)', cssGz, null, 'B'),
     sor('Home page preloaded fonts (raw)', fontRaw, null, 'B'),
     sor('FIRST LOAD of / (sum of the four above)', elsoBetoltes, HARDENING_LIMITS.firstLoadGzip, 'B'),
+    sor(`Home page preloaded images (raw, ${kepek.size} file${kepek.size === 1 ? '' : 's'}; not in the sum, they share the pipe)`, kepRaw, null, 'B'),
     sor('World JS (gzip, lazy)', vilagJsGz, null, 'B'),
     sor('World other files (raw, lazy)', vilagEgyeb, null, 'B'),
     sor('Everything a visitor downloads once the world is open', vilagNyitva, HARDENING_LIMITS.worldOpenTotal, 'B'),

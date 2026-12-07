@@ -132,7 +132,20 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       el.innerHTML = '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span></span>'
       el.querySelector('.vf-jelolo-fajta')!.textContent = fajta
       el.querySelector('.vf-jelolo-nev')!.textContent = nev
-      if (link) el.addEventListener('click', () => link.click(), { signal })
+      if (link) {
+        // the marker stands for its row's link: a plain click follows it, a click with a modifier or the middle button keeps the browser's own meaning (a new tab or window), as on the link itself
+        const kovet = (e: MouseEvent): void => {
+          const ujLap = e.button === 1 || e.ctrlKey || e.metaKey || e.shiftKey
+          if (ujLap && link instanceof HTMLAnchorElement && link.href) {
+            e.preventDefault()
+            window.open(link.href, '_blank', 'noopener')
+          } else if (e.button === 0) link.click()
+        }
+        el.addEventListener('click', kovet, { signal })
+        el.addEventListener('auxclick', (e) => {
+          if (e.button === 1) kovet(e)
+        }, { signal })
+      }
       gyoker.append(el)
       jelolok.push({ id, el, sor, link, w: 0, h: 0 })
     })

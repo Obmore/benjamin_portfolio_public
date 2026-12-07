@@ -29,9 +29,10 @@ test('sor and hibak: a null limit only reports, a number limit fails above it an
   assert.deepEqual(hibak(rows).map((r) => r.nev), ['c'])
 })
 
-test('formaz prints bytes as KB, seconds with one decimal', () => {
+test('formaz prints bytes as KB, seconds with two decimals (an overrun of a few hundredths shows)', () => {
   assert.equal(formaz(2048, 'B'), '2.00 KB (2048 B)')
-  assert.equal(formaz(1.84, 's'), '1.8 s')
+  assert.equal(formaz(1.84, 's'), '1.84 s')
+  assert.notEqual(formaz(5.53, 's'), formaz(5.5, 's'))
 })
 
 test('vilagAzElsoBetoltesben finds world URLs only, ignoring query and hash', () => {

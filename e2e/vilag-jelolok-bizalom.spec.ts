@@ -187,4 +187,12 @@ test('Bizalom markers: the five steps on the five nodes at every size, pointing 
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 60_000 }).toBe('bizonyitek')
   await expect(page.locator('.vf-jelolo[data-munka^="lepes-"]')).toHaveCount(0)
   await expect.poll(() => emelt(page)).toBeNull()
+
+  // last, as it ends the world: the "Sima nézet" key at a stop lands on that stop's own section of the plain page, not on the works section (the 2026-12-07 review, V-02)
+  await page.locator('button[data-vilag-sima]').click()
+  await expect(page.locator('html')).not.toHaveClass(/(^|\s)vilag-fooldal(\s|$)/, { timeout: 30_000 })
+  await expect
+    .poll(() => page.evaluate(() => Math.round(document.getElementById('vilag-bizonyitek')!.getBoundingClientRect().top)), { message: 'the plain Bizonyíték section is at the top', timeout: 30_000 })
+    .toBeLessThanOrEqual(120)
+  expect(await page.evaluate(() => document.getElementById('vilag-bizonyitek')!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-2)
 })

@@ -17,7 +17,7 @@ import { hudEpit } from './hud.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
 import { HOSSZU_NYOMAS, JATEK_ESEMENY, NEM_VILAG, UJRAGEPELES_HOSSZ, burstErosseg, burstErtek, cimKeret, cimMenu, cimTalalat, gepadatPont, honlapCella, honlapCellaKozep, honlapSarkok, kepre, nyomasFajta, ujragepeles, ujragepelesAllas, vilagKattintas, type JatekEsemeny, type JatekId } from './jatek.ts'
 import type { Jelenet, Kocka, Mutato, Szinek, Vetites } from './jelenet.ts'
-import { bizalomAdat, type BizalomAdat } from './bizalom.ts'
+import { VONAL_CSOPORT, bizalomAdat, type BizalomAdat } from './bizalom.ts'
 import { CSOPORT_MAX } from './cel.ts'
 import { kapcsolatAdat } from './kapcsolat.ts'
 import { betuRaszter, cimSorok } from './kapcsolat-raszter.ts'
@@ -182,6 +182,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
    */
   let munkaEmel: readonly number[] | null = null
   const munkaSuly = new Float32Array(CSOPORT_MAX).fill(1)
+  /** The same factors for the Bizalom line, except its own group (the lead-in, the links, the spine, the frame and the floor: bizalom.ts `VONAL_CSOPORT`), which never dims: one step lit, the line stays whole. */
+  const bizalomSuly = new Float32Array(CSOPORT_MAX).fill(1)
   /**
    * The camera director (owner decision 2026-12-01: the world frames its object beside the page's label, never under it): the free part of the screen the page asked for (Vilag.keret), in CSS px
    * of the viewport as the page sent it (made fractions of the canvas each frame, so an area sent before the canvas has its size, or across a resize, still lands), or null for the whole canvas;
@@ -409,8 +411,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     munkaK.csoportSuly = munkaSuly
     bizalomD = bizalomAdat(BIZALOM_LEPESEK)
     const bizalomK = new Kepzes(g, bizalomD, kp)
-    // the same eased brightness per group serves both marker stops: only one of the two scenes is the current one, and the page clears its pointing when the stop changes
-    bizalomK.csoportSuly = munkaSuly
+    // the same eased brightness per group serves both marker stops (only one of the two scenes is the current one, and the page clears its pointing when the stop changes); the Bizalom line's own group keeps full light
+    bizalomK.csoportSuly = bizalomSuly
     const uj = [munkaK, bizalomK, kJelenet]
     kesz('chapters')
     post = p
@@ -765,6 +767,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       munkaSuly[k] = Math.abs(cel - uj) < 0.004 ? cel : uj
       if (munkaSuly[k] !== cel) mozog = true
     }
+    bizalomSuly.set(munkaSuly)
+    bizalomSuly[VONAL_CSOPORT] = 1
     return mozog
   }
 

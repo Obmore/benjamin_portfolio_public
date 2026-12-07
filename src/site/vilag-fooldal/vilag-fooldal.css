@@ -478,6 +478,8 @@ html.vilag-fooldal [data-zarva][data-emel] {
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > h3::before {
   counter-increment: bemutato;
   content: '0' counter(bemutato);
+  /* the number is decoration (the heading's words are the name): an empty alternative text, so a screen reader does not read a stray "0"; a browser without it keeps the line above */
+  content: '0' counter(bemutato) / '';
   flex: none;
   font-size: 0.6em;
   letter-spacing: 0.06em;
@@ -557,6 +559,12 @@ html.vilag-fooldal [data-zarva][data-emel] {
 /* The form summary's own 16 px of margin came on top of the label's gap and the 44 px touch rows: the gap before it looked like a hole. */
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) .urlap {
   margin-block-start: 0;
+}
+
+/* Form mode (owner pick 2026-12-07, "Űrlap-mód"; cimkek-lap.ts `urlapMod`): while the Kapcsolat form is open the address field, its copy key, the answer line and the two links fold away and the label stands at the
+   top of the screen with the heading, the summary (which closes the form again) and the whole form. Closing the form brings the rows and the label's place back. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-urlap][data-cimke='be']:not(#nyitas) .cmz {
+  display: none;
 }
 
 /* a marker of a part with no link (a step of Bizalom) only points */
