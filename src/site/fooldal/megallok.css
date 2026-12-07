@@ -2,14 +2,10 @@
    vilag-elrendezes.css, which sits on top of this file) and as ordinary sections of the plain page, where the world does not run (phones, tablets, reduced motion, "Sima nézet", a weak or refused GPU, no script).
    The first part is the panel content (cards, rows, lists, steps), tuned for the world's narrow label; the second part is the plain page's own layout and type scale (`:root:not(.vilag-var)`). Tokens only; no motion. */
 :root .vf-megallok .vf-panel h2,
+:root .vf-megallok .vf-panel h3,
 :root .vf-megallok .vf-panel p,
-:root .vf-megallok .vf-panel ul {
-  margin: 0;
-}
-
 :root .vf-megallok .vf-panel ul,
-:root .vf-megallok .vf-panel ol,
-:root .vf-megallok .vf-panel h3 {
+:root .vf-megallok .vf-panel ol {
   margin: 0;
 }
 
@@ -98,6 +94,12 @@
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
   gap: 0 0.5rem;
+  align-items: baseline;
+}
+
+/* a link in a row is a grid item and would stretch to the cell: its underline would run past the words (342 px under a 129 px word); it is as wide as its words */
+:root .vf-megallok .vf-adat li > .lnk {
+  justify-self: start;
 }
 
 :root .vf-megallok .vf-cimke-szo,
