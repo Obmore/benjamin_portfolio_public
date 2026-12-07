@@ -586,6 +586,29 @@
     margin-inline: auto;
   }
 
+  /* The opening on a phone held upright. The world's first picture (the pulse and the window, src/vilag/jelfutas.ts) stands in the top third of the screen, about 35 % of the screen's height from its top, and
+     the opening's text is anchored to the screen's bottom. On a short screen (a phone with its browser bars, a small one) that text block is taller than the room under the picture, so the kicker and the headline
+     climbed over the bright specks and could not be read. The section now keeps the picture's room free (the top padding, 36 % of the screen from its top, the control bar included): on a short screen the block
+     under it makes the page longer instead of climbing over the picture, and on a tall one the block already stands lower, so nothing changes there. The spaces inside the block are tighter on a short screen,
+     so the headline, the lead and the key button still reach the first screen on the common sizes. Tokens only. */
+  @media (orientation: portrait) {
+    :root.vilag-var.vf-folyam #nyitas {
+      padding-block-start: max(1rem, calc(36svh + 0.5rem - var(--vf-sav-magassag, var(--vf-sav-alap))));
+    }
+  }
+
+  @media (orientation: portrait) and (max-height: 820px) {
+    :root.vilag-var.vf-folyam #nyitas .kick {
+      margin-block-end: 0.6rem;
+    }
+    :root.vilag-var.vf-folyam #nyitas .sub {
+      margin-block-start: 0.9rem;
+    }
+    :root.vilag-var.vf-folyam #nyitas .acts {
+      margin-block-start: 1.1rem;
+    }
+  }
+
   /* the control bar's top row is a soft veil over the world (vilag-sav/sav.css); here a card's lines would pass under it and under the keys on it, so on a touch screen it is solid like the chapter rail below it */
   :root.vilag-var.vf-folyam .vsav-sor {
     background: var(--papir);

@@ -211,6 +211,42 @@ test.describe('a tablet (820 x 1180, touch): the card keeps to the left of the c
   })
 })
 
+test.describe('small and short phones, held upright (touch): nothing hangs off the screen, the opening text clears the picture', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  // A real phone is often 360 px wide and, with its browser bars, 640 to 700 px high; an old small one is 320. The top row (name, plain-page key, menu key) hung off the screen at 320 px and touched its edge at 360 px;
+  // and on a short screen the opening's kicker and headline lay over the world's first picture (which stands in the top third) and could not be read.
+  test('F5: the top row fits, the opening text starts under the picture, no sideways overflow', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto('/')
+    await vilagNyitva(page)
+    for (const [w, h] of [
+      [320, 568],
+      [360, 640],
+      [360, 740],
+      [390, 664],
+      [430, 932],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.waitForTimeout(600)
+      const g = await page.evaluate(() => {
+        const r = (s: string) => document.querySelector<HTMLElement>(s)!.getBoundingClientRect()
+        return { menu: r('.vsav-menu-gomb').right, marka: r('.vsav-marka').left, kick: r('#nyitas .kick').top, h1: r('#nyitas .h1').bottom, acts: r('#nyitas .acts').top, sw: document.documentElement.scrollWidth, iw: innerWidth }
+      })
+      expect(g.iw, `${w}x${h}: the viewport is the size asked for`).toBe(w)
+      expect(g.sw, `${w}x${h}: no sideways overflow`).toBeLessThanOrEqual(w)
+      expect(g.menu, `${w}x${h}: the menu key keeps a margin to the screen's edge`).toBeLessThanOrEqual(w - 8)
+      expect(g.marka, `${w}x${h}: the name keeps a margin to the screen's left edge`).toBeGreaterThanOrEqual(8)
+      // the world's first picture ends about 35 % down the screen: the opening text starts under 36 % (+ 8 px)
+      expect(g.kick, `${w}x${h}: the kicker starts under the picture`).toBeGreaterThanOrEqual(Math.floor(h * 0.36) + 8 - 2)
+      // the key button is on the first screen on the common sizes (it may reach the fold on the smallest)
+      if (h >= 640) expect(g.acts, `${w}x${h}: the key button starts on the first screen`).toBeLessThan(h - 16)
+    }
+  })
+})
+
 test.describe('a desktop (mouse): the pinned label layer is unchanged', () => {
   test('F4: no flow flag, the label layer is there', async ({ page }) => {
     await page.addInitScript(() => {
