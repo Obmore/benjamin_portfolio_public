@@ -5,9 +5,12 @@ import { MUNKAIM_KAPCSOLAT, MUNKAIM_OLDAL } from '../src/content/munkaim'
 import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG } from '../src/content/bemutatok'
 import { MUNKAK, SAJAT_HONLAP, teny, technikaCimkek, type MunkaId } from '../src/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '../src/content/tapasztalat'
+import { KALAND } from '../src/content/kaland'
+import { MINTAK } from '../src/content/mintak'
 import { waitForPageFonts } from './fonts'
 
-// /munkaim/ on the Grafit layer (PR 7, spec 40): the page header, the demo cards, two work blocks and "Ez a honlap" on the signal line, "Évek" (the former /tapasztalat/) and the shared contact end.
+// /munkaim/ (PR 7, spec 40; the world's look since 2026-12-07): the page header with the world's still, the demo cards, two work blocks and "Ez a honlap", "Évek" (the former
+// /tapasztalat/) and the shared contact end.
 // The Rollin block's keys and scene have their own spec (rollin.spec.ts); the old addresses' redirects are checked at the end.
 
 const PAGE = '/munkaim/'
@@ -230,27 +233,26 @@ test.describe('/munkaim/: pills and tags', () => {
     expect(await page.locator('.mb-cim').first().evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
   })
 
-  test('the halo is a dark-theme wash only: no strength in the light theme, 16 % in the dark (the key and the system alike), a background layer under every line and word', async ({ page, browser }) => {
+  test('the world\'s still beside the headline: the demo machine\'s 480 readings as one lit trace, its highest and lowest reading named with the world\'s own labels, hidden from assistive technology', async ({ page }) => {
     await open(page)
-    const strength = (p: Page) => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--halop').trim())
-    // the key's two states (the stored choice sets data-tema on the root)
-    await page.evaluate(() => (document.documentElement.dataset.tema = 'vilagos'))
-    expect(await strength(page)).toBe('0%')
-    await page.evaluate(() => (document.documentElement.dataset.tema = 'sotet'))
-    expect(await strength(page)).toBe('16%')
-    expect(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/^radial-gradient\(/)
-    // it is a background of the page's own face (never a layer over a line or a word), drawn once at the top
-    expect(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundRepeat)).toBe('no-repeat, repeat')
-    expect(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundSize)).toBe('100% 340px, auto')
-    // with no stored choice the system decides (the media rule)
-    for (const [scheme, want] of [['dark', '16%'], ['light', '0%']] as const) {
-      const context = await browser.newContext({ colorScheme: scheme })
-      const fresh = await context.newPage()
-      await fresh.goto(PAGE)
-      await fresh.evaluate(() => delete document.documentElement.dataset.tema)
-      expect(await strength(fresh), `system ${scheme}`).toBe(want)
-      await context.close()
-    }
+    const still = page.locator('.gk')
+    await expect(still).toHaveCount(1)
+    await expect(still).toHaveAttribute('aria-hidden', 'true')
+    // one trace (the lit line) of 480 points: the path's commands, M plus 479 L
+    const points = await page.locator('.gk-svg .vk-adat').evaluate((el) => (el.getAttribute('d')!.match(/[ML]/g) ?? []).length)
+    expect(points).toBe(MINTAK.gepadat.ertekek.length)
+    const F = KALAND.gepadat.feliratok
+    const values = MINTAK.gepadat.ertekek
+    const hi = values.indexOf(Math.max(...values))
+    const lo = values.indexOf(Math.min(...values))
+    await expect(page.locator('.gk-cimke')).toHaveText([F.csucs(hi), F.melypont(lo)])
+    // from 1100 px it stands beside the headline, right of the text column; below it, under the introduction
+    const [h1, gk] = await Promise.all([rect(page, 'h1'), rect(page, '.gk')])
+    expect(gk.left, 'beside the headline').toBeGreaterThanOrEqual(h1.right - 1)
+    expect(gk.top, 'level with the head').toBeLessThan(h1.bottom + 200)
+    await open(page, 768)
+    const [bev, gk2] = await Promise.all([rect(page, '.mb-bev'), rect(page, '.gk')])
+    expect(gk2.top, 'under the introduction').toBeGreaterThanOrEqual(bev.bottom)
   })
 
   test('the arrow moves only where motion is allowed', async ({ page, browser }) => {
@@ -266,7 +268,7 @@ test.describe('/munkaim/: pills and tags', () => {
   for (const width of [320, 360, 390, 768, 1280]) {
     test(`the pills and tags wrap inside the page at ${width}px`, async ({ page }) => {
       await open(page, width)
-      for (const selector of ['.ank a', '.mb-cta', '.mb-tag', '.mb-fajta']) {
+      for (const selector of ['.ank a', '.mb-cta', '.mb-tag', '.mb-fajta', '.gk-cimke']) {
         for (const box of await page.locator(selector).evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) {
           expect(box.left, `${selector} at ${width}`).toBeGreaterThanOrEqual(0)
           expect(box.right, `${selector} at ${width}`).toBeLessThanOrEqual(width)
@@ -281,36 +283,14 @@ test.describe('/munkaim/: pills and tags', () => {
   }
 })
 
-test.describe('/munkaim/: the signal line', () => {
-  for (const width of [1280, 1024, 768, 360]) {
-    test(`a tap runs from the spine to each screen's entry square, and "Ez a honlap" is on the line (${width}px)`, async ({ page }) => {
+test.describe('/munkaim/: the world\'s look (2026-12-07)', () => {
+  test('the old page\'s signal line is gone: no lane, no tap to a screen, no bracket, no tap into the diagram, no entry square drawn', async ({ page }) => {
+    for (const width of [1280, 360]) {
       await open(page, width)
-      const spine = await rect(page, '.sp-l .sp')
-      const centre = (spine.left + spine.right) / 2
-      for (const m of MUNKAK) {
-        const tap = await rect(page, `#munka-${m.id} .mb-tap`)
-        const entry = await rect(page, `#munka-${m.id} .adl-bel`)
-        expect(tap.left, `${m.id}: the tap starts on the spine`).toBeLessThanOrEqual(centre + 0.5)
-        expect(tap.left, `${m.id}: the tap starts on the spine`).toBeGreaterThanOrEqual(spine.left - 0.5)
-        expect(Math.abs(tap.right - entry.left), `${m.id}: the tap ends at the entry square`).toBeLessThanOrEqual(1)
-        expect(Math.abs((tap.top + tap.bottom) / 2 - (entry.top + entry.bottom) / 2), `${m.id}: level with the square`).toBeLessThanOrEqual(1.5)
-      }
-      const h3 = await rect(page, '#munka-sajat-honlap .mb-h3')
-      const brk = await rect(page, '#munka-sajat-honlap .mb-brk')
-      if (width >= 727) {
-        // The line leaves the spine level with the H3, turns down and returns at the Technika line: a bracket that never covers text.
-        const tech = await rect(page, '#munka-sajat-honlap .mb-tech')
-        expect(brk.top, 'the bracket opens at the H3 level').toBeLessThanOrEqual(h3.top + h3.height / 2 + 1)
-        expect(brk.top).toBeGreaterThanOrEqual(h3.top)
-        expect(brk.bottom, 'and returns at the Technika line').toBeGreaterThanOrEqual(tech.top)
-        expect(brk.bottom).toBeLessThanOrEqual(tech.bottom + 1)
-        expect(brk.right, 'it stays 12 px clear of the text').toBeLessThanOrEqual(h3.left - 11)
-      } else {
-        // Too narrow a lane: one node on the spine, level with the H3.
-        expect(brk.width).toBeLessThanOrEqual(1)
-      }
-    })
-  }
+      await expect(page.locator('.sp-l, .mb-tap, .mb-brk, .ev-tap, .earth')).toHaveCount(0)
+      expect(await page.locator('.adl-bel').evaluateAll((e) => e.every((x) => getComputedStyle(x).display === 'none')), `${width}`).toBe(true)
+    }
+  })
 })
 
 test.describe('/munkaim/: Évek', () => {
@@ -353,10 +333,6 @@ test.describe('/munkaim/: Évek', () => {
         if (p.veg === undefined) await expect(page.locator('.ev-kan').nth(i)).toHaveAttribute('data-tart', '')
         else await expect(page.locator('.ev-kan').nth(i)).not.toHaveAttribute('data-tart', /.*/)
       }
-      // the tap ends in the node at the axis's left end, level with the rule
-      const tap = await rect(page, '.ev-tap')
-      expect(Math.abs(tap.right - axis.left)).toBeLessThanOrEqual(1)
-      expect(Math.abs((tap.top + tap.bottom) / 2 - (axis.bottom - 0.5))).toBeLessThanOrEqual(1)
     })
   }
 

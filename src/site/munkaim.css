@@ -7,6 +7,7 @@
    operated, red = the signal) and no colour is new. Markup: src/site/pages/Munkaim.tsx. */
 
 @import "./jogi.css";
+@import "./aloldal/munkak.css";
 @import "./elemek/adatlap.css";
 @import "./elemek/bemutato-kartyak.css";
 @import "./elemek/cimmezo.css";

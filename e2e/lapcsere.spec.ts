@@ -146,7 +146,7 @@ test.describe('legal pages, no-preference', () => {
       const problems = watchErrors(page)
       await page.goto('/', { waitUntil: 'networkidle' })
       await clickAndSettle(page, page.locator(`footer a[href="${url}"]`), url)
-      await clickAndSettle(page, page.locator('header a.mklink'), '/')
+      await clickAndSettle(page, page.locator('header a.al-marka'), '/')
       expect(problems).toEqual([])
     })
   }
@@ -156,7 +156,7 @@ test.describe('legal pages, no-preference', () => {
     const problems = watchErrors(page)
     await page.goto('/megrendeles/', { waitUntil: 'networkidle' })
     await clickAndSettle(page, page.locator('#szolgaltatas-termekleiras a.adl-link[href="/aszf/#elso-resz"]'), '/aszf/#elso-resz')
-    await clickAndSettle(page, page.locator('header a.mklink'), '/')
+    await clickAndSettle(page, page.locator('header a.al-marka'), '/')
     expect(problems).toEqual([])
   })
 
@@ -182,7 +182,7 @@ test.describe('legal pages, no-preference', () => {
     const problems = watchErrors(page)
     await page.goto('/impresszum/', { waitUntil: 'networkidle' })
     await clickAndSettle(page, page.locator('.ph-nyelv a[href="/en/imprint/"]'), '/en/imprint/')
-    await clickAndSettle(page, page.locator('header a.mklink'), '/')
+    await clickAndSettle(page, page.locator('header a.al-marka'), '/')
     expect(problems).toEqual([])
   })
 })
