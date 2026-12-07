@@ -33,3 +33,181 @@ html.vilag-fooldal .foot {
     view-transition-name: vilag;
   }
 }
+
+/* The markers on the world's objects (jelolok-lap.ts, owner pick 2026-12-07): a ring on a screen's top edge, a stem and a short tag (the kind and the name); the tag stands up and to the right
+   (data-oldal j/b = right/left of the stem, f/l = above/below the ring: the script picks the side that has room). The layer follows the type scale of the screen (em from one clamp), so the rings,
+   stems and tags grow together. The tag shows for the screen the camera is at and for the ones the visitor points at; when the visitor points at some, the others dim. Opaque tag backing
+   (--lap, a 1px --oldal border) as every label: contrast against what is really behind the text. Tokens only. */
+.vf-jelolok {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  font-size: clamp(0.8125rem, 0.3vw + 0.6rem, 1.1875rem);
+  line-height: 1.25;
+}
+
+.vf-jelolok[hidden],
+.vf-jelolo[hidden] {
+  display: none;
+}
+
+.vf-jelolo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  pointer-events: none;
+}
+
+.vf-jelolo-gyuru {
+  position: absolute;
+  left: -0.9em;
+  top: -0.9em;
+  box-sizing: border-box;
+  width: 1.8em;
+  height: 1.8em;
+  border: 2px solid var(--jel);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--papir) 60%, transparent);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.vf-jelolo-gyuru::before {
+  content: '';
+  position: absolute;
+  inset: 0.45em;
+  border-radius: 50%;
+  background: var(--jel);
+}
+
+.vf-jelolo-szal {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1.6em;
+  background: var(--jel);
+  opacity: 0;
+}
+
+.vf-jelolo-cimke {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125em;
+  padding: 0.45em 0.8em 0.55em;
+  border: 1px solid var(--oldal);
+  background: var(--lap);
+  white-space: nowrap;
+  pointer-events: none;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.vf-jelolo-fajta {
+  font-size: 0.8em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-halk);
+}
+
+.vf-jelolo-nev {
+  font-weight: 650;
+  color: var(--tinta);
+}
+
+.vf-jelolo[data-oldal^='j'] .vf-jelolo-cimke {
+  left: -1px;
+  border-left: 2px solid var(--jel);
+}
+
+.vf-jelolo[data-oldal^='b'] .vf-jelolo-cimke {
+  right: -1px;
+  border-right: 2px solid var(--jel);
+}
+
+.vf-jelolo[data-oldal$='f'] .vf-jelolo-cimke {
+  bottom: 2.5em;
+}
+
+.vf-jelolo[data-oldal$='f'] .vf-jelolo-szal {
+  bottom: 0.9em;
+}
+
+.vf-jelolo[data-oldal$='l'] .vf-jelolo-cimke {
+  top: 2.5em;
+}
+
+.vf-jelolo[data-oldal$='l'] .vf-jelolo-szal {
+  top: 0.9em;
+}
+
+.vf-jelolo[data-fokusz] .vf-jelolo-cimke,
+.vf-jelolo[data-emel] .vf-jelolo-cimke {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vf-jelolo[data-fokusz] .vf-jelolo-szal,
+.vf-jelolo[data-emel] .vf-jelolo-szal {
+  opacity: 1;
+}
+
+.vf-jelolo[data-emel] .vf-jelolo-gyuru {
+  background: var(--jel);
+}
+
+.vf-jelolo[data-emel] .vf-jelolo-gyuru::before {
+  background: var(--jel-tinta);
+}
+
+/* a work pointed at whose screen is out of the picture: its marker waits at the edge of the picture on the side the screen is on, a dashed ring and an arrow before the name */
+.vf-jelolo[data-szelen] .vf-jelolo-gyuru {
+  border-style: dashed;
+}
+
+.vf-jelolo[data-szelen='b'] .vf-jelolo-nev::before {
+  content: '← ';
+}
+
+.vf-jelolo[data-szelen='j'] .vf-jelolo-nev::before {
+  content: '→ ';
+}
+
+/* the visitor points at some works: the others' rings dim and their tags go out */
+.vf-jelolok[data-emelt] .vf-jelolo:not([data-emel]) .vf-jelolo-gyuru {
+  opacity: 0.45;
+}
+
+.vf-jelolok[data-emelt] .vf-jelolo:not([data-emel]) .vf-jelolo-cimke,
+.vf-jelolok[data-emelt] .vf-jelolo:not([data-emel]) .vf-jelolo-szal {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vf-jelolo-gyuru,
+  .vf-jelolo-cimke,
+  .vf-jelolo-szal {
+    transition: opacity 0.15s ease-out, background-color 0.15s ease-out;
+  }
+}
+
+/* the same pointing in the stop's own label: the proof row and its area light up (the label itself is src/site/fooldal/BizonyitekMegallo.tsx) */
+html.vilag-fooldal .vf-bizonyitekok li[data-emel] {
+  background: color-mix(in srgb, var(--jel) 14%, transparent);
+  box-shadow: -0.5rem 0 0 color-mix(in srgb, var(--jel) 14%, transparent), 0.5rem 0 0 color-mix(in srgb, var(--jel) 14%, transparent);
+}
+
+html.vilag-fooldal .vf-terulet[data-emel] {
+  border-block-start-color: var(--jel);
+}

@@ -90,6 +90,23 @@ export function utvonalHely(y: number, h: readonly Horgony[]): number {
   return a.p + ((y - a.y) / (b.y - a.y)) * (b.p - a.p)
 }
 
+/**
+ * The scroll offset that puts the route at `p`: the inverse of `utvonalHely` between the first and the last anchor (before the first: the first; past the last: the last; a `p` two anchors share:
+ * the first of them). The page keeps the visitor where they were on the route when a resize moves the anchors under an unchanged scroll offset.
+ */
+export function utvonalY(p: number, h: readonly Horgony[]): number {
+  if (h.length === 0) return 0
+  if (p <= h[0]!.p) return h[0]!.y
+  const utolso = h[h.length - 1]!
+  if (p >= utolso.p) return utolso.y
+  let i = 0
+  while (i + 1 < h.length && h[i + 1]!.p <= p) i++
+  const a = h[i]!
+  const b = h[i + 1]!
+  if (b.p <= a.p) return a.y
+  return a.y + ((p - a.p) / (b.p - a.p)) * (b.y - a.y)
+}
+
 export function aktualisMegallo(y: number, h: readonly Horgony[]): MegalloId {
   if (h.length === 0) return 'nyitas'
   let legjobb = h[0]!

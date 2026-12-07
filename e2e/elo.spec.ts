@@ -9,6 +9,7 @@ import { expect, test, type Page } from '@playwright/test'
 declare global {
   interface Window {
     __eloProba?: { kezdet?: number; kozt?: number }
+    __parNaplo?: { par: string | null; live: string | null }[]
   }
 }
 
@@ -17,6 +18,25 @@ const osztaly = (nev: string) => new RegExp(`(^|\\s)${nev}(\\s|$)`)
 
 async function opt(page: Page, proba: { kezdet?: number; kozt?: number } | null): Promise<void> {
   if (proba) await page.addInitScript((p) => { window.__eloProba = p }, proba)
+}
+
+/**
+ * Logs every change of the opening's pair (`data-par`) and of the readout's `aria-live` from the first parse on, in the page itself. The first pair stands for only AUTO.first ms (the test's `kezdet`)
+ * once the self-play is armed, and an assertion polls at its own pace (100 ms, then 250, 500, 1000), so a test that reads the pair "right after" the load class is a race with the runner's speed: the
+ * log is what a slow runner cannot miss.
+ */
+async function parNaplo(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const naplo: { par: string | null; live: string | null }[] = []
+    window.__parNaplo = naplo
+    const kovet = () => {
+      const par = document.querySelector('.opening')?.getAttribute('data-par') ?? null
+      const live = document.querySelector('.readout')?.getAttribute('aria-live') ?? null
+      const utolso = naplo.at(-1)
+      if (par !== null && (!utolso || utolso.par !== par || utolso.live !== live)) naplo.push({ par, live })
+    }
+    new MutationObserver(kovet).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-par', 'aria-live'] })
+  })
 }
 
 const par = (page: Page) => page.locator('.opening').getAttribute('data-par')
@@ -30,22 +50,20 @@ test.describe('a phone (390 x 844, touch) that allows motion', () => {
 
   test('E1: the first screen plays its pairs once and ends on the live one; the readout is silent meanwhile', async ({ page }) => {
     await opt(page, { kezdet: 300, kozt: 500 })
+    await parNaplo(page)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     await expect(html(page)).toHaveClass(osztaly('elo-var'))
     await expect(html(page)).toHaveClass(osztaly('jel-vege'), { timeout: 30_000 })
-    expect(await par(page)).toBe('honlap')
-    await expect.poll(() => readoutLive(page), { timeout: 10_000 }).toBe('off')
-    const lathatott: string[] = []
-    await expect
-      .poll(async () => {
-        const p = await par(page)
-        if (p && lathatott.at(-1) !== p) lathatott.push(p)
-        return p
-      }, { timeout: 20_000, intervals: [100] })
-      .toBe('gepadat')
-    expect(lathatott, 'each pair once, in the keys\' order').toEqual(['honlap', 'rendeles', 'gepkonyv', 'gepadat'])
+    await expect.poll(() => par(page), { timeout: 20_000, intervals: [100] }).toBe('gepadat')
     await expect.poll(() => readoutLive(page), { timeout: 10_000 }).toBe('polite')
+    // what the page showed, from the log: each pair once, in the keys' order, the readout silent from the first change on and speaking again at the live one
+    const naplo = await page.evaluate(() => window.__parNaplo ?? [])
+    const lathatott = naplo.map((n) => n.par).filter((p, i, a) => p !== a[i - 1])
+    expect(lathatott, 'each pair once, in the keys\' order').toEqual(['honlap', 'rendeles', 'gepkonyv', 'gepadat'])
+    const jatek = naplo.slice(naplo.findIndex((n) => n.par === 'rendeles'), naplo.findIndex((n) => n.par === 'gepadat'))
+    expect(jatek.length).toBeGreaterThanOrEqual(2)
+    expect(jatek.every((n) => n.live === 'off'), 'the readout is silent while the pairs play').toBe(true)
     await page.waitForTimeout(1500)
     expect(await par(page), 'it ends on the live pair and stays').toBe('gepadat')
   })

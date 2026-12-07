@@ -65,6 +65,17 @@ export interface TargyHely {
   horgony: { x: number; y: number } | null
   /** The object's whole screen box where `doboz` is only its part inside the free area (Honlap, Kapcsolat); left out where `doboz` is the whole object or, for the Bemutatók stop, the free area itself. A test aid: the e2e spec checks that the world frames the object inside the free area. */
   teljes?: { x0: number; y0: number; x1: number; y1: number }
+  /** The parts of the object a page marker can stand on, each with its own box and anchor (the works station: one per screen, in the station's order). Left out where the object has no parts. */
+  reszek?: readonly TargyReszlet[]
+}
+
+/** One part of an object (a screen of the works station): its place in the station's order, the work's own id, its screen box, the point a marker's stem ends at, and whether the camera is at it. */
+export interface TargyReszlet {
+  i: number
+  id: string
+  doboz: { x0: number; y0: number; x1: number; y1: number }
+  horgony: { x: number; y: number } | null
+  fokusz: boolean
 }
 
 /** A loading stage the loader scene counts. */
@@ -121,6 +132,8 @@ export interface Allapot {
   }
   /** The object boxes the page's label layer got last (Beallitas.targyak), CSS px of the viewport; empty while none is on screen. A test aid: the e2e spec checks that a label never covers its object. */
   targyak: readonly TargyHely[]
+  /** The works station's screens the page points at (indices; null: none) and the eased brightness factor of each screen (1: full light). A test aid: the e2e spec checks that pointing at a marker dims the others. */
+  munkak: { emel: readonly number[] | null; suly: readonly number[] }
   /** The part of the screen the scenes are drawn into right now (the camera director, `Vilag.keret`, eased), CSS px of the viewport; null: the whole canvas. */
   keret: { x0: number; y0: number; x1: number; y1: number } | null
 }

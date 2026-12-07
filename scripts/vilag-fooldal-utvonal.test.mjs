@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, munkaHely, utvonalHely } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, munkaHely, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
 import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
@@ -182,3 +182,22 @@ test('horgonyok felulrol: every stop is anchored at its top under the bar, howev
   assert.ok(p > MEGALLO_P[MEGALLOK[1]] && p < MEGALLO_P[MEGALLOK[2]], 'between the two stops')
   assert.equal(aktualisMegallo(felulrol[3].y, felulrol), MEGALLOK[3])
 })
+
+test('utvonalY: the inverse of utvonalHely, so a resize keeps the visitor at the same place on the route (the anchors move, the route position stays)', () => {
+  assert.equal(utvonalY(0.5, []), 0)
+  const kicsi = horgonyok(MEGALLOK.map((id, i) => ({ id, teteje: i * 700, magassag: 700 })), 700, (N - 1) * 700)
+  const nagy = horgonyok(MEGALLOK.map((id, i) => ({ id, teteje: i * 1100, magassag: 1100 })), 1100, (N - 1) * 1100)
+  // at every stop and between stops: from a scroll offset of the small layout to its route position, and back from the big layout's anchors to the same position
+  for (const y of [0, 350, 700, 1234, 2100, 2800, (N - 1) * 700]) {
+    const p = utvonalHely(y, kicsi)
+    assert.ok(Math.abs(utvonalY(p, kicsi) - y) < 1e-6, `round trip at ${y}`)
+    const y2 = utvonalY(p, nagy)
+    assert.ok(Math.abs(utvonalHely(y2, nagy) - p) < 1e-9, `the same place on the big layout from ${y}`)
+  }
+  // a stop's own position lands on that stop's anchor in the other layout
+  for (const h of kicsi) assert.equal(utvonalY(h.p, nagy), nagy.find((x) => x.id === h.id).y)
+  // outside the route: the first and the last anchor
+  assert.equal(utvonalY(-1, nagy), nagy[0].y)
+  assert.equal(utvonalY(2, nagy), nagy[N - 1].y)
+})
+
