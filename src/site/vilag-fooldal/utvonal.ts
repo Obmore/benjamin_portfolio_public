@@ -104,3 +104,15 @@ export function aktualisMegallo(y: number, h: readonly Horgony[]): MegalloId {
   }
   return legjobb.id
 }
+
+/**
+ * The stop the page is at in the touch layout (felulrol anchors): the last stop whose anchor is at or before the scroll offset plus `elore`. Between two anchors the screen shows the end of one stop's
+ * card and then the next stop's window; the stop changes when the card's bottom edge (the next section's top) passes the middle of the screen: `elore` = half the screen minus the control bar.
+ * The nearest-anchor rule of `aktualisMegallo` would keep naming the next stop while the visitor is still reading the last lines of a long card, or the one before while the next window is up.
+ */
+export function aktualisMegalloFolyam(y: number, h: readonly Horgony[], elore: number): MegalloId {
+  if (h.length === 0) return 'nyitas'
+  let ki = h[0]!
+  for (const a of h) if (a.y <= y + Math.max(0, elore)) ki = a
+  return ki.id
+}

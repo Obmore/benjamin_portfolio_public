@@ -126,6 +126,17 @@ test.describe('a phone (390 x 844, touch): the flow layout', () => {
       expect(k!.y0, `${id}: the frame starts under the control bar`).toBeGreaterThanOrEqual(Math.floor(m.sav) - 1)
     }
 
+    // the stop the page is at (the chapter rail, the frame) follows the card on screen: the Eset card read to its last screen is still Eset, and the next stop is current once that card ends above the middle
+    const hol = await page.evaluate(() => {
+      const sec = document.querySelector<HTMLElement>('[data-vilag-megallo="honlap"]')!
+      const kovetkezo = document.querySelector<HTMLElement>('[data-vilag-megallo="bizonyitek"]')!
+      return { alja: sec.getBoundingClientRect().bottom + scrollY, kovetkezo: kovetkezo.getBoundingClientRect().top + scrollY, ih: innerHeight }
+    })
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(hol.alja - hol.ih * 0.7))
+    await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { message: 'the Eset card ends below the middle of the screen: still Eset' }).toBe('honlap')
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(hol.alja - hol.ih * 0.3))
+    await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.aktualis()), { message: 'the Eset card ends above the middle of the screen: the next stop' }).toBe('bizonyitek')
+
     // the fingers: from the Bemutatók stop on, four swipes that begin on the card; the point under the finger has no scroller above it, and every swipe moves the page and the camera on
     await megallohoz(page, 'bemutatok')
     const alatta = await page.evaluate(() => {
