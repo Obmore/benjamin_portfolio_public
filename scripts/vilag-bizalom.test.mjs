@@ -7,7 +7,7 @@ import path from 'node:path'
 import test, { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { BIZ, bizalomAdat, csomopontX } from '../src/vilag/bizalom.ts'
+import { BIZ, VONAL_CSOPORT, bizalomAdat, csomopontX } from '../src/vilag/bizalom.ts'
 import { CSOPORT_MAX, VONAL_RETEG, celSarkok } from '../src/vilag/cel.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -34,6 +34,33 @@ test('bizalom: one node per step of the label\'s "Hogyan megy" row (the engine\'
   assert.equal(a.celok.filter((c) => c.gyuru).length, N, 'one ring per node')
   assert.throws(() => bizalomAdat(1), /at least two nodes/)
   assert.throws(() => bizalomAdat(2.5), /at least two nodes/)
+  assert.doesNotThrow(() => bizalomAdat(VONAL_CSOPORT))
+  assert.throws(() => bizalomAdat(VONAL_CSOPORT + 1), /at most/, 'one group per node, the last group is the line')
+})
+
+test('bizalom: node i is group i (the page lights one step and the others fall back), the line itself is the last group and never dims, and each node has a box and an anchor for the page\'s marker', () => {
+  const a = bizalomAdat(N)
+  assert.equal(VONAL_CSOPORT, CSOPORT_MAX - 1)
+  for (let i = 0; i < N; i++) {
+    const csomo = a.celok.filter((c) => c.csoport === i)
+    assert.ok(csomo.length >= 3, `node ${i} has its ring, its core and its tick`)
+    assert.ok(csomo.every((c) => c.a[0] === csomopontX(i, N)), `every target of group ${i} stands on node ${i}`)
+  }
+  const vonal = a.celok.filter((c) => c.csoport === VONAL_CSOPORT)
+  assert.equal(vonal.length, N - 1 + 2, 'the links between the nodes, the lead-in and the lead-out')
+  assert.ok(a.celok.every((c) => c.csoport !== undefined && (c.csoport === VONAL_CSOPORT || (c.csoport >= 0 && c.csoport < N))), 'no target without a group')
+  for (let i = 0; i < N; i++) {
+    const sarkok = a.csomoSarkok(i)
+    assert.equal(sarkok.length, 4)
+    const x = sarkok.map((s) => s[0])
+    const y = sarkok.map((s) => s[1])
+    assert.ok(Math.min(...x) < csomopontX(i, N) && Math.max(...x) > csomopontX(i, N), 'the box straddles the node')
+    assert.ok(Math.min(...y) <= -BIZ.tick + 1e-9 && Math.max(...y) >= BIZ.tick - 1e-9, 'the box is as tall as the tick')
+    assert.ok(Math.min(...x) >= a.doboz.x0 && Math.max(...x) <= a.doboz.x1 && Math.min(...y) >= a.doboz.y0 && Math.max(...y) <= a.doboz.y1, 'inside the scene\'s box')
+    assert.deepEqual(a.csomoHorgony(i), [csomopontX(i, N), BIZ.tick, 0], 'the anchor is the top of the tick')
+  }
+  // neighbouring boxes do not overlap, so two markers never point at the same place
+  for (let i = 1; i < N; i++) assert.ok(a.csomoSarkok(i)[0][0] > a.csomoSarkok(i - 1)[1][0], `box ${i} starts after box ${i - 1} ends`)
 })
 
 test('bizalom: the scene carries no data: no label, no sample, no value, no light, and the scene is a formation scene of the engine\'s shape', () => {

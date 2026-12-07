@@ -2,13 +2,16 @@ import { expect, test, type Page } from '@playwright/test'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
 // Concept B "Jelölők a világban" (owner pick 2026-12-07), first and second step: the Bizonyíték stop. The label is a docked column (top left under the control bar, a fluid width, no inner scroll) with its two
-// areas as an accordion, one open at a time (teruletek-lap.ts); pointing at a shut area's heading points at its works in the world. Each proof row of the stop's label gets a marker on its screen of the works station (a ring on the
+// areas as an accordion, one open at a time (harmonika-lap.ts); pointing at a shut area's heading points at its works in the world. Each proof row of the stop's label gets a marker on its screen of the works station (a ring on the
 // screen's top edge, a stem and a tag), pointing at a marker or at its row points at the other and lets the world dim the other screens, a click on a marker is a click on the row's link.
 // One world load for every check (each world load is the costly part on the CI's software renderer). The CI runner is about 4.6 times slower than a developer machine here (a 68 s run took
 // more than 300 s there), and every window resize makes the world draw frames at the new size and ease the camera again: so the geometry is read at two widths only (1280 and 1920), the
 // largest width (2560) is used only for the type size (a CSS value that needs no settled world; it and the accordion are the second test of this file), and the steps that move the page (Tab) come last. Chromium on SwiftShader, the world admitted
 // through the CI hook, as in e2e/vilag-panelek.spec.ts. Geometry is tested with numbers (getBoundingClientRect, allapot()), never with pixels.
 test.describe.configure({ timeout: 600_000 })
+
+/** The headings of the Bizonyíték label's two areas (the stop's accordion buttons; Bizalom has its own, e2e/vilag-jelolok-bizalom.spec.ts). */
+const BIZ_GOMB = '[data-vilag-megallo="bizonyitek"] .vf-szakasz-gomb'
 
 type Doboz = { x0: number; y0: number; x1: number; y1: number }
 
@@ -90,7 +93,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     expect(dokk.w / w).toBeGreaterThan(0.18)
     expect(dokk.w / w).toBeLessThan(0.3)
     expect(dokk.gorget, 'no scroll inside the label').toBeLessThanOrEqual(1)
-    expect(await page.locator('.vf-terulet-gomb').evaluateAll((els) => els.map((e) => e.getAttribute('aria-expanded')))).toEqual(['true', 'false'])
+    expect(await page.locator(BIZ_GOMB).evaluateAll((els) => els.map((e) => e.getAttribute('aria-expanded')))).toEqual(['true', 'false'])
     expect(await page.locator('.vf-terulet:not([data-zarva])').count()).toBe(1)
     // the focused screen's marker: its ring stands on the screen's anchor, its tag is inside the screen and clear of the pinned label
     // (the marker itself is a 0 x 0 point at the anchor; its ring and tag are what shows)
@@ -152,7 +155,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   const rejtett = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].find((e) => e.hidden)?.dataset.munka ?? null)
   if (rejtett) {
     // (its row may be in the shut area: the heading opens it)
-    const zart = page.locator(`.vf-terulet[data-zarva]:has(li[data-munka="${rejtett}"]) .vf-terulet-gomb`)
+    const zart = page.locator(`.vf-terulet[data-zarva]:has(li[data-munka="${rejtett}"]) .vf-szakasz-gomb`)
     if ((await zart.count()) > 0) await zart.click()
     await page.locator(`.vf-bizonyitekok li[data-munka="${rejtett}"] a`).hover()
     const szel = page.locator(`.vf-jelolo[data-munka="${rejtett}"]`)
@@ -169,7 +172,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await page.mouse.move(1500, 150)
 
   // the focused screen's area is the open one again (the accordion has its own test below): its row is what the keyboard step focuses
-  if ((await page.locator('.vf-terulet-gomb').nth(0).getAttribute('aria-expanded')) === 'false') await page.locator('.vf-terulet-gomb').nth(0).click()
+  if ((await page.locator(BIZ_GOMB).nth(0).getAttribute('aria-expanded')) === 'false') await page.locator(BIZ_GOMB).nth(0).click()
   await page.mouse.move(1500, 150)
 
   // a click on a marker is a click on its row's link (the link's own handler runs; the test only counts it and keeps the page here)
@@ -198,10 +201,10 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     expect(await page.evaluate(() => document.activeElement?.closest('.vf-jelolok') ?? null)).toBeNull()
   }
 
-  // away from the stop the layer is gone and the world's light is back (a Tab into a later stop's label may have moved the page already; the jump is the same)
+  // away from the stop the layer is gone and the world's light is back (a Tab into a later stop's label may have moved the page already; the jump is the same). Kapcsolat has no markers (Bizalom has its own, e2e/vilag-jelolok-bizalom.spec.ts)
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  await page.evaluate(() => window.__vilagFooldal!.ugrik('bizalom'))
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 60_000 }).toBe('bizalom')
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('kapcsolat'))
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 60_000 }).toBe('kapcsolat')
   await expect(page.locator('.vf-jelolok')).toBeHidden()
 })
 
@@ -212,7 +215,7 @@ test('Bizonyíték label: the two areas are an accordion, one open at a time, th
   await vilagNyit(page)
   await bizonyitekhez(page)
   await reszek(page)
-  const gomb = page.locator('.vf-terulet-gomb')
+  const gomb = page.locator(BIZ_GOMB)
   const emelt = () => page.evaluate(() => (window.__vilagFooldal!.vilag()!.allapot().munkak.emel ?? []).length)
   // one area open at a time; a click on the shut one's heading opens it and shuts the other; pointing at a shut area's heading lights its works in the world and its heading
   expect(await gomb.evaluateAll((els) => els.map((e) => e.getAttribute('aria-expanded')))).toEqual(['true', 'false'])

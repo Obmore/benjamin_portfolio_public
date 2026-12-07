@@ -1,6 +1,6 @@
-// The page side of the world's markers (owner pick 2026-12-07, concept B "Jelölők a világban": the world's objects carry the words, not one card hanging beside them). The first stop to get them is
+// The page side of the world's markers (owner pick 2026-12-07, concept B "Jelölők a világban": the world's objects carry the words, not one card hanging beside them). The first stop to get them was
 // Bizonyíték: each proof row of the stop's label (`li[data-munka]`: the kind, the name, the link) gets a marker on its screen of the works station, a ring on the screen's top edge with a stem and a short
-// tag (the kind and the name). The label stays the page's real HTML and the way in for the keyboard and the screen reader; the markers are the same links drawn where the work stands, so they are
+// tag (the kind and the name); the second is Bizalom: each step of "Hogyan megy" gets a marker on its node of the line (the time and the step's name; a step has no link, so its marker only points). The label stays the page's real HTML and the way in for the keyboard and the screen reader; the markers are the same links drawn where the work stands, so they are
 // `aria-hidden` and out of the Tab order. Pointing at either one (a marker, a proof row, or an area's whole block) points at the other and asks the world, with the `vilag:jatek` event (`munkak`,
 // `forras: 'lap'`), to let the other screens dim; a click on a marker is a click on its row's link. Positions come from the world's per-screen boxes (`TargyHely.reszek`); a screen outside the free
 // area (under the label, off the canvas) has no marker. The layer is one aria-hidden element over the canvas; the world's own words stay the world's.
@@ -9,10 +9,27 @@ import type { Doboz } from '../../vilag/cimkek.ts'
 import type { TargyHely, TargyReszlet } from '../../vilag/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 
-/** The stop whose proof rows get markers. */
-const MEGALLO = 'bizonyitek'
-const SOROK = `[data-vilag-megallo="${MEGALLO}"] .vf-bizonyitekok li[data-munka]`
-const TERULET = `[data-vilag-megallo="${MEGALLO}"] .vf-terulet`
+/** What a stop with markers is made of: its rows in the label and what its markers say. `munka` of a row is the id of the world's part (`TargyReszlet.id`) it stands for. */
+interface Megallo {
+  /** The stop's id (the label's `data-vilag-megallo`, and the id of the object that carries the parts). */
+  id: string
+  /** The rows of the label, one per part of the world's object. */
+  sorok: string
+  /** The block of the label a row belongs to (an area): pointing at its heading points at all its rows; null: none. */
+  blokk: string | null
+  /** The marker's small line (the kind, the time) and its name, read from the row. */
+  fajta: string
+  nev: string
+  /** The row's link, which a click on the marker follows; false: the rows have none and the markers only point. */
+  link: boolean
+  /** The parts' ids in the object's order, left to right (for the side a part with no box is on); null: the rows' own order. */
+  sorrend: readonly string[] | null
+}
+const MEGALLOK: Readonly<Record<string, Megallo>> = {
+  bizonyitek: { id: 'bizonyitek', sorok: '.vf-bizonyitekok li[data-munka]', blokk: '.vf-terulet', fajta: '.vf-fajta', nev: 'a', link: true, sorrend: ALLOMAS_MUNKAK },
+  bizalom: { id: 'bizalom', sorok: '.vf-lepesek li[data-munka]', blokk: '.vf-folyamat', fajta: '.vf-cimke-szo', nev: 'strong', link: false, sorrend: null },
+}
+const celSel = (m: Megallo, resz: string): string => `[data-vilag-megallo="${m.id}"] ${resz}`
 /** A marker stays this far (CSS px) inside the free area's edges. */
 const BELUL = 12
 
@@ -31,7 +48,7 @@ interface Jelolo {
   id: string
   el: HTMLButtonElement
   sor: HTMLElement
-  link: HTMLElement
+  link: HTMLElement | null
   /** The tag's size (CSS px), measured when it is built and after a resize: it decides which side of the stem the tag stands on. */
   w: number
   h: number
@@ -52,7 +69,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
 
   let jelolok: Jelolo[] = []
   let reszek: readonly TargyReszlet[] = []
-  let aktualisId = ''
+  /** The stop the visitor is at, when it is one with markers. */
+  let megallo: Megallo | null = null
+  let lista: readonly TargyHely[] = []
   let emelt: readonly string[] | null = null
   let raf: number | null = null
   /** The layer's own font size in px (the markers' sizes are in em: the stem and the gap are read in it). */
@@ -78,37 +97,42 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     }
     gyoker.toggleAttribute('data-emelt', uj !== null)
     kerj()
-    document.querySelectorAll<HTMLElement>(TERULET).forEach((t) => t.toggleAttribute('data-emel', uj !== null && jelolok.some((j) => uj.includes(j.id) && t.contains(j.sor))))
+    if (megallo?.blokk) {
+      document.querySelectorAll<HTMLElement>(celSel(megallo, megallo.blokk)).forEach((t) => t.toggleAttribute('data-emel', uj !== null && jelolok.some((j) => uj.includes(j.id) && t.contains(j.sor))))
+    }
     kuld()
   }
 
   const idkFelol = (cel: EventTarget | null): readonly string[] | null => {
     if (!(cel instanceof Element)) return null
-    const sor = cel.closest<HTMLElement>(`${SOROK}, .vf-jelolo`)
+    if (!megallo) return null
+    const sor = cel.closest<HTMLElement>(`${celSel(megallo, megallo.sorok)}, .vf-jelolo`)
     if (sor?.dataset.munka) return [sor.dataset.munka]
-    const t = cel.closest<HTMLElement>(TERULET)
+    const t = megallo.blokk ? cel.closest<HTMLElement>(celSel(megallo, megallo.blokk)) : null
     if (!t) return null
     const mind = [...t.querySelectorAll<HTMLElement>('li[data-munka]')].map((l) => l.dataset.munka!).filter(Boolean)
     return mind.length > 0 ? mind : null
   }
 
   const epit = (): void => {
-    if (jelolok.length > 0) return
-    document.querySelectorAll<HTMLElement>(SOROK).forEach((sor) => {
+    if (jelolok.length > 0 || !megallo) return
+    const m = megallo
+    document.querySelectorAll<HTMLElement>(celSel(m, m.sorok)).forEach((sor) => {
       const id = sor.dataset.munka
-      const link = sor.querySelector<HTMLElement>('a')
-      if (!id || !link) return
-      const fajta = sor.querySelector('.vf-fajta')?.textContent?.trim() ?? ''
-      const nev = link.textContent?.trim() ?? ''
+      const link = m.link ? sor.querySelector<HTMLElement>('a') : null
+      if (!id || (m.link && !link)) return
+      const fajta = sor.querySelector(m.fajta)?.textContent?.trim() ?? ''
+      const nev = sor.querySelector(m.nev)?.textContent?.trim() ?? ''
       const el = document.createElement('button')
       el.type = 'button'
       el.className = 'vf-jelolo'
       el.tabIndex = -1
       el.dataset.munka = id
+      if (!link) el.dataset.pontos = ''
       el.innerHTML = '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span></span>'
       el.querySelector('.vf-jelolo-fajta')!.textContent = fajta
       el.querySelector('.vf-jelolo-nev')!.textContent = nev
-      el.addEventListener('click', () => link.click(), { signal })
+      if (link) el.addEventListener('click', () => link.click(), { signal })
       gyoker.append(el)
       jelolok.push({ id, el, sor, link, w: 0, h: 0 })
     })
@@ -128,9 +152,12 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     for (const j of jelolok) meretEgy(j)
   }
 
+  /** The place of part `id` in the object's order (left to right): the stop's own list, else the rows' order. */
+  const sorrendben = (id: string): number => (megallo?.sorrend ? megallo.sorrend.indexOf(id) : jelolok.findIndex((j) => j.id === id))
+
   const helyez = (): void => {
     raf = null
-    const aktiv = aktualisId === MEGALLO && reszek.length > 0
+    const aktiv = megallo !== null && reszek.length > 0
     gyoker.hidden = !aktiv
     if (!aktiv) return
     epit()
@@ -153,7 +180,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       j.el.toggleAttribute('data-fokusz', !!r && lathato && r.fokusz)
       if (szelen) {
         const fok = reszek.find((x) => x.fokusz)
-        const balra = h ? h.x < sz.x0 + BELUL : fok ? ALLOMAS_MUNKAK.indexOf(j.id as (typeof ALLOMAS_MUNKAK)[number]) < fok.i : true
+        const balra = h ? h.x < sz.x0 + BELUL : fok ? sorrendben(j.id) < fok.i : true
         const x = balra ? sz.x0 + BELUL + em : sz.x1 - BELUL - em
         const y = Math.min(sz.y1 - BELUL - em, Math.max(felso + BELUL + em, h?.y ?? fok?.horgony?.y ?? (felso + sz.y1) / 2))
         const fentSz = y - j.h - 2.5 * em >= felso + BELUL
@@ -197,15 +224,27 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     kerj()
   })
 
+  /** The parts the world hands over for the current stop. */
+  const reszekFrissit = (): void => {
+    reszek = megallo ? (lista.find((t) => t.id === megallo!.id)?.reszek ?? []) : []
+  }
+
   return {
-    targyak(lista) {
-      reszek = lista.find((t) => t.id === MEGALLO)?.reszek ?? []
+    targyak(uj) {
+      lista = uj
+      reszekFrissit()
       kerj()
     },
     aktualis(id) {
-      if (id === aktualisId) return
-      aktualisId = id
-      if (id !== MEGALLO) emel(null)
+      const uj = MEGALLOK[id] ?? null
+      if (uj === megallo) return
+      // another stop (or none): the pointing ends, the markers of the old stop go, and the new stop's are built when it first shows
+      emel(null)
+      for (const j of jelolok) j.el.remove()
+      jelolok = []
+      mert = false
+      megallo = uj
+      reszekFrissit()
       kerj()
     },
     frissit() {

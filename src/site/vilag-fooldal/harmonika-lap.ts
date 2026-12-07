@@ -1,0 +1,73 @@
+// The sections of a docked label as an accordion (owner pick 2026-12-07, concept B "Jelölők a világban", step 2 and after): in the world's docked column (cimkek-lap.ts, `data-cimke-dokk`) one section is
+// open at a time and the others stand as their headings alone, so the column stays short and the world keeps the screen. The markup is the page's own (src/site/fooldal/*Megallo.tsx: every section's words are
+// in it, open); this module only makes each section's heading a button (`aria-expanded`) and sets `data-zarva` on the sections that are shut, which the world's stylesheet hides. It is built with the label layer
+// on a pointer-and-hover screen only; the plain page and the touch layout never get it, so there every section stays open as before. Pointing at a shut section's heading still points at its works in the world
+// (jelolok-lap.ts reads the whole block), and a marker of a shut section's part lights its heading.
+/** A stop with sections: its blocks in the label, the heading of each (a direct child of the block) and the block open at first. */
+interface Harmonika {
+  megallo: string
+  blokk: string
+  fejlec: string
+  nyitott: number
+}
+
+const HARMONIKAK: readonly Harmonika[] = [
+  // Bizonyíték: the two areas; the first is open
+  { megallo: 'bizonyitek', blokk: '.vf-terulet', fejlec: '.vf-terulet-cim', nyitott: 0 },
+  // Bizalom: who it is for, who it is not for, how a job goes; the steps are open, they are what the world's line shows
+  { megallo: 'bizalom', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: 2 },
+]
+
+export interface HarmonikaReteg {
+  /** Opens every section again and takes the buttons out. */
+  megsemmisit(): void
+}
+
+/** Builds the accordions of every stop that has one. A stop with fewer than two sections gets none. */
+export function harmonikakEpit(): HarmonikaReteg {
+  const ac = new AbortController()
+  const { signal } = ac
+  const gombok: { gomb: HTMLButtonElement; cim: HTMLElement; blokk: HTMLElement }[] = []
+
+  for (const h of HARMONIKAK) {
+    const blokkok = [...document.querySelectorAll<HTMLElement>(`[data-vilag-megallo="${h.megallo}"] ${h.blokk}`)]
+    if (blokkok.length < 2) continue
+    const sajat: typeof gombok = []
+    /** Opens section `nyitott` and shuts the others (null: all shut). */
+    const allit = (nyitott: HTMLElement | null): void => {
+      for (const g of sajat) {
+        const be = g.blokk === nyitott
+        g.blokk.toggleAttribute('data-zarva', !be)
+        g.gomb.setAttribute('aria-expanded', String(be))
+      }
+    }
+    for (const blokk of blokkok) {
+      const cim = blokk.querySelector<HTMLElement>(`:scope > ${h.fejlec}`)
+      if (!cim) continue
+      const gomb = document.createElement('button')
+      gomb.type = 'button'
+      gomb.className = 'vf-szakasz-gomb'
+      gomb.append(...cim.childNodes)
+      cim.append(gomb)
+      cim.classList.add('vf-fejlec')
+      gomb.addEventListener('click', () => allit(blokk.hasAttribute('data-zarva') ? blokk : null), { signal })
+      const g = { gomb, cim, blokk }
+      sajat.push(g)
+      gombok.push(g)
+    }
+    allit(blokkok[h.nyitott] ?? blokkok[0] ?? null)
+  }
+
+  return {
+    megsemmisit() {
+      ac.abort()
+      for (const g of gombok) {
+        g.cim.append(...g.gomb.childNodes)
+        g.gomb.remove()
+        g.cim.classList.remove('vf-fejlec')
+        g.blokk.removeAttribute('data-zarva')
+      }
+      gombok.length = 0
+    },
+  }
+}
