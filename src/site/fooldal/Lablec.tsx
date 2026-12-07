@@ -45,13 +45,15 @@ const EN: Bejegyzes[] = [
 ]
 
 const ADATCIM = {
-  hu: { szekhely: 'Székhely', nyilv: 'Nyilvántartási szám', ado: 'Adószám', jogi: 'Jogi információk és további oldalak' },
-  en: { szekhely: 'Registered seat', nyilv: 'Registration number', ado: 'Tax number', jogi: 'Legal information' },
+  hu: { szekhely: 'Székhely', nyilv: 'Nyilvántartási szám', ado: 'Adószám', jogi: 'Jogi információk és további oldalak', fel: 'Az elejére' },
+  en: { szekhely: 'Registered seat', nyilv: 'Registration number', ado: 'Tax number', jogi: 'Legal information', fel: 'Back to the top' },
 } as const
 
 /**
  * The one footer of the site: the earth symbol (where the line ends) and the provider data of Ekertv. 4. § with the legal links. On the
  * home page the earth is drawn by the page script; on the legal pages and 404 (`aloldal`) it is drawn here, with the last stretch of the line.
+ * The home page's footer also carries "Az elejére": a link to the opening, for the 3D world's end of the page (the contact end's ground plate goes on into the footer, vilag-fooldal.css);
+ * it is `data-vilag-csak`, so it shows only while the world runs (and, there, only in the layout with the pinned labels).
  */
 export function JelLablec({ aloldal, nyelv = 'hu', aktualis = null }: { aloldal?: boolean; nyelv?: 'hu' | 'en'; aktualis?: LablecAktualis }) {
   const { szekhely } = VALLALKOZO
@@ -103,6 +105,11 @@ export function JelLablec({ aloldal, nyelv = 'hu', aktualis = null }: { aloldal?
           </dl>
         </div>
       </div>
+      {aloldal ? null : (
+        <a className="vf-fel" href="#nyitas" data-vilag-csak="" hidden>
+          {cim.fel} <span aria-hidden="true">↑</span>
+        </a>
+      )}
     </footer>
   )
 }

@@ -714,6 +714,7 @@ test('every stop\'s label is pinned in its own room, level with its object (a do
           const k = c.cimke
           const ki = JSON.stringify(c)
           const dokkolt = oszlop && c.oldal === 'bal' && (await page.locator(`[data-vilag-megallo="${id}"] .vf-cimke[data-cimke-dokk]`).count()) > 0
+          const lemez = (await page.locator(`[data-vilag-megallo="${id}"] .vf-cimke[data-cimke-lemez]`).count()) > 0
           expect(k.x0, `inside the left edge: ${ki}`).toBeGreaterThanOrEqual(-0.5)
           expect(k.x1, `inside the right edge: ${ki}`).toBeLessThanOrEqual(c.w + 0.5)
           expect(k.y0, `below the control bar: ${ki}`).toBeGreaterThanOrEqual(c.savAlja - 0.5)
@@ -730,7 +731,18 @@ test('every stop\'s label is pinned in its own room, level with its object (a do
             expect(f.y1 - f.y0, `the world keeps at least a third of the room under the bar: ${ki}`).toBeGreaterThanOrEqual((c.h - c.savAlja) / 3 - 1)
           }
           // the label never reaches under the chapter rail where it stands at the side (the frame ends where the rail begins), in the band too
-          expect(k.x1, `the label ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
+          // (the Kapcsolat plate spans the whole window, as the footer does: its words and keys keep to the footer's text column, which ends where the rail begins)
+          if (lemez) {
+            const kt = await page.evaluate((m) => {
+              const el = document.querySelector<HTMLElement>(`[data-vilag-megallo="${m}"] .vf-cimke`)!
+              return [...el.querySelectorAll<HTMLElement>('.cmz-gomb, .lnk')]
+                .filter((e) => e.getClientRects().length > 0)
+                .map((e) => ({ el: `${e.tagName}.${e.className}`, right: e.getBoundingClientRect().right }))
+            }, id)
+            for (const t of kt) expect(t.right, `the plate's ${t.el} ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
+          } else {
+            expect(k.x1, `the label ends left of the rail: ${ki}`).toBeLessThanOrEqual(f.x1 + 0.5)
+          }
           if (c.doboz) {
             // the object as a whole (the world publishes only its part inside the frame), framed into the free area beside the label: the Bemutatók stop's object is the frame itself (the thread runs
             // on past the screen), so there the line's end, the minute it names, must be in the frame
@@ -741,7 +753,11 @@ test('every stop\'s label is pinned in its own room, level with its object (a do
             } else {
               expect(bentArany(d, f), `the world frames its object inside the free area: ${ki}`).toBeGreaterThanOrEqual(0.9)
             }
-            if (dokkolt) {
+            if (lemez) {
+              // the plate (Kapcsolat's, full width over the footer's ground) has no line either: the address it names is drawn in the scene, and the copy key sits on the plate
+              expect(c.vonal, `the plate has no leader line: ${ki}`).toBeNull()
+              expect(Math.abs(k.y1 - c.h), `the plate stands flush with the window's bottom: ${ki}`).toBeLessThanOrEqual(1)
+            } else if (dokkolt) {
               // a docked label (data-cimke-dokk, the Bizonyíték stop's: concept B) keeps to the top of its column right under the control bar and has no line: its object carries its own markers
               expect(c.vonal, `a docked label has no leader line: ${ki}`).toBeNull()
               expect(Math.abs(k.y0 - (c.savAlja + 16)), `a docked label stands right under the control bar: ${ki}`).toBeLessThanOrEqual(2)
