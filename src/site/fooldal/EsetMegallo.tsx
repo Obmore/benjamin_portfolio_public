@@ -24,7 +24,7 @@ const HONLAP_SORREND = honlapSorrend(honlapRGBA(), MINTAK.honlap.racs.oszlop, MI
 export function EsetMegallo() {
   return (
     <section className="vf-megallo" id="vilag-honlap" data-vilag-megallo="honlap" data-vilag-cim={E.megallo} aria-labelledby="h-vilag-honlap">
-      <div className="vf-panel vf-cimke vf-eset">
+      <div className="vf-panel vf-cimke vf-eset" data-cimke-dokk="">
         <p className="vf-fajta">
           <span>{E.megallo}</span>
           <span>{E.fajta}</span>
@@ -71,33 +71,37 @@ export function EsetMegallo() {
             {E.elo.felirat}
           </a>
         </div>
-        {/* The sentences about the mosaic and its game control only make sense beside the world's picture: world only (hidden elsewhere, the page's other visitors have no picture to explain). */}
-        <p className="vf-jegyzet" data-vilag-csak="" hidden>
-          {H.minta}
-        </p>
-        <p className="vf-jegyzet" data-vilag-csak="" hidden>
-          {H.meretek}
-        </p>
-        {/* The Honlap game control: the sample button, the block readout, and the original picture with the block outline. */}
-        <div className="vf-honlap" data-vilag-csak="" hidden data-jatek="honlap" data-x={HONLAP_X} data-y={HONLAP_Y} data-sorrend={HONLAP_SORREND}>
-          <button type="button" className="lnk tlnk" id="vilag-honlap-minta">
-            {KALAND.jatek.honlap.gomb}
-          </button>
-          <output htmlFor="vilag-honlap-minta" aria-live="polite" data-sablon={KALAND.jatek.honlap.sablon} />
-          <details className="vf-reszlet">
-            <summary>{KALAND.jatek.honlap.kep}</summary>
-            <div className="vf-kep">
-              <img
-                src={MINTAK.honlap.kep.utvonal}
-                width={MINTAK.honlap.kep.szelesseg}
-                height={MINTAK.honlap.kep.magassag}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="vf-kep-keret" aria-hidden="true" hidden />
-            </div>
-          </details>
+        {/* The mosaic's sentences and the Honlap game control belong together: world only (hidden elsewhere, the page's other visitors have no picture to explain). In the world's docked column they are one
+            section, shut at first, under the original picture's own name (harmonika-lap.ts); the sentences and the control inside are the same as before. */}
+        <div className="vf-jatek-blokk" data-szakasz="" data-vilag-csak="" hidden>
+          <p className="vf-cimke-szo">{KALAND.jatek.honlap.kep}</p>
+          <p className="vf-jegyzet" data-vilag-csak="" hidden>
+            {H.minta}
+          </p>
+          <p className="vf-jegyzet" data-vilag-csak="" hidden>
+            {H.meretek}
+          </p>
+          {/* The Honlap game control: the sample button, the block readout, and the original picture with the block outline. */}
+          <div className="vf-honlap" data-vilag-csak="" hidden data-jatek="honlap" data-x={HONLAP_X} data-y={HONLAP_Y} data-sorrend={HONLAP_SORREND}>
+            <button type="button" className="lnk tlnk" id="vilag-honlap-minta">
+              {KALAND.jatek.honlap.gomb}
+            </button>
+            <output htmlFor="vilag-honlap-minta" aria-live="polite" data-sablon={KALAND.jatek.honlap.sablon} />
+            <details className="vf-reszlet">
+              <summary>{KALAND.jatek.honlap.kep}</summary>
+              <div className="vf-kep">
+                <img
+                  src={MINTAK.honlap.kep.utvonal}
+                  width={MINTAK.honlap.kep.szelesseg}
+                  height={MINTAK.honlap.kep.magassag}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="vf-kep-keret" aria-hidden="true" hidden />
+              </div>
+            </details>
+          </div>
         </div>
       </div>
     </section>

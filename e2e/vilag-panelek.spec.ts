@@ -108,6 +108,8 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
 
   await test.step('one fact, one place: the simulated-data notice once, every card string of the build in the Bemutatók panel', async () => {
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
+    // the Eset game block (the sentences about the mosaic's size are in it) is shut at first in the world's accordion: opened here, the test is about where the text stands, not about what a visitor has opened
+    await page.locator('#vilag-honlap .vf-szakasz-gomb[aria-expanded="false"]').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()))
     const szoveg = await fooSzoveg(page)
     // once in the Bemutatók card of the demo and once in the Bizonyíték row of the same demo (each notice stands next to the demo it is about)
     expect(elofordul(szoveg, KALAND.gepadat.szimulalt)).toBe(2)
