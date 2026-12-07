@@ -2,14 +2,10 @@
    vilag-elrendezes.css, which sits on top of this file) and as ordinary sections of the plain page, where the world does not run (phones, tablets, reduced motion, "Sima nézet", a weak or refused GPU, no script).
    The first part is the panel content (cards, rows, lists, steps), tuned for the world's narrow label; the second part is the plain page's own layout and type scale (`:root:not(.vilag-var)`). Tokens only; no motion. */
 :root .vf-megallok .vf-panel h2,
+:root .vf-megallok .vf-panel h3,
 :root .vf-megallok .vf-panel p,
-:root .vf-megallok .vf-panel ul {
-  margin: 0;
-}
-
 :root .vf-megallok .vf-panel ul,
-:root .vf-megallok .vf-panel ol,
-:root .vf-megallok .vf-panel h3 {
+:root .vf-megallok .vf-panel ol {
   margin: 0;
 }
 

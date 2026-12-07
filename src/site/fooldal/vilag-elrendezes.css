@@ -68,10 +68,6 @@
     position: sticky;
     inset-block-end: max(1rem, env(safe-area-inset-bottom));
     max-height: 45svh;
-  }
-
-  :root.vilag-var .vf-panel,
-  :root.vilag-var #kapcsolat > .in {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -87,13 +83,6 @@
     overflow-wrap: break-word;
   }
 
-  :root.vilag-var #nyitas {
-    min-height: calc(100vh - var(--vf-sav-magassag, var(--vf-sav-alap)));
-    min-height: calc(100svh - var(--vf-sav-magassag, var(--vf-sav-alap)));
-    align-content: center;
-    padding-block: 1rem;
-  }
-
   @media (min-width: 700px) {
     :root.vilag-var [data-vilag-megallo] {
       align-content: center;
@@ -102,12 +91,9 @@
       align-content: start;
     }
     :root.vilag-var .vf-panel,
-      :root.vilag-var #kapcsolat > .in {
+    :root.vilag-var #kapcsolat > .in {
       inset-block: calc(var(--vf-sav-magassag, var(--vf-sav-alap)) + 1rem) auto;
       max-height: none;
-    }
-    :root.vilag-var .vf-panel,
-      :root.vilag-var #kapcsolat > .in {
       width: calc(100% - max(1rem, 6vw) - 1rem);
       max-width: 34rem;
       margin-inline-start: max(1rem, 6vw);
@@ -120,6 +106,8 @@
   :root.vilag-var #nyitas {
     position: relative;
     isolation: isolate;
+    min-height: calc(100vh - var(--vf-sav-magassag, var(--vf-sav-alap)));
+    min-height: calc(100svh - var(--vf-sav-magassag, var(--vf-sav-alap)));
     align-content: end;
     padding-block: 1rem clamp(1.25rem, 5svh, 3.25rem);
   }
