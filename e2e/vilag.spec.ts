@@ -31,7 +31,7 @@ test.use({ viewport: { width: 800, height: 500 }, colorScheme: 'dark' })
 test.describe.configure({ timeout: 240_000 })
 
 const OLDAL = '/aszf/'
-const NYITO = '.mklink'
+const NYITO = '.al-marka' // the bar's name link (the subpages wear the world's bar since 2026-12-07)
 
 declare global {
   interface Window {

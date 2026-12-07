@@ -10,7 +10,7 @@ test.use({ viewport: { width: 800, height: 500 } })
 test.describe.configure({ timeout: 240_000 })
 
 const OLDAL = '/aszf/'
-const NYITO = '.mklink'
+const NYITO = '.al-marka' // the bar's name link (the subpages wear the world's bar since 2026-12-07)
 
 declare global {
   interface Window {
@@ -57,7 +57,7 @@ test('background mode is no dialog: aria-hidden and inert root, the page stays l
   await expect(root).toHaveAttribute('inert', '')
   await expect(root).toHaveAttribute('data-hatter', '')
   await expect(page.locator('#top')).not.toHaveAttribute('inert')
-  expect(await page.evaluate(() => document.activeElement?.matches('.mklink'))).toBe(true)
+  expect(await page.evaluate(() => document.activeElement?.matches('.al-marka'))).toBe(true)
   await expect(page.locator('html')).not.toHaveClass(/vilag-nyitva/)
 
   const a0 = await allapot(page)

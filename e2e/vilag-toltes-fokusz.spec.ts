@@ -4,7 +4,7 @@ import type { Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
 
 // Keyboard focus inside the 3D world dialog while it loads and after loading finishes (src/vilag/index.ts, src/vilag/hud.ts).
 //
-// The harness of e2e/vilag.spec.ts: the built world module is imported into /aszf/ and made over `#top` with the header's `.mklink` as the opener and the CI hook
+// The harness of e2e/vilag.spec.ts: the built world module is imported into /aszf/ and made over `#top` with the bar's name link (`.al-marka`) as the opener and the CI hook
 // that admits SwiftShader. Where a visitor clicked an entry button, the test focuses the opener and calls `megnyit()` without waiting for it, so the dialog and
 // its loading screen are open while the world prepares (the GL context, the shader compile). Focus must move into the dialog immediately so Escape works during
 // loading, and land on the route slider once loading completes, unless the visitor moved it to another control meanwhile.
@@ -26,7 +26,7 @@ declare global {
 }
 
 const OLDAL = '/aszf/'
-const NYITO = '.mklink'
+const NYITO = '.al-marka' // the bar's name link (the subpages wear the world's bar since 2026-12-07)
 const nyito = (page: Page) => page.locator(NYITO)
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Térbeli nézet' })
 

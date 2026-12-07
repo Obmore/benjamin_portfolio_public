@@ -8,7 +8,7 @@ import { KALAND } from '../src/content/kaland'
 import type { Allapot, Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
 
 const OLDAL = '/aszf/'
-const NYITO = '.mklink'
+const NYITO = '.al-marka' // the bar's name link (the subpages wear the world's bar since 2026-12-07)
 declare global {
   interface Window {
     __v: Vilag
