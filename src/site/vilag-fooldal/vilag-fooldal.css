@@ -478,6 +478,8 @@ html.vilag-fooldal [data-zarva][data-emel] {
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov > h3::before {
   counter-increment: bemutato;
   content: '0' counter(bemutato);
+  /* the number is decoration (the heading's words are the name): an empty alternative text, so a screen reader does not read a stray "0"; a browser without it keeps the line above */
+  content: '0' counter(bemutato) / '';
   flex: none;
   font-size: 0.6em;
   letter-spacing: 0.06em;

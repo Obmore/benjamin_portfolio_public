@@ -1,6 +1,6 @@
 import { VALLALKOZO } from './alapadatok'
 import { JEL } from './fooldal'
-import { KALAND } from './kaland'
+import { HANG } from './hang'
 import { TEMA_HU } from './tema'
 
 /** The world home page's control bar (plan "Kaland: a világ mint főoldal", stage 2). The menu words and the switch names are the site's own; 'Sima nézet' is the owner-approved label of the plain-view key (2026-11-30); 'Menü', 'Mozgás', the two group names and the words of the "Téma" menu (src/content/tema.ts) are new and shown on the preview only until the owner approves them. */
@@ -18,7 +18,7 @@ export const VILAG_SAV = {
   kulcsokNev: 'A nézet beállításai',
   fejezetekNev: 'Fejezetek',
   mozgas: 'Mozgás',
-  hang: KALAND.vezerlok.hang,
+  hang: HANG.felirat,
   tema: TEMA_HU,
-  allapot: KALAND.vezerlok.hangAllapot,
+  allapot: HANG.allapot,
 } as const

@@ -33,10 +33,10 @@ export function hibak(sorok) {
   return sorok.filter((s) => !s.ok)
 }
 
-/** Formats a value for the table by its unit ('B' as KB with two decimals, 's' with one decimal, anything else as is). */
+/** Formats a value for the table by its unit ('B' as KB with two decimals, 's' with two decimals, anything else as is). Two decimals for seconds: with one, 5.53 s against a 5.5 s mark printed "5.5 s | 5.5 s" and hid the overrun. */
 export function formaz(ertek, egyseg) {
   if (egyseg === 'B') return `${(ertek / 1024).toFixed(2)} KB (${ertek} B)`
-  if (egyseg === 's') return `${ertek.toFixed(1)} s`
+  if (egyseg === 's') return `${ertek.toFixed(2)} s`
   return String(ertek)
 }
 

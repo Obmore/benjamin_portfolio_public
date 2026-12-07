@@ -219,8 +219,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       window.dispatchEvent(new Event('vilagfooldal:sima'))
     }
     if (ok === 'horgony' || !vilagAktiv) return
-    const celId =
-      megallo === 'nyitas' ? null : megallo === 'kapcsolat' ? 'kapcsolat' : 'munkak'
+    // the plain page's own copy of the stop the visitor was at (the stop sections stay on the plain page: #vilag-bemutatok, #vilag-honlap, ...), else the works section; the opening is the top
+    const sajat = megallo === 'nyitas' || megallo === 'kapcsolat' ? null : document.getElementById(`vilag-${megallo}`)
+    const celId = megallo === 'nyitas' ? null : megallo === 'kapcsolat' ? 'kapcsolat' : sajat && sajat.getClientRects().length > 0 ? sajat.id : 'munkak'
     const cel = celId ? document.getElementById(celId) : null
     try {
       if (megallo === 'nyitas') {

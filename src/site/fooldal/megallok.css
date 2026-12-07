@@ -224,6 +224,8 @@
 :root .vf-megallok .vf-terulet-cim::before {
   counter-increment: terulet;
   content: '0' counter(terulet);
+  /* the number is decoration (the heading's words are the name): an empty alternative text, so a screen reader does not read a stray "0"; a browser without it keeps the line above */
+  content: '0' counter(terulet) / '';
   display: block;
   font-size: 0.75rem;
   line-height: 1.125rem;
