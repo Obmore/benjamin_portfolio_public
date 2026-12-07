@@ -253,6 +253,12 @@ test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pa
   assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
 })
 
+test('the demo card\'s call to action is the signal pen with its own ink (--jel-tinta on --jel, in the contrast pairs above) and keeps the blue pill rule for a link to a page of this site', () => {
+  const cardsCss = fs.readFileSync(path.join(root, 'src/site/elemek/bemutato-kartyak.css'), 'utf8')
+  assert.match(cardsCss, /\.bk-akciok \.mb-cta-teli \{ background: var\(--jel\); border-color: var\(--jel\); color: var\(--jel-tinta\); \}/)
+  assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
+})
+
 // The "Téma" key and the menu's rows (src/site/keret.css, src/site/tema-menu.css) take the hover face color-mix(in oklch, --kezel 12%, --lap). Their label (--tinta) reads on it at 4.5 or more, in both
 // themes of every palette; the legends (--tinta-halk) stand on the plain sheet. The oklab mix stands in for the oklch one: both mix the lightness linearly, which is what the contrast follows (the
 // hue path differs, the luminance by well under a step).
