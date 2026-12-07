@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test'
+import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
+
+// Concept B "Jelölők a világban" (owner pick 2026-12-07), fifth step: the Kapcsolat stop. Its label stays in the band under the address the world draws (`data-cimke-alul`, no docked column and no markers:
+// the address is already the world's own object), but it is no longer a fixed 640 px box with 18 px type: the width and the type follow the screen as at the other stops, the heading takes one line when the window is wide (two at
+// 1280 px) and nothing scrolls inside. One world load; the geometry is read at two sizes (1280 x 720 is the tightest), as in e2e/vilag-jelolok.spec.ts. Chromium on SwiftShader, the world admitted through the CI hook.
+// The address field, the copy key and the form are tested in the plain-page and contact specs. Geometry is tested with numbers, never with pixels.
+test.describe.configure({ timeout: 600_000 })
+
+const CIMKE = '.vf-cimke[data-cimke="be"]'
+
+async function vilagNyit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__vilagProba = { szoftveres: true }
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveClass(/(^|\s)vilag-fooldal(\s|$)/, { timeout: 30_000 })
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().fazis ?? null), { timeout: 120_000 }).toBe('nyitva')
+}
+
+/** Jumps to the Kapcsolat stop (or, `ugras` false, only waits until the route is at the stop again after a resize). */
+async function kapcsolathoz(page: Page, ugras = true): Promise<void> {
+  if (ugras) await page.evaluate(() => window.__vilagFooldal!.ugrik('kapcsolat'))
+  await expect
+    .poll(
+      () =>
+        page.evaluate((cel) => {
+          const f = window.__vilagFooldal
+          const p = f?.vilag()?.allapot().p ?? null
+          return f?.aktualis() === 'kapcsolat' && p !== null && Math.abs(p - cel) <= 0.01
+        }, MEGALLO_P.kapcsolat),
+      { timeout: 60_000 },
+    )
+    .toBe(true)
+}
+
+test('Kapcsolat label: in the band under the address, fluid width and type, the heading on one line when wide (two at 1280 px), nothing scrolls inside', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await vilagNyit(page)
+  await kapcsolathoz(page)
+
+  const mert: Array<{ w: number; box: number; betu: number }> = []
+  for (const [w, h] of [
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h })
+    await kapcsolathoz(page, false)
+    await expect(page.locator(CIMKE)).toHaveAttribute('data-cimke-alul', '')
+    const d = await page.locator(CIMKE).evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      const fs = parseFloat(getComputedStyle(e).fontSize)
+      const cim = e.querySelector('h2')!
+      return { x: r.x, y: r.y, w: r.width, right: r.right, bottom: r.bottom, gorget: e.scrollHeight - e.clientHeight, fs, cimMagas: cim.getBoundingClientRect().height, cimSor: parseFloat(getComputedStyle(cim).lineHeight) }
+    })
+    // fluid, not the old fixed 640 px: about a third of the window, a little over 30 % of it at the widest
+    expect(d.w / w).toBeGreaterThan(0.28)
+    expect(d.w / w).toBeLessThan(0.42)
+    // still in the band: its left edge on the left edge of the address the world draws (not centred in the window: measured 92 px left of centre at 1920), its foot at the bottom edge of the window (16 px clear of it was
+    // measured), wholly in the picture
+    const targy = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().targyak.find((t) => t.id === 'kapcsolat')?.doboz ?? null)
+    expect(targy).not.toBeNull()
+    expect(Math.abs(d.x - targy!.x0), `label left ${d.x} against the address box left ${targy!.x0}`).toBeLessThanOrEqual(12)
+    expect(d.bottom).toBeLessThanOrEqual(h - 8)
+    expect(d.bottom).toBeGreaterThan(h - 48)
+    expect(d.gorget, 'no scroll inside the label').toBeLessThanOrEqual(1)
+    // the heading is one line from 1920 px on (as measured) and at most two at 1280 px, where the label is narrowest
+    expect(d.cimMagas).toBeLessThanOrEqual(d.cimSor * (w >= 1920 ? 1.1 : 2.1))
+    // the whole contact end is in the picture: the address field, the answer-time line, the two links and the form summary
+    for (const sel of ['.cmz-mondat', '.cmz-linkek', 'summary']) {
+      const b = await page.locator(`${CIMKE} ${sel}`).first().boundingBox()
+      expect(b, sel).not.toBeNull()
+      expect(b!.y + b!.height, sel).toBeLessThanOrEqual(d.bottom)
+    }
+    mert.push({ w, box: d.w, betu: d.fs })
+  }
+
+  // the type and the box grow with the screen (13.4 px / 15.4 px), not the old fixed 18 px
+  expect(mert[0].betu).toBeGreaterThanOrEqual(13)
+  expect(mert[0].betu).toBeLessThan(15)
+  expect(mert[1].betu).toBeGreaterThan(14.5)
+  expect(mert[1].betu).toBeLessThan(17)
+  expect(mert[1].box).toBeGreaterThan(mert[0].box + 150)
+})
