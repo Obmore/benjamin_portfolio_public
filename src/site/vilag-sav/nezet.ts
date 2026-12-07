@@ -4,8 +4,8 @@ import { VILAG_SAV } from '../../content/vilag-sav.ts'
 import type { SavMegallo } from './tipusok.ts'
 
 export interface SavAllapot { megallok: readonly SavMegallo[]; aktualis: string; szunetel: boolean; hangBe: boolean }
-export interface KulcsNezet { be: boolean; szo: string }
-export interface FejezetNezet { id: string; cim: string; aktualis: boolean }
+interface KulcsNezet { be: boolean; szo: string }
+interface FejezetNezet { id: string; cim: string; aktualis: boolean }
 export interface SavNezet { fejezetek: FejezetNezet[]; aktualisIndex: number; haladas: number; mozgas: KulcsNezet; hang: KulcsNezet }
 
 function kulcs(be: boolean): KulcsNezet {

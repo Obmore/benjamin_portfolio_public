@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { ALL_PATHS } from './pages'
-import { SIMA_GOMB, SIMA_NEZET_NEV, VILAG_INDITO, vilagFooldalBe, vilagKerelmek } from './support/vilag-fooldal'
+import { SIMA_GOMB, SIMA_NEZET_NEV, vilagKerelmek } from './support/vilag-fooldal'
 
 // Stage 6: the full accessibility pass that a machine can do. What it cannot do (a real screen reader, a real phone, real GPU) is in docs/hardening-kezi-lista.md.
 test.describe.configure({ timeout: 120_000 })
@@ -62,9 +62,8 @@ test('keyboard: the first Tab stop is a skip link or the main navigation, and Ta
   }
 })
 
-test.describe('world home page (skipped until it is on the page, see e2e/support/vilag-fooldal.ts)', () => {
+test.describe('world home page', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(!(await vilagFooldalBe(page)), 'the world home page is not on this build yet')
     await page.addInitScript(() => {
       ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true }
     })
@@ -85,8 +84,6 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
   test('axe passes with the world running (software renderer, reduced motion off)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
-    const inditó = page.locator(VILAG_INDITO).first()
-    if ((await inditó.count()) > 0 && (await inditó.isVisible())) await inditó.click()
     await page.waitForTimeout(3000)
     const result = await new AxeBuilder({ page }).withTags(CIMKEK).analyze()
     expect(result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
@@ -105,21 +102,5 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
     expect(elerve, 'the plain-page control is not reached within 80 Tab presses (trap or missing)').toBe(true)
     await page.keyboard.press('Enter')
     await expect(page.locator('h1').first()).toBeVisible()
-  })
-
-  test('Escape closes any open world overlay and gives the focus back to a visible element', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/')
-    const inditó = page.locator(VILAG_INDITO).first()
-    test.skip((await inditó.count()) === 0, 'no separate start control: the world is the page itself')
-    await inditó.focus()
-    await page.keyboard.press('Enter')
-    await page.waitForTimeout(2000)
-    await page.keyboard.press('Escape')
-    const fokusz = await page.evaluate(() => {
-      const el = document.activeElement
-      return el !== null && el !== document.body && !!(el as HTMLElement).offsetParent
-    })
-    expect(fokusz).toBe(true)
   })
 })

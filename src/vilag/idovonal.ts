@@ -80,7 +80,7 @@ export interface Utvonal {
   szakaszok: readonly Szakasz[]
 }
 
-export const UTVONAL: Utvonal = { atmenetek: ATMENET_KOZEP, fejezetek: FEJEZETEK, szakaszok: SZAKASZOK }
+const UTVONAL: Utvonal = { atmenetek: ATMENET_KOZEP, fejezetek: FEJEZETEK, szakaszok: SZAKASZOK }
 
 /** A scene that is on screen at route position `p`: its own progress and its weight (1 inside its chapter, 0 beyond the hand-over). */
 export interface LathatoJelenet {

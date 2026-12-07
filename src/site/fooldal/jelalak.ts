@@ -17,7 +17,7 @@ export function fmt(x: number, d = 1): string {
   return x.toFixed(d).replace('.', ',').replace('-', '−')
 }
 
-export function sm(x: number): number {
+function sm(x: number): number {
   x = clamp(x, 0, 1)
   return x * x * (3 - 2 * x)
 }

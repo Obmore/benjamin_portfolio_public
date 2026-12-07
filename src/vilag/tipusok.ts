@@ -27,7 +27,6 @@ export interface Proba {
 import type { HatasKapcsolo, HatasNev, RetegNev } from './hatasok.ts'
 import type { NezetId } from './nezet.ts'
 import type { JatekId } from '../site/jatek-esemeny.ts'
-export type { HatasKapcsolo, HatasNev, RetegNev } from './hatasok.ts'
 export type { NezetId } from './nezet.ts'
 
 export interface Beallitas {
@@ -78,12 +77,6 @@ export interface TargyReszlet {
   fokusz: boolean
 }
 
-/** A loading stage the loader scene counts. */
-export interface Lepes {
-  nev: string
-  kesz: boolean
-}
-
 export interface Allapot {
   /** uj: made; keszul: preparing; kesz: prepared, closed; nyitva: showing; hiba: failed for good (the page is the twin). */
   fazis: 'uj' | 'keszul' | 'kesz' | 'nyitva' | 'hiba'
@@ -122,7 +115,7 @@ export interface Allapot {
   db: number
   /** The size the canvas really has, in device pixels. */
   vaszon: { w: number; h: number }
-  /** The chapter games (docs/brief/4-jatekos-reteg.md 2.2): the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still); replay is the Kapcsolat replay's progress (0 when none runs, also while the world is still); cim is the drawn address' screen box in CSS px of the viewport while the Kapcsolat scene is on screen, else null (a test aid: the e2e helper `cimPont` reads it). */
+  /** The chapter games: the game that changed last and its chosen item, null when nothing is chosen; burst is the Honlap particle burst's strength (1 at a hit, fading to 0; 0 while the world is still); replay is the Kapcsolat replay's progress (0 when none runs, also while the world is still); cim is the drawn address' screen box in CSS px of the viewport while the Kapcsolat scene is on screen, else null (a test aid: the e2e helper `cimPont` reads it). */
   jatek: {
     id: JatekId | null
     i: number | null

@@ -55,7 +55,7 @@ export class Kepzes implements Jelenet {
   readonly feliratok: readonly Felirat[]
   /** The corners of the box that holds every target (cel.ts `celSarkok`): the scene's object, which the camera director frames and the page's label stands beside. */
   readonly sarkok: readonly V3[]
-  /** Optional formation-clock override set by the engine for the Kapcsolat scene during a replay (docs/brief/4-jatekos-reteg.md 4.4). */
+  /** Optional formation-clock override set by the engine for the Kapcsolat scene during a replay. */
   oraFelulir: ((ora: number) => number) | null = null
   /** A brightness factor per group, set by the engine (the page points at some of the works station's screens: the others dim); null: every group as the scene's own movement has it. */
   csoportSuly: Float32Array | null = null

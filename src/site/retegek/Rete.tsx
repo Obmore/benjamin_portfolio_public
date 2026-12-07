@@ -120,7 +120,7 @@ export function HatsoLap({ par, lap, tartalom, szeles, jel }: { par: RetegPar | 
   )
 }
 
-/** The earned link's mail: the offer mail pattern of the contact end, the subject naming the work (src/site/components/Szakaszok.tsx). */
+/** The earned link's mail: the offer mail pattern of the contact end, the subject naming the work (src/site/elemek/Cimmezo.tsx). */
 export function erdeklodesHref(munka: string): string {
   const m = JEL.munkak.tetelek.find((t) => t.id === munka)
   return levelCim({ targy: `${HIVAS_LEVEL.targy} – ${m?.cim ?? munka}` })

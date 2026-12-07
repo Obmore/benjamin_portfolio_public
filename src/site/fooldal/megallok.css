@@ -26,12 +26,6 @@
   margin-block-start: 0.5rem;
 }
 
-:root .vf-megallok .vf-link a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 :root .vf-megallok .vf-jegyzet {
   color: var(--tinta-halk);
 }

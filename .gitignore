@@ -63,6 +63,3 @@ playwright/.cache/
 tmp/
 temp/
 *.tmp
-
-# M0 prototype outputs (proto/kaland-m0: frames, single-file builds)
-proto-frames/

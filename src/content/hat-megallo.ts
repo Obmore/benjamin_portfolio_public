@@ -19,7 +19,7 @@ import { TERMEKLEIRAS } from './szegmensek/termekleiras.ts'
 import { TERULETEK } from './tapasztalat.ts'
 
 /** The sentences of an approved paragraph, in order; `db` of them or an error. */
-export function mondatok(szoveg: string, db: number): string[] {
+function mondatok(szoveg: string, db: number): string[] {
   const ki = szoveg.split(/(?<=\.)\s+/).filter(Boolean)
   if (ki.length !== db) throw new Error(`hat-megallo: a(z) "${szoveg.slice(0, 40)}…" bekezdés ${ki.length} mondat, ${db} kellene`)
   return ki
@@ -70,7 +70,7 @@ const BIZONYITEKOK: Readonly<Record<string, readonly MunkaId[]>> = {
   szoftverfejleszto: ['lelek-es-nyelv', 'lapszabaszat'],
 }
 
-export interface Bizonyitek {
+interface Bizonyitek {
   id: MunkaId
   fajta: string
   nev: string

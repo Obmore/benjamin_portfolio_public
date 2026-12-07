@@ -1,7 +1,7 @@
-// "Az út a Mintatérben": the world engine (thread V2 of the private plan kaland-v2). ONE persistent full-screen WebGL2 canvas over the page, a route of chapters the visitor moves along with one number
-// (depth is time), a post stack, a quality ladder, sound that is off until asked, and a text twin that is always complete. This file is the bundle's whole public face; the page's entry (V7) calls it.
+// "Az út a Mintatérben": the world engine ONE persistent full-screen WebGL2 canvas over the page, a route of chapters the visitor moves along with one number
+// (depth is time), a post stack, a quality ladder, sound that is off until asked, and a text twin that is always complete. This file is the bundle's whole public face; the page's entry (src/site/vilag-fooldal/vilag-fooldal.ts) calls it.
 //
-// Two stages, as the private plan kaland-v2 5.1 decided:
+// Two stages:
 //   1. FETCH: the page downloads this file into the HTTP cache (`fetch`, no evaluation). This module has NO top-level side effect: importing it creates nothing, reads nothing, draws nothing.
 //   2. START: `keszit()` makes the object (cheap: it builds a detached DOM and nothing else); `elokeszit()` creates the GL context, compiles the programs in parallel, builds the textures and
 //      draws one frame, counting each real stage for the loader scene; `megnyit()` shows the world (and runs `elokeszit()` first if the visitor was faster than the preparation).
@@ -165,7 +165,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let dpr = 1
   let skala = 1
   let db: number = telefon ? DB.konnyu : DB.sok
-  // A phone starts on the light tier without the mirror and the effects (the private plan kaland-v2 4.1 rule 3); the ladder's first step takes them away from the rest.
+  // A phone starts on the light tier without the mirror and the effects; the ladder's first step takes them away from the rest.
   const letra = new Letra({ szint: telefon ? 'konnyu' : 'teljes', hatasok: !telefon, ablak: proba?.ablak, gpuMax: proba?.koltsegMax })
   const retegek: Record<RetegNev, boolean> = { ...ALAP_RETEGEK, ...(telefon ? { tukor: false } : {}), ...beallitas.retegek }
   let nezetRogzitett: NezetId | null = null
@@ -1376,7 +1376,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       // the formation scenes at the place where each chapter reads best, and the hand-over where two scenes are drawn at once
       ...FEJEZETEK.slice(2).map((f): Sor => ({ cim: 'nézet így', igy: true, s: 1, p: f.nyugalom })),
       { cim: 'nézet így, két jelenet', igy: true, s: 1, p: ATMENET_KOZEP[1] },
-      // the games, each pinned at its chapter's key (docs/brief/4-jatekos-reteg.md 5)
+      // the games, each pinned at its chapter's key
       { cim: 'Honlap szórás', igy: true, s: 1, p: kulcs('honlap'), jatek: 'honlap' },
       { cim: 'Kapcsolat újragépelés', igy: true, s: 1, p: kulcs('kapcsolat'), jatek: 'kapcsolat' },
       // the opening picture (jelfutas.ts) as the visitor's first frame, with the look and the effects as they are set

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { SIMA_GOMB, SIMA_NEZET_NEV, VILAG_INDITO, kapcsolatAlbol, vilagFooldalBe, vilagKerelmek } from './support/vilag-fooldal'
+import { SIMA_GOMB, SIMA_NEZET_NEV, kapcsolatAlbol, vilagKerelmek } from './support/vilag-fooldal'
 
 // Stage 6: slow-connection behaviour of the home page and (once it lands) of the world home page, incl. the 2G world-download item deferred from stage 1.
 // The numbers here are PROVISIONAL guards, loose on purpose (a shared CI runner is noisy); the real throttled-phone look is step 4 of docs/hardening-kezi-lista.md.
@@ -39,11 +39,7 @@ for (const kapcsolat of [
   })
 }
 
-test.describe('world home page (skipped until it is on the page, see e2e/support/vilag-fooldal.ts)', () => {
-  test.beforeEach(async ({ page }) => {
-    test.skip(!(await vilagFooldalBe(page)), 'the world home page is not on this build yet')
-  })
-
+test.describe('world home page', () => {
   // Stage 6 decision: on 2G and slow-2g the plain page IS the experience (src/vilag/kapu.ts LASSU_KAPCSOLAT): no world, no start control, nothing of the world fetched.
   // The CI hook is set, so the gate would otherwise admit the software renderer: the connection alone keeps the world out. One page load per connection type. (The former test 4, "on 2G the visitor can still ask for the world", went with this decision.)
   for (const effectiveType of ['2g', 'slow-2g']) {
@@ -58,7 +54,6 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
       await page.waitForTimeout(2000)
       expect(vilag, 'the world must not download itself on 2G').toEqual([])
       expect(await page.evaluate(() => [...document.documentElement.classList].filter((c) => c.startsWith('vilag-')))).toEqual([])
-      await expect(page.locator(VILAG_INDITO), 'the plain page is the 2G experience: no separate start control').toHaveCount(0)
     })
   }
 
@@ -70,8 +65,6 @@ test.describe('world home page (skipped until it is on the page, see e2e/support
     page.on('pageerror', (e) => hibak.push(e.message))
     await page.route('**/vilag/**', (route) => route.abort('failed'))
     await page.goto('/')
-    const inditó = page.locator(VILAG_INDITO).first()
-    if ((await inditó.count()) > 0 && (await inditó.isVisible())) await inditó.click().catch(() => {})
     await page.waitForTimeout(2000)
     await expect(page.locator('h1').first()).toBeVisible()
     expect(hibak).toEqual([])

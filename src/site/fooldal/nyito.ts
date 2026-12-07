@@ -12,7 +12,6 @@ const TICK_MS = 800
 
 interface Pt { x: number; y: number }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const L: any = JL
 
 export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {

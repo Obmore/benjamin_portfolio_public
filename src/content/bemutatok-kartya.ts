@@ -31,7 +31,7 @@ export function kartyaAdat(id: KartyaId) {
 const NBSP = ' '
 
 /** The price of a card as the page prints it (the amount of src/data/pricing.ts and the package's own suffix, without the VAT label), or null when the demo has no fixed package. */
-export function kartyaAr(id: KartyaId): string | null {
+function kartyaAr(id: KartyaId): string | null {
   const ar = kartyaErtekek(id, SZEGMENS_IDO[id]).ar
   const m = ertekMegjelenik(ar, true)
   return m.fajta === 'ertek' ? `${formatHuf(m.ertek.osszeg, 'hu', NBSP)}${m.ertek.utotag}` : null

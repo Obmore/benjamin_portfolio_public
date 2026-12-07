@@ -1,6 +1,6 @@
-// Stage 4 "Játékos réteg" (docs/brief/4-jatekos-reteg.md): the world side of the chapter mini-games. Each game is a gesture in the world and a native control in the page, and both end in the
+// Stage 4 "Játékos réteg": the world side of the chapter mini-games. Each game is a gesture in the world and a native control in the page, and both end in the
 // same true fact. This file holds the hit tests and the numbers, as functions of the data the chapters already draw; the event the two sides talk through is src/site/jatek-esemeny.ts (re-exported
-// here). The page module never imports this file. Pure: no DOM, no GL (the node tests import it). Nothing imports it yet: the wiring is phase 4b, after stages 1 to 3.
+// here). The page module never imports this file. Pure: no DOM, no GL (the node tests import it).
 import { blokkRacs, type BlokkTeglalap } from '../content/mintak.ts'
 import { korl, type V3 } from './matek.ts'
 import { AMPY, PICW, ZP, cx, type Palya } from './palya.ts'

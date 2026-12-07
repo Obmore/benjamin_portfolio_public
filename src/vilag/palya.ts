@@ -23,13 +23,13 @@ export const KAMERA_ELOL = 6
 export const PADLO = -3.4
 export const GX = 8
 /** The picture stands on that floor: the gap between its bottom edge and the floor, so that the reflection starts a hair below it. */
-export const PIC_RES = 0.35
+const PIC_RES = 0.35
 /** How far below the picture's centre the camera's eye is when it stops in front of it (a stage view: the floor and the reflection come into the frame). */
-export const PIC_SZEM = 0
+const PIC_SZEM = 0
 /** The lens shift at the end (normalised device coordinates): the picture rides high in the frame so that the floor and its reflection come into view without tilting the camera. */
 export const PIC_SHIFT = 0.2
 /** The share of the view's height the picture fills at the end (the rest is the stage: floor, reflection, air). */
-export const PIC_ARANY = 0.56
+const PIC_ARANY = 0.56
 /** The route position where the camera's move from the wide opening into the flight is over. */
 export const REPULES_VEGE = 0.22
 
