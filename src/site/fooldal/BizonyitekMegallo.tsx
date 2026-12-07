@@ -23,7 +23,7 @@ export function BizonyitekMegallo() {
               <p className="vf-cimke-szo">{B.bizonyitekCimke}</p>
               <ul className="vf-bizonyitekok">
                 {t.bizonyitekok.map((b) => (
-                  <li key={b.id}>
+                  <li key={b.id} data-munka={b.id}>
                     <span className="vf-fajta">
                       <span>{b.fajta}</span>
                     </span>

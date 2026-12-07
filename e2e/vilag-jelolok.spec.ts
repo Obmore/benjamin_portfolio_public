@@ -1,0 +1,192 @@
+import { expect, test, type Page } from '@playwright/test'
+import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
+
+// Concept B "Jelölők a világban" (owner pick 2026-12-07), first step: the Bizonyíték stop. Each proof row of the stop's label gets a marker on its screen of the works station (a ring on the
+// screen's top edge, a stem and a tag), pointing at a marker or at its row points at the other and lets the world dim the other screens, a click on a marker is a click on the row's link.
+// One world load for every check (each world load is the costly part on the CI's software renderer). The CI runner is about 4.6 times slower than a developer machine here (a 68 s run took
+// more than 300 s there), and every window resize makes the world draw frames at the new size and ease the camera again: so the geometry is read at two widths only (1280 and 1920), the
+// largest width (2560) is used only for the type size (a CSS value that needs no settled world), and the steps that move the page (Tab) come last. Chromium on SwiftShader, the world admitted
+// through the CI hook, as in e2e/vilag-panelek.spec.ts. Geometry is tested with numbers (getBoundingClientRect, allapot()), never with pixels.
+test.describe.configure({ timeout: 420_000 })
+
+type Doboz = { x0: number; y0: number; x1: number; y1: number }
+
+async function vilagNyit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__vilagProba = { szoftveres: true }
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveClass(/(^|\s)vilag-fooldal(\s|$)/, { timeout: 30_000 })
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().fazis ?? null), { timeout: 120_000 }).toBe('nyitva')
+}
+
+/** The Bizonyíték parts the world hands the page, read until two reads 300 ms apart agree (the camera eases, SwiftShader frames are slow). */
+async function reszek(page: Page): Promise<{ i: number; id: string; doboz: Doboz; horgony: { x: number; y: number } | null; fokusz: boolean }[]> {
+  let elozo = ''
+  let ertek = ''
+  await expect
+    .poll(
+      async () => {
+        const r = await page.evaluate(() => window.__vilagFooldal?.vilag()?.allapot().targyak.find((t) => t.id === 'bizonyitek')?.reszek ?? [])
+        ertek = JSON.stringify(r)
+        const egyezik = ertek === elozo && r.length > 0
+        elozo = ertek
+        return egyezik
+      },
+      { timeout: 90_000, intervals: [300] },
+    )
+    .toBe(true)
+  return JSON.parse(ertek)
+}
+
+/** Jumps to the Bizonyíték stop (or, `ugras` false, only checks that the visitor is still there) and waits until the route is at the stop. */
+async function bizonyitekhez(page: Page, ugras = true): Promise<void> {
+  if (ugras) await page.evaluate(() => window.__vilagFooldal!.ugrik('bizonyitek'))
+  await expect
+    .poll(
+      () =>
+        page.evaluate((cel) => {
+          const f = window.__vilagFooldal
+          const p = f?.vilag()?.allapot().p ?? null
+          return f?.aktualis() === 'bizonyitek' && p !== null && Math.abs(p - cel) <= 0.01
+        }, MEGALLO_P.bizonyitek),
+      { timeout: 60_000 },
+    )
+    .toBe(true)
+}
+
+const gyuruKozep = (page: Page, id: string) =>
+  page.locator(`.vf-jelolo[data-munka="${id}"] .vf-jelolo-gyuru`).evaluate((e) => {
+    const r = e.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+
+test('Bizonyíték markers: on the screens at every width, pointing links marker, row and world, a click is the row link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await vilagNyit(page)
+  // the layer is not there before the stop
+  await expect(page.locator('.vf-jelolok')).toBeHidden()
+  await bizonyitekhez(page)
+  for (const [w, h] of [
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    // a resize keeps the visitor at the stop (the anchors move under an unchanged scroll offset; the page scrolls with them), no new jump
+    await page.setViewportSize({ width: w, height: h })
+    await bizonyitekhez(page, false)
+    const r = await reszek(page)
+    expect(r.length).toBeGreaterThanOrEqual(3)
+    expect(r.filter((x) => x.fokusz)).toHaveLength(1)
+    const keret = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().keret)
+    const cimke = await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; right: number; bottom: number })
+    const fokusz = r.find((x) => x.fokusz)!
+    // the focused screen's marker: its ring stands on the screen's anchor, its tag is inside the screen and clear of the pinned label
+    // (the marker itself is a 0 x 0 point at the anchor; its ring and tag are what shows)
+    await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-gyuru`)).toBeVisible()
+    await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-cimke`)).toBeVisible()
+    const kozep = await gyuruKozep(page, fokusz.id)
+    expect(Math.abs(kozep.x - fokusz.horgony!.x)).toBeLessThan(3)
+    expect(Math.abs(kozep.y - fokusz.horgony!.y)).toBeLessThan(3)
+    const tag = await page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-cimke`).evaluate((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; right: number; bottom: number; width: number })
+    expect(tag.x).toBeGreaterThanOrEqual(0)
+    expect(tag.right).toBeLessThanOrEqual(w)
+    expect(tag.y).toBeGreaterThanOrEqual(0)
+    expect(tag.bottom).toBeLessThanOrEqual(h)
+    const kulon = tag.right <= cimke.x || tag.x >= cimke.right || tag.bottom <= cimke.y || tag.y >= cimke.bottom
+    expect(kulon).toBe(true)
+    // every visible ring is inside the free area the world was given (never under the label, never on the control bar)
+    const gyuruk = await page.locator('.vf-jelolo:not([hidden]) .vf-jelolo-gyuru').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; width: number }))
+    expect(gyuruk.length).toBeGreaterThanOrEqual(1)
+    for (const g of gyuruk) {
+      expect(g.x + g.width / 2).toBeGreaterThanOrEqual((keret?.x0 ?? 0) - 1)
+      expect(g.x + g.width / 2).toBeLessThanOrEqual((keret?.x1 ?? w) + 1)
+      expect(g.width).toBeGreaterThanOrEqual(22)
+    }
+    // the type grows with the screen: 13 px at the smallest, more at the larger widths
+    const betu = await page.locator('.vf-jelolok').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    expect(betu).toBeGreaterThanOrEqual(13)
+    if (w >= 1920) expect(betu).toBeGreaterThan(14.5)
+  }
+
+  // pointing at the focused screen's marker (the page is still at 1920 x 1080 and settled): its row and its area light up, the world dims the other screens
+  const r = await reszek(page)
+  const fokusz = r.find((x) => x.fokusz)!
+  const kozep = await gyuruKozep(page, fokusz.id)
+  await page.mouse.move(kozep.x, kozep.y)
+  await expect(page.locator('.vf-jelolok')).toHaveAttribute('data-emelt', '')
+  await expect(page.locator(`.vf-bizonyitekok li[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
+  await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toEqual([fokusz.i])
+  await expect
+    .poll(() => page.evaluate((i) => {
+      const s = window.__vilagFooldal!.vilag()!.allapot().munkak.suly
+      return s.every((v, k) => (k === i ? v > 0.99 : v < 0.45))
+    }, fokusz.i), { timeout: 30_000 })
+    .toBe(true)
+  // moving away ends it; the world's light comes back
+  await page.mouse.move(1500, 150)
+  await expect(page.locator('.vf-jelolok')).not.toHaveAttribute('data-emelt', '')
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toBeNull()
+  await expect
+    .poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.suly.every((v) => v > 0.99)), { timeout: 30_000 })
+    .toBe(true)
+
+  // pointing at the row (the other direction), and at an area's heading (both of its works)
+  const sor = page.locator(`.vf-bizonyitekok li[data-munka="${fokusz.id}"] a`)
+  await sor.hover()
+  await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toEqual([fokusz.i])
+  // a row whose screen is out of the picture (under the label, past the edge): its marker waits at the picture's edge, inside the free area, with an arrow to its side
+  const rejtett = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].find((e) => e.hidden)?.dataset.munka ?? null)
+  if (rejtett) {
+    await page.locator(`.vf-bizonyitekok li[data-munka="${rejtett}"] a`).hover()
+    const szel = page.locator(`.vf-jelolo[data-munka="${rejtett}"]`)
+    await expect(szel).toHaveAttribute('data-szelen', /^[bj]$/)
+    await expect(szel.locator('.vf-jelolo-cimke')).toBeVisible()
+    const k = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().keret)
+    const g = await gyuruKozep(page, rejtett)
+    expect(g.x).toBeGreaterThanOrEqual((k?.x0 ?? 0) - 1)
+    expect(g.x).toBeLessThanOrEqual((k?.x1 ?? 1920) + 1)
+  }
+  await page.locator('.vf-terulet-cim').first().hover()
+  await expect.poll(() => page.evaluate(() => (window.__vilagFooldal!.vilag()!.allapot().munkak.emel ?? []).length)).toBeGreaterThanOrEqual(1)
+  await expect(page.locator('.vf-terulet').first()).toHaveAttribute('data-emel', '')
+  await page.mouse.move(1500, 150)
+
+  // a click on a marker is a click on its row's link (the link's own handler runs; the test only counts it and keeps the page here)
+  const hely = await gyuruKozep(page, fokusz.id)
+  await page.evaluate((id) => {
+    const a = document.querySelector(`.vf-bizonyitekok li[data-munka="${id}"] a`)!
+    ;(window as unknown as { __kattintas: number }).__kattintas = 0
+    a.addEventListener('click', (e) => {
+      e.preventDefault()
+      ;(window as unknown as { __kattintas: number }).__kattintas++
+    })
+  }, fokusz.id)
+  await page.mouse.click(hely.x, hely.y)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
+  await page.mouse.move(1500, 150)
+
+  // the widest screen: only the type size is read (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560); a short window keeps the software renderer's frames small
+  await page.setViewportSize({ width: 2560, height: 720 })
+  await expect.poll(() => page.locator('.vf-jelolok').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(16.5)
+
+  // the keyboard: a row link in focus points at its marker too, and the markers are out of the Tab order and hidden from assistive technology
+  await sor.focus()
+  await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
+  await expect(page.locator('.vf-jelolok')).toHaveAttribute('aria-hidden', 'true')
+  const tabindexek = await page.locator('.vf-jelolo').evaluateAll((els) => els.map((e) => e.getAttribute('tabindex')))
+  expect(tabindexek.length).toBeGreaterThanOrEqual(3)
+  expect(tabindexek.every((t) => t === '-1')).toBe(true)
+  for (let n = 0; n < 3; n++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('.vf-jelolok') ?? null)).toBeNull()
+  }
+
+  // away from the stop the layer is gone and the world's light is back (a Tab into a later stop's label may have moved the page already; the jump is the same)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('bizalom'))
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 60_000 }).toBe('bizalom')
+  await expect(page.locator('.vf-jelolok')).toBeHidden()
+})

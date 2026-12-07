@@ -8,8 +8,9 @@ import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
+import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, utvonalHely } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
@@ -75,6 +76,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let ro: ResizeObserver | null = null
   let sav: Sav | null = null
   let cimkek: CimkeReteg | null = null
+  /** The markers on the world's objects (jelolok-lap.ts): built with the label layer, on a pointer-and-hover screen only. */
+  let jelolok: JeloloReteg | null = null
   /** The free area the label layer asked for last (the world may not exist yet when it asks; it gets it when it is made). */
   let keretUtolso: Doboz | null = null
   let rafId: number | null = null
@@ -146,6 +149,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       }
       cimkek?.megsemmisit()
       cimkek = null
+      jelolok?.megsemmisit()
+      jelolok = null
       root.style.removeProperty('--vf-sav-magassag')
       if (root.getAttribute('style') === '') root.removeAttribute('style')
       ac.abort()
@@ -254,6 +259,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     if (a === d || (a !== null && d !== null && a.x0 === d.x0 && a.y0 === d.y0 && a.x1 === d.x1 && a.y1 === d.y1)) return
     keretUtolso = d
     ;(vilagObj ?? induloVilag)?.keret(d)
+    jelolok?.frissit()
   }
 
   /** The width the chapter rail takes at the right of the screen where it stands at the side (from 700 px), with a margin: the world's object stays clear of it. 0 where it does not. */
@@ -294,16 +300,27 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     if (ujMegallo !== jelenlegiMegallo) {
       jelenlegiMegallo = ujMegallo
       cimkek?.aktualis(ujMegallo)
+      jelolok?.aktualis(ujMegallo)
       folyamKeret()
       ertesit()
     }
   }
 
-  const ujramer = (): void => {
+  /**
+   * Measures the stops again and follows. `megtart` (a window resize on a pointer-and-hover screen): the visitor stays where they were on the route, at the same stop and the same picture, instead of
+   * the world sliding to wherever the unchanged scroll offset now falls between the moved anchors. Not on touch screens, where the browser's own bars resize the viewport in the middle of a swipe.
+   */
+  const ujramer = (megtart = false): void => {
     if (lezart) return
+    const p = megtart && !folyam && aktualisHorgonyok.length > 0 ? utvonalHely(window.scrollY, aktualisHorgonyok) : null
     merHorgonyok()
+    if (p !== null) {
+      const y = Math.round(utvonalY(p, aktualisHorgonyok))
+      if (Math.abs(y - window.scrollY) > 1) window.scrollTo({ top: y, behavior: 'instant' })
+    }
     frissitPozicio()
     cimkek?.frissit()
+    jelolok?.frissit()
     folyamKeret()
   }
 
@@ -396,6 +413,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         savSinSzeles,
         keretAllit,
       )
+      jelolok = jelolokEpit(() => keretUtolso, () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0))
     }
 
     merHorgonyok()
@@ -426,6 +444,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     jelenlegiMegallo = megalloItt(window.scrollY)
     cimkek?.aktualis(jelenlegiMegallo)
+    jelolok?.aktualis(jelenlegiMegallo)
     folyamKeret()
     ertesit()
     // a click on a work's screen in the world: the page scrolls to the Bizonyíték stop, the one stop of the wall (the page owns the scroll; the route, and with it the camera, follows)
@@ -456,7 +475,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       },
       { signal },
     )
-    window.addEventListener('resize', ujramer, { passive: true, signal })
+    window.addEventListener('resize', () => ujramer(true), { passive: true, signal })
     const tartalom = document.getElementById('tartalom')
     if (typeof ResizeObserver !== 'undefined' && (tartalom || sav)) {
       ro = new ResizeObserver(() => {
@@ -493,7 +512,10 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         const v = m.keszit({
           hatter: true,
           proba: window.__vilagProba,
-          targyak: (lista) => cimkek?.targyak(lista),
+          targyak: (lista) => {
+            cimkek?.targyak(lista)
+            jelolok?.targyak(lista)
+          },
           bezarva: () => {
             queueMicrotask(() => kilep('hiba'))
           },
