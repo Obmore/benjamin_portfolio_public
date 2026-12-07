@@ -135,6 +135,76 @@ test('nyugodt and hang through the API', async ({ page }) => {
   expect((await allapot(page)).hang).toBe(false)
 })
 
+// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` counts the notes (three oscillators each).
+// The audio clock is real time, so this proves wiring and silence, not taste: the sound itself was judged by the owner on the listening page.
+interface HangFigyelo {
+  oszcillatorok: number
+  elemzo: AnalyserNode | null
+}
+
+test('the sound plucks notes only while the camera moves: a still world and a key that is off are silent at the output', async ({ page }) => {
+  await page.addInitScript(() => {
+    const f: HangFigyelo = { oszcillatorok: 0, elemzo: null }
+    ;(window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo = f
+    const eredetiOszc = BaseAudioContext.prototype.createOscillator
+    BaseAudioContext.prototype.createOscillator = function (this: BaseAudioContext) {
+      f.oszcillatorok++
+      return eredetiOszc.call(this)
+    }
+    const csatol = AudioNode.prototype.connect as unknown as (...a: unknown[]) => unknown
+    AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
+      if (a[0] instanceof AudioDestinationNode && !f.elemzo) {
+        f.elemzo = this.context.createAnalyser()
+        f.elemzo.fftSize = 2048
+        csatol.call(this, f.elemzo)
+      }
+      return csatol.apply(this, a)
+    } as unknown as typeof AudioNode.prototype.connect
+  })
+  await keszit(page)
+  await page.evaluate(() => window.__v.megnyit())
+  const oszcillatorok = () => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.oszcillatorok)
+  /** The largest sample the output showed over `ms` milliseconds (sampled every 25 ms: a note rings for seconds). */
+  const csucs = (ms: number) =>
+    page.evaluate(async (ido) => {
+      const f = (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo
+      const adat = new Float32Array(2048)
+      let max = 0
+      const vege = performance.now() + ido
+      while (performance.now() < vege) {
+        if (f.elemzo) {
+          f.elemzo.getFloatTimeDomainData(adat)
+          for (const x of adat) max = Math.max(max, Math.abs(x))
+        }
+        await new Promise((r) => setTimeout(r, 25))
+      }
+      return max
+    }, ms)
+
+  expect(await page.evaluate(() => window.__v.hang(true)), 'the browser makes an audio context').toBe(true)
+  expect(await csucs(1500), 'the key is on but the camera stands still: silence').toBeLessThan(1e-4)
+  expect(await oszcillatorok(), 'no note without motion').toBe(0)
+
+  await page.evaluate(() => window.__v.allit(0.3))
+  const jatek = await csucs(5000)
+  expect(jatek, 'a moving camera is heard').toBeGreaterThan(2e-3)
+  expect(jatek, 'and stays soft (the master level is matched to the old sound)').toBeLessThan(0.35)
+  expect(await oszcillatorok(), 'a note is three oscillators, and at least one note was plucked').toBeGreaterThanOrEqual(3)
+  expect((await oszcillatorok()) % 3).toBe(0)
+
+  // the camera has arrived: the last notes ring out (a note dies in about 2.6 s, its room in about 2 s more) and then nothing is left running
+  await expect.poll(() => csucs(400), { timeout: 20_000, intervals: [500] }).toBeLessThan(5e-4)
+  const jegyezve = await oszcillatorok()
+  expect(await csucs(1500), 'a still world stays silent').toBeLessThan(5e-4)
+  expect(await oszcillatorok(), 'and plucks nothing').toBe(jegyezve)
+
+  // the key off: moving again makes no note and no sound
+  expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
+  await page.evaluate(() => window.__v.allit(0))
+  expect(await csucs(4000), 'key off: silence while moving').toBeLessThan(5e-4)
+  expect(await oszcillatorok(), 'key off: no note').toBe(jegyezve)
+})
+
 test('a switch to reduced motion closes the background world with reason mozgas', async ({ page }) => {
   await keszit(page)
   await page.evaluate(() => window.__v.megnyit())

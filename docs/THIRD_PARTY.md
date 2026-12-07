@@ -17,6 +17,12 @@ What the site ships or copies from elsewhere, with its source and licence. The t
 | --- | --- | --- | --- |
 | Zdog | 1.1.3 | MIT | the Rollin dock scene (`src/rollin/scene.ts`, started by `src/rollin/rollin-futtat.ts`) on /munkaim/ |
 
+## Sound
+
+| Item | Source | Licence | Where |
+| --- | --- | --- | --- |
+| The "Hang" key's kalimba notes | none: no audio file is shipped or copied; every note is made in code with the Web Audio API (sine oscillators, a few milliseconds of noise, a generated room) | own work, no third-party licence | `src/vilag/hang.ts` (owner's choice of 2026-12-07 among four synthesised candidates; a recorded sample was not used) |
+
 ## Pictures of other people's work
 
 | Item | Source | Terms | Where |
