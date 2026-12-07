@@ -13,9 +13,11 @@
 //     of test time in a shard with the marker specs and 5.8 min in one with quick specs only), so the Bizalom marker spec, the Bizonyíték
 //     marker spec and the chapter games are in three different groups, each with medium or quick specs beside it; the Bemutatók and Eset
 //     specs (one long test each) share a group with Panelek;
-//   - the chapter games (vilag-jatek) are one serial group that no split shortens, so that group gets only quick companions.
-// Approximate test time per group (min, fast run / slow run): 1: 17 / 17, 2: 17 / 22, 3: 12 / 17, 4: 14 / 15, 5: 14 / 15. Re-measure from the
-// `e2e (vilag i/N)` job logs when a job nears 15 min, and move whole files.
+//   - the chapter games (vilag-jatek) are one serial group that no split shortens, so that group gets only quick companions, and none of the
+//     files that sort before it (Playwright starts files in name order: with the quick a11y, halozat, atmenet, hatter and hud specs ahead of it
+//     the serial group started 2 min late, and that group's job took 11.9 min against about 9 for the serial group alone).
+// First run of the groups (before the five quick files moved from group 2 to 5; test time / job time, min): 1: 12.7 / 7.3, 2: 17.8 / 11.9,
+// 3: 10.9 / 6.2, 4: 17.2 / 9.5, 5: 7.4 / 4.6. Re-measure from the `e2e (vilag i/N)` job logs when a job nears 15 min, and move whole files.
 //
 // A new world spec has to be listed here: scripts/e2e-matrix.test.mjs (part of `npm run check`) fails for a world spec that is in no
 // group, naming it. Until it is listed (and only then) it runs in the LAST group, so a test is never silently skipped.
@@ -28,18 +30,22 @@ export const WORLD_GROUPS = {
   2: [
     'e2e/vilag-jatek.spec.ts',
     'e2e/vilag-jelfutas.spec.ts',
-    'e2e/vilag-hud.spec.ts',
     'e2e/vilag-poszter.spec.ts',
-    'e2e/vilag-hatter.spec.ts',
     'e2e/vilag-toltes-fokusz.spec.ts',
-    'e2e/hardening-halozat.spec.ts',
     'e2e/vilag-telefon.spec.ts',
-    'e2e/vilag-atmenet.spec.ts',
-    'e2e/hardening-a11y.spec.ts',
   ],
   3: ['e2e/vilag-jelolok-bizalom.spec.ts', 'e2e/vilag-sav.spec.ts', 'e2e/vilag-kapcsolat.spec.ts'],
   4: ['e2e/vilag-jelolok.spec.ts', 'e2e/vilag.spec.ts', 'e2e/vilag-folyam.spec.ts'],
-  5: ['e2e/vilag-bemutatok.spec.ts', 'e2e/vilag-eset.spec.ts', 'e2e/vilag-panelek.spec.ts'],
+  5: [
+    'e2e/vilag-bemutatok.spec.ts',
+    'e2e/vilag-eset.spec.ts',
+    'e2e/vilag-panelek.spec.ts',
+    'e2e/hardening-a11y.spec.ts',
+    'e2e/hardening-halozat.spec.ts',
+    'e2e/vilag-atmenet.spec.ts',
+    'e2e/vilag-hatter.spec.ts',
+    'e2e/vilag-hud.spec.ts',
+  ],
 }
 
 // The world spec files of e2e/, as `e2e/<name>` (the same rule as WORLD_SPECS in playwright.config.ts; scripts/e2e-matrix.test.mjs keeps the two equal).
