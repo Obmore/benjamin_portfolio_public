@@ -9,7 +9,7 @@ const B = BIZONYITEK
  * sentence is the "Évek" section's own. The picture behind the label is the works station's wall of screens, drawn from the works' own pictures (the wall is one stop, the five screens pass by as the
  * visitor goes on). The Gépadatok demo's data are simulated, and its row says so. Every sentence is approved text of the /munkaim/ page (J); the headings and the column words are Ú
  * (src/content/panelek.ts). The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts); `data-cimke-dokk` asks the layer for a short column docked at the left under the control bar (concept B, owner pick 2026-12-07: the proofs
- * stand on the world's screens as markers, jelolok-lap.ts, so the label is no longer the wide card); the two areas are an accordion there, one open at a time (teruletek-lap.ts). Without the world (the plain page, a
+ * stand on the world's screens as markers, jelolok-lap.ts, so the label is no longer the wide card); the two areas are an accordion there, one open at a time (harmonika-lap.ts). Without the world (the plain page, a
  * touch screen) the markup is the two areas side by side, all open.
  */
 export function BizonyitekMegallo() {

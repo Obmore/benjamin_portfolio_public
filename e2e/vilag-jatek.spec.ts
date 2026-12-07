@@ -45,7 +45,14 @@ async function vilagNyit(page: Page): Promise<void> {
     .toBe('nyitva')
 }
 
-/** Jumps to a game's stop and waits until the page names it current and the camera reaches its route position. */
+/** The Honlap game control sits in the Eset label's game block, shut at first (src/site/vilag-fooldal/harmonika-lap.ts): opens it, as a visitor would, so the control can be reached by role and seen. */
+async function honlapNyit(page: Page): Promise<void> {
+  const gomb = page.locator('#vilag-honlap .vf-szakasz-gomb')
+  if ((await gomb.getAttribute('aria-expanded')) === 'false') await gomb.click()
+  await expect(gomb).toHaveAttribute('aria-expanded', 'true')
+}
+
+/** Jumps to a game's stop and waits until the page names it current and the camera reaches its route position; at the Eset stop the game block is opened. */
 async function ugrikOda(page: Page, id: 'bemutatok' | 'honlap' | 'kapcsolat'): Promise<void> {
   const cel = MEGALLO_P[id]
   await page.evaluate((m) => window.__vilagFooldal!.ugrik(m), id)
@@ -61,6 +68,7 @@ async function ugrikOda(page: Page, id: 'bemutatok' | 'honlap' | 'kapcsolat'): P
       { timeout: 30_000, message: `the stop ${id} at p ${cel}` },
     )
     .toBe('ott')
+  if (id === 'honlap') await honlapNyit(page)
 }
 
 /** Reads the active game id and pinned item index from the world state, or null when no world is running. */

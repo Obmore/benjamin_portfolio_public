@@ -212,10 +212,10 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   border-block-start-color: var(--jel);
 }
 
-/* The docked labels (concept B, owner pick 2026-12-07: the Bizonyíték label, step 2, and the Bizalom label; the markup is src/site/fooldal/BizonyitekMegallo.tsx and BizalomMegallo.tsx, the place is
+/* The docked labels (concept B, owner pick 2026-12-07: the Bizonyíték label, step 2, the Bizalom label and the Eset label; the markup is src/site/fooldal/BizonyitekMegallo.tsx, BizalomMegallo.tsx and EsetMegallo.tsx, the place is
    src/site/vilag-fooldal/cimkek-lap.ts: the top left under the control bar, no leader line, the markers on the world's objects do the pointing). Its type is fluid: the label's own font size grows with the screen (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560, as the markers'), and
    every length inside it is in em, so the column's width, its padding and its rows scale together; a short screen (under 900 px: the label layer sets data-cimke-alacsony or -tomor on the root) takes a tighter
-   line and gap, never a smaller type. The areas are an accordion (src/site/vilag-fooldal/teruletek-lap.ts): one open, the other shut to its heading. The selectors carry the layer's own attributes so they outweigh
+   line and gap, never a smaller type. The areas are an accordion (src/site/vilag-fooldal/harmonika-lap.ts): one open, the other shut to its heading. The selectors carry the layer's own attributes so they outweigh
    the generic pinned-label rules of vilag-elrendezes.css (rem sizes, the 24rem width); nothing here reaches the plain page or the touch layout, which never get the attributes. Tokens only. */
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) {
   box-sizing: border-box;
@@ -373,6 +373,60 @@ html.vilag-fooldal [data-zarva][data-emel] {
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek .vf-cimke-szo:not(.vf-fejlec) {
   font-size: 0.8em;
   line-height: 1.4;
+}
+
+/* Eset's case in the column: the three rows, the package and the buttons in the label's own em, so they scale with the column; the game block is a section like the others (shut at first), its control and
+   readout with the original picture as a small portrait beside them, and the picture's own summary hidden (the block's heading says it) */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-sorok {
+  gap: 0.55em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-sorok dd {
+  font-size: 1em;
+  line-height: 1.45;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-sorok dt {
+  font-size: 0.8em;
+  line-height: 1.4;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-eset .vf-adat {
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-eset .vf-adat li {
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 0 0.6em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-akciok {
+  gap: 0 1em;
+  padding-block-start: 0;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-cta {
+  font-size: 0.95em;
+  line-height: 1.3;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-honlap {
+  grid-template-columns: minmax(0, 1fr) 9.5em;
+  gap: 0.4em 0.8em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-honlap output {
+  font-size: 1em;
+  line-height: 1.45;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-honlap .vf-reszlet > summary {
+  display: none;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-honlap .vf-reszlet > .vf-kep {
+  margin: 0;
 }
 
 /* a marker of a part with no link (a step of Bizalom) only points */

@@ -8,7 +8,10 @@ interface Harmonika {
   megallo: string
   blokk: string
   fejlec: string
-  nyitott: number
+  /** The block open at first (an index), or null: every block shut. */
+  nyitott: number | null
+  /** The fewest blocks the stop needs for an accordion (default 2); a stop with one block that can be shut alone says 1. */
+  legalabb?: number
 }
 
 const HARMONIKAK: readonly Harmonika[] = [
@@ -16,6 +19,8 @@ const HARMONIKAK: readonly Harmonika[] = [
   { megallo: 'bizonyitek', blokk: '.vf-terulet', fejlec: '.vf-terulet-cim', nyitott: 0 },
   // Bizalom: who it is for, who it is not for, how a job goes; the steps are open, they are what the world's line shows
   { megallo: 'bizalom', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: 2 },
+  // Eset: the mosaic's sentences and the Honlap game control are one block, shut at first; the case itself is not a block (it is the column)
+  { megallo: 'honlap', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: null, legalabb: 1 },
 ]
 
 export interface HarmonikaReteg {
@@ -23,7 +28,7 @@ export interface HarmonikaReteg {
   megsemmisit(): void
 }
 
-/** Builds the accordions of every stop that has one. A stop with fewer than two sections gets none. */
+/** Builds the accordions of every stop that has one. A stop with fewer sections than it needs gets none. */
 export function harmonikakEpit(): HarmonikaReteg {
   const ac = new AbortController()
   const { signal } = ac
@@ -31,7 +36,7 @@ export function harmonikakEpit(): HarmonikaReteg {
 
   for (const h of HARMONIKAK) {
     const blokkok = [...document.querySelectorAll<HTMLElement>(`[data-vilag-megallo="${h.megallo}"] ${h.blokk}`)]
-    if (blokkok.length < 2) continue
+    if (blokkok.length < (h.legalabb ?? 2)) continue
     const sajat: typeof gombok = []
     /** Opens section `nyitott` and shuts the others (null: all shut). */
     const allit = (nyitott: HTMLElement | null): void => {
@@ -55,7 +60,7 @@ export function harmonikakEpit(): HarmonikaReteg {
       sajat.push(g)
       gombok.push(g)
     }
-    allit(blokkok[h.nyitott] ?? blokkok[0] ?? null)
+    allit(h.nyitott === null ? null : (blokkok[h.nyitott] ?? blokkok[0] ?? null))
   }
 
   return {

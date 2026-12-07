@@ -66,7 +66,10 @@ test('panels: the stops are the six of the route (the wall of the works one stop
 test('panels: the Eset stop is the Lélek & Nyelv case in the /munkaim/ page\'s own sentences, with the package, the mail button and the live link, and keeps the Honlap game control', () => {
   const blokk = megallo('honlap', 'bizonyitek')
   const sz = szovegek(blokk)
-  assert.ok(blokk.includes('vf-cimke'), 'its box is the label the layer pins')
+  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-dokk'), 'its box is the label the layer pins, as the docked column')
+  assert.equal([...blokk.matchAll(/data-szakasz=""/g)].length, 1, 'the mosaic\'s sentences and the game control are one block (the world\'s accordion shuts it)')
+  assert.ok(/<div[^>]*vf-jatek-blokk[^>]*data-vilag-csak=""[^>]*hidden/.test(blokk), 'the block is world only and hidden in the page\'s own flow')
+  assert.ok(blokk.indexOf('vf-jatek-blokk') < blokk.indexOf('id="vilag-honlap-minta"') && blokk.indexOf('vf-jatek-blokk') < blokk.indexOf('data-jatek="honlap"'), 'the control is inside the block')
   for (const t of [ESET.megallo, ESET.fajta, ESET.cim, ESET.csomag.cimke, ESET.csomag.nev, ESET.csomag.ido, ESET.csomag.idoCimke, ESET.gomb, ESET.elo.felirat, ...ESET.sorok.flatMap((r) => [r.cimke, r.szoveg])]) {
     assert.ok(sz.includes(t), `Eset: ${t}`)
   }

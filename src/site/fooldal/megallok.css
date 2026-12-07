@@ -295,6 +295,20 @@
   display: contents;
 }
 
+/* the Eset stop's game parts (the mosaic's sentences and the Honlap control) are one block only for the world's accordion (harmonika-lap.ts): in the page's flow its children are the panel's own, and its
+   heading (the original picture's name, which the control's own summary already says) exists only where the accordion has made it a button */
+:root .vf-megallok .vf-jatek-blokk {
+  display: contents;
+}
+
+:root .vf-megallok .vf-jatek-blokk[hidden] {
+  display: none;
+}
+
+:root .vf-megallok .vf-jatek-blokk > .vf-cimke-szo:not(.vf-fejlec) {
+  display: none;
+}
+
 /* the small labels of the stop ("Kinek való", the steps' times) are the same small capitals as the other stops' labels */
 :root .vf-megallok .vf-bizalom .vf-cimke-szo {
   font-size: 0.75rem;
