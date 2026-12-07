@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /** The price of a record, already formatted by the page (src/data/pricing.ts through huf() / VAT_LABEL: the component never formats a price). */
-export interface AdatlapAr {
+interface AdatlapAr {
   osszeg: string
   utotag: string
   afa: string

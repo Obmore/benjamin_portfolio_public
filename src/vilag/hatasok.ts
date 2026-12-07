@@ -1,7 +1,7 @@
-// The switches of the world: the post-stack passes and the effects (HatasNev) and the layers (RetegNev). (The prototype's anamorphic lens streak is not ported: none of the three looks uses it, their strength is 0.) Pure: no DOM, no GL (the node tests import it).
+// The switches of the world: the post-stack passes and the effects (HatasNev) and the layers (RetegNev). (There is no anamorphic lens streak: none of the three looks uses it, their strength would be 0.) Pure: no DOM, no GL (the node tests import it).
 // A switch is NOT a strength: the strengths are the look's numbers (nezet.ts). A switch only says whether a pass or a layer runs, and `ero` scales the look's own number (1 = as the look says).
 // The defaults are all on; the page, the review build and the e2e set a switch through `Vilag.hatas` / `Vilag.reteg` or `Beallitas.hatasok`. Nothing is locked in: the owner has not picked
-// which effects stay (the private plan kaland-v2 6), and the real GPU decides what a weak machine keeps (the quality ladder drops the costly ones first, letra.ts).
+// which effects stay, and the real GPU decides what a weak machine keeps (the quality ladder drops the costly ones first, letra.ts).
 
 /** The post-stack passes (bloom, colour fringe, vignette, grain) and the costly effects (depth of field, light shafts, dust, 150,000 particles instead of 60,000). */
 export type HatasNev = 'bloom' | 'szegely' | 'vignetta' | 'szemcse' | 'melyseg' | 'fenycsova' | 'por' | 'sok'

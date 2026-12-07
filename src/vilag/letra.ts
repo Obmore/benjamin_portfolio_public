@@ -1,13 +1,13 @@
 // The quality ladder: a pure state machine that reads frame intervals and decides when the world steps down. The browser never enters this file (the node tests drive it with synthetic
 // frame streams); index.ts feeds it real intervals and carries out the step.
 //
-// Rules (the private plan kaland-v2 6 and the M0b.2 prototype, kept):
+// Rules:
 //  - The decision uses the trimmed mean of a window of frames (default 45, the first 5 dropped as warm-up, the 2 slowest dropped as outliers). A median alone hides a 60 Hz display that
 //    misses every third frame; the median and the p95 are only reported.
 //  - A slow window is NOT blamed on the GPU by itself: a frame rate capped or throttled by the host looks the same in the interval and costs the GPU nothing (it happened on the owner's PC,
 //    ~32 fps, unchanged after 28 % fewer pixels). The synchronous GPU cost of a frame decides: over `gpuMax` the GPU is the limit and the ladder steps; below it the frame rate is "capped" and
 //    nothing changes. A capped state is re-checked every 10th window.
-//  - Steps, in order: first the mirror and the effects off (they are the only layers with a real cost, the private plan kaland-v2 4.1 rule 3: that is the world as the V2 ladder was measured), then
+//  - Steps, in order: first the mirror and the effects off (they are the only layers with a real cost: that is the world as the ladder was measured), then
 //    the render scale down by 15 % (floor 0.55), then the light tier (half the particles, scale back to 0.8), then, if the GPU cost is over `gpuIker`, the DOM twin (the world closes and the
 //    page, which is always complete, is what the visitor has). A phone and the light tier start with the mirror and the effects already off, so they never see the first step.
 //  - The ladder only goes down in a session. Freezing it ("Minőség: rögzítve") stops the steps (the review build's key).
@@ -18,8 +18,8 @@ export const GPU_MAX = 14
 export const GPU_IKER = 26
 export const SKALA_MIN = 0.55
 export const ABLAK = 45
-export const ELDOBOTT_ELEJE = 5
-export const ELDOBOTT_LASSU = 2
+const ELDOBOTT_ELEJE = 5
+const ELDOBOTT_LASSU = 2
 
 export type LetraLepes =
   /** A fast window: nothing to do. */

@@ -6,7 +6,7 @@ import { JATEK_ESEMENY } from '../src/site/jatek-esemeny'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 import { NEM_VILAG, blokkKepponton, honlapSorozat, honlapSorrend } from '../src/vilag/jatek'
 
-// Stage 4b of the world home page: the chapter mini-games (docs/brief/4-jatekos-reteg.md 4; this file covers Honlap (4.2) and Kapcsolat (4.4); the Gépadat (4.1) and Évek (4.3) panels left the world with the route cut of 2026-12-03).
+// Stage 4b of the world home page: the chapter mini-games (this file covers Honlap and Kapcsolat; the Gépadat and Évek panels left the world with the route cut of 2026-12-03).
 // Chromium on SwiftShader with the world admitted through the CI hook as in e2e/vilag-fooldal.spec.ts.
 // CI time is the constraint (all world specs share one shard): every world-on test runs on ONE world load,
 // a serial group whose beforeAll opens the page, with a reset between tests, and later games add their tests to that group
@@ -362,6 +362,31 @@ function hosszuNyomas(page: Page, x: number, y: number, opciok?: { replayUtan: t
   )
 }
 
+type KiemeltAblak = { __kiemeltLatta?: boolean; __kiemeltFigyelo?: MutationObserver }
+
+/**
+ * Starts recording whether the mail link is highlighted (the class `vf-kiemelt`). The highlight lasts 2 s from the contextmenu event (src/site/fooldal/jatekok.ts), and a software-GL frame
+ * on a runner can take longer than that between the press and a later check: a class observer sees the class come and go, so `kiemeltLatta` does not race the highlight's end.
+ * Call it before the press. The tests share one page, so it replaces the observer an earlier test left behind.
+ */
+async function kiemeltFigyelo(page: Page): Promise<void> {
+  await page.evaluate((valaszto) => {
+    const w = window as unknown as KiemeltAblak
+    w.__kiemeltFigyelo?.disconnect()
+    w.__kiemeltLatta = false
+    const el = document.querySelector(valaszto)
+    if (!el) throw new Error(`${valaszto} is not on the page`)
+    const figyelo = new MutationObserver(() => {
+      if (el.classList.contains('vf-kiemelt')) w.__kiemeltLatta = true
+    })
+    figyelo.observe(el, { attributes: true, attributeFilter: ['class'] })
+    w.__kiemeltFigyelo = figyelo
+  }, KAPCSOLAT_LINK)
+}
+
+/** Whether the mail link was highlighted at any moment since `kiemeltFigyelo`. */
+const kiemeltLatta = (page: Page): Promise<boolean> => page.evaluate(() => (window as unknown as KiemeltAblak).__kiemeltLatta === true)
+
 /** Installs a stub clipboard on navigator so copy actions succeed without browser permission prompts. */
 async function masolasEngedve(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -496,24 +521,12 @@ test.describe('the chapter games on one world load', () => {
     })
     const p = await cimPont(page)
     const link = page.locator(KAPCSOLAT_LINK)
-    // The highlight lasts 2 s and the software frames on a runner can take longer than that between the press and a later check:
-    // a class observer records that the mail link was highlighted, so the check does not race the highlight's end.
-    await page.evaluate((valaszto) => {
-      const w = window as unknown as { __kiemeltLatta: boolean }
-      w.__kiemeltLatta = false
-      const el = document.querySelector(valaszto)
-      if (!el) return
-      new MutationObserver(() => {
-        if (el.classList.contains('vf-kiemelt')) w.__kiemeltLatta = true
-      }).observe(el, { attributes: true, attributeFilter: ['class'] })
-    }, KAPCSOLAT_LINK)
+    await kiemeltFigyelo(page)
     const { replay: elsoKocka, ...nyomas } = await hosszuNyomas(page, p.x, p.y, { replayUtan: true })
     expect(nyomas).toEqual({ hol: 'vilag', tiltva: true })
     expect(elsoKocka, 'the replay in the first frame after the press').toBeGreaterThan(0)
     await expect.poll(() => jatek(page)).toEqual({ id: 'kapcsolat', i: null })
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __kiemeltLatta: boolean }).__kiemeltLatta), { message: 'the mail link was highlighted' })
-      .toBe(true)
+    await expect.poll(() => kiemeltLatta(page), { message: 'the mail link was highlighted' }).toBe(true)
     expect(
       await page.evaluate(
         () => document.activeElement === (window as unknown as { __aktivElem: Element | null }).__aktivElem,
@@ -547,8 +560,9 @@ test.describe('the chapter games on one world load', () => {
     await masolasEngedve(page)
     const p = await cimPont(page)
     const link = page.locator(KAPCSOLAT_LINK)
+    await kiemeltFigyelo(page)
     expect(await hosszuNyomas(page, p.x, p.y)).toEqual({ hol: 'vilag', tiltva: true })
-    await expect(link).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+    await expect.poll(() => kiemeltLatta(page), { message: 'the mail link was highlighted' }).toBe(true)
     expect(await replay(page)).toBe(0)
     await page.locator('#kapcsolat .cmz-gomb').dispatchEvent('click')
     await expect(page.locator('#kapcsolat [data-cimmezo]')).toHaveAttribute('data-st', 'kesz')
@@ -577,10 +591,11 @@ test.describe('the chapter games on one world load', () => {
     try {
       // the tap point on the lagged clock, again from an address standing still
       const p = await cimPont(page)
+      await kiemeltFigyelo(page)
       const { replay: elsoKocka, ...nyomas } = await hosszuNyomas(page, p.x, p.y, { replayUtan: true })
       expect(nyomas).toEqual({ hol: 'vilag', tiltva: true })
       expect(elsoKocka, 'the replay in the first frame after the press').toBeGreaterThan(0)
-      await expect(page.locator(KAPCSOLAT_LINK)).toHaveClass(/(^|\s)vf-kiemelt(\s|$)/)
+      await expect.poll(() => kiemeltLatta(page), { message: 'the mail link was highlighted' }).toBe(true)
     } finally {
       await page.evaluate(() => {
         const w = window as unknown as RafAblak

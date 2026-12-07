@@ -1,4 +1,4 @@
-// Packs the world engine (src/vilag/) and a plain host page into ONE self-contained HTML file, so the owner can open the world on his own GPU before any page links it (thread V7 owns the real entry).
+// Packs the world engine (src/vilag/) and a plain host page into ONE self-contained HTML file, so the owner can open the world on his own GPU with the review keys ("Mérés", "Minőség"), which the site itself never shows.
 //   node scripts/vilag-attekintes.mjs [out.html] [--artifakt]          (default: tmp/vilag-attekintes.html)
 // --artifakt: the page content only (no doctype, html, head or body: the Artifact host wraps it).
 // Nothing here ships: the file is a review aid. The world runs as the review build (`diagnosztika: true`: the line with the renderer, the compile time and the frame times, and the "Mérés" and "Minőség" keys)
@@ -72,7 +72,7 @@ const szkript = `
     if (!v) v = window.vilag.keszit({ diagnosztika: true, lap: document.getElementById('top'), nyito: gomb, bezarva: function (ok) { allapot.textContent = 'A térbeli nézet bezárult (' + ok + ').' } })
     return v
   }
-  // Intent starts stage two (the private plan kaland-v2 5.1 point 3): the first frame is ready when the click lands.
+  // Intent starts stage two: the first frame is ready when the click lands.
   var elore = function () { vilag().elokeszit().catch(function () {}) }
   gomb.addEventListener('pointerenter', elore)
   gomb.addEventListener('focus', elore)

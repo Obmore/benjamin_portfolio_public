@@ -1,4 +1,4 @@
-// Stage 3, the information panels of the world home page (docs/vilag-panelek.md §8 test 11): the panels' facts come from the data, and every unapproved (Ú) string they render is listed.
+// Stage 3, the information panels of the world home page: the panels' facts come from the data, and every unapproved (Ú) string they render is listed.
 // The panels' data lives in src/content/panelek.ts; the components only render it, so checking the data here checks what the page can show. The e2e spec checks the rendered page.
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -155,7 +155,7 @@ test('panels: the simulated-data notice of the Bemutatók ribbon is the approved
 test('panels: every Ú string a panel renders is on the approval list, and no string is on both lists', () => {
   const uj = new Set(PANEL_UJ_SZOVEGEK)
   for (const s of PANEL_JOVAHAGYOTT) assert.ok(!uj.has(s), `approved and unapproved at once: ${s}`)
-  // the Ú fields of the world chapters that a panel shows (docs/vilag-panelek.md §4 "Status"): each must be on the list
+  // the Ú fields of the world chapters that a panel shows: each must be on the list
   const k = KALAND
   for (const s of [KARTYA_SZOVEG.megallo, KARTYA_SZOVEG.bevezetoVilag, k.gepadat.mondat, k.honlap.minta, k.honlap.meretek, k.jatek.honlap.gomb, k.jatek.honlap.kep, k.jatek.honlap.sablon]) {
     assert.ok(uj.has(s), `missing from PANEL_UJ_SZOVEGEK: ${s}`)

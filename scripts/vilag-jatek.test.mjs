@@ -1,4 +1,4 @@
-// Stage 4 "Játékos réteg", phase 4a (docs/brief/4-jatekos-reteg.md): the pure logic of the chapter mini-games. Written before the wiring: these tests hold the facts each game returns
+// Stage 4 "Játékos réteg", phase 4a: the pure logic of the chapter mini-games. Written before the wiring: these tests hold the facts each game returns
 // (a minute of the run, a block of the picture and its pixels, a lane of the years, the address) to the data and the cameras the chapters already use. Pure: no DOM, no GL.
 import assert from 'node:assert/strict'
 import test from 'node:test'

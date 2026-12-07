@@ -1,6 +1,6 @@
-// The looks of the world (the private plan kaland-v2 4.1). A look is DATA: a handful of numbers (light, camera, layers, effects). The three looks the owner approved keeping, Mérőműszer, Színpad
+// The looks of the world. A look is DATA: a handful of numbers (light, camera, layers, effects). The three looks the owner approved keeping, Mérőműszer, Színpad
 // and Áramlás, are rows of numbers; the route holds keyframes on the depth slider (`KULCSKOCKAK`) and the look at a place on the route is the interpolation of its two neighbours, so a
-// chapter takes a look and the change from one to the next is a cross-fade of numbers. The discrete switches of the prototype (comets, grid, mirror, labels) are GAINS (0..1) so they can cross-fade
+// chapter takes a look and the change from one to the next is a cross-fade of numbers. The discrete switches (comets, grid, mirror, labels) are GAINS (0..1) so they can cross-fade
 // too. Pure: no DOM, no GL (the node tests import it). Every colour stays a token (one hue); a look carries no colour.
 //
 // The numbers (the prototype's M0b.4 names, so the art rounds can speak of them):
@@ -23,7 +23,7 @@ export type Kamera = readonly [number, number, number, number, number, number]
 export const NEZET_SZAMOK = [
   'sp', 'hz', 'ex', 'sz', 'fl', 'pw', 'hm', 'th', 'pe', 'bl', 'blE', 'vg', 'xp', 'szeg', 'szem', 'sh', 'ap', 'bok', 'du', 'ln', 'len', 'tail', 'gr', 'gr2', 'mk', 'rf', 'lb', 'gl', 'hl', 'cu', 'fr', 'fe',
 ] as const
-export type NezetSzam = (typeof NEZET_SZAMOK)[number]
+type NezetSzam = (typeof NEZET_SZAMOK)[number]
 
 export type Nezet = Readonly<Record<NezetSzam, number>> & { readonly kamera: Kamera }
 

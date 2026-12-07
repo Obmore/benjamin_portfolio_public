@@ -22,10 +22,10 @@ export const KEPERNYO_MAX = CSOPORT_MAX - 3
 export const RETEG_CSOPORT = { szabaly: CSOPORT_MAX - 3, adat: CSOPORT_MAX - 2, padlo: CSOPORT_MAX - 1 } as const
 /** A block is drawn when its luminance stands this far (linear light) from its picture's background; at `TELIT` and above it is drawn at full gain. */
 export const KUSZOB = 0.05
-export const TELIT = 0.5
+const TELIT = 0.5
 /** A block is drawn in the hot pen when its colour is at least this saturated (HSV saturation of the stored bytes) and stands at least `HOT_KUSZOB` from the background. */
-export const HOT_TELITETTSEG = 0.35
-export const HOT_KUSZOB = 0.08
+const HOT_TELITETTSEG = 0.35
+const HOT_KUSZOB = 0.08
 /** Where the walk along the screens starts and ends on the scene's progress (the first screen is reached at `SETA.a`, the last at `SETA.b`): the route's own numbers (idovonal.ts). */
 export const SETA = MUNKA_SETA
 
@@ -37,7 +37,7 @@ export interface MunkaKepRacs {
   rgb: Uint8Array
 }
 
-export interface Kepernyo {
+interface Kepernyo {
   id: string
   /** The centre of the screen's bottom edge on the stage (before any group movement), and the screen's size. */
   x: number

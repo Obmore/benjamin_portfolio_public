@@ -35,7 +35,7 @@ function FeluletLap({ par, szeles }: { par: ParId; szeles: number }) {
 }
 
 /** The pair's stack as the section draws it: closed (assembled) in the markup; the script takes it apart. */
-export function ParRete({ par, rejtett }: { par: RetegPar; rejtett: boolean }) {
+function ParRete({ par, rejtett }: { par: RetegPar; rejtett: boolean }) {
   const L = parLapok(par)
   const sz = LAP_SZELESSEG[L.alak]
   const key = par as ParId

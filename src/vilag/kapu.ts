@@ -69,7 +69,7 @@ export interface HalozatBemenet {
   kapuElutasitotta: boolean
 }
 
-/** The reason the page must not download the world ahead of the click (the private plan kaland-v2 5.1 point 5), or null when it may. A download is a fetch only: no evaluation, no GL context. */
+/** The reason the page must not download the world ahead of the click, or null when it may. A download is a fetch only: no evaluation, no GL context. */
 export function bemelegitesIndok(b: HalozatBemenet): string | null {
   if (b.kapuElutasitotta) return 'gate-refused'
   if (b.mentesiAdat) return 'save-data'

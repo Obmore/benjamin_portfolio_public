@@ -26,7 +26,7 @@ export interface Keret {
 
 export type Oldal = 'jobb' | 'bal' | 'alatt' | 'felett'
 
-export interface Vonal {
+interface Vonal {
   x1: number
   y1: number
   x2: number
