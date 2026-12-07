@@ -98,6 +98,12 @@
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
   gap: 0 0.5rem;
+  align-items: baseline;
+}
+
+/* a link in a row is a grid item and would stretch to the cell: its underline would run past the words (342 px under a 129 px word); it is as wide as its words */
+:root .vf-megallok .vf-adat li > .lnk {
+  justify-self: start;
 }
 
 :root .vf-megallok .vf-cimke-szo,

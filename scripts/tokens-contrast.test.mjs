@@ -75,6 +75,31 @@ forPalettes((palette) => {
   }
 })
 
+// The text selection (src/site/keret.css): the signal pen at N % over the page, the ink as its text colour. The share N is read from the rule, so changing it re-runs this test with the new value;
+// the pen is composited over the paper and over the light sheet (a panel), in sRGB as the browser mixes it.
+const keretForras = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
+const selectionRule = /::selection\s*\{\s*background:\s*color-mix\(in srgb,\s*var\(--jel\)\s*(\d+)%,\s*transparent\);\s*color:\s*var\(--tinta\);\s*\}/.exec(keretForras)
+test('the selection rule is the signal pen over transparent under the ink, from tokens only', () => {
+  assert.ok(selectionRule, 'keret.css has the ::selection rule in this exact form')
+  const share = Number(selectionRule[1])
+  assert.ok(share >= 20 && share <= 60, `${share} % is a tint, not a fill`)
+})
+const rgbOf = (hex) => [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16))
+const hexOf = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
+const mixOver = (pen, under, share) => hexOf(rgbOf(pen).map((v, i) => v * share + rgbOf(under)[i] * (1 - share)))
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    for (const under of ['papir', 'lap']) {
+      test(`contrast (${palette}, ${theme}): the selected ink (--tinta) on the selection over --${under} is at least 4.5`, () => {
+        const share = Number(selectionRule[1]) / 100
+        const bg = mixOver(jelToken(theme, 'jel', palette), jelToken(theme, under, palette), share)
+        const ratio = contrast(jelToken(theme, 'tinta', palette), bg)
+        assert.ok(ratio >= 4.5, `${jelToken(theme, 'tinta', palette)} on ${bg} is ${ratio.toFixed(2)}`)
+      })
+    }
+  }
+})
+
 // ---- The palettes: exactly these eleven values per theme, in the stored-choice rule. Cianotípia is the owner's
 // choice of 2026-11-30 (replacing Grafit) and keeps its values; Aranypor (the default) and Smaragd are the 2026-12-02 additions. The dark --lap of Cianotípia is #16253B so the
 // separation test below keeps its bound. ----
