@@ -1,32 +1,45 @@
-// @ts-nocheck
 // Drawing parts and the one device of the first screen, ported from the approved direction-D prototype (art.js).
 // Everything is drawn from the shared parts (screw, lamp, legend, key) and one module width M: straight front view, two outlines,
 // no shadow. Pure string builders (they run at build time in render.tsx).
-  var Art: any = {};
-  function n(v) { return Math.round(v * 100) / 100; }
-  function at(o) { var s = ''; for (var k in o) { if (o[k] !== undefined && o[k] !== null && o[k] !== false) s += ' ' + k + '="' + o[k] + '"'; } return s; }
-  function E(t, o, i) { return '<' + t + at(o) + '>' + (i || '') + '</' + t + '>'; }
-  function V(t, o) { return '<' + t + at(o) + '/>'; }
+/** Attribute values of an element; a missing, null or false value leaves the attribute out. */
+type Attrs = Record<string, string | number | boolean | null | undefined>
+/** A point of a wire, [x, y]. */
+type Pt = readonly [number, number]
+/** The words engraved on the device (src/content/fooldal.ts `JEL.nyito.gepadat.eszkoz`). */
+interface DeviceText { legenda: string; kerdes: string; valasz: string; tipus: string }
+interface ArtNs {
+  svg(W: number, H: number, inner: string, cls?: string, extra?: string): string
+  pathRound(p: readonly Pt[], r: number): string
+  devGep(M: number, T: DeviceText, bare?: boolean): { w: number; h: number; svg: string }
+  n: typeof n
+  E: typeof E
+  V: typeof V
+}
+  var Art = {} as ArtNs;
+  function n(v: number): number { return Math.round(v * 100) / 100; }
+  function at(o: Attrs): string { var s = ''; for (var k in o) { if (o[k] !== undefined && o[k] !== null && o[k] !== false) s += ' ' + k + '="' + o[k] + '"'; } return s; }
+  function E(t: string, o: Attrs, i?: string): string { return '<' + t + at(o) + '>' + (i || '') + '</' + t + '>'; }
+  function V(t: string, o: Attrs): string { return '<' + t + at(o) + '/>'; }
   Art.svg = function (W, H, inner, cls, extra) {
     return '<svg class="' + (cls || '') + '" xmlns="http://www.w3.org/2000/svg" width="' + n(W) + '" height="' + n(H) + '" viewBox="0 0 ' + n(W) + ' ' + n(H) + '" aria-hidden="true" focusable="false"' + (extra || '') + '>' + inner + '</svg>';
   };
 
   /* ---- shared parts ---- */
-  function screw(cx, cy, r, rot) {
+  function screw(cx: number, cy: number, r: number, rot?: number | null): string {
     rot = rot == null ? 35 : rot; var d = r * 0.74;
     return '<g class="scr">' + V('circle', { cx: n(cx), cy: n(cy), r: n(r), pathLength: 1 }) +
       V('line', { x1: n(cx - d), y1: n(cy), x2: n(cx + d), y2: n(cy), pathLength: 1, transform: 'rotate(' + rot + ' ' + n(cx) + ' ' + n(cy) + ')' }) + '</g>';
   }
-  function lamp(id, cx, cy, r, col) {
+  function lamp(id: string, cx: number, cy: number, r: number, col: string): string {
     return '<g class="lmp" data-l="' + id + '" data-c="' + col + '">' + V('circle', { class: 'lo', cx: n(cx), cy: n(cy), r: n(r) }) + V('circle', { class: 'ln', cx: n(cx), cy: n(cy), r: n(r) }) + '</g>';
   }
-  function legend(x, y, wd, h, txt, cls) {
+  function legend(x: number, y: number, wd: number, h: number, txt: string, cls?: string): string {
     return V('rect', { class: 'leg', x: n(x), y: n(y), width: n(wd), height: n(h), rx: 2 }) +
       E('text', { class: 'legt ' + (cls || ''), x: n(x + wd / 2), y: n(y + h / 2), dy: '.34em' }, txt);
   }
-  function lt(txt, x, y, cls) { return E('text', { class: 'lt ' + (cls || ''), x: n(x), y: n(y) }, txt); }
-  function body(wd, h) { return V('rect', { class: 'bd', x: .75, y: .75, width: n(wd - 1.5), height: n(h - 1.5), rx: 3 }); }
-  function key(x, y, wd, h) {
+  function lt(txt: string, x: number, y: number, cls?: string): string { return E('text', { class: 'lt ' + (cls || ''), x: n(x), y: n(y) }, txt); }
+  function body(wd: number, h: number): string { return V('rect', { class: 'bd', x: .75, y: .75, width: n(wd - 1.5), height: n(h - 1.5), rx: 3 }); }
+  function key(x: number, y: number, wd: number, h: number): string {
     return '<g class="key">' + V('rect', { class: 'k0', x: n(x), y: n(y), width: n(wd), height: n(h), rx: 3 }) + V('rect', { class: 'k1', x: n(x + 3), y: n(y + 3), width: n(wd - 6), height: n(h - 6), rx: 2 }) + '</g>';
   }
 

@@ -42,6 +42,26 @@ function megalloIdE(ertek: string | null): ertek is MegalloId {
   return ertek !== null && (MEGALLOK as readonly string[]).includes(ertek)
 }
 
+/** The id the URL's fragment names ('' for none); a malformed %-escape keeps the raw text. */
+function hashAzonosito(): string {
+  let id = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+  try {
+    id = decodeURIComponent(id)
+  } catch {
+    /* malformed %-escape keeps the raw text */
+  }
+  return id
+}
+
+/** A teardown step whose failure must not stop the page from carrying on. */
+function csendben(fn: () => void): void {
+  try {
+    fn()
+  } catch {
+    /* the page carries on */
+  }
+}
+
 async function modulBetolt(signal: AbortSignal): Promise<VilagModul> {
   if (import.meta.env.DEV) {
     return (await import(/* @vite-ignore */ vilagUrl)) as VilagModul
@@ -111,10 +131,18 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     ertesit()
   }
 
-  const megalloElemek = (): HTMLElement[] =>
-    Array.from(document.querySelectorAll<HTMLElement>('[data-vilag-megallo]')).filter((el) =>
-      megalloIdE(el.getAttribute('data-vilag-megallo')),
-    )
+  /** The stop sections of the page, each with its id (an element whose id is not a stop's is left out). */
+  const megalloElemek = (): { el: HTMLElement; id: MegalloId }[] =>
+    Array.from(document.querySelectorAll<HTMLElement>('[data-vilag-megallo]')).flatMap((el) => {
+      const id = el.getAttribute('data-vilag-megallo')
+      return megalloIdE(id) ? [{ el, id }] : []
+    })
+
+  /** The world, while it opens or once it is open (null before it is made and after the exit). */
+  const aktivVilag = (): Vilag | null => vilagObj ?? induloVilag
+
+  /** The bottom edge of the control bar (CSS px of the viewport; 0 before the bar is built). */
+  const savAlja = (): number => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0)
 
   /** The stop at scroll offset `y`: the nearest anchor in the pinned layout, the last one passed (with the lead) in the touch layout. */
   const megalloItt = (y: number): MegalloId => (folyam ? aktualisMegalloFolyam(y, aktualisHorgonyok, folyamElore) : aktualisMegallo(y, aktualisHorgonyok))
@@ -143,13 +171,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     try {
       const s = sav
       sav = null
-      if (s) {
-        try {
-          s.megsemmisit()
-        } catch {
-          /* the page carries on */
-        }
-      }
+      if (s) csendben(() => s.megsemmisit())
       cimkek?.megsemmisit()
       cimkek = null
       jelolok?.megsemmisit()
@@ -162,17 +184,11 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       ro?.disconnect()
       ro = null
       if (voltJelVar) root.classList.add('jel-var')
-      const v = vilagObj ?? induloVilag
+      const v = aktivVilag()
       vilagObj = null
       induloVilag = null
       hangAllapot = false
-      if (v) {
-        try {
-          v.megsemmisit()
-        } catch {
-          /* the page carries on */
-        }
-      }
+      if (v) csendben(() => v.megsemmisit())
       stilus?.remove()
       stilus = null
       root.classList.remove('vilag-fooldal')
@@ -238,20 +254,17 @@ export function vilagFooldalIndit(): VilagFooldal | null {
 
   const merHorgonyok = (): void => {
     if (lezart) return
-    const fent = sav ? Math.max(0, sav.gyoker.getBoundingClientRect().bottom) : 0
+    const fent = Math.max(0, savAlja())
     if (sav) {
       root.style.setProperty('--vf-sav-magassag', `${fent}px`)
     }
     const y = window.scrollY
-    const meretek: MegalloMeret[] = []
-    for (const el of megalloElemek()) {
-      const id = el.getAttribute('data-vilag-megallo')
-      if (!megalloIdE(id)) continue
-      // The stop section itself, never its panel: the panels are position: sticky (fooldal/vilag-elrendezes.css), so their box
-      // depends on the scroll position at the moment of measuring, and a jump or a resize mid-scroll would move the anchors.
+    // The stop section itself, never its panel: the panels are position: sticky (fooldal/vilag-elrendezes.css), so their box
+    // depends on the scroll position at the moment of measuring, and a jump or a resize mid-scroll would move the anchors.
+    const meretek: MegalloMeret[] = megalloElemek().map(({ el, id }) => {
       const r = el.getBoundingClientRect()
-      meretek.push({ id, teteje: r.top + y, magassag: r.height })
-    }
+      return { id, teteje: r.top + y, magassag: r.height }
+    })
     const nezet = window.innerHeight
     const max = Math.max(0, root.scrollHeight - nezet)
     aktualisHorgonyok = horgonyok(meretek, nezet, max, fent, folyam)
@@ -263,7 +276,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     const a = keretUtolso
     if (a === d || (a !== null && d !== null && a.x0 === d.x0 && a.y0 === d.y0 && a.x1 === d.x1 && a.y1 === d.y1)) return
     keretUtolso = d
-    ;(vilagObj ?? induloVilag)?.keret(d)
+    aktivVilag()?.keret(d)
     jelolok?.frissit()
   }
 
@@ -284,7 +297,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     let d: Doboz | null = null
     const el = jelenlegiMegallo === 'nyitas' ? null : document.querySelector<HTMLElement>(`[data-vilag-megallo="${jelenlegiMegallo}"]`)
     if (el) {
-      const fent = Math.round(sav ? Math.max(0, sav.gyoker.getBoundingClientRect().bottom) : 0)
+      const fent = Math.round(Math.max(0, savAlja()))
       const ablak = parseFloat(getComputedStyle(el).paddingBlockStart)
       if (Number.isFinite(ablak)) {
         const sw = root.clientWidth
@@ -300,7 +313,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     // The opening's "Görgess" cue has done its work once the visitor scrolls: it fades out instead of passing under the transparent control bar (vilag-elrendezes.css, `.vf-gorgetett`).
     root.classList.toggle('vf-gorgetett', y > 24)
     const p = utvonalHely(y, aktualisHorgonyok)
-    ;(vilagObj ?? induloVilag)?.allit(p)
+    aktivVilag()?.allit(p)
     const ujMegallo = megalloItt(y)
     if (ujMegallo !== jelenlegiMegallo) {
       jelenlegiMegallo = ujMegallo
@@ -331,9 +344,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
 
   const vezerlo: VilagFooldal = {
     megallok() {
-      return megalloElemek().map((el) => {
+      return megalloElemek().map(({ el, id }) => {
         const fejezet = el.getAttribute('data-vilag-fejezet')
-        return { id: el.getAttribute('data-vilag-megallo') as MegalloId, cim: el.getAttribute('data-vilag-cim') ?? '', ...(fejezet ? { fejezet } : {}) }
+        return { id, cim: el.getAttribute('data-vilag-cim') ?? '', ...(fejezet ? { fejezet } : {}) }
       })
     },
     aktualis() {
@@ -389,10 +402,6 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       kilep('hiba')
       return null
     }
-    if (!document.querySelector('[data-vilag-fooldal]') || csakSimaHorgony(location.hash)) {
-      window.dispatchEvent(new Event('vilagfooldal:sima'))
-      return null
-    }
     stilus = document.createElement('style')
     stilus.setAttribute('data-vilag-fooldal-stilus', '')
     stilus.textContent = vilagFooldalCss
@@ -411,25 +420,16 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     )
     kovesdARendszert(temaAlkalmaz, signal)
     // a palette or a theme was put on <html> (the menu, in the bar or in the header): the world reads the tokens again and eases to them
-    window.addEventListener('jel-tema', () => { (vilagObj ?? induloVilag)?.szinFrissit() }, { signal })
+    window.addEventListener('jel-tema', () => { aktivVilag()?.szinFrissit() }, { signal })
     if (!folyam) {
-      cimkek = cimkeRetegEpit(
-        () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0),
-        savSinSzeles,
-        keretAllit,
-      )
-      jelolok = jelolokEpit(() => keretUtolso, () => (sav ? sav.gyoker.getBoundingClientRect().bottom : 0))
+      cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit)
+      jelolok = jelolokEpit(() => keretUtolso, savAlja)
       harmonikak = harmonikakEpit()
     }
 
     merHorgonyok()
-    let hashId = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+    const hashId = hashAzonosito()
     if (hashId) {
-      try {
-        hashId = decodeURIComponent(hashId)
-      } catch {
-        /* malformed %-escape keeps the raw text */
-      }
       const hashElem = document.getElementById(hashId)
       const lathato =
         hashElem !== null &&
@@ -468,13 +468,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       'hashchange',
       () => {
         if (lezart || csakSimaHorgony(location.hash)) return
-        let id = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+        const id = hashAzonosito()
         if (!id) return
-        try {
-          id = decodeURIComponent(id)
-        } catch {
-          /* malformed %-escape keeps the raw text */
-        }
         const megalloAttr =
           document.getElementById(id)?.closest<HTMLElement>('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') ?? null
         if (megalloIdE(megalloAttr)) vezerlo.ugrik(megalloAttr)
@@ -527,11 +522,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           },
         })
         if (lezart) {
-          try {
-            v.megsemmisit()
-          } catch {
-            /* ignore */
-          }
+          csendben(() => v.megsemmisit())
           return
         }
         induloVilag = v
@@ -539,11 +530,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         v.allit(utvonalHely(window.scrollY, aktualisHorgonyok), true)
         await v.megnyit()
         if (lezart) {
-          try {
-            v.megsemmisit()
-          } catch {
-            /* ignore */
-          }
+          csendben(() => v.megsemmisit())
           return
         }
         vilagObj = v

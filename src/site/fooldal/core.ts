@@ -1,27 +1,104 @@
-// @ts-nocheck
 // The home page's motion core (ported from the approved direction-D prototype, core.js): animation clock, path tables,
 // the work traces, the spine, the partner bus, the offers branch, the earth symbol and the scroll driver (the first screen's band and screen are nyito.ts).
 // Pure signal functions are in jelalak.ts (shared with the build). The motion preference is read from the media query, never from a switch.
-import { fmt, tempAt, nyomPontok, KESKENY_PX } from './jelalak.ts'
-import { anim as animate, rc } from '../elemek/anim.ts'
+import { fmt, tempAt, nyomPontok, KESKENY_PX, type NyomFajta } from './jelalak.ts'
+import { anim as animate, rc, type Anim } from '../elemek/anim.ts'
+import type { Ctrl, CtrlInfo, Run, RunOpt, Work } from './parts.ts'
+
+/* ---------- types: the prototype builds each part as an object, member by member (`T.layout = function ...`), so each object is typed as finished where it is
+   created (`as unknown as Trace`); it numbers its styles and attributes (`el.style.opacity = 1`), which the DOM turns into strings, so its elements are `Loose` ---------- */
+/** An easing: elapsed fraction 0..1 to drawn fraction. */
+export type Ease = (t: number) => number
+/** The inline style as the prototype writes it: a number goes in as it is and the browser turns it into a string. */
+type LooseStyle = { [K in keyof CSSStyleDeclaration]: CSSStyleDeclaration[K] extends string ? string | number : CSSStyleDeclaration[K] }
+/** An element as the prototype handles it: numbers go into its inline style and its attributes as they are. */
+export type Loose<T extends Element = HTMLElement> = Omit<T, 'style' | 'setAttribute'> & { style: LooseStyle; setAttribute(name: string, value: string | number): void }
+/** The attributes `mk` puts on a new SVG element. */
+type Attrs = Record<string, string | number>
+/** A path's constant-speed table along x (or y): its length, its number of steps and the coordinate at each step. */
+export interface Table { L: number; n: number; v: Float32Array }
+/** The hot head of a line (JL.heat): twelve overlay paths and the state heatSet keeps on them (the drawn length, the line's length, the head's length, the progress key, the cool-down). */
+export type HeatOv = Loose<SVGPathElement>[] & { k: number; key?: number | string; len: number; L: number; head: number; tm?: number; cool?: Anim | null }
+/** The kinds of trace a work has: the four signal shapes of jelalak.ts, the Rollin charge curve, and the planned slot (no trace). */
+export type TraceKind = NyomFajta | 'charge' | 'terv'
+type Pt = [number, number]
+/** A trace's geometry in its box: the path pieces with their pen, the axis labels, the end tick, the start and end height, the x span, the knee of the charge curve. */
+export interface Geom { segs: { d: string; pen: string }[]; labels: { x: number; y: number; t: string; i: number }[]; tick: { x: number; y: number } | null; startY: number; endY?: number; x1: number; lane0: number; knee?: { x: number; y: number } | null }
+export interface TraceSpec { kind: TraceKind; nostub?: boolean; noDot?: boolean }
+/** One row's own curve (JL.trace). */
+export interface Trace {
+  box: Element; p: number; G: Geom; startY: number
+  segs: { el: Loose<SVGPathElement>; tb: Table; pen: string; hot: HeatOv }[]
+  dot: Loose<SVGCircleElement>; tickEl?: Loose<SVGPathElement>; kneeEl?: Loose<SVGCircleElement>; svg: Loose<SVGSVGElement>
+  layout(): void; placeDot(xs: number, show: boolean): void; setP(p: number): number; xs(): number; destroy(): void
+}
+/** The spine's geometry (page.ts layoutSpine): its x, its top, the stepped stretch, the taps' y and its end. */
+export interface SpineYs { x0: number; top: number; stepFrom?: number | null; stepTo: number; taps: number[]; end: number }
+/** The line down the whole page (JL.spine). */
+export interface Spine {
+  head: number; loadK: number; tb: Table | null; ys: SpineYs | null
+  path: Loose<SVGPathElement>; hot: HeatOv; nodes: { y: number; el: Loose<SVGCircleElement> }[]; headn: Loose<SVGCircleElement>
+  build(ys: SpineYs): void; setHead(y: number): void; draw(): void; setLoad(k: number): void
+}
+/** What every scroll-driven part has (the driver resets, enters or finishes it). */
+export interface Comp { override?: number | null; reset(): void; finish(): void; enter?(): void; setP?(p: number): unknown; playReduced?(): void }
+/** The partner bus (JL.bus): the master polls four stations. */
+export interface Bus extends Comp {
+  st: 'idle' | 'run' | 'done' | 'poll'; anims: Anim[]; tm: number[]; cool?: number[]; sig?: string
+  vert: boolean; lane: number; taps: { pos: number; d: string; nx: number; ny: number }[]; nodes: Loose<SVGCircleElement>[]; span0: number; span1: number
+  bus: Loose<SVGPathElement> | null; busTb: Table; busHot: HeatOv; drops: { el: Loose<SVGPathElement>; L: number }[]; frame: Loose<SVGPathElement>; frameW: number
+  layout(): void; enter(): void; poll(i: number): void
+}
+/** The offers branch (JL.offers): one line ending in a terminal. */
+export interface Offers extends Comp {
+  a: Anim | null; p?: number; n?: number; ytap: number; path: Loose<SVGPathElement>; tb: Table; hot: HeatOv; node: Loose<SVGCircleElement>
+  layout(): void; apply(p: number, n: number): void; enter(): void
+}
+/** The earth symbol at the page's end (JL.earth). */
+export interface Earth extends Comp {
+  a: Anim[]; k?: number; bars: { el: Loose<SVGPathElement>; tb: Table }[]; stemLen: number
+  layout(): void; apply(k: number): void; enter(): void
+}
+/** A part the scroll driver follows: `scrub` maps the scroll to its progress between the viewport fractions a and b, `once` enters it when it passes a. */
+export interface Watch { comp: Comp; ref: Element; kind: 'scrub' | 'once'; a: number; b?: number; entered: boolean; lastP: number | null; gate?: () => boolean; len?: () => number }
+/** The home chunk's one namespace: the helpers of this file, the parts of parts.ts and the hooks page.ts sets. */
+export interface JelNs {
+  reduced(): boolean; clamp(x: number, a: number, b: number): number; E: { sweep: Ease; rc: Ease; ring: Ease }
+  ac: AbortController; sig: AbortSignal; dead?: boolean
+  later(fn: () => void, ms: number): number; cancel(id: number | undefined): void; anim(dur: number, ease: Ease, onFrame: (e: number) => void, onDone?: () => void, delay?: number): Anim
+  /** The phone layout (the argument is ignored: it is the viewport's width that decides). */
+  narrow(el?: Element): boolean
+  onMode(fn: () => void): void; ro(fn: () => void, el: Element): ResizeObserver | null
+  screenTrace(kind: NyomFajta | 'charge', w: number, h: number, m: number, base: number, top: number): string
+  trace(box: Element, spec: TraceSpec): Trace; stairOff(y: number, from: number | null | undefined, to: number): number
+  spine(host: Element): Spine; bus(box: Element): Bus; offers(box: Element): Offers; earth(box: Element): Earth
+  watch(comp: Comp, ref: Element, kind: 'scrub' | 'once', a: number, b?: number): Watch; evalAll(): void; resetWatch(comps?: Comp[]): void; tickReq(): void
+  gid: number; heat(host: Element, path: Loose<SVGPathElement>): HeatOv; heatSet(ov: HeatOv | null | undefined, L: number, len: number, head: number, key?: number | string): void
+  mkEl: typeof mk; table: typeof table; setDash: typeof setDash
+  /* parts.ts */
+  WORKS: Work[]; ctrl(fig: Loose, info: CtrlInfo): Ctrl; run(box: Loose, opt: RunOpt): Run
+  /* page.ts */
+  laneAbs?: () => number; laneShift?: (box: Element, yLocal: number) => number; onScrollTick?: () => void
+}
+
 var doc = document, root = doc.documentElement, NS = 'http://www.w3.org/2000/svg';
-export var JL: any = {};
+export var JL = {} as JelNs;
   /* ---------- helpers ---------- */
   var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   JL.reduced = function () { return reduceMq.matches; };
-  function mk(tag, attrs, parent) {
+  function mk<K extends keyof SVGElementTagNameMap>(tag: K, attrs?: Attrs | null, parent?: Element | null): Loose<SVGElementTagNameMap[K]> {
     var e = doc.createElementNS(NS, tag);
-    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k] as string);
     if (parent) parent.appendChild(e);
-    return e;
+    return e as unknown as Loose<SVGElementTagNameMap[K]>;
   }
-  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
-  function lerp(a, b, t) { return a + (b - a) * t; }
-  function num(cs, name, d) { var v = parseFloat(cs.getPropertyValue(name)); return isNaN(v) ? d : v; }
+  function clamp(x: number, a: number, b: number): number { return x < a ? a : x > b ? b : x; }
+  function lerp(a: number, b: number, t: number): number { return a + (b - a) * t; }
+  function num(cs: CSSStyleDeclaration, name: string, d: number): number { var v = parseFloat(cs.getPropertyValue(name)); return isNaN(v) ? d : v; }
   JL.clamp = clamp;
 
   /* ---------- easing family: circuit responses only ---------- */
-  function pw(pts) {
+  function pw(pts: Pt[]): Ease {
     return function (t) {
       if (t <= 0) return 0; if (t >= 1) return 1;
       for (var i = 1; i < pts.length; i++) if (t <= pts[i][0]) { var a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
@@ -29,21 +106,21 @@ export var JL: any = {};
     };
   }
   var E = JL.E = {
-    sweep: function (t) { return t; },
+    sweep: function (t: number) { return t; },
     rc: rc,
     ring: pw([[0, 0], [.15, .72], [.3, 1.16], [.45, 1.02], [.58, .95], [.75, 1.01], [1, 1]]),
   };
   /* One teardown: fail() aborts this controller. Every listener of the chunk outside the landmarks is added with its signal, every observer is disconnected
      from it, and every timer goes through JL.later, which the abort clears (and which does nothing once the chunk is dead). */
   JL.ac = new AbortController(); JL.sig = JL.ac.signal;
-  var tms = [];
+  var tms: number[] = [];
   JL.later = function (fn, ms) { var id = setTimeout(function () { var i = tms.indexOf(id); if (i > -1) tms.splice(i, 1); if (!JL.dead) fn(); }, ms); tms.push(id); return id; };
-  JL.cancel = function (id) { clearTimeout(id); var i = tms.indexOf(id); if (i > -1) tms.splice(i, 1); };
+  JL.cancel = function (id) { clearTimeout(id); var i = tms.indexOf(id!); if (i > -1) tms.splice(i, 1); };
   /* the hot head cools 400 ms after the last movement, over 300 ms rc (08 5.2 rule 1) */
   var HEAT_WAIT = 400, HEAT_COOL = 300;
   JL.sig.addEventListener('abort', function () { tms.forEach(clearTimeout); });
   JL.anim = function (dur, ease, onFrame, onDone, delay) {
-    var a = null, to = 0, stopped = false;
+    var a: Anim | null = null, to = 0, stopped = false;
     function start() { if (!stopped) a = animate(dur, ease, onFrame, onDone, function () { return !JL.dead; }); }   /* after fail() no step and no end callback runs */
     if (delay) to = JL.later(start, delay); else start();
     return { stop: function () { stopped = true; clearTimeout(to); if (a) a.stop(); } };
@@ -51,7 +128,7 @@ export var JL: any = {};
   JL.narrow = function () { return window.innerWidth <= KESKENY_PX; };
 
   /* mode registry: every component re-evaluates when the motion switch moves */
-  var modeHooks = [];
+  var modeHooks: (() => void)[] = [];
   JL.onMode = function (fn) { modeHooks.push(fn); };
   reduceMq.addEventListener('change', function () { modeHooks.forEach(function (f) { f(); }); }, { signal: JL.sig });
   /* a ResizeObserver that stops with the page: disconnected by the teardown */
@@ -63,35 +140,35 @@ export var JL: any = {};
   };
 
   /* ---------- path tables: constant x-speed sweep along any path ---------- */
-  function table(path, axis) {
+  function table(path: Loose<SVGPathElement>, axis: 'x' | 'y'): Table {
     var L = path.getTotalLength(), n = Math.max(2, Math.ceil(L / 2)), v = new Float32Array(n + 1);
     for (var i = 0; i <= n; i++) { var p = path.getPointAtLength(L * i / n); v[i] = axis === 'y' ? p.y : p.x; }
     return { L: L, n: n, v: v };
   }
-  function lenAt(tb, x) {
+  function lenAt(tb: Table, x: number): number {
     if (x <= tb.v[0]) return 0; if (x >= tb.v[tb.n]) return tb.L;
     var lo = 0, hi = tb.n;
     while (hi - lo > 1) { var m = (lo + hi) >> 1; if (tb.v[m] <= x) lo = m; else hi = m; }
     return tb.L * lo / tb.n;
   }
-  function setDash(path, tb, len) {
+  function setDash(path: Loose<SVGPathElement>, tb: Table, len: number): void {
     path.style.strokeDasharray = tb.L + ' ' + (tb.L + 2);
     path.style.strokeDashoffset = tb.L - len;
     path.style.opacity = len > 0.6 ? 1 : 0;
   }
   /* empties an SVG and, when a size is given, sets its width and height */
-  function reset(svg, w, h) { while (svg.firstChild) svg.removeChild(svg.firstChild); if (w != null) { svg.setAttribute('width', w); svg.setAttribute('height', h); } }
-  function poly(pts) { var d = ''; for (var i = 0; i < pts.length; i++) d += (i ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1); return d; }
+  function reset(svg: Loose<SVGSVGElement>, w?: number, h?: number): void { while (svg.firstChild) svg.removeChild(svg.firstChild); if (w != null) { svg.setAttribute('width', w); svg.setAttribute('height', h!); } }
+  function poly(pts: readonly Pt[]): string { var d = ''; for (var i = 0; i < pts.length; i++) d += (i ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1); return d; }
 
   /* =====================================================================
      TRACE  - one row's own curve (SVG, constant x-speed sweep with a dot)
      ===================================================================== */
   /* Rollin: charging voltage (V) against time, constant current up to the knee at 60 %, then constant voltage (a generic cell shape: no voltage figure is shown) */
   var CHG_KN = 0.6;
-  function chargeV(t) { if (t >= CHG_KN) return 4.2; var u = t / CHG_KN; return 3.5 + 0.7 * (0.35 * (1 - Math.exp(-u / 0.04)) + 0.5 * u + 0.15 * Math.pow(u, 6)); }
-  function geom(kind, o) {
-    var lane = o.lane, cx = o.cx, W = o.W, H = o.H, x1 = cx + W, G = { segs: [], labels: [], tick: null, startY: H / 2, x1: x1, lane0: o.nostub ? cx : lane };
-    function seg(pts, pen, nos) {
+  function chargeV(t: number): number { if (t >= CHG_KN) return 4.2; var u = t / CHG_KN; return 3.5 + 0.7 * (0.35 * (1 - Math.exp(-u / 0.04)) + 0.5 * u + 0.15 * Math.pow(u, 6)); }
+  function geom(kind: NyomFajta | 'charge', o: { lane: number; cx: number; W: number; H: number; nostub?: boolean }): Geom {
+    var lane = o.lane, cx = o.cx, W = o.W, H = o.H, x1 = cx + W, G: Geom = { segs: [], labels: [], tick: null, startY: H / 2, x1: x1, lane0: o.nostub ? cx : lane };
+    function seg(pts: Pt[], pen: string, nos?: boolean) {
       var d = (o.nostub || nos) ? poly(pts) : 'M' + lane + ' ' + pts[0][1].toFixed(1) + 'H' + pts[0][0].toFixed(1) + poly(pts).replace(/^M[^L]*/, '');
       G.segs.push({ d: d, pen: pen });
       G.endY = pts[pts.length - 1][1];
@@ -101,15 +178,15 @@ export var JL: any = {};
       var N = nyomPontok(kind, cx, W, H);
       seg(N.pts, 'r'); G.startY = N.startY; G.labels = N.labels;
     } else if (kind === 'charge') {
-      var yA = big ? H - 20 : H - 12, yB = big ? 40 : 12, kn = CHG_KN, s1 = [], s2 = [], N2 = 90;
+      var yA = big ? H - 20 : H - 12, yB = big ? 40 : 12, kn = CHG_KN, s1: Pt[] = [], s2: Pt[] = [], N2 = 90;
       var V = chargeV;
-      var Y = function (v) { return lerp(yA, yB, (v - 3.45) / (4.25 - 3.45)); };
+      var Y = function (v: number) { return lerp(yA, yB, (v - 3.45) / (4.25 - 3.45)); };
       for (i = 0; i <= N2; i++) { var t = i / N2; if (t <= kn) s1.push([cx + t * W, Y(V(t))]); }
       s1.push([cx + kn * W, Y(4.2)]);
       s2.push([cx + kn * W, Y(4.2)], [x1, Y(4.2)]);
       seg(s1, 'r'); seg(s2, 'r', true); G.startY = s1[0][1]; G.endY = Y(4.2); G.knee = { x: cx + kn * W, y: Y(4.2) };
     }
-    G.tick = { x: x1, y: G.endY };
+    G.tick = { x: x1, y: G.endY! };
     return G;
   }
 
@@ -117,15 +194,15 @@ export var JL: any = {};
      the other four are the cable's own geometry. */
   JL.screenTrace = function (kind, w, h, m, base, top) {
     if (kind !== 'charge') return geom(kind, { lane: 0, cx: m, W: w - 2 * m, H: h, nostub: true }).segs.map(function (s) { return s.d; }).join('');
-    var yB = h * base, yT = h * top, x0 = m, x1 = w - m, pts = [], i;
+    var yB = h * base, yT = h * top, x0 = m, x1 = w - m, pts: Pt[] = [], i;
     for (i = 0; i <= 90; i++) { var t = i / 90; if (t <= CHG_KN) pts.push([x0 + t * (x1 - x0), lerp(yB, yT, (chargeV(t) - 3.5) / 0.7)]); }
     pts.push([x0 + CHG_KN * (x1 - x0), yT], [x1, yT]);
     return poly(pts);
   };
 
   JL.trace = function (box, spec) {
-    var svg = mk('svg', { 'aria-hidden': 'true', class: 'tsvg' }, box), T = { box: box, p: 0, segs: [], G: null, dot: null };
-    var readEl = box.querySelector('.reading');
+    var svg = mk('svg', { 'aria-hidden': 'true', class: 'tsvg' }, box), T = { box: box, p: 0, segs: [], G: null, dot: null } as unknown as Trace;
+    var readEl = box.querySelector<Loose>('.reading');
     T.layout = function () {
       reset(svg);
       var cs = getComputedStyle(box), bw = box.clientWidth, H = num(cs, '--th', 112);
@@ -174,7 +251,7 @@ export var JL: any = {};
       /* the tick and the reading arrive with the head of the trace; in the reduced form they are simply present */
       var arrived = p >= 0.998;   /* the reduced form plays the trace in 300 ms, so reading and tick still arrive with it */
       if (T.tickEl) T.tickEl.style.opacity = arrived ? 1 : 0;
-      if (T.kneeEl) T.kneeEl.style.opacity = (JL.reduced() || xs >= G.knee.x) ? 1 : 0;
+      if (T.kneeEl) T.kneeEl.style.opacity = (JL.reduced() || xs >= G.knee!.x) ? 1 : 0;
       if (readEl) readEl.style.opacity = arrived ? 1 : 0;
       if (spec.kind === 'temp' && readEl) readEl.textContent = fmt(tempAt(Math.floor(p * 16) / 16)) + ' °C';
       return xs;
@@ -196,11 +273,11 @@ export var JL: any = {};
     return 12 * Math.sin(2 * Math.PI * (from + i * STEP + STEP / 2) / 384);
   };
   JL.spine = function (host) {
-    var svg = mk('svg', { 'aria-hidden': 'true', class: 'spine-svg' }, host), S = { head: 0, loadK: 1, tb: null, ys: null };
+    var svg = mk('svg', { 'aria-hidden': 'true', class: 'spine-svg' }, host), S = { head: 0, loadK: 1, tb: null, ys: null } as unknown as Spine;
     S.build = function (ys) {
       S.ys = ys;
       var h = host.clientHeight; reset(svg, host.clientWidth, h);
-      var x0 = ys.x0, pts = [[x0, ys.top]], y;
+      var x0 = ys.x0, pts: Pt[] = [[x0, ys.top]], y;
       if (ys.stepFrom != null) {
         pts.push([x0, ys.stepFrom]);
         for (y = ys.stepFrom; y < ys.stepTo; y += STEP) {
@@ -218,7 +295,7 @@ export var JL: any = {};
     S.setHead = function (y) { S.head = y; S.draw(); };
     S.draw = function () {
       if (!S.tb) return;
-      var red = JL.reduced(), yh = red ? S.ys.end : S.head, len = lenAt(S.tb, yh) * S.loadK;
+      var red = JL.reduced(), yh = red ? S.ys!.end : S.head, len = lenAt(S.tb, yh) * S.loadK;
       setDash(S.path, S.tb, len); JL.heatSet(S.hot, S.tb.L, len, JL.narrow() ? 120 : 240, window.scrollY + '|' + S.loadK);   /* the spine's head: 120 px on a phone, 240 px from 727 */
       var pt = S.path.getPointAtLength(Math.max(0.01, len));
       S.headn.setAttribute('cx', pt.x); S.headn.setAttribute('cy', pt.y);
@@ -234,14 +311,14 @@ export var JL: any = {};
      BUS - master polling four stations
      ===================================================================== */
   JL.bus = function (box) {
-    var svg = mk('svg', { 'aria-hidden': 'true', class: 'bus-svg' }, box), B = { st: 'idle', anims: [], tm: [] }, slots = box.querySelectorAll('.slot');
+    var svg = mk('svg', { 'aria-hidden': 'true', class: 'bus-svg' }, box), B = { st: 'idle', anims: [], tm: [] } as unknown as Bus, slots = box.querySelectorAll('.slot');
     var BY = 26, DROP = 40, FW = 12, bits = [1, 0, 1, 1, 0, 0, 1, 0];
     function stopAll() { B.anims.forEach(function (a) { a.stop(); }); B.anims = []; B.tm.forEach(clearTimeout); B.tm = []; (B.cool || []).forEach(clearTimeout); B.cool = []; }
-    function later(fn, ms) { B.tm.push(JL.later(fn, ms)); }
+    function later(fn: () => void, ms: number) { B.tm.push(JL.later(fn, ms)); }
     B.layout = function () {
       var cs = getComputedStyle(box), lane = num(cs, '--lane-c', 0), cx = num(cs, '--cx', 0), bw = box.clientWidth, bh = box.clientHeight, br = box.getBoundingClientRect();
       /* the geometry this layout would draw: a layout that changes nothing leaves a running answer alone (no restart, so no loop) */
-      var sig = [bw, bh, lane, cx].concat([].map.call(slots, function (sl) { var q = sl.getBoundingClientRect(); return (q.left - br.left).toFixed(1) + ',' + (q.top - br.top).toFixed(1); })).join('|');
+      var sig = ([bw, bh, lane, cx] as (number | string)[]).concat([].map.call(slots, function (sl: Element) { var q = sl.getBoundingClientRect(); return (q.left - br.left).toFixed(1) + ',' + (q.top - br.top).toFixed(1); }) as string[]).join('|');
       if (B.st === 'run' && sig === B.sig) return;
       B.sig = sig;
       reset(svg, bw, bh);
@@ -261,7 +338,7 @@ export var JL: any = {};
         /* the phone poll is a 48 px hot stretch of the spine itself (08 5.11): the same line in --jel-forro, no glyph, nothing outside the line's width */
         B.frame = mk('path', { d: 'M0 0V48', class: 'ln', style: 'stroke:var(--jel-forro)', transform: 'translate(-200 -200)' }, svg); B.frameW = 48;
       } else {
-        var pt = [], x = 0;
+        var pt: Pt[] = [], x = 0;
         bits.forEach(function (b2, i2) { var y = b2 ? -9 : 9; if (i2 === 0) pt.push([0, y]); else if (y !== pt[pt.length - 1][1]) pt.push([x, pt[pt.length - 1][1]], [x, y]); x += FW; });
         pt.push([x, pt[pt.length - 1][1]]);
         var gid = 'jlg' + (++JL.gid), gr = mk('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: x, y2: 0 }, svg);
@@ -272,9 +349,9 @@ export var JL: any = {};
          the run starts again on the new geometry; a poll in flight ends complete */
       if (B.st === 'idle') B.reset(); else if (B.st === 'run') B.enter(); else B.finish();
     };
-    function dropP(i, e) { var d = B.drops[i]; d.el.style.strokeDasharray = d.L + ' ' + (d.L + 2); d.el.style.strokeDashoffset = d.L * (1 - e); d.el.style.opacity = e > 0.01 ? 1 : 0; B.nodes[i].style.opacity = e > 0.98 ? 1 : 0; }
-    function busP(e) { if (B.bus) { setDash(B.bus, B.busTb, B.busTb.L * e); JL.heatSet(B.busHot, B.busTb.L, B.busTb.L * e, 0, e); } }
-    function frameAt(pos) {
+    function dropP(i: number, e: number) { var d = B.drops[i]; d.el.style.strokeDasharray = d.L + ' ' + (d.L + 2); d.el.style.strokeDashoffset = d.L * (1 - e); d.el.style.opacity = e > 0.01 ? 1 : 0; B.nodes[i].style.opacity = e > 0.98 ? 1 : 0; }
+    function busP(e: number) { if (B.bus) { setDash(B.bus, B.busTb, B.busTb.L * e); JL.heatSet(B.busHot, B.busTb.L, B.busTb.L * e, 0, e); } }
+    function frameAt(pos: number) {
       if (pos < -100) { B.frame.style.opacity = 0; if (B.vert) { B.frame.style.transition = 'none'; B.frame.style.stroke = 'var(--jel-forro)'; } return; }
       B.frame.setAttribute('transform', B.vert ? 'translate(' + B.lane + ' ' + (pos - B.frameW) + ')' : 'translate(' + (pos - B.frameW) + ' ' + BY + ')');
       B.frame.style.opacity = pos > B.span0 + 2 ? 1 : 0;
@@ -283,7 +360,7 @@ export var JL: any = {};
     function frameEnd() {
       if (!B.vert) { frameAt(-200); return; }
       var f = B.frame; if (!f) return;
-      B.cool = [JL.later(function () { if (f !== B.frame) return; f.style.transition = 'stroke 300ms var(--rc)'; f.style.stroke = 'var(--jel)'; B.cool.push(JL.later(function () { frameAt(-200); }, 320)); }, 400)];
+      B.cool = [JL.later(function () { if (f !== B.frame) return; f.style.transition = 'stroke 300ms var(--rc)'; f.style.stroke = 'var(--jel)'; B.cool!.push(JL.later(function () { frameAt(-200); }, 320)); }, 400)];
     }
     /* a new poll or run takes the stretch back from a cool-down still in flight */
     function frameStop() { (B.cool || []).forEach(clearTimeout); B.cool = []; if (B.vert && B.frame) frameAt(-200); }   /* off the old position first, then recoloured (frameAt) */
@@ -293,18 +370,18 @@ export var JL: any = {};
       frameAt(-200);
     };
     B.finish = function () { stopAll(); B.st = 'done'; busP(1); for (var i = 0; i < slots.length; i++) { dropP(i, 1); slots[i].classList.remove('q'); } frameAt(-200); };
-    function answer(i) {
+    function answer(i: number) {
       B.anims.push(JL.anim(JL.reduced() ? 200 : 240, JL.reduced() ? E.sweep : E.rc, function (e) { dropP(i, e); }, function () { slots[i].classList.remove('q'); }));
     }
     B.enter = function () {
       B.reset(); B.st = 'run';
       if (JL.reduced()) {   /* drop lines draw one after another, no travelling frame */
         B.anims.push(JL.anim(250, E.sweep, busP));
-        for (var i = 0; i < slots.length; i++) (function (k) { B.anims.push(JL.anim(200, E.sweep, function (e) { dropP(k, e); }, function () { slots[k].classList.remove('q'); }, 250 + k * 200)); })(i);
+        for (var i = 0; i < slots.length; i++) (function (k: number) { B.anims.push(JL.anim(200, E.sweep, function (e) { dropP(k, e); }, function () { slots[k].classList.remove('q'); }, 250 + k * 200)); })(i);
         later(function () { B.st = 'done'; }, 1100);
         return;
       }
-      var travel = 1900, span = B.span1 - B.span0, fired = [];
+      var travel = 1900, span = B.span1 - B.span0, fired: boolean[] = [];
       B.anims.push(JL.anim(250, E.sweep, busP));
       B.anims.push(JL.anim(travel, E.sweep, function (e) {
         var x = B.span0 + e * span; frameAt(x);
@@ -318,7 +395,7 @@ export var JL: any = {};
       var dur = (t.pos - B.span0) / span * 1900;
       B.anims.push(JL.anim(dur, E.sweep, function (e) { frameAt(B.span0 + e * (t.pos - B.span0)); }, function () { frameEnd(); answer(i); later(function () { B.st = 'done'; }, 260); }));
     };
-    for (var i = 0; i < slots.length; i++) (function (k) {
+    for (var i = 0; i < slots.length; i++) (function (k: number) {
       slots[k].addEventListener('pointerenter', function () { B.poll(k); });
     })(i);
     B.layout();
@@ -330,7 +407,7 @@ export var JL: any = {};
      OFFERS - one branch line ending in a terminal
      ===================================================================== */
   JL.offers = function (box) {
-    var svg = mk('svg', { 'aria-hidden': 'true', class: 'off-svg' }, box), O = { a: null };
+    var svg = mk('svg', { 'aria-hidden': 'true', class: 'off-svg' }, box), O = { a: null } as unknown as Offers;
     var YB = 22;
     O.layout = function () {
       reset(svg, box.clientWidth, box.clientHeight);
@@ -358,7 +435,7 @@ export var JL: any = {};
      EARTH - the page ends where a circuit ends
      ===================================================================== */
   JL.earth = function (box) {
-    var svg = mk('svg', { 'aria-hidden': 'true', class: 'earth-svg' }, box), Ea = { a: [] };
+    var svg = mk('svg', { 'aria-hidden': 'true', class: 'earth-svg' }, box), Ea = { a: [] } as unknown as Earth;
     Ea.layout = function () {
       reset(svg);
       /* the bars are centred on the spine's actual x (the lane column is 32 px on a phone and a twelfth of the page on a wide one), and their sizes
@@ -385,24 +462,24 @@ export var JL: any = {};
   /* =====================================================================
      DRIVER - scroll-linked scrub and scroll-triggered once
      ===================================================================== */
-  var W = [], tickQ = 0;
-  JL.watch = function (comp, ref, kind, a, b) { var w = { comp: comp, ref: ref, kind: kind, a: a, b: b, entered: false, lastP: null }; W.push(w); return w; };
+  var W: Watch[] = [], tickQ = 0;
+  JL.watch = function (comp, ref, kind, a, b) { var w: Watch = { comp: comp, ref: ref, kind: kind, a: a, b: b, entered: false, lastP: null }; W.push(w); return w; };
   JL.evalAll = function () {
     var vh = window.innerHeight, red = JL.reduced();
     W.forEach(function (w) {
       var r = w.ref.getBoundingClientRect();
       if (w.kind === 'scrub') {
-        if (w.gate && !w.gate()) { if (!red && w.comp.override == null && w.lastP !== 0) { w.lastP = 0; w.comp.setP(0); } return; }
+        if (w.gate && !w.gate()) { if (!red && w.comp.override == null && w.lastP !== 0) { w.lastP = 0; w.comp.setP!(0); } return; }
         if (red) {
-          if (!w.entered && r.top < vh * 0.92) { w.entered = true; if (r.bottom < 0) w.comp.finish(); else w.comp.playReduced(); }
+          if (!w.entered && r.top < vh * 0.92) { w.entered = true; if (r.bottom < 0) w.comp.finish(); else w.comp.playReduced!(); }
           else if (!w.entered && r.top > vh) { w.entered = true; w.comp.finish(); }   /* below the fold: drawn, never half drawn (a cable end with no line) */
         }
         else if (w.comp.override == null) {
-          var p = clamp((vh * w.a - r.top) / (vh * (w.a - w.b) + (w.len ? w.len() : 0)), 0, 1);
-          if (p !== w.lastP) { w.lastP = p; w.comp.setP(p); }
+          var p = clamp((vh * w.a - r.top) / (vh * (w.a - w.b!) + (w.len ? w.len() : 0)), 0, 1);
+          if (p !== w.lastP) { w.lastP = p; w.comp.setP!(p); }
         }
       } else if (!w.entered) {
-        if (r.top < vh * w.a && (!w.gate || w.gate())) { w.entered = true; if (r.bottom < 0) w.comp.finish(); else w.comp.enter(); }
+        if (r.top < vh * w.a && (!w.gate || w.gate())) { w.entered = true; if (r.bottom < 0) w.comp.finish(); else w.comp.enter!(); }
         else if (red && r.top > vh && (!w.gate || w.gate())) { w.entered = true; w.comp.finish(); }   /* reduced motion: what is below the fold is simply drawn, so a full-page still never shows an unanswered bus (08 5.11) */
       }
     });
@@ -416,8 +493,8 @@ export var JL: any = {};
   JL.gid = 0;
   /* The hot head (08 5.2): the stretch of a line directly behind its moving end, `head` px long (default min(240, a quarter of the run)). It exists only while the end moves:
      400 ms after the last movement it cools into --jel over 300 ms rc. Reduced motion: never drawn. The first call of an overlay only records where the line is. */
-  JL.heat = function (host, path) { var o = [], d = path.getAttribute('d'), i; for (i = 0; i < 12; i++) { var p = mk('path', { d: d, class: 'ln heat' }, host); p.style.stroke = 'color-mix(in oklch, var(--jel-forro) ' + Math.round((i + 1) / 12 * 100) + '%, var(--jel))'; o.push(p); } o.k = 0; return o; };
-  function heatPaint(ov) {
+  JL.heat = function (host, path) { var o = [] as unknown as HeatOv, d = path.getAttribute('d')!, i; for (i = 0; i < 12; i++) { var p = mk('path', { d: d, class: 'ln heat' }, host); p.style.stroke = 'color-mix(in oklch, var(--jel-forro) ' + Math.round((i + 1) / 12 * 100) + '%, var(--jel))'; o.push(p); } o.k = 0; return o; };
+  function heatPaint(ov: HeatOv) {
     var n = ov.length, hl = ov.head, seg = hl / n, len = ov.len, L = ov.L, i;
     for (i = 0; i < n; i++) {
       var p = ov[i], s = len - hl + i * seg, e = s + seg;

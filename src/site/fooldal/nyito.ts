@@ -1,7 +1,7 @@
 // The first screen's behaviour (the browser chunk): the four keys choose a pair (source, screen, trace); the overlay draws the subline's tap and node, the source's
 // tap, the pair's trace with its sampled last stretch, the turn into the screen's terminal; run / stop holds the live pairs' samples. Texts come from the page's own DOM
 // (data-* of the keys), never from a second copy. Motion: 20 1.4 (arrival within 1200 ms of the key); reduced motion: complete, a 150 to 200 ms cross-fade.
-import { JL } from './core.ts'
+import { JL, type HeatOv, type Table } from './core.ts'
 import { CNC1_HOMERSEKLET, HOM_UTOLSO, fmt, homAblak, homIdo, homTrend, homU, nyomPontok, savPontok, utLeiras, type NyomFajta } from './jelalak.ts'
 
 type Par = 'honlap' | 'rendeles' | 'gepkonyv' | 'gepadat'
@@ -12,7 +12,7 @@ const TICK_MS = 800
 
 interface Pt { x: number; y: number }
 
-const L: any = JL
+const L = JL
 
 export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
   const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = el) => r.querySelector<T>(s)
@@ -43,7 +43,7 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
   let G: ReturnType<typeof bandGeom> | null = null
   let pair: { g: SVGGElement; path: SVGPathElement; ticks: SVGPathElement; tap: SVGPathElement; ent: SVGRectElement } | null = null
   let fix: { tap: SVGPathElement; node: SVGCircleElement } | null = null
-  let sw: { path: SVGPathElement; tb: unknown; heat: unknown } | null = null
+  let sw: { path: SVGPathElement; tb: Table; heat: HeatOv } | null = null
 
   const rel = (r: DOMRect) => { const ir = inn.getBoundingClientRect(); return { l: r.left - ir.left, t: r.top - ir.top, r: r.right - ir.left, b: r.bottom - ir.top } }
   /** The first screen's durations and the ring easing are custom properties of the root (nyito.css); these are the numbers the sequence was approved with, used when a property is missing. */
@@ -207,7 +207,7 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
   function applySweep(e: number) {
     if (!pair || !G) return
     if (!sw || sw.path !== pair.path) sw = { path: pair.path, tb: L.table(pair.path, 'x'), heat: L.heat(svg, pair.path) }
-    const tb = sw.tb as { L: number }
+    const tb = sw.tb
     sav.style.setProperty('--sweep', e.toFixed(4))   // the band's progress, for anything that wants to follow the sweep
     L.setDash(pair.path, tb, tb.L * e)
     L.heatSet(sw.heat, tb.L, tb.L * e, Math.min(240, G.band.width * 0.25), e)

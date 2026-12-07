@@ -336,14 +336,12 @@ html.vilag-fooldal [data-zarva][data-emel] {
   margin-block-start: 0.1em;
 }
 
-:root.vilag-var[data-cimke-alacsony][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas),
-:root.vilag-var[data-cimke-tomor][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) {
+:root.vilag-var:is([data-cimke-alacsony], [data-cimke-tomor])[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) {
   gap: 0.5em;
   padding-block: 0.8em 0.9em;
 }
 
-:root.vilag-var[data-cimke-alacsony][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li),
-:root.vilag-var[data-cimke-tomor][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li) {
+:root.vilag-var:is([data-cimke-alacsony], [data-cimke-tomor])[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li) {
   line-height: 1.35;
 }
 
@@ -511,16 +509,13 @@ html.vilag-fooldal [data-zarva][data-emel] {
   line-height: 1.4;
 }
 
+/* a price that is a link (a demo without a fixed package): the link is as wide as its words, a row high, level with the row's name (align-items) */
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat li {
   grid-template-columns: 3em minmax(0, 1fr);
+  align-items: center;
   gap: 0 0.6em;
   font-size: 1em;
   line-height: inherit;
-}
-
-/* a price that is a link (a demo without a fixed package): the link is as wide as its words, a row high, level with the row's name */
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat li {
-  align-items: center;
 }
 
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat .lnk {
