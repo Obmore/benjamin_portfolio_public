@@ -161,7 +161,6 @@ var E = JL.E, clamp = JL.clamp, mk = JL.mkEl;
           } else prev.destroy();
           return;
         }
-        var base = prev.G.startY; if (prev.G.endY != null) base = Math.max(prev.G.endY, base);
         var oy = (box.clientHeight - 14) + 'px';
         prev.svg.style.transformOrigin = '0px ' + oy; T2.svg.style.transformOrigin = '0px ' + oy;
         if (rd) rd.style.opacity = 0;
