@@ -112,6 +112,8 @@ test('Eset label: a short docked column at every size, the case whole in it, the
     })
     await page.setViewportSize({ width: w, height: h })
     await esethez(page, false)
+    // the picture lives in the game block: open it
+    if ((await page.locator(GOMB).getAttribute('aria-expanded')) === 'false') await page.locator(GOMB).click()
     await expect(page.locator('#vilag-honlap .vf-reszlet'), `${w} x ${h}`).toHaveJSProperty('open', true)
     await expect(page.locator('#vilag-honlap .vf-kep img'), `${w} x ${h}`).toBeVisible()
   }

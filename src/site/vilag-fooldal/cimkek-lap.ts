@@ -17,6 +17,8 @@ const TOMOR_ALATT = 600
 const ALACSONY_ALATT = 900
 /** How long after a keyboard focus arrives in a label (ms) the layer keeps that control in sight while the label is pinned and placed (a software-rendered frame can take 0.2 s). */
 const FOKUSZ_IDO = 3000
+/** What can take a keyboard focus in a label. */
+const FOKUSZALHATO = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 /** The keys that scroll the page: pressed while a focused control is being kept in sight, they hand the scroll back to the visitor. */
 const LAPOZO = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
 
@@ -137,6 +139,19 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const takart = r.bottom + FOKUSZ_RES - vagas
     if (takart >= 1) window.scrollBy({ top: -Math.ceil(takart + SZEL), behavior: 'instant' })
   }
+  /**
+   * A control focused while its label was still in the flow (the browser scrolled the page to it, so the stop changed and the label was pinned) can be one the pinned layout hides: the Eset
+   * column hides the picture's summary. The focus would fall to the page's start; it goes to the label's nearest shown control before it instead (the first one when none is before it).
+   */
+  const fokuszMent = (el: HTMLElement): void => {
+    const f = document.activeElement
+    if (!(f instanceof HTMLElement) || f === el || !el.contains(f) || f.getClientRects().length > 0) return
+    const lathato = [...el.querySelectorAll<HTMLElement>(FOKUSZALHATO)].filter((x) => x.getClientRects().length > 0)
+    const cel = lathato.filter((x) => x.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1) ?? lathato[0]
+    if (!cel) return
+    cel.focus({ preventScroll: true })
+    if (fokuszCel === f) fokuszCel = cel
+  }
   const fokuszBe = (e: FocusEvent): void => {
     const t = e.target
     if (!(t instanceof Element) || !t.closest('.vf-cimke')) return
@@ -214,7 +229,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const sav = Math.max(0, jobb())
     const alul = el.hasAttribute('data-cimke-alul')
     const oldal = elonyOldal(k.sw, k.sh, alul)
-    // form mode (the 2026-12-07 review, option B for the Kapcsolat form): a label under its object whose form is open folds the rest of its rows away (vilag-fooldal.css) and rises to the top of the screen,
+    // form mode (owner pick 2026-12-07, option B of the review's three for the Kapcsolat form): a label under its object whose form is open folds the rest of its rows away (vilag-fooldal.css) and rises to the top of the screen,
     // under the control bar, over the object, so the whole form and its send key are in sight without a scroll inside the label (1280 x 720: the band under the address had 403 px for 821 px)
     const urlapMod = alul && el.querySelector('details[open] form') !== null
     el.toggleAttribute('data-cimke-urlap', urlapMod)
@@ -244,6 +259,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       const s = d.querySelector(':scope > summary')
       if (!d.open && s && getComputedStyle(s).display === 'none') d.open = true
     }
+    fokuszMent(el)
     // in the label's own room, level with its object while the world shows it (with the leader line to it), else at the start of the room
     // a docked label (data-cimke-dokk) at the side keeps to the top of its column, under the control bar, and has no leader line: its object carries its own markers (jelolok-lap.ts)
     const t = dobozok.get(aktualisId)
