@@ -1,14 +1,14 @@
 /* The subpages in the world's look (concept B "Állókép", owner's choice 2026-12-07): /megrendeles/, /munkaim/, the legal pages and 404 drop the old page's UI (the OB mark, the signal lane
    and its taps, the earth, the ink-framed keys and squares, the screws) and take the world's: its ground behind the page, its bar as the header, its label sheets, its mono labels and
    pills, its Jel-pirula. Each page's head holds one still from the world (./Vilagkep.tsx, drawn at build time by ./rajz.ts): the Bizalom rail on /megrendeles/ (its markers are the
-   page's jump links), the demo machine's real readings on /munkaim/, the raw signal's dust on the legal pages and 404. Imported by src/site/jogi.css, which every subpage loads; every rule
+   page's jump links), the demo machine's real readings on /munkaim/, the raw signal's dust on the legal pages (404 keeps its own picture, the stack). Imported by src/site/jogi.css, which every subpage loads; every rule
    is under `.al` or names a part only a subpage has, so the home page's plain view keeps its own look. One page's own parts are in its own sheet: ./sin.css (the rail, /megrendeles/)
    and ./munkak.css (/munkaim/). Tokens only; nothing here moves (no transition, no animation). */
 
 /* The share of the hot pen in the stills' lit line: the dark world draws it in the hot signal pen, the light one in ink (the world's light "ink mode"); the light paper also takes the
    glow, the bokeh and the dust fainter, or they read as stains. Theme numbers in the --mixp way of src/site/retegek/retegek.css. Text stays legible on the strongest face of the ground
    (the glow and the densest bokeh disc stacked): scripts/tokens-contrast.test.mjs reads these numbers. */
-:root { --vk-ej: 0%; --vk-izzas: 10%; --vk-boke: .4; --vk-por: .5; --vk-feny: .4; }
+:root { --vk-ej: 0%; --vk-izzas: 10%; --vk-boke: .4; --vk-por: .4; --vk-feny: .4; }
 :root[data-tema="sotet"] { --vk-ej: 100%; --vk-izzas: 14%; --vk-boke: 1; --vk-por: .7; --vk-feny: .55; }
 @media (prefers-color-scheme: dark) { :root:not([data-tema]) { --vk-ej: 100%; --vk-izzas: 14%; --vk-boke: 1; --vk-por: .7; --vk-feny: .55; } }
 
@@ -23,14 +23,51 @@
     radial-gradient(55vw 50vh at -8% 108%, color-mix(in srgb, var(--jel) calc(var(--vk-izzas) / 2), transparent), transparent 70%),
     linear-gradient(to bottom, var(--papir-2), var(--papir) 75vh);
   background-blend-mode: var(--gblend), normal, normal, normal; }
-.al-talaj svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.al-talaj path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.al-por1 { stroke: var(--jel); stroke-width: 1px; opacity: calc(.7 * var(--vk-por)); }
-.al-por2 { stroke: var(--jel); stroke-width: 1.6px; opacity: calc(.8 * var(--vk-por)); }
-.al-por3 { stroke: var(--jel-forro); stroke-width: 2.4px; opacity: var(--vk-por); }
-.al-boke { opacity: var(--vk-boke); }
-.al-boke path { stroke: var(--jel); }
-@media (max-aspect-ratio: 1 / 1) { .al-szel { display: none; } }
+/* The dust and the bokeh are CSS, so they cost the page no markup and every subpage paints them from its tokens (concept A's still ground, kept by B). The dust: dots on tiles of
+   different sizes, so no repeat shows; a thin layer over the whole page and a denser one in a band near the top, where the world's signal runs on the home page. The bokeh: the world's
+   soft discs at fixed places, the strongest at 14 % (scripts/tokens-contrast.test.mjs reads them); an upright screen keeps only the two of the middle, so a phone stays calm. */
+.al-talaj::before, .al-talaj::after, .al-por { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.al-talaj::before { opacity: calc(.8 * var(--vk-por));
+  background-image:
+    radial-gradient(circle at 290px 403px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 264px 304px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 266px 247px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 410px 99px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 159px 76px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 25px 308px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 338px 319px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 19px 274px, var(--jel-forro) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 22px 101px, var(--jel-forro) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 19px 402px, var(--jel-forro) 0 1px, transparent 1.6px);
+  background-size: 375px 442px, 379px 336px, 308px 268px, 421px 378px, 284px 335px, 283px 358px, 361px 336px, 546px 363px, 396px 338px, 441px 476px; }
+.al-por { opacity: var(--vk-por); mask-image: linear-gradient(to bottom, transparent, var(--tinta) 7%, var(--tinta) 21%, transparent 38%);
+  background-image:
+    radial-gradient(circle at 116px 155px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 136px 63px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 131px 5px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 121px 87px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 145px 25px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 84px 62px, var(--jel) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 19px 21px, var(--jel-forro) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 59px 209px, var(--jel-forro) 0 1.1px, transparent 1.7px);
+  background-size: 189px 193px, 237px 160px, 211px 185px, 214px 131px, 165px 214px, 220px 175px, 285px 223px, 292px 285px; }
+.al-talaj::after { opacity: var(--vk-boke);
+  background-image:
+    radial-gradient(circle 42px at 73.75% 12%, color-mix(in srgb, var(--jel) 5%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 27px at 83.125% 26%, color-mix(in srgb, var(--jel) 6%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 20px at 61.25% 7%, color-mix(in srgb, var(--jel) 14%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 52px at 91.25% 9%, color-mix(in srgb, var(--jel) 11%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 30px at 14.375% 30%, color-mix(in srgb, var(--jel) 10%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 18px at 7.5% 14%, color-mix(in srgb, var(--jel) 9%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 24px at 47.5% 21%, color-mix(in srgb, var(--jel) 9%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 36px at 93.75% 52%, color-mix(in srgb, var(--jel) 7%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 47px at 3.75% 70%, color-mix(in srgb, var(--jel) 10%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 32px at 77.5% 82%, color-mix(in srgb, var(--jel) 12%, transparent) calc(100% - 1.5px), transparent); }
+@media (max-aspect-ratio: 1 / 1) {
+  .al-talaj::after { background-image:
+    radial-gradient(circle 20px at 61.25% 7%, color-mix(in srgb, var(--jel) 14%, transparent) calc(100% - 1.5px), transparent),
+    radial-gradient(circle 24px at 47.5% 21%, color-mix(in srgb, var(--jel) 9%, transparent) calc(100% - 1.5px), transparent); }
+}
 
 /* ---------- the grid: no lane column. The first of the twelve columns is 0 wide, so every page's own placements (columns 2 to 12) keep working; the content starts at the page's padding. ---------- */
 .al .in { grid-template-columns: 0 repeat(11, minmax(0, 1fr)); padding-inline: calc(max(24px, 5vw) - 24px) max(24px, 5vw); }
@@ -141,7 +178,7 @@
 .vk-pont { fill: var(--vk-elo); }
 .vk-tukor-p { fill: var(--jel); opacity: .3; }
 
-/* the legal pages and 404: the raw signal's dust settling into a clean line, a band under the heading */
+/* the legal pages: the raw signal's dust settling into a clean line, a band under the heading */
 .ps { max-width: 736px; height: 96px; margin-top: 18px; }
 .ps-svg { height: 100%; }
 @media (max-width: 726px) { .ps { height: 64px; margin-top: 12px; } }

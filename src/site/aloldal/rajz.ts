@@ -1,8 +1,8 @@
 // The subpages' pictures from the world (concept B "Állókép", owner's choice 2026-12-07): pure functions that run at build time and return the path data of inline SVGs, so the pictures cost no
 // request, are no LCP candidate and paint themselves from the page's tokens (./Vilagkep.tsx, ./aloldal.css). Like the home page's poster (src/site/fooldal/poszter-rajz.ts): no
 // randomness at run time, every build gives the same picture. Dots are zero-length strokes with round caps ("M x y h0"), drawn at a fixed pixel size by non-scaling strokes, so they stay dust at
-// any width. What is a measurement and what is look: the machine trace on /munkaim/ is all 480 real samples of the demo machine (src/content/mintak.ts); every dust speck, bokeh disc and grid
-// line is look, not data.
+// any width. What is a measurement and what is look: the machine trace on /munkaim/ is all 480 real samples of the demo machine (src/content/mintak.ts); every dust speck and grid line is look, not
+// data. (The ground's dust and bokeh behind the whole page are CSS: ./aloldal.css.)
 
 /** A small deterministic generator (mulberry32): the same seed gives the same picture in every build. */
 function general(mag: number): () => number {
@@ -48,43 +48,6 @@ function racs(w: number, h: number, horizont: number, vx: number, sugarak: numbe
     d += `M0 ${k(y)}H${k(w)}`
   }
   return d
-}
-
-export interface Korong {
-  x: number
-  y: number
-  r: number
-  o: number
-}
-
-/** The ground behind every subpage: the world's dust (three sizes) and its bokeh discs, in a 1600 x 1000 box that the page covers (slice). */
-export interface TalajRajz {
-  w: number
-  h: number
-  finom: string
-  kozep: string
-  fenyes: string
-  boke: readonly Korong[]
-}
-
-export function talajRajz(): TalajRajz {
-  const r = general(7)
-  const w = 1600
-  const h = 1000
-  // two thirds of the dust drifts in a soft band near the top (where the world's signal runs on the home page), the rest is spread thin
-  const csoport = (db: number, savban: number) => {
-    let d = ''
-    for (let i = 0; i < db; i++) {
-      const x = r() * w
-      const y = r() < savban ? h * (0.16 + 0.06 * Math.sin((x / w) * 5.2) + 0.11 * gauss(r)) : r() * h
-      d += pont(x, y)
-    }
-    return d
-  }
-  const boke: Korong[] = [
-    [1180, 120, 46], [1330, 260, 30], [980, 70, 22], [1460, 90, 58], [230, 300, 34], [120, 140, 20], [760, 210, 26], [1500, 520, 40], [60, 700, 52], [1240, 820, 36],
-  ].map(([x, y, rr]) => ({ x: x!, y: y!, r: rr!, o: Math.round((0.05 + r() * 0.09) * 100) / 100 }))
-  return { w, h, finom: csoport(230, 0.6), kozep: csoport(130, 0.7), fenyes: csoport(50, 0.8), boke }
 }
 
 /** /megrendeles/: the Bizalom stop's rail (a lit line on the world's floor with ring markers, a small ring over each on a stem, a faint reflection), one marker per jump target. */
@@ -164,7 +127,7 @@ export function gepadatRajz(ertekek: readonly number[]): GepadatRajz {
   }
 }
 
-/** The legal pages and 404: the raw signal's dust that settles into a clean line from left to right (the opening's "01 · JEL"), a band under the heading. */
+/** The legal pages: the raw signal's dust that settles into a clean line from left to right (the opening's "01 · JEL"), a band under the heading. */
 export interface PorSavRajz {
   w: number
   h: number
@@ -178,11 +141,12 @@ export function porSavRajz(): PorSavRajz {
   const h = 160
   const zaj = (x: number) => Math.max(0, 1 - (x / w) * 1.15)
   let por = ''
-  for (let i = 0; i < 700; i++) {
+  // 200 specks and a point every 10 units: the privacy notice must stay under 24 KB (scripts/check-privacy.mjs)
+  for (let i = 0; i < 200; i++) {
     const x = r() * w
     por += pont(x, 80 + (8 + 55 * zaj(x)) * gauss(r) + Math.sin(x / 23) * 10 * (1 - zaj(x)))
   }
   let vonal = ''
-  for (let x = 0; x <= w; x += 6) vonal += `${x ? 'L' : 'M'}${x} ${k(80 + Math.sin(x / 23) * 10 * (1 - zaj(x)) + 30 * zaj(x) * Math.sin(x / 3.1) * Math.sin(x / 17))}`
+  for (let x = 0; x <= w; x += 10) vonal += `${x ? 'L' : 'M'}${x} ${k(80 + Math.sin(x / 23) * 10 * (1 - zaj(x)) + 30 * zaj(x) * Math.sin(x / 3.1) * Math.sin(x / 17))}`
   return { w, h, por, vonal }
 }

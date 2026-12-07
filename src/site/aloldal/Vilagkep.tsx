@@ -2,13 +2,11 @@ import type { CSSProperties } from 'react'
 import { KALAND } from '@/content/kaland'
 import { MINTAK } from '@/content/mintak'
 import type { Ugras } from '../elemek/Ugrasok'
-import { gepadatRajz, porSavRajz, sinRajz, talajRajz } from './rajz'
+import { gepadatRajz, porSavRajz, sinRajz } from './rajz'
 
-// The subpages' pictures from the world (concept B "Állókép", owner's choice 2026-12-07): the ground behind every subpage and one still at the head of each page, drawn at build time
+// The subpages' pictures from the world (concept B "Állókép", owner's choice 2026-12-07): the ground behind every subpage (CSS) and one still at the head of each page, drawn at build time
 // (./rajz.ts) and painted by ./aloldal.css from the page's tokens, so the palette and the light / dark choice repaint them with no script. All of them are decorative (aria-hidden);
 // the one part that does something is the rail's list of links on /megrendeles/, the page's jump links (they replace the jump pills there). Nothing here moves.
-
-const TALAJ = talajRajz()
 
 /** The glow under a lit line (the world's bloom, still): a blur in the picture's own units, so it scales with the picture. Its region is the whole box (a level line has no height, so a region
  * measured from the line's own box would be empty). */
@@ -26,29 +24,11 @@ const resz = (n: number, egesz: number) => Math.round((n / egesz) * 1000) / 10
 // The masks read only the gradients' opacity (no colour literal on the page, scripts/check-site.mjs): an alpha mask ignores the stops' colour.
 const ALFA: CSSProperties = { maskType: 'alpha' }
 
-/** The ground's discs are drawn at this many CSS px per unit of the picture: the scale the picture has at 1440 x 900 (900 / 1000). */
-const BOKE_PX = 0.9
-/** On an upright screen only the discs of the picture's middle band are drawn (`.al-szel` in ./aloldal.css): the ones a cropped picture showed on a phone, so the page stays calm. */
-const szelen = (x: number) => x < 0.365 * TALAJ.w || x > 0.635 * TALAJ.w
-
-/**
- * The world's ground behind the page: a fixed layer under everything (the glow and the paper's grain are its CSS), the dust and the bokeh in an SVG stretched over the viewport. Every mark
- * is a dot (a zero-length line with a round cap and a stroke in screen pixels), so stretching moves the dots but keeps them round, and no part of the picture lies outside the viewport (a
- * cropped picture would leave boxes past the page's edge, which the large-font check counts: e2e/kontraszt-nagy-betu.spec.ts). At 1440 x 900 it is the same picture as a cropped one.
- */
+/** The world's ground behind the page: a fixed layer under everything; its glow, grain, dust and bokeh are all CSS (./aloldal.css), so it costs each page one line of markup. */
 export function AlTalaj() {
   return (
     <div className="al-talaj" aria-hidden="true">
-      <svg viewBox={`0 0 ${TALAJ.w} ${TALAJ.h}`} preserveAspectRatio="none" focusable="false">
-        <g className="al-boke">
-          {TALAJ.boke.map((b, i) => (
-            <path key={i} className={szelen(b.x) ? 'al-szel' : undefined} d={`M${b.x} ${b.y}h0`} strokeWidth={Math.round(2 * b.r * BOKE_PX)} opacity={b.o} />
-          ))}
-        </g>
-        <path className="al-por1" d={TALAJ.finom} />
-        <path className="al-por2" d={TALAJ.kozep} />
-        <path className="al-por3" d={TALAJ.fenyes} />
-      </svg>
+      <div className="al-por" />
     </div>
   )
 }
@@ -136,11 +116,13 @@ export function GepadatKep() {
             <rect x="0" y="300" width={GEP.w} height={GEP.h - 300} fill="url(#gk-racs-h)" />
           </mask>
           <Fenyszuro id="gk-feny" szoras={6} w={GEP.w} h={GEP.h} />
+          {/* the trace once, drawn twice (the glow under the line); no class of its own, so each copy takes its look from its <use> */}
+          <path id="gk-d" d={GEP.vonal} />
         </defs>
         <path className="vk-racs" d={GEP.racs} mask="url(#gk-racs-m)" />
         <path className="vk-por" d={GEP.por} />
-        <path className="vk-feny" d={GEP.vonal} filter="url(#gk-feny)" />
-        <path className="vk-vonal vk-adat" d={GEP.vonal} />
+        <use href="#gk-d" className="vk-feny" filter="url(#gk-feny)" />
+        <use href="#gk-d" className="vk-vonal vk-adat" />
         {[GEP.csucs, GEP.melypont].map((p) => (
           <g key={p.i}>
             <circle className="vk-gyuru" cx={p.x} cy={p.y} r="11" />
@@ -160,7 +142,7 @@ export function GepadatKep() {
 
 const POR = porSavRajz()
 
-/** The legal pages and 404: the raw signal's dust settling into a clean line, a band under the heading. */
+/** The legal pages: the raw signal's dust settling into a clean line, a band under the heading. (404 has its own picture, the stack, and must stay small: scripts/check-static-pages.mjs.) */
 export function PorSav() {
   return (
     <div className="ps" aria-hidden="true">
@@ -174,11 +156,12 @@ export function PorSav() {
             <rect width={POR.w} height={POR.h} fill="url(#ps-m-g)" />
           </mask>
           <Fenyszuro id="ps-feny" szoras={4} w={POR.w} h={POR.h} />
+          <path id="ps-d" d={POR.vonal} />
         </defs>
         <path className="vk-por" d={POR.por} />
         <g mask="url(#ps-m)">
-          <path className="vk-feny" d={POR.vonal} filter="url(#ps-feny)" />
-          <path className="vk-vonal" d={POR.vonal} />
+          <use href="#ps-d" className="vk-feny" filter="url(#ps-feny)" />
+          <use href="#ps-d" className="vk-vonal" />
         </g>
       </svg>
     </div>

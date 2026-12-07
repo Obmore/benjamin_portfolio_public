@@ -131,7 +131,9 @@ for (const width of WIDTHS) {
       })
       expect(g.old, `${url}: nothing of the old line`).toBe(0)
       expect(g.ground, `${url}: the ground lies fixed behind the page, over the whole viewport, hidden from assistive technology`).toEqual(['fixed', '-1', 'true', true])
-      expect(g.band, `${url}: the dust band under the heading`).toEqual(['true', true, true])
+      // the legal pages carry the dust band; 404 keeps its own picture (the stack) and stays small (scripts/check-static-pages.mjs)
+      if (url.startsWith('/nincs')) expect(g.band, `${url}: no band on 404`).toBeNull()
+      else expect(g.band, `${url}: the dust band under the heading`).toEqual(['true', true, true])
       for (const bg of g.sections) expect(bg, `${url}: a section lets the ground show`).toBe('rgba(0, 0, 0, 0)')
       expect(g.footLine, `${url}: the hairline over the footer`).toBe('1px')
     }

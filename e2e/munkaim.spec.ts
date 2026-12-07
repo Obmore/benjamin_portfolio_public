@@ -238,8 +238,8 @@ test.describe('/munkaim/: pills and tags', () => {
     const still = page.locator('.gk')
     await expect(still).toHaveCount(1)
     await expect(still).toHaveAttribute('aria-hidden', 'true')
-    // one trace (the lit line) of 480 points: the path's commands, M plus 479 L
-    const points = await page.locator('.gk-svg .vk-adat').evaluate((el) => (el.getAttribute('d')!.match(/[ML]/g) ?? []).length)
+    // one trace (the lit line, drawn by reference) of 480 points: the path's commands, M plus 479 L
+    const points = await page.locator('.gk-svg .vk-adat').evaluate((use) => (document.querySelector(use.getAttribute('href')!)!.getAttribute('d')!.match(/[ML]/g) ?? []).length)
     expect(points).toBe(MINTAK.gepadat.ertekek.length)
     const F = KALAND.gepadat.feliratok
     const values = MINTAK.gepadat.ertekek

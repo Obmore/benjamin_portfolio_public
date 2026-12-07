@@ -381,7 +381,7 @@ test.describe('the contact end', () => {
     // a subpage has no lane (the world's look, 2026-12-07): the lamp and the underline answer, the line's terminal is not drawn
     await expect(page.locator('.cmz-lampa')).toBeVisible()
     // (a level line has no height, so Playwright never calls it visible: its style is read instead)
-    expect(await page.locator('.cmz-svg .cmz-ul').evaluate((el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility === 'visible' && cs.stroke !== 'none' })).toBe(true)
+    await expect.poll(() => page.locator('.cmz-svg .cmz-ul').evaluate((el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility === 'visible' && cs.stroke !== 'none' }), { timeout: 5000 }).toBe(true)
     await expect(page.locator('.cmz-svg .cmz-ter-be')).toBeHidden()
     expect(home_chunk, 'the home chunk was not loaded on this page').toEqual([])
   })

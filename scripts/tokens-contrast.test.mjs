@@ -226,11 +226,10 @@ forPalettes((palette) => {
 })
 
 // The subpages' ground (src/site/aloldal/aloldal.css, concept B 2026-12-07; it replaced the /munkaim/ halo of UI PR 1): the signal pen's glow over the paper, with the bokeh discs of
-// src/site/aloldal/rajz.ts on top. Text stands anywhere on it, so the soft ink, the ink, the link blue and the accent word (the pen as large type, 3:1) are held on the strongest face: the glow
+// the same sheet on top. Text stands anywhere on it, so the soft ink, the ink, the link blue and the accent word (the pen as large type, 3:1) are held on the strongest face: the glow
 // at its full strength over the darker paper of the two, with the densest disc stacked on it, in both themes of every palette.
 const munkaimCss = fs.readFileSync(path.join(root, 'src/site/munkaim.css'), 'utf8')
 const aloldalCss = fs.readFileSync(path.join(root, 'src/site/aloldal/aloldal.css'), 'utf8')
-const rajzTs = fs.readFileSync(path.join(root, 'src/site/aloldal/rajz.ts'), 'utf8')
 const talajSzam = (rule, name) => {
   const m = new RegExp(`${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{[^}]*--${name}: ([.\\d]+)%?;`).exec(aloldalCss)
   assert.ok(m, `${rule} sets --${name} in aloldal.css`)
@@ -244,9 +243,10 @@ const over = (fg, bg, alpha) => '#' + [0, 1, 2].map((i) => Math.round(parseInt(f
 test('ground: the glow is drawn from the theme number, the system dark rule repeats the stored dark choice, and the bokeh discs are at most 14 %', () => {
   assert.match(aloldalCss, /color-mix\(in srgb, var\(--jel\) var\(--vk-izzas\), transparent\)/)
   for (const name of ['vk-izzas', 'vk-boke']) assert.equal(talajSzam(':root:not([data-tema])', name), talajSzam(':root[data-tema="sotet"]', name), name)
-  const m = /o: Math\.round\(\(([.\d]+) \+ r\(\) \* ([.\d]+)\) \* 100\) \/ 100/.exec(rajzTs)
-  assert.ok(m, 'the bokeh opacity rule is in rajz.ts')
-  assert.ok(Number(m[1]) + Number(m[2]) <= 0.14 + 1e-9, `max ${Number(m[1]) + Number(m[2])}`)
+  // every disc of the ground's ::after (both lists: the wide and the upright screen), the pen's share of each
+  const discs = [...aloldalCss.matchAll(/\.al-talaj::after \{[^}]*\}/g)].flatMap((m) => [...m[0].matchAll(/radial-gradient\(circle [^,]+, color-mix\(in srgb, var\(--jel\) ([.\d]+)%, transparent\)/g)].map((d) => Number(d[1])))
+  assert.ok(discs.length >= 10, `the discs are found (${discs.length})`)
+  assert.ok(Math.max(...discs) <= 14, `max ${Math.max(...discs)} %`)
 })
 forPalettes((palette) => {
   for (const theme of ['light', 'dark']) {
