@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
 // The hidden micro-animations of 2026-12-07 (owner pick "Mind a 12, az A3 nélkül") in world mode; the plain pages' are in e2e/mikroanimaciok.spec.ts. A1: the price in a stop's label turns when the
 // label arrives and when its accordion row opens; B1: a Bizonyíték marker pings as it arrives; B2: Bizalom's steps light in the label and on the world's markers from one moment; B3: the accordion's
@@ -36,10 +37,37 @@ async function vilagNyit(page: Page): Promise<void> {
 
 const naplo = (page: Page) => page.evaluate(() => (window as unknown as { __mikro: Esemeny[] }).__mikro)
 
+/** Jumps to a stop and waits until the route is at it (the page's smooth scroll is over, as e2e/vilag-bemutatok.spec.ts waits) and its label is shown. The label shows early in the jump, so on a slow
+ * runner a step taken at the label alone would act while the page still scrolls. */
 async function megallohoz(page: Page, id: 'honlap' | 'bemutatok' | 'bizonyitek' | 'bizalom'): Promise<void> {
   await page.evaluate((id) => window.__vilagFooldal!.ugrik(id), id)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ id, cel }) => {
+            const f = window.__vilagFooldal
+            const p = f?.vilag()?.allapot().p ?? null
+            return f?.aktualis() === id && p !== null && Math.abs(p - cel) <= 0.01
+          },
+          { id, cel: MEGALLO_P[id] },
+        ),
+      { timeout: 90_000 },
+    )
+    .toBe(true)
   await expect(page.locator(`[data-vilag-megallo="${id}"] .vf-cimke[data-cimke="be"], .vf-cimke[data-cimke="be"][data-vilag-megallo="${id}"]`)).toHaveCount(1, { timeout: 90_000 })
 }
+
+/** A Bemutatók row's state read without waiting for its button, so a failure says what the page holds (the world on or off, the row's buttons there or not) instead of hanging on a gone element. */
+const sorAllapot = (page: Page, sor: string) =>
+  page.evaluate((sor) => {
+    const blokk = document.querySelector(`#${sor} > .vf-kartya-szov`)
+    return {
+      vilag: document.documentElement.classList.contains('vilag-fooldal'),
+      gombok: document.querySelectorAll('#vilag-bemutatok .vf-szakasz-gomb').length,
+      zarva: blokk ? blokk.hasAttribute('data-zarva') : null,
+    }
+  }, sor)
 
 test('world: the label\'s price turns on arrival and in an opened row, the markers ping and light, the accordion and the bar move as they should', async ({ page }) => {
   await vilagNyit(page)
@@ -62,11 +90,14 @@ test('world: the label\'s price turns on arrival and in an opened row, the marke
 
   // B3 and A1 in the Bemutatók accordion: the chevron clicks over in two steps, the opened row's parts draw from the top, then its price turns
   await megallohoz(page, 'bemutatok')
-  const gomb = page.locator('#vilag-bemutatok .vf-szakasz-gomb').nth(2)
+  // a row that is shut at first (the Gépadatok row is the open one)
+  const SOR = 'vilag-bemutato-lapszabaszat'
+  const gomb = page.locator(`#${SOR} .vf-szakasz-gomb`)
+  await expect(gomb).toHaveAttribute('aria-expanded', 'false')
   expect(await gomb.evaluate((e) => [getComputedStyle(e, '::before').transitionProperty, getComputedStyle(e, '::before').transitionTimingFunction])).toEqual(['transform', 'steps(2)'])
   const elotte = (await naplo(page)).length
   await gomb.click()
-  await expect.poll(() => gomb.evaluate((e) => e.closest('.vf-kartya-szov')!.hasAttribute('data-zarva'))).toBe(false)
+  await expect.poll(() => sorAllapot(page, SOR), { timeout: 10_000 }).toEqual({ vilag: true, gombok: 4, zarva: false })
   const rajz = await gomb.evaluate((e) => [...e.closest('.vf-kartya-szov')!.children].filter((c) => !c.classList.contains('vf-fejlec')).map((c) => getComputedStyle(c).animationName))
   expect(rajz.length).toBeGreaterThan(0)
   for (const n of rajz) expect(n).toBe('vf-sor-rajz')
