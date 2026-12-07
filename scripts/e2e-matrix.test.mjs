@@ -266,7 +266,7 @@ test('every Playwright project is selected in exactly one job, matrix and shards
   assert.deepEqual(checkWorkflow(workflow, configs), [])
 })
 
-test('playwright.config.ts runs chromium in a 2-shard job and vilag (the world specs) in its own 4-shard job', () => {
+test('playwright.config.ts runs chromium in a 2-shard job and vilag (the world specs) in its own 8-shard job', () => {
   assert.deepEqual(configs[MAIN_CONFIG], ['chromium', 'vilag'])
   const mainJobs = parseWorkflow(workflow).filter((job) => job.selections.some((s) => s.config === MAIN_CONFIG))
   assert.deepEqual(
@@ -275,10 +275,10 @@ test('playwright.config.ts runs chromium in a 2-shard job and vilag (the world s
   )
   const [chromium, vilag] = mainJobs
   assert.deepEqual(chromium.matrix.shard, ['1', '2'])
-  assert.deepEqual(vilag.matrix.shard, ['1', '2', '3', '4'])
+  assert.deepEqual(vilag.matrix.shard, ['1', '2', '3', '4', '5', '6', '7', '8'])
   assert.deepEqual(
     mainJobs.map((job) => job.selections.filter((s) => s.config === MAIN_CONFIG).map((s) => ({ project: s.project, shard: s.shard }))),
-    [[{ project: 'chromium', shard: { index: '${{ matrix.shard }}', total: 2 } }], [{ project: 'vilag', shard: { index: '${{ matrix.shard }}', total: 4 } }]],
+    [[{ project: 'chromium', shard: { index: '${{ matrix.shard }}', total: 2 } }], [{ project: 'vilag', shard: { index: '${{ matrix.shard }}', total: 8 } }]],
   )
 })
 
