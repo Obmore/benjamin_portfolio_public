@@ -104,7 +104,7 @@ test('panels: the Bizonyíték stop has two areas, each with two proofs that ope
 test('panels: the Bizalom stop says who it is for and who it is not for and shows the five steps; it has no portrait or placeholder while there is no real file, and no telephone, CV or capacity', () => {
   const blokk = megallo('bizalom')
   const sz = szovegek(blokk)
-  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-szeles'))
+  assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-dokk') && !blokk.includes('data-cimke-szeles'), 'the box is the label the layer pins, as the docked column')
   assert.equal(PORTRE, null, 'there is no portrait file yet (the owner sends it)')
   assert.ok(!blokk.includes('<img') && !blokk.includes('vf-portre'), 'no portrait and no placeholder')
   assert.equal(BIZALOM.kinekValo.length, 4)
@@ -113,7 +113,7 @@ test('panels: the Bizalom stop says who it is for and who it is not for and show
   for (const t of [BIZALOM.cim, BIZALOM.kinekValoCimke, BIZALOM.kinekNemCimke, BIZALOM.folyamatCimke, ...BIZALOM.kinekNem, ...BIZALOM.kinekValo.flatMap((k) => [k.kinek, k.mit]), ...BIZALOM.lepesek.flatMap((l) => [l.mikor, l.cim, ...(l.szoveg ? [l.szoveg] : [])])]) {
     assert.ok(sz.includes(t), `Bizalom: ${t}`)
   }
-  assert.equal([...blokk.matchAll(/<li><span class="vf-cimke-szo">/g)].length, 5, 'one list item per step')
+  assert.deepEqual([...blokk.matchAll(/<li data-munka="(lepes-\d)"><span class="vf-cimke-szo">/g)].map((m) => m[1]), ['lepes-0', 'lepes-1', 'lepes-2', 'lepes-3', 'lepes-4'], 'one list item per step, each carrying the id of its node in the world')
   assert.ok(!/telefon|önéletrajz|\bCV\b|kapacitás|szabad hely/i.test(sz.join(' ')), 'no telephone, CV or capacity')
   // the steps' sentences that exist in the approved copy are cut from it word for word (the fee before the work, the eight working days after the first part)
   assert.ok(BIZALOM.lepesek[3].szoveg.startsWith('A díjat a munka előtt írásban rögzítem'))

@@ -202,8 +202,8 @@ html.vilag-fooldal .foot {
   }
 }
 
-/* the same pointing in the stop's own label: the proof row and its area light up (the label itself is src/site/fooldal/BizonyitekMegallo.tsx) */
-html.vilag-fooldal .vf-bizonyitekok li[data-emel] {
+/* the same pointing in the stop's own label: the row (a proof, a step) and its area light up (the labels are src/site/fooldal/BizonyitekMegallo.tsx and BizalomMegallo.tsx) */
+html.vilag-fooldal .vf-cimke li[data-emel] {
   background: color-mix(in srgb, var(--jel) 14%, transparent);
   box-shadow: -0.5rem 0 0 color-mix(in srgb, var(--jel) 14%, transparent), 0.5rem 0 0 color-mix(in srgb, var(--jel) 14%, transparent);
 }
@@ -212,8 +212,8 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   border-block-start-color: var(--jel);
 }
 
-/* The Bizonyíték label as a docked column (concept B step 2, owner pick 2026-12-07; the label's markup is src/site/fooldal/BizonyitekMegallo.tsx, its place is src/site/vilag-fooldal/cimkek-lap.ts: the top left under
-   the control bar, no leader line, the markers on the screens do the pointing). Its type is fluid: the label's own font size grows with the screen (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560, as the markers'), and
+/* The docked labels (concept B, owner pick 2026-12-07: the Bizonyíték label, step 2, and the Bizalom label; the markup is src/site/fooldal/BizonyitekMegallo.tsx and BizalomMegallo.tsx, the place is
+   src/site/vilag-fooldal/cimkek-lap.ts: the top left under the control bar, no leader line, the markers on the world's objects do the pointing). Its type is fluid: the label's own font size grows with the screen (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560, as the markers'), and
    every length inside it is in em, so the column's width, its padding and its rows scale together; a short screen (under 900 px: the label layer sets data-cimke-alacsony or -tomor on the root) takes a tighter
    line and gap, never a smaller type. The areas are an accordion (src/site/vilag-fooldal/teruletek-lap.ts): one open, the other shut to its heading. The selectors carry the layer's own attributes so they outweigh
    the generic pinned-label rules of vilag-elrendezes.css (rem sizes, the 24rem width); nothing here reaches the plain page or the touch layout, which never get the attributes. Tokens only. */
@@ -238,24 +238,35 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   line-height: 1.15;
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-teruletek {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-teruletek, .vf-bizalom-listak) {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.35em;
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-terulet, [data-szakasz]) {
+  display: flex;
+  flex-direction: column;
   gap: 0.3em;
   padding-block: 0.4em 0.55em;
+  border-block-start: 1px solid var(--oldal);
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet:not([data-zarva]) {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-terulet, [data-szakasz]):not([data-zarva]) {
   border-block-start-color: var(--jel);
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet-cim {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-fejlec {
   position: relative;
   font-size: 1.2em;
   line-height: 1.3;
+}
+
+/* a heading that is a small label in the plain page (Bizalom's "Kinek való") is a section heading here, like the areas' names */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) [data-szakasz] > .vf-cimke-szo.vf-fejlec {
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--tinta);
 }
 
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-terulet-cim::before {
@@ -264,7 +275,7 @@ html.vilag-fooldal .vf-terulet[data-emel] {
 }
 
 /* the heading is a button over the whole header: its text, the number above it and the arrow at the right are one target */
-.vf-terulet-gomb {
+.vf-szakasz-gomb {
   appearance: none;
   display: block;
   margin: 0;
@@ -277,13 +288,13 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   cursor: pointer;
 }
 
-.vf-terulet-gomb::after {
+.vf-szakasz-gomb::after {
   content: '';
   position: absolute;
   inset: 0;
 }
 
-.vf-terulet-gomb::before {
+.vf-szakasz-gomb::before {
   content: '';
   position: absolute;
   inset-inline-end: 0.35em;
@@ -295,19 +306,19 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   transform: translateY(-70%) rotate(45deg);
 }
 
-.vf-terulet-gomb[aria-expanded='true']::before {
+.vf-szakasz-gomb[aria-expanded='true']::before {
   transform: translateY(-30%) rotate(-135deg);
 }
 
-.vf-terulet-gomb:hover::before {
+.vf-szakasz-gomb:hover::before {
   border-color: var(--tinta);
 }
 
-html.vilag-fooldal .vf-terulet[data-zarva] > :not(.vf-terulet-cim) {
+html.vilag-fooldal [data-zarva] > :not(.vf-fejlec) {
   display: none;
 }
 
-html.vilag-fooldal .vf-terulet[data-zarva][data-emel] {
+html.vilag-fooldal [data-zarva][data-emel] {
   background: color-mix(in srgb, var(--jel) 14%, transparent);
 }
 
@@ -334,4 +345,37 @@ html.vilag-fooldal .vf-terulet[data-zarva][data-emel] {
 :root.vilag-var[data-cimke-alacsony][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li),
 :root.vilag-var[data-cimke-tomor][data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(p, li) {
   line-height: 1.35;
+}
+
+/* Bizalom's lists and steps in the column: one under the other whatever the screen's width (the plain page's two columns and its 9.5 rem time column are for a wide label); the steps' dots and line stay */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek li {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.1em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek .vf-cimke-szo {
+  grid-row: auto;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek li > :not(.vf-cimke-szo) {
+  grid-column: auto;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-lista, .vf-lepesek) {
+  gap: 0.5em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-lista li, .vf-lepesek li) {
+  font-size: 1em;
+  line-height: 1.45;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek .vf-cimke-szo:not(.vf-fejlec) {
+  font-size: 0.8em;
+  line-height: 1.4;
+}
+
+/* a marker of a part with no link (a step of Bizalom) only points */
+.vf-jelolo[data-pontos] {
+  cursor: default;
 }

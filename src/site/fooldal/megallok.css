@@ -290,6 +290,11 @@
   }
 }
 
+/* the block of the steps ("Hogyan megy" and the list) is a section only for the world's accordion (src/site/vilag-fooldal/harmonika-lap.ts); in the page's flow its children are the panel's own */
+:root .vf-megallok .vf-folyamat {
+  display: contents;
+}
+
 /* the small labels of the stop ("Kinek való", the steps' times) are the same small capitals as the other stops' labels */
 :root .vf-megallok .vf-bizalom .vf-cimke-szo {
   font-size: 0.75rem;

@@ -11,20 +11,30 @@ export const BIZ = { kozt: 2.2, padlo: -2.3, fov: (46 * Math.PI) / 180, elo: 2.4
 /** The x of node `i` of `n` (the line is centred on the origin). */
 export const csomopontX = (i: number, n: number): number => (i - (n - 1) / 2) * BIZ.kozt
 
+/** The group of the line itself (the lead-in, the links between the nodes, the lead-out): it never dims. Node `i` is group `i`, so the page can light one step and let the others fall back (jelolok-lap.ts). */
+export const VONAL_CSOPORT = CSOPORT_MAX - 1
+/** The half width of a node's box (world units): the ring and its glow; the box is as tall as the tick. */
+const CSOMO_FEL = 0.55
+
 export interface BizalomAdat extends KepzesAdat {
   /** The number of nodes, and the box that holds the whole picture in the world (the camera frames it, the page's label stands beside it). */
   csomopontok: number
   doboz: { x0: number; x1: number; y0: number; y1: number }
+  /** The four corners of node `i`'s box in the world (the page's marker stands on its ring: the world publishes the box on screen, `TargyHely.reszek`). */
+  csomoSarkok(i: number): readonly V3[]
+  /** The point of node `i` the page's marker stands on: the top of its tick, above the ring. */
+  csomoHorgony(i: number): V3
 }
 
 /** The scene's data for a line of `n` nodes (the number of steps in the label). */
 export function bizalomAdat(n: number): BizalomAdat {
   if (!Number.isInteger(n) || n < 2) throw new Error(`bizalom: a line needs at least two nodes, got ${n}`)
+  if (n > VONAL_CSOPORT) throw new Error(`bizalom: at most ${VONAL_CSOPORT} nodes (one group each, the last group is the line), got ${n}`)
   const celok: Cel[] = []
   const x0 = csomopontX(0, n)
   const x1 = csomopontX(n - 1, n)
   // the lead-in comes from before the first node, the lead-out leaves after the last: the line reads as a process that goes on, not as a bar
-  celok.push({ a: [x0 - BIZ.elo, 0, 0], d: [BIZ.elo - 0.3, 0, 0], gain: 0.6, kes: 0.02, folyas: 0.18, szoras: 0.03, ismet: 10, meret: 0.7 })
+  celok.push({ a: [x0 - BIZ.elo, 0, 0], d: [BIZ.elo - 0.3, 0, 0], gain: 0.6, kes: 0.02, folyas: 0.18, szoras: 0.03, ismet: 10, meret: 0.7, csoport: VONAL_CSOPORT })
   for (let i = 0; i < n; i++) {
     const x = csomopontX(i, n)
     // formation runs left to right along the line, so the steps appear in their order
@@ -32,12 +42,12 @@ export function bizalomAdat(n: number): BizalomAdat {
     const hot = i === 0 ? 1 : 0.15
     // the first node (where the visitor writes the letter) is the brightest, the others quieter, so the line reads as a process that starts at the visitor's letter
     const ero = i === 0 ? 1 : 0.55
-    celok.push({ a: [x, 0, 0], gyuru: true, gain: 1.15 * ero, kes, hot, meret: 1.5 })
-    celok.push({ a: [x, 0, 0], gain: 1.3 * ero, kes: kes + 0.03, hot, meret: 1.4, szoras: 0.1, ismet: 10 })
-    celok.push({ a: [x, -BIZ.tick, 0], d: [0, 2 * BIZ.tick, 0], gain: 0.8, kes: kes + 0.02, hot: 0, meret: 0.8, szoras: 0.02, ismet: 6 })
-    if (i < n - 1) celok.push({ a: [x + 0.3, 0, 0], d: [BIZ.kozt - 0.6, 0, 0], gain: 0.9, kes: kes + 0.04 + 0.01 * hash01(i, 7), folyas: 0.18, szoras: 0.03, ismet: 14, meret: 0.7 })
+    celok.push({ a: [x, 0, 0], gyuru: true, gain: 1.15 * ero, kes, hot, meret: 1.5, csoport: i })
+    celok.push({ a: [x, 0, 0], gain: 1.3 * ero, kes: kes + 0.03, hot, meret: 1.4, szoras: 0.1, ismet: 10, csoport: i })
+    celok.push({ a: [x, -BIZ.tick, 0], d: [0, 2 * BIZ.tick, 0], gain: 0.8, kes: kes + 0.02, hot: 0, meret: 0.8, szoras: 0.02, ismet: 6, csoport: i })
+    if (i < n - 1) celok.push({ a: [x + 0.3, 0, 0], d: [BIZ.kozt - 0.6, 0, 0], gain: 0.9, kes: kes + 0.04 + 0.01 * hash01(i, 7), folyas: 0.18, szoras: 0.03, ismet: 14, meret: 0.7, csoport: VONAL_CSOPORT })
   }
-  celok.push({ a: [x1 + 0.3, 0, 0], d: [BIZ.elo - 0.3, 0, 0], gain: 0.6, kes: 0.74, folyas: 0.18, szoras: 0.03, ismet: 10, meret: 0.7 })
+  celok.push({ a: [x1 + 0.3, 0, 0], d: [BIZ.elo - 0.3, 0, 0], gain: 0.6, kes: 0.74, folyas: 0.18, szoras: 0.03, ismet: 10, meret: 0.7, csoport: VONAL_CSOPORT })
 
   const doboz = { x0: x0 - BIZ.elo, x1: x1 + BIZ.elo, y0: -BIZ.tick, y1: BIZ.tick }
   const vonalak = new VonalEpito()
@@ -70,6 +80,11 @@ export function bizalomAdat(n: number): BizalomAdat {
     id: 'bizalom',
     csomopontok: n,
     doboz,
+    csomoSarkok: (i) => {
+      const x = csomopontX(i, n)
+      return [[x - CSOMO_FEL, -BIZ.tick, 0], [x + CSOMO_FEL, -BIZ.tick, 0], [x + CSOMO_FEL, BIZ.tick, 0], [x - CSOMO_FEL, BIZ.tick, 0]]
+    },
+    csomoHorgony: (i) => [csomopontX(i, n), BIZ.tick, 0],
     celok,
     vonalak: vonalak.epit(),
     feliratok: [],
