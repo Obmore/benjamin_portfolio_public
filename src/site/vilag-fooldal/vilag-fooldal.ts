@@ -10,7 +10,7 @@ import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
 import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, horgonyok, utvonalHely, utvonalY } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
@@ -82,6 +82,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let keretUtolso: Doboz | null = null
   let rafId: number | null = null
   let aktualisHorgonyok: Horgony[] = []
+  /** The touch layout's lead (utvonal.ts `aktualisMegalloFolyam`): half the screen minus the control bar, measured with the anchors. */
+  let folyamElore = 0
   let jelenlegiMegallo: MegalloId = 'nyitas'
   let szuneteltetve = false
   let hangAllapot = false
@@ -111,6 +113,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       megalloIdE(el.getAttribute('data-vilag-megallo')),
     )
 
+  /** The stop at scroll offset `y`: the nearest anchor in the pinned layout, the last one passed (with the lead) in the touch layout. */
+  const megalloItt = (y: number): MegalloId => (folyam ? aktualisMegalloFolyam(y, aktualisHorgonyok, folyamElore) : aktualisMegallo(y, aktualisHorgonyok))
+
   const kilep = (ok: KilepOk): void => {
     if (lezart) return
     const vilagAktiv = root.classList.contains('vilag-fooldal')
@@ -124,7 +129,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     if (vilagAktiv) {
       try {
         merHorgonyok()
-        jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
+        jelenlegiMegallo = megalloItt(window.scrollY)
       } catch {
         /* keep last stop */
       }
@@ -245,6 +250,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     const nezet = window.innerHeight
     const max = Math.max(0, root.scrollHeight - nezet)
     aktualisHorgonyok = horgonyok(meretek, nezet, max, fent, folyam)
+    folyamElore = nezet / 2 - fent
   }
 
   /** The free area of the world: hands it to the camera director (the world may not exist yet; it gets the last one when it is made). Only a changed area is sent. */
@@ -290,7 +296,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     root.classList.toggle('vf-gorgetett', y > 24)
     const p = utvonalHely(y, aktualisHorgonyok)
     ;(vilagObj ?? induloVilag)?.allit(p)
-    const ujMegallo = aktualisMegallo(y, aktualisHorgonyok)
+    const ujMegallo = megalloItt(y)
     if (ujMegallo !== jelenlegiMegallo) {
       jelenlegiMegallo = ujMegallo
       cimkek?.aktualis(ujMegallo)
@@ -436,7 +442,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         }
       }
     }
-    jelenlegiMegallo = aktualisMegallo(window.scrollY, aktualisHorgonyok)
+    jelenlegiMegallo = megalloItt(window.scrollY)
     cimkek?.aktualis(jelenlegiMegallo)
     jelolok?.aktualis(jelenlegiMegallo)
     folyamKeret()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, horgonyok, munkaHely, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, munkaHely, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
 import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
@@ -181,6 +181,29 @@ test('horgonyok felulrol: every stop is anchored at its top under the bar, howev
   const p = utvonalHely(mid, felulrol)
   assert.ok(p > MEGALLO_P[MEGALLOK[1]] && p < MEGALLO_P[MEGALLOK[2]], 'between the two stops')
   assert.equal(aktualisMegallo(felulrol[3].y, felulrol), MEGALLOK[3])
+})
+
+test('aktualisMegalloFolyam: the stop changes when the card ends above the middle of the screen, not halfway between the anchors', () => {
+  const nezet = 800
+  const fent = 113
+  const elore = nezet / 2 - fent
+  // a stop is a window (480 px) and a tall card: the anchors are 1500 px apart
+  const meretek = MEGALLOK.map((id, i) => ({ id, teteje: 800 + i * 1500, magassag: 1500 }))
+  const h = horgonyok(meretek, nezet, 99999, fent, true)
+  for (let i = 1; i < N - 1; i++) {
+    const kovetkezo = h[i + 1].y
+    assert.equal(aktualisMegalloFolyam(h[i].y, h, elore), MEGALLOK[i], `stop ${i}: at its own anchor`)
+    assert.equal(aktualisMegalloFolyam(kovetkezo - elore - 1, h, elore), MEGALLOK[i], `stop ${i}: still current while the next card's window is below the middle of the screen`)
+    assert.equal(aktualisMegalloFolyam(kovetkezo - elore, h, elore), MEGALLOK[i + 1], `stop ${i + 1}: current as soon as the card above ends at the middle of the screen`)
+    // the nearest-anchor rule names the next stop from the half way point of the 1500 px on (+750), while the card still fills the screen
+    assert.equal(aktualisMegallo(h[i].y + 800, h), MEGALLOK[i + 1], 'the nearest-anchor rule had left the stop already')
+    assert.equal(aktualisMegalloFolyam(h[i].y + 800, h, elore), MEGALLOK[i], 'a card read to its last screen is still its stop')
+    assert.equal(aktualisMegalloFolyam(h[i].y + 1100, h, elore), MEGALLOK[i], 'and so it is with the card ending below the middle')
+  }
+  assert.equal(aktualisMegalloFolyam(0, h, elore), MEGALLOK[0])
+  assert.equal(aktualisMegalloFolyam(1e9, h, elore), MEGALLOK[N - 1])
+  assert.equal(aktualisMegalloFolyam(10, [], elore), 'nyitas')
+  assert.equal(aktualisMegalloFolyam(h[2].y - 1, h, -50), MEGALLOK[1], 'a negative lead counts as none')
 })
 
 test('utvonalY: the inverse of utvonalHely, so a resize keeps the visitor at the same place on the route (the anchors move, the route position stays)', () => {
