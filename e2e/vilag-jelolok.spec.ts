@@ -6,9 +6,9 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 // screen's top edge, a stem and a tag), pointing at a marker or at its row points at the other and lets the world dim the other screens, a click on a marker is a click on the row's link.
 // One world load for every check (each world load is the costly part on the CI's software renderer). The CI runner is about 4.6 times slower than a developer machine here (a 68 s run took
 // more than 300 s there), and every window resize makes the world draw frames at the new size and ease the camera again: so the geometry is read at two widths only (1280 and 1920), the
-// largest width (2560) is used only for the type size (a CSS value that needs no settled world), and the steps that move the page (Tab) come last. Chromium on SwiftShader, the world admitted
+// largest width (2560) is used only for the type size (a CSS value that needs no settled world; it and the accordion are the second test of this file), and the steps that move the page (Tab) come last. Chromium on SwiftShader, the world admitted
 // through the CI hook, as in e2e/vilag-panelek.spec.ts. Geometry is tested with numbers (getBoundingClientRect, allapot()), never with pixels.
-test.describe.configure({ timeout: 420_000 })
+test.describe.configure({ timeout: 600_000 })
 
 type Doboz = { x0: number; y0: number; x1: number; y1: number }
 
@@ -168,21 +168,8 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await expect(page.locator('.vf-terulet').first()).toHaveAttribute('data-emel', '')
   await page.mouse.move(1500, 150)
 
-  // the accordion: one area open at a time; a click on the shut one's heading opens it and shuts the other; pointing at a shut area's heading lights its works in the world and its heading
+  // the focused screen's area is the open one again (the accordion has its own test below): its row is what the keyboard step focuses
   if ((await page.locator('.vf-terulet-gomb').nth(0).getAttribute('aria-expanded')) === 'false') await page.locator('.vf-terulet-gomb').nth(0).click()
-  await expect(page.locator('.vf-terulet-gomb').nth(0)).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('.vf-terulet-gomb').nth(1)).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.locator('.vf-terulet').nth(1).locator('.vf-bizonyitekok')).toBeHidden()
-  await page.locator('.vf-terulet-gomb').nth(1).hover()
-  await expect(page.locator('.vf-terulet').nth(1)).toHaveAttribute('data-emel', '')
-  await expect.poll(() => page.evaluate(() => (window.__vilagFooldal!.vilag()!.allapot().munkak.emel ?? []).length)).toBeGreaterThanOrEqual(1)
-  await page.locator('.vf-terulet-gomb').nth(1).click()
-  await expect(page.locator('.vf-terulet-gomb').nth(1)).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('.vf-terulet-gomb').nth(0)).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.locator('.vf-terulet').nth(1).locator('.vf-bizonyitekok')).toBeVisible()
-  await expect(page.locator('.vf-terulet').nth(0).locator('.vf-bizonyitekok')).toBeHidden()
-  expect(await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
-  await page.locator('.vf-terulet-gomb').nth(0).click()
   await page.mouse.move(1500, 150)
 
   // a click on a marker is a click on its row's link (the link's own handler runs; the test only counts it and keeps the page here)
@@ -198,10 +185,6 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await page.mouse.click(hely.x, hely.y)
   await expect.poll(() => page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
   await page.mouse.move(1500, 150)
-
-  // the widest screen: only the type size is read (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560); a short window keeps the software renderer's frames small
-  await page.setViewportSize({ width: 2560, height: 720 })
-  await expect.poll(() => page.locator('.vf-jelolok').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(16.5)
 
   // the keyboard: a row link in focus points at its marker too, and the markers are out of the Tab order and hidden from assistive technology
   await sor.focus()
@@ -220,4 +203,35 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await page.evaluate(() => window.__vilagFooldal!.ugrik('bizalom'))
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 60_000 }).toBe('bizalom')
   await expect(page.locator('.vf-jelolok')).toBeHidden()
+})
+
+// The accordion and the type at the widest screen are their own test with their own world load: one test with everything took 6.6 minutes on a busy CI shard (3.0 on a quiet one) and ended in the last, cheap
+// step on a 5 s poll; two tests of half the work each keep every test far from its limit, and they run in parallel.
+test('Bizonyíték label: the two areas are an accordion, one open at a time, the markers and the world follow, and the type grows with the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await vilagNyit(page)
+  await bizonyitekhez(page)
+  await reszek(page)
+  const gomb = page.locator('.vf-terulet-gomb')
+  const emelt = () => page.evaluate(() => (window.__vilagFooldal!.vilag()!.allapot().munkak.emel ?? []).length)
+  // one area open at a time; a click on the shut one's heading opens it and shuts the other; pointing at a shut area's heading lights its works in the world and its heading
+  expect(await gomb.evaluateAll((els) => els.map((e) => e.getAttribute('aria-expanded')))).toEqual(['true', 'false'])
+  await expect(page.locator('.vf-terulet').nth(1).locator('.vf-bizonyitekok')).toBeHidden()
+  await gomb.nth(1).hover()
+  await expect(page.locator('.vf-terulet').nth(1)).toHaveAttribute('data-emel', '')
+  await expect.poll(emelt, { timeout: 30_000 }).toBeGreaterThanOrEqual(1)
+  await gomb.nth(1).click()
+  await expect(gomb.nth(1)).toHaveAttribute('aria-expanded', 'true')
+  await expect(gomb.nth(0)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('.vf-terulet').nth(1).locator('.vf-bizonyitekok')).toBeVisible()
+  await expect(page.locator('.vf-terulet').nth(0).locator('.vf-bizonyitekok')).toBeHidden()
+  expect(await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
+  await gomb.nth(0).click()
+  await expect(gomb.nth(0)).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.vf-terulet').nth(0).locator('.vf-bizonyitekok')).toBeVisible()
+  await page.mouse.move(1500, 150)
+
+  // the widest screen: only the type size is read (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560); a short window keeps the software renderer's frames small
+  await page.setViewportSize({ width: 2560, height: 720 })
+  await expect.poll(() => page.locator('.vf-jelolok').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), { timeout: 60_000 }).toBeGreaterThan(16.5)
 })
