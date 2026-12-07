@@ -9,16 +9,16 @@ import { GEPKONYV } from '@/content/szegmensek/gepkonyv'
 import { LAPSZABASZAT } from '@/content/szegmensek/lapszabaszat'
 import { TERMEKLEIRAS } from '@/content/szegmensek/termekleiras'
 import type { Szegmens, SzegmensId } from '@/content/szegmensek/tipus'
+import { CsomagSin } from '../aloldal/Vilagkep'
 import { Adatlap, type AdatlapSor } from '../elemek/Adatlap'
 import { Cimmezo } from '../elemek/Cimmezo'
-import { Ugrasok } from '../elemek/Ugrasok'
 import { JelFejlec } from '../fooldal/Fejlec'
 import { JelLablec } from '../fooldal/Lablec'
 import { AFA, ErtekJel, arakkal, huf, mailto, useEpites } from '../util'
 
 // The offer page (/megrendeles/) on the shared layer of the new system: the page header in the legal form, four record panels (src/site/elemek/Adatlap.tsx), each beside
 // what the plate does not state, the price table with its foot, and the shared contact end. The four offer pages that used to stand beside it are merged into the panels
-// (their old addresses are redirect stubs, src/content/atiranyitasok.ts). The lane's taps are drawn in markup and CSS (src/site/csomagok.css); the contact end draws its own.
+// (their old addresses are redirect stubs, src/content/atiranyitasok.ts). The page takes the world's look (src/site/aloldal/aloldal.css): its head holds the Bizalom stop's rail, whose markers are the page's jump links.
 
 /** Which row link a package carries: the segment's second link, or its demo (a local demo only when its folder is in the build). */
 const BELEPOK: { adat: Szegmens; link: 'masodlagos' | 'demo' }[] = [
@@ -77,7 +77,6 @@ function Csomag({ adat, link }: { adat: Szegmens; link: 'masodlagos' | 'demo' })
   const hosszuNev = link === 'masodlagos' && sorLink !== null && sorLink.demo && demo && sorLink.felirat !== demo.cim ? `${sorLink.felirat} – ${demo.cim}` : undefined
   return (
     <div className="in cs-sor">
-      <i className="cs-tap" aria-hidden="true" />
       <div className="cs-par">
         <Adatlap
           id={`szolgaltatas-${id}`}
@@ -255,7 +254,7 @@ function Lab() {
 
 export function Csomagok() {
   const K = CSOMAGOK_KAPCSOLAT
-  // The jump pills: the four entry packages by their names (each leads to its panel), "További szolgáltatások" and "Kapcsolat" by the page's own words, in the page's order.
+  // The jump links (the rail's markers, src/site/aloldal/Vilagkep.tsx): the four entry packages by their names (each leads to its panel), "További szolgáltatások" and "Kapcsolat" by the page's own words, in the page's order.
   const ugrasok = [
     ...BELEPOK.map(({ adat }) => ({ felirat: adat.belepo.nev, cel: `szolgaltatas-${adat.id}` })),
     { felirat: CSOMAGOK_OLDAL.tovabbiCim, cel: 'egyeb-szolgaltatasok' },
@@ -265,18 +264,13 @@ export function Csomagok() {
     <div className="page al" id="top">
       <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'csomagok', sajatKapcsolat: true }} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
-        <div className="sp-l" aria-hidden="true">
-          <div className="in">
-            <span className="sp" />
-          </div>
-        </div>
         <section className="ph" aria-labelledby="h1">
           <div className="in">
             <h1 className="ph-h1" id="h1">
               {CSOMAGOK_OLDAL.cim}
             </h1>
             <p className="cs-bev">{CSOMAGOK_OLDAL.bevezeto}</p>
-            <Ugrasok elemek={ugrasok} />
+            <CsomagSin elemek={ugrasok} />
           </div>
         </section>
 

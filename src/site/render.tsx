@@ -6,6 +6,7 @@ import { JEL, META } from '@/content/fooldal'
 import { isKerdes } from '@/content/kerdes'
 import { MUNKAIM_META } from '@/content/munkaim'
 import { OLDALAK, type OldalId } from '@/content/oldalak'
+import { PorSav } from './aloldal/Vilagkep'
 import { JelFejlec } from './fooldal/Fejlec'
 import { JelLablec, type LablecAktualis } from './fooldal/Lablec'
 import { Hiba404 } from './retegek/Hiba'
@@ -125,11 +126,13 @@ export function renderOldal(id: string, epites: Epites): Megjelenitett {
 
 /**
  * The shared header and footer for the pages built from hand-written templates (the legal pages and 404). The template holds a marker
- * <!--keret:fejlec:hu--> or <!--keret:lablec:hu:impresszum--> (language, and for the footer the entry that is the page itself; without it no entry is).
+ * <!--keret:fejlec:hu--> or <!--keret:lablec:hu:impresszum--> (language, and for the footer the entry that is the page itself; without it no entry is); <!--keret:porsav--> is the world's still
+ * under the heading.
  */
 export function renderKeret(jel: string): string {
   const [mit, nyelv, aktualis] = jel.split(':')
   if (mit === 'retegek' && nyelv === 'hiba') return kotojelesekEgyben(renderToStaticMarkup(<Hiba404 />))   // the 404's stack
+  if (mit === 'porsav' && nyelv === undefined) return renderToStaticMarkup(<PorSav />)   // the still under a legal page's or the 404's heading (src/site/aloldal/Vilagkep.tsx)
   if (nyelv !== 'hu' && nyelv !== 'en') throw new Error("Ismeretlen keret-jelölő: " + jel)
   const elem =
     mit === 'fejlec' ? (

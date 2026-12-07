@@ -1,0 +1,203 @@
+/* The subpages in the world's look (concept B "Állókép", owner's choice 2026-12-07): /megrendeles/, /munkaim/, the legal pages and 404 drop the old page's UI (the OB mark, the signal lane
+   and its taps, the earth, the ink-framed keys and squares, the screws) and take the world's: its ground behind the page, its bar as the header, its label sheets, its mono labels and
+   pills, its Jel-pirula. Each page's head holds one still from the world (./Vilagkep.tsx, drawn at build time by ./rajz.ts): the Bizalom rail on /megrendeles/ (its markers are the
+   page's jump links), the demo machine's real readings on /munkaim/, the raw signal's dust on the legal pages and 404. Imported by src/site/jogi.css, which every subpage loads; every rule
+   is under `.al` or names a part only a subpage has, so the home page's plain view keeps its own look. Tokens only; nothing here moves (no transition, no animation). */
+
+/* The share of the hot pen in the stills' lit line: the dark world draws it in the hot signal pen, the light one in ink (the world's light "ink mode"); the light paper also takes the
+   glow, the bokeh and the dust fainter, or they read as stains. Theme numbers in the --mixp way of src/site/retegek/retegek.css. Text stays legible on the strongest face of the ground
+   (the glow and the densest bokeh disc stacked): scripts/tokens-contrast.test.mjs reads these numbers. */
+:root { --vk-ej: 0%; --vk-izzas: 10%; --vk-boke: .4; --vk-por: .5; --vk-feny: .4; }
+:root[data-tema="sotet"] { --vk-ej: 100%; --vk-izzas: 14%; --vk-boke: 1; --vk-por: .7; --vk-feny: .55; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema]) { --vk-ej: 100%; --vk-izzas: 14%; --vk-boke: 1; --vk-por: .7; --vk-feny: .55; } }
+
+/* ---------- the ground: the world's glow, grain, dust and bokeh behind the whole page; the sections are clear ---------- */
+/* the page is its own stacking context, so the ground (z-index -1) stays inside it, over the body's paper and under every section */
+.al { isolation: isolate; }
+.al .tsec { background-color: transparent; background-image: none; }
+.al-talaj { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background-color: var(--papir);
+  background-image: var(--grain),
+    radial-gradient(70vw 60vh at 92% -10%, color-mix(in srgb, var(--jel) var(--vk-izzas), transparent), transparent 70%),
+    radial-gradient(55vw 50vh at -8% 108%, color-mix(in srgb, var(--jel) calc(var(--vk-izzas) / 2), transparent), transparent 70%),
+    linear-gradient(to bottom, var(--papir-2), var(--papir) 75vh);
+  background-blend-mode: var(--gblend), normal, normal, normal; }
+.al-talaj svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.al-talaj path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.al-por1 { stroke: var(--jel); stroke-width: 1px; opacity: calc(.7 * var(--vk-por)); }
+.al-por2 { stroke: var(--jel); stroke-width: 1.6px; opacity: calc(.8 * var(--vk-por)); }
+.al-por3 { stroke: var(--jel-forro); stroke-width: 2.4px; opacity: var(--vk-por); }
+.al-boke { opacity: var(--vk-boke); }
+.al-boke circle { fill: var(--jel); }
+
+/* ---------- the grid: no lane column. The first of the twelve columns is 0 wide, so every page's own placements (columns 2 to 12) keep working; the content starts at the page's padding. ---------- */
+.al .in { grid-template-columns: 0 repeat(11, minmax(0, 1fr)); padding-inline: calc(max(1.5rem, 5vw) - 24px) max(1.5rem, 5vw); }
+@media (min-width: 1024px) { .al .in { padding-inline: calc(max(2rem, 6vw) - 24px) max(2rem, 6vw); } }
+@media (max-width: 726px) { .al .in { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; padding-inline: max(1.5rem, 5vw); } }
+
+/* ---------- the header: the world's bar (src/site/vilag-sav/sav.css), a veil over the ground, static ---------- */
+.al-sav { position: relative; z-index: 20; }
+.al .fejlec.al-sav { display: flex; align-items: center; gap: 12px; min-height: 64px; padding-inline: max(16px, 3vw); background-image: linear-gradient(to bottom, color-mix(in srgb, var(--papir) 88%, transparent) 40%, transparent); }
+.al-sav[data-tmenu-nyitva] { z-index: 30; }
+.jel-oldal .al-marka { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--tinta); font-weight: 650; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; }
+.al-marka::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--jel); box-shadow: 0 0 .9rem color-mix(in srgb, var(--jel) 70%, transparent); }
+.al-marka:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.al-nav { display: flex; gap: 6px; margin-inline-start: auto; min-width: 0; }
+.al-nav .lnk { gap: .55rem; padding-inline: 12px; font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .6875rem; line-height: 1rem; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.al-nav .lnk:hover, .al-nav .lnk:focus-visible { color: var(--tinta); }
+.al-nav .lnk::after { left: 12px; right: 12px; bottom: 9px; height: 1px; background: var(--jel); }
+.al-nav .lnk[aria-current]::before { display: block; width: .4rem; height: .4rem; margin: 0; background: var(--jel); box-shadow: 0 0 .6rem var(--jel); }
+.al-nav .lnk[aria-current]::after { transform: scaleX(1); }
+/* the "Téma" key: the world's mono pill with the palette's swatch (and its menu in the bar's type) */
+.al-sav .tmenu-wrap { margin-inline-start: 12px; }
+.al .al-sav .tkey { width: auto; min-width: 0; height: 44px; padding: 0 1rem 0 .8rem; gap: 0; border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 58%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: .6875rem; line-height: 1rem; letter-spacing: .14em; }
+.al .al-sav .tkey:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.al .al-sav .tkey[aria-expanded="true"] { border-color: var(--tinta-halk); box-shadow: none; }
+.jel-oldal .al-sav .tkey:focus-visible { border-radius: 999px; }
+.al .al-sav .tmenu-sw { width: 1.5rem; height: .6rem; margin-inline-end: .6rem; border: 1px solid var(--tinta-halk); border-radius: 999px; }
+.al .al-sav .tk-l { display: inline; }
+.al-sav .tmenu { top: calc(100% + .5rem); padding: .6rem .6rem .8rem; border: 1px solid var(--oldal); border-radius: 1rem; background: var(--papir); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: .6875rem; line-height: 1rem; letter-spacing: .14em; text-transform: uppercase; }
+.al-sav .tmenu-cs legend { font-size: .625rem; letter-spacing: .14em; }
+.al-sav .tmenu-o { font-weight: 500; border-radius: 999px; }
+.al-sav .tmenu-o input { border-radius: 50%; }
+.al-sav .tmenu-o input:checked { background: var(--be); border-color: var(--be); transform: none; }
+.al-sav .tmenu-o .tmenu-sw { margin: 0; }
+/* a phone: the name and the key on the first row, the three links spread on a second one over a hairline */
+@media (max-width: 726px) {
+  .al .fejlec.al-sav { flex-wrap: wrap; row-gap: 0; padding-top: 6px; }
+  .al-sav .tmenu-wrap { margin-inline-start: auto; }
+  .al-nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 0; margin: 2px 0 0; padding-block: 2px 6px; border-bottom: 1px solid var(--oldal); }
+  .al-nav .lnk { padding-inline: 4px; letter-spacing: .12em; }
+  .al-nav .lnk::after { left: 4px; right: 4px; }
+}
+@media (max-width: 359px) { .al-nav .lnk { letter-spacing: .06em; } }
+
+/* ---------- the page's head: the H1 in the size of the world's opening, the introduction softer ---------- */
+.al .ph .in, .al .hiba .in { padding-top: clamp(1.5rem, 5vw, 4.5rem); }
+.al .ph-h1 { font-size: clamp(2.25rem, 1rem + 4.6vw, 4.5rem); line-height: 1.02; letter-spacing: -.015em; max-width: 14ch; }
+/* a phone: the longest heading word (Adatkezelési) fits the 320 px column with its padding */
+@media (max-width: 726px) { .al .ph-h1 { font-size: min(36px, calc(10vw - 5px)); line-height: 1.1; } }
+.al .cs-bev, .al .mb-bev { max-width: 38rem; color: var(--tinta-halk); font-size: clamp(1rem, .9rem + .35vw, 1.1875rem); line-height: 1.6; }
+.al .hiba-lampa { width: .55rem; height: .55rem; border: 0; background: var(--jel); box-shadow: 0 0 .9rem color-mix(in srgb, var(--jel) 70%, transparent); }
+.al .hiba-jel { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-stretch: 100%; font-size: .6875rem; line-height: 1rem; letter-spacing: .14em; color: var(--tinta-halk); }
+
+/* ---------- the jump pills (/munkaim/): the world's mono pills; the blue dot is what can be operated ---------- */
+.al .ank { gap: 8px; margin-top: 28px; }
+.al .ank-a { gap: .6rem; padding: 0 1.1rem 0 .95rem; border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 55%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .6875rem; line-height: 1rem; letter-spacing: .12em; text-transform: uppercase; }
+.al .ank-a::before { content: ""; flex: none; width: .4rem; height: .4rem; border-radius: 50%; background: var(--kezel); }
+@media (hover: hover) { .al .ank-a:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); } }
+.jel-oldal .al .ank-a:focus-visible { border-radius: 999px; }
+
+/* ---------- the record panel as the world's label sheet: the sheet at 92 %, a hairline, the signal pen's line on its top edge, a mono head label with the signal dot ---------- */
+.al .adl { background: color-mix(in srgb, var(--lap) 92%, transparent); border: 1px solid var(--oldal); box-shadow: inset 0 2px 0 var(--jel); }
+.al .adl-fej { gap: .6rem; min-height: 40px; padding: 10px 24px 8px; border-bottom: 1px solid var(--oldal); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .6875rem; line-height: 1rem; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-halk); }
+.al .adl-fej::before { content: ""; flex: none; width: .4rem; height: .4rem; border-radius: 50%; background: var(--jel); box-shadow: 0 0 .6rem color-mix(in srgb, var(--jel) 70%, transparent); }
+.al .adl-bel, .al .adl-skr { display: none; }
+.al .adl-test { padding: 28px 24px 22px; }
+@media (max-width: 359px) { .al .adl-test { padding: 24px 16px 20px; } }
+.al .adl-sor { border-top-color: var(--oldal); }
+.al :is(.adl-cimke, .cs-tenyek dt, .tenyek dt) { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-stretch: 100%; font-size: .6875rem; line-height: 1.2rem; letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-halk); }
+.al .adl-ar { padding: 14px 16px; background: color-mix(in srgb, var(--papir) 60%, transparent); border: 1px solid var(--oldal); }
+.al .adl-ar1 { padding-left: 0; }
+.al .adl-leg { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-stretch: 100%; font-size: .6875rem; letter-spacing: .14em; color: var(--tinta-halk); }
+/* the key button: the Jel-pirula (the world opening's key), the arrow in a paper disc at its right end */
+.al .adl-gomb { justify-content: flex-start; gap: 1rem; min-height: 3.25rem; padding: .4rem 3.4rem .4rem 1.4rem; border: 0; border-radius: 999px; background: var(--jel); color: var(--jel-tinta); font-size: 1rem; line-height: 1.5rem; font-weight: 650; text-align: left; box-shadow: 0 0 2.25rem color-mix(in srgb, var(--jel) 30%, transparent); }
+.al .adl-gomb::before { inset: 50% .4rem auto auto; width: 2.5rem; height: 2.5rem; margin-top: -1.25rem; border: 0; border-radius: 50%; background: var(--papir); }
+.al .adl-gomb::after { content: ""; position: absolute; top: 50%; right: 1.15rem; width: 1rem; height: 1rem; margin-top: -.5rem; background: var(--jel); pointer-events: none;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/></svg>") center / contain no-repeat; }
+.al .adl-gomb:hover { background: color-mix(in srgb, var(--jel) 90%, var(--tinta)); }
+.jel-oldal .al .adl-gomb:focus-visible { border-radius: 999px; }
+
+/* ---------- fact rows and tables: the hairline in the bar's colour ---------- */
+.al :is(.cs-tenyek > div + div, .tenyek > div + div, .cs-szolg, .cs-szolg:last-of-type) { border-color: var(--oldal); }
+
+/* ---------- the contact end: the field is the world's sheet, the copy key a mono pill; the line to the lane is gone (only the answered underline stays) ---------- */
+.al .cmz-mezo { border: 1px solid var(--oldal); border-radius: 12px; background: color-mix(in srgb, var(--lap) 92%, transparent); }
+.al .cmz-cim { border-radius: 11px 0 0 11px; }   /* the address cell's hover face keeps to the field's corners */
+@container (max-width: 839px) { .al .cmz-cim { border-radius: 11px 11px 0 0; } }
+.al .cmz-kc { border-color: var(--oldal); }
+.al .cmz-gomb { border: 1px solid var(--tinta-halk); border-radius: 999px; font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .75rem; line-height: 1rem; letter-spacing: .12em; text-transform: uppercase; }
+.al .cmz-gomb::before { display: none; }
+.jel-oldal .al .cmz-gomb:focus-visible { border-radius: 999px; }
+.al .cmz-svg > .ln, .al .cmz-nod, .al .cmz-ter, .al .cmz-ter-be { display: none; }
+
+/* ---------- /munkaim/: the screens and the cards as the world's sheets, Rollin's keys as its mono pills ---------- */
+.al :is(.bk-k, .bk-kep) { border-color: var(--oldal); }
+.al .bk-k { background: color-mix(in srgb, var(--lap) 92%, transparent); }
+.al .mb-fajta { height: 22px; background: transparent; border-color: var(--oldal); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: .625rem; letter-spacing: .12em; color: var(--tinta); }
+.al .mb-gombok { gap: 6px; }
+.al .mb-gomb { justify-content: center; gap: .5rem; margin: 0; border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 55%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: .625rem; letter-spacing: .1em; }
+.al .mb-gomb::before { width: .4rem; height: .4rem; border: 0; border-radius: 50%; background: var(--tinta-halk); }
+.al .mb-gomb[aria-checked="true"] { border-color: var(--tinta-halk); box-shadow: none; }
+.al .mb-gomb[aria-checked="true"]::before { background: var(--be); }
+.al .mb-gomb:hover:not(:disabled) { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.jel-oldal .al .mb-gomb:focus-visible { border-radius: 999px; }
+@media (max-width: 726px) { .al .mb-gombok { gap: 4px; } .al .mb-gomb { padding: 0 6px; gap: 4px; letter-spacing: .04em; } }
+
+/* ---------- the footer: a hairline over it, the labels in mono ---------- */
+.al .foot { margin-top: 96px; border-top: 1px solid var(--oldal); }
+.al .fdata { padding-top: 0; }
+.al .fadat dt { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .6875rem; letter-spacing: .1em; text-transform: uppercase; }
+@media (max-width: 726px) { .al .foot { margin-top: 64px; } }
+
+/* ---------- the stills: one picture from the world at each page's head, painted from the tokens ---------- */
+.sin-svg, .gk-svg, .ps-svg { --vk-elo: color-mix(in srgb, var(--jel-forro) var(--vk-ej), var(--tinta)); display: block; width: 100%; overflow: visible; }
+:is(.sin-svg, .gk-svg, .ps-svg) :is(path, circle) { vector-effect: non-scaling-stroke; }
+.vk-racs { fill: none; stroke: var(--tinta-halk); stroke-width: 1px; opacity: .45; }
+.vk-horizont { fill: none; stroke: var(--jel); stroke-width: 1px; opacity: .35; }
+.vk-por { fill: none; stroke: var(--jel); stroke-width: 1.7px; stroke-linecap: round; opacity: calc(.85 * var(--vk-por)); }
+.vk-por2 { fill: none; stroke: var(--jel-forro); stroke-width: 1.2px; stroke-linecap: round; opacity: calc(.5 * var(--vk-por)); }
+.vk-feny { fill: none; stroke: var(--jel); stroke-width: 10px; stroke-linecap: round; stroke-linejoin: round; opacity: var(--vk-feny); }
+.vk-vonal { fill: none; stroke: var(--vk-elo); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+.vk-adat { stroke-width: 1.8px; }
+.vk-tukor { fill: none; stroke: var(--jel); stroke-width: 1px; opacity: .25; }
+.vk-szar { stroke: var(--jel); stroke-width: 1.2px; opacity: .8; }
+.vk-kis { fill: none; stroke: var(--jel); stroke-width: 1.2px; }
+.vk-kis-p { fill: var(--jel); }
+.vk-fenypont { fill: var(--jel); opacity: .7; }
+.vk-gyuru { fill: none; stroke: var(--vk-elo); stroke-width: 1.6px; }
+.vk-pont { fill: var(--vk-elo); }
+.vk-tukor-p { fill: var(--jel); opacity: .3; }
+
+/* /megrendeles/: the Bizalom rail. From 1024 px each jump link stands over its marker (its box runs down to the marker, so the marker is part of the link); below 1024 px the links are a
+   vertical rail of their own under the picture, a ring before each. --x, --y, --ky, --d: ./Vilagkep.tsx (the picture's geometry from ./rajz.ts). */
+.sin { position: relative; margin-top: 40px; container-type: inline-size; }
+.sin-lista { margin: 0; padding: 0; list-style: none; }
+.jel-oldal .sin-a { color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .6875rem; line-height: 1.05rem; letter-spacing: .12em; text-transform: uppercase; }
+.sin-sz { color: var(--tinta-halk); font-size: .625rem; letter-spacing: .14em; }
+.sin-a:hover .sin-f { text-decoration: underline; text-decoration-color: var(--jel); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (min-width: 1024px) {
+  .sin { margin-top: 56px; }
+  .sin-lista { position: absolute; inset: 0; }
+  .sin-lista > li { position: absolute; left: var(--x); top: calc(var(--y) + 18px); width: calc(var(--d) - 8px); transform: translate(-50%, -100%); display: flex; justify-content: center; }
+  .sin-a { display: flex; flex-direction: column; align-items: center; padding: 6px 4px calc(var(--ky) + 18px); text-align: center; }
+  .jel-oldal .sin-a:focus-visible { border-radius: 12px; }
+}
+@media (max-width: 1023px) {
+  .sin { margin-top: 24px; }
+  .sin-lista { position: relative; margin-top: 8px; padding-left: 36px; }
+  .sin-lista::before { content: ""; position: absolute; left: 13px; top: 22px; bottom: 22px; width: 2px; background: var(--jel); box-shadow: 0 0 10px var(--jel); }
+  .sin-lista > li { position: relative; }
+  .sin-lista > li::before { --vk-elo: color-mix(in srgb, var(--jel-forro) var(--vk-ej), var(--tinta)); content: ""; position: absolute; left: -31px; top: 14px; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--vk-elo); border-radius: 50%; background: radial-gradient(circle, var(--vk-elo) 0 3px, var(--papir) 3.5px); box-shadow: 0 0 10px color-mix(in srgb, var(--jel) 60%, transparent); pointer-events: none; }
+  .sin-a { display: flex; align-items: center; min-height: 44px; font-size: .75rem; }
+  .sin-sz { display: none; }
+}
+
+/* /munkaim/: the demo machine's trace with the world's labels at its highest and lowest reading; from 1100 px beside the heading */
+.gk { position: relative; margin-top: 32px; }
+.gk-cimke { position: absolute; transform: translate(-50%, -100%); margin-top: -18px; padding: 3px 8px; background: color-mix(in srgb, var(--papir) 78%, transparent); border: 1px solid var(--oldal); color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: .6875rem; line-height: 1rem; white-space: nowrap; }
+.gk-alul { transform: translate(-50%, 0); margin-top: 18px; }
+@media (min-width: 1100px) {
+  .al .ph-kep .in > * { grid-column: 2 / 7; }
+  .al .ph-kep .in > .gk { grid-column: 7 / -1; grid-row: 1 / span 3; align-self: center; margin-top: 0; }
+}
+
+/* the legal pages and 404: the raw signal's dust settling into a clean line, a band under the heading */
+.ps { max-width: 46rem; height: 96px; margin-top: 18px; }
+.ps-svg { height: 100%; }
+@media (max-width: 726px) { .ps { height: 64px; margin-top: 12px; } }
+
+/* 404's stack (src/site/retegek/Hiba.tsx): its sheets take the label sheet's hairline and the mono head label; its geometry and behaviour stay the stack's own */
+.al .rt-404 .rt-lap { border: 1px solid var(--oldal); }
+.al .rt-404 .rt-fej { border-bottom: 1px solid var(--oldal); }
+.al .rt-404 .rt-nev { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-stretch: 100%; font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase; }

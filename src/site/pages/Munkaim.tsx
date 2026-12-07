@@ -5,6 +5,7 @@ import { KARTYA_SORREND, KARTYA_SZOVEG } from '@/content/bemutatok'
 import { MUNKAK, SAJAT_HONLAP, technikaCimkek, type Munka } from '@/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '@/content/tapasztalat'
 import { SZOVEG as ROLLIN } from '../../rollin/szoveg'
+import { GepadatKep } from '../aloldal/Vilagkep'
 import { BemutatoKartyak } from '../elemek/BemutatoKartyak'
 import { Cimmezo } from '../elemek/Cimmezo'
 import { Nyil } from '../elemek/Nyil'
@@ -16,7 +17,7 @@ import { Kep, useEpites } from '../util'
 
 // /munkaim/ on the shared layer (PR 7, spec 40): the page header, five work blocks and "Ez a honlap" on the signal line, "Évek" (the former /tapasztalat/) and the shared
 // contact end. A work block is one screen built from the record panel's parts (src/site/elemek/adatlap.css) with the text on the paper beside or under it; Rollin's screen also holds the dock
-// scene (src/rollin/, started by src/site/munkaim.ts). The taps and the loop are drawn in markup and CSS (src/site/munkaim.css); the contact end draws its own.
+// scene (src/rollin/, started by src/site/munkaim.ts). The page takes the world's look (src/site/aloldal/aloldal.css): its head holds the demo machine's real readings as the world's lit trace.
 // Pills (UI PR 1): a pill that can be operated is blue-collared or ink-outlined and 44 px high (the jump pills under the intro, the one link of a block: solid with "→" for a page of this site, outlined with "↗" for another site);
 // a tag is small, mono, hairline-outlined and does nothing (the technique list). The words on them are the ones already on the page; nothing here adds a number, a status or a label.
 
@@ -95,7 +96,6 @@ function Munkablokk({ munka, elso }: { munka: Munka; elso: boolean }) {
   const kulso = /^https?:\/\//.test(munka.elo.href)
   return (
     <li className="in mb" id={`munka-${munka.id}`}>
-      <i className="mb-tap" aria-hidden="true" />
       <div className="mb-verem">
         <figure className="adl mb-kep" data-s="felulet">
           <div className="adl-fej">
@@ -134,11 +134,10 @@ function Munkablokk({ munka, elso }: { munka: Munka; elso: boolean }) {
   )
 }
 
-/** "Ez a honlap": no screen. The line leaves the spine level with the H3, turns down 12 px before the text and returns at the Technika line (a bracket from 727 px, one node below). */
+/** "Ez a honlap": no screen, the text alone. */
 function SajatHonlap() {
   return (
     <li className="in mb mb-sajat" id="munka-sajat-honlap">
-      <i className="mb-brk" aria-hidden="true" />
       <div className="mb-szov">
         <h3 className="mb-h3">{SAJAT_HONLAP.cim}</h3>
         <p className="mb-sajat-szoveg">{SAJAT_HONLAP.szoveg}</p>
@@ -161,7 +160,6 @@ function Evek() {
         </h2>
         <div className="ev-rajz" id="idovonal" style={{ '--n': n } as CSSProperties} data-evek="">
           <div className="ev-fej" aria-hidden="true">
-            <i className="ev-tap" />
             <div className="ev-ax">
               <div className="ev-cellak">
                 {g.cellak.map((ev) => (
@@ -243,18 +241,14 @@ export function Munkaim() {
   return (
     <div className="page al" id="top">
       <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'munkak', sajatKapcsolat: true }} />
-      <main id="tartalom" className="tsec mb-lap" tabIndex={-1}>
-        <div className="sp-l" aria-hidden="true">
-          <div className="in">
-            <span className="sp" />
-          </div>
-        </div>
-        <section className="ph" aria-labelledby="h1">
+      <main id="tartalom" className="tsec" tabIndex={-1}>
+        <section className="ph ph-kep" aria-labelledby="h1">
           <div className="in">
             <h1 className="ph-h1" id="h1">
               <Cim szoveg={MUNKAIM_OLDAL.cim} kiemelt={MUNKAIM_OLDAL.kiemelt} />
             </h1>
             <p className="mb-bev">{MUNKAIM_OLDAL.bevezeto}</p>
+            <GepadatKep />
             <Ugrasok elemek={ugrasok} />
           </div>
         </section>
