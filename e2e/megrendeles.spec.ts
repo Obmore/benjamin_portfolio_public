@@ -421,7 +421,7 @@ test.describe('/megrendeles/', () => {
     expect(sheets).toHaveLength(1)
     expect(sheets[0]).toMatch(/\/assets\/csomagok-[\w-]+\.css$/)
     const scripts = requests.filter((p) => p.endsWith('.js'))
-    for (const s of scripts) expect(s, 'a script outside the shared layer and the page entry').toMatch(/\/assets\/(csomagok|keret|tema-tar|masolo|anim|meres|horgony|rolldown-runtime|preload-helper)-[\w-]+\.js$/)
+    for (const s of scripts) expect(s, 'a script outside the shared layer and the page entry').toMatch(/\/assets\/(csomagok|keret|tema-tar|masolo|mikro|anim|meres|horgony|rolldown-runtime|preload-helper)-[\w-]+\.js$/)
     expect(scripts.some((s) => /fooldal-|jel-|mount-/.test(s))).toBe(false)
   })
 

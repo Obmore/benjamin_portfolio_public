@@ -5,6 +5,7 @@
 import keretUrl from './keret.ts?worker&url&megr'
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url&megr'
 import meresUrl from './meres-futtat.ts?worker&url&megr'
+import mikroUrl from './elemek/mikro-futtat.ts?worker&url&megr'
 
 function onalloModul(url: string) {
   const s = document.createElement('script')
@@ -13,7 +14,7 @@ function onalloModul(url: string) {
   document.head.append(s)
 }
 
-// Three appends, each on its own: one that throws must not keep the others from starting. The conditions are twins of main.ts (onalloModul, cimmezoBetoltes, meresBetoltes):
+// Four appends, each on its own: one that throws must not keep the others from starting. The conditions are twins of main.ts (onalloModul, cimmezoBetoltes, meresBetoltes, mikroBetoltes):
 // change them there and here together (the same selectors, the same host test).
 try {
   onalloModul(keretUrl)
@@ -29,4 +30,9 @@ try {
   if (document.querySelector('[data-esemeny]') || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) onalloModul(meresUrl)
 } catch {
   /* no analytics */
+}
+try {
+  if (document.querySelector('[data-porog]')) onalloModul(mikroUrl)
+} catch {
+  /* the prices stay still */
 }

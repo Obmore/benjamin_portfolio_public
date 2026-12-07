@@ -1,0 +1,219 @@
+/* The world's hidden micro-animations (owner pick 2026-12-07 "Mind a 12, az A3 nélkül"), injected with vilag-fooldal.css while the world runs. The world itself never runs under reduced motion
+   (vilag-fooldal.ts leaves for the plain page), and every rule here is inside no-preference as well. Each one plays once, when its part arrives, and is over within half a second; colours only
+   through the tokens. In the light themes --jel-forro is close to --jel, so a lit part is told by its shape (a ring, a fill) and not by a colour step alone. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* B1, a marker pings as it arrives (Bizonyíték: the screens of the works station; jelolok-lap.ts builds the markers when the stop is reached): one ring leaves the marker and fades (300 ms),
+     the markers from left to right 70 ms apart. A marker that comes back into the picture pings again. */
+  .vf-jelolo-gyuru::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    box-sizing: border-box;
+    border: 2px solid var(--jel);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .vf-jelolo:not([data-pontos]) .vf-jelolo-gyuru::after {
+    animation: vf-ping 0.3s linear 0.1s;
+  }
+
+  .vf-jelolo:not([data-pontos]):nth-child(2) .vf-jelolo-gyuru::after {
+    animation-delay: 0.17s;
+  }
+
+  .vf-jelolo:not([data-pontos]):nth-child(3) .vf-jelolo-gyuru::after {
+    animation-delay: 0.24s;
+  }
+
+  .vf-jelolo:not([data-pontos]):nth-child(4) .vf-jelolo-gyuru::after {
+    animation-delay: 0.31s;
+  }
+
+  .vf-jelolo:not([data-pontos]):nth-child(n + 5) .vf-jelolo-gyuru::after {
+    animation-delay: 0.38s;
+  }
+
+  @keyframes vf-ping {
+    from {
+      opacity: 1;
+      scale: 1;
+    }
+
+    to {
+      opacity: 0;
+      scale: 2.4;
+    }
+  }
+
+  /* B2, Bizalom: the steps of "Hogyan megy" light up one after the other, 80 ms apart, in the label (the step's dot) and in the world (the step's marker on its node) at the same moment.
+     src/site/elemek/mikro-futtat.ts sets `data-villan` on the label's list and on the marker layer together, when the stop's markers first show (they come with the world's parts, up to a second after
+     the label) and when the steps' section opens again. A step lights for 260 ms: the dot fills with the signal colour and jumps once, the marker's ring fills and sends out a smaller ring. */
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] .vf-lepesek[data-villan] li::before {
+    animation:
+      vf-felgyul 0.26s linear var(--vf-lepes-kesik, 0.1s),
+      vf-pattan 0.26s steps(3, end) var(--vf-lepes-kesik, 0.1s);
+  }
+
+  .vf-jelolok[data-villan] .vf-jelolo[data-pontos] .vf-jelolo-gyuru {
+    animation: vf-felgyul 0.26s linear var(--vf-lepes-kesik, 0.1s);
+  }
+
+  .vf-jelolok[data-villan] .vf-jelolo[data-pontos] .vf-jelolo-gyuru::after {
+    animation: vf-ping-kicsi 0.3s linear calc(var(--vf-lepes-kesik, 0.1s) + 20ms);
+  }
+
+  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(2) {
+    --vf-lepes-kesik: 0.18s;
+  }
+
+  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(3) {
+    --vf-lepes-kesik: 0.26s;
+  }
+
+  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(4) {
+    --vf-lepes-kesik: 0.34s;
+  }
+
+  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(5) {
+    --vf-lepes-kesik: 0.42s;
+  }
+
+  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(n + 6) {
+    --vf-lepes-kesik: 0.5s;
+  }
+
+  @keyframes vf-felgyul {
+    15%,
+    70% {
+      background-color: var(--jel-forro);
+    }
+  }
+
+  @keyframes vf-pattan {
+    30% {
+      scale: 1.8;
+    }
+  }
+
+  @keyframes vf-ping-kicsi {
+    from {
+      opacity: 1;
+      scale: 1;
+    }
+
+    to {
+      opacity: 0;
+      scale: 2;
+    }
+  }
+
+  /* B3, the accordion of a docked label (harmonika-lap.ts): the chevron turns in two clicks (120 ms), then the row that opens draws from the top down, its parts 40 ms apart (240 ms, twelve steps);
+     the price in it turns after that (mikro-futtat.ts). The clip holds only until the draw ends, so a focus ring inside the row is never cut. */
+  .vf-szakasz-gomb::before {
+    transition: transform 0.12s steps(2, end);
+  }
+
+  html.vilag-fooldal :has(> .vf-fejlec):not([data-zarva]) > :not(.vf-fejlec) {
+    animation: vf-sor-rajz 0.24s steps(12, end) 0.12s backwards;
+  }
+
+  html.vilag-fooldal :has(> .vf-fejlec):not([data-zarva]) > :not(.vf-fejlec) ~ :not(.vf-fejlec) {
+    animation-delay: 0.16s;
+  }
+
+  html.vilag-fooldal :has(> .vf-fejlec):not([data-zarva]) > :not(.vf-fejlec) ~ :not(.vf-fejlec) ~ :not(.vf-fejlec) {
+    animation-delay: 0.2s;
+  }
+
+  html.vilag-fooldal :has(> .vf-fejlec):not([data-zarva]) > :not(.vf-fejlec) ~ :not(.vf-fejlec) ~ :not(.vf-fejlec) ~ :not(.vf-fejlec) {
+    animation-delay: 0.24s;
+  }
+
+  @keyframes vf-sor-rajz {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  /* D5, the new mark of a new demo (Bemutatók) is stamped on as its label arrives: it comes down from a larger size in three clicks (180 ms), after the label's own arrival. In the docked column it
+     is the heading's mark (data-uj), in the short layouts the kind line's badge. */
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] .vf-uj,
+  :root.vf-cimkek .vf-cimke[data-cimke='be'] .vf-kartya-szov > h3[data-uj]::after {
+    animation: vf-belyeg 0.18s steps(3, end) 0.45s backwards;
+  }
+
+  @keyframes vf-belyeg {
+    from {
+      opacity: 0;
+      scale: 1.7;
+    }
+  }
+
+  /* B4, the chapter rail (vilag-sav, from 700 px: the name of the chapter in view stands beside its dot): when the chapter changes, the new dot clicks (150 ms, three steps down from almost twice its
+     size) and the name pulls out of it to the left (200 ms, eight steps). The clip holds only while the name comes out, so the key's focus ring is never cut. */
+  @media (width >= 700px) {
+    .vsav-fejezet[aria-current='step'] {
+      animation: vsav-nev 0.2s steps(8, end) backwards;
+    }
+
+    .vsav-fejezet[aria-current='step']::after {
+      animation: vsav-pont 0.15s steps(3, end);
+    }
+  }
+
+  @keyframes vsav-nev {
+    from {
+      clip-path: inset(0 0 0 calc(100% - 12px));
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes vsav-pont {
+    from {
+      scale: 1.9;
+    }
+  }
+
+  /* B5, the lamps of the bar power on like an LED (200 ms: on, off, on, dim, on): the dot before the site's name when the bar is built, and the lamp of the Mozgás or Hang key each time it is
+     switched on (Mozgás is on when the bar is built, so it lights with the name). */
+  .vsav-marka::before,
+  .vsav-kulcs[aria-checked='true']::before {
+    animation: vsav-led 0.2s steps(1, end);
+  }
+
+  @keyframes vsav-led {
+    0% {
+      opacity: 0;
+    }
+
+    20% {
+      opacity: 1;
+    }
+
+    40% {
+      opacity: 0;
+    }
+
+    60% {
+      opacity: 1;
+    }
+
+    80% {
+      opacity: 0.45;
+    }
+
+    100% {
+      opacity: 1;
+    }
+  }
+}

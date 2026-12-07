@@ -55,7 +55,7 @@ export function BemutatokMegallo() {
                       <span className="vf-cimke-szo">{T.ar}</span>
                       {ar.fajta === 'ertek' ? (
                         <span>
-                          {huf(ar.ertek.osszeg)}
+                          <span data-porog="">{huf(ar.ertek.osszeg)}</span>
                           {ar.ertek.utotag} <span className="vf-afa">{AFA}</span>
                         </span>
                       ) : ar.fajta === 'helyorzo' ? (

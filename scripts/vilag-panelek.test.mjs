@@ -34,7 +34,9 @@ const { renderToStaticMarkup } = await import('react-dom/server')
 function szovegek(html) {
   const dek = (t) => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'")
   const ki = [...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => dek(m[1]))
-  for (const m of html.replace(/<[^>]+>/g, '\u0000').split('\u0000')) if (m.trim()) ki.push(dek(m))
+  // an amount stands in a span of its own for the drum roll (src/site/elemek/porgo.ts, `data-porog`): that span is a motion hook, not a break in the words, so the amount and its suffix read as one string
+  const szoveg = html.replace(/<span data-porog="">([^<]*)<\/span>/g, '$1')
+  for (const m of szoveg.replace(/<[^>]+>/g, '\u0000').split('\u0000')) if (m.trim()) ki.push(dek(m))
   return ki
 }
 /** The world panels as the build renders them: with every demo of the build (preview: all four cards). */

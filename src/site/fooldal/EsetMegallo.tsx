@@ -44,7 +44,7 @@ export function EsetMegallo() {
             <span className="vf-ertek">
               <span>{E.csomag.nev}</span>
               <span>
-                {huf(E.csomag.ar.osszeg)}
+                <span data-porog="">{huf(E.csomag.ar.osszeg)}</span>
                 {E.csomag.ar.utotag} <span className="vf-afa">{AFA}</span>
               </span>
             </span>

@@ -4,6 +4,7 @@
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url'
 import jatekokUrl from './fooldal/jatekok.ts?worker&url'
 import meresUrl from './meres-futtat.ts?worker&url'
+import mikroUrl from './elemek/mikro-futtat.ts?worker&url'
 import retegekUrl from './retegek-futtat.ts?worker&url'
 import vilagFooldalUrl from './vilag-fooldal-futtat.ts?worker&url'
 import { erintoGyenge, kapuProba, lassuKapcsolat } from '../vilag/kapu.ts'
@@ -154,6 +155,11 @@ function meresBetoltes() {
 function retegekBetoltes() {
   if (document.querySelector('[data-kij], [data-rt]')) onalloModul(retegekUrl)
 }
+// The hidden micro-animations that need a script (src/site/elemek/mikro-futtat.ts: the prices' drum roll, Bizalom's steps lighting with their markers): appended only on a page that carries
+// an amount or the steps; it serves the plain page and the world alike.
+function mikroBetoltes() {
+  if (document.querySelector('[data-porog], .vf-lepesek')) onalloModul(mikroUrl)
+}
 // The world chapters' games, page side (src/site/fooldal/jatekok.ts): appended only on a page that carries a game control.
 function jatekokBetoltes() {
   if (document.querySelector('[data-jatek]')) onalloModul(jatekokUrl)
@@ -245,7 +251,7 @@ if (vilagEngedelyezett && !simaValasztott) {
   root.classList.add('vilag-var')
   // a touch device's world page flows with the finger (fooldal/vilag-elrendezes.css, "vf-folyam"): the head script's rule, kept equal (scripts/vilag-kemenyites.test.mjs)
   try { if (!matchMedia('(hover: hover) and (pointer: fine)').matches) root.classList.add('vf-folyam') } catch { /* the pinned layout */ }
-  for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes, jatekokBetoltes]) {
+  for (const init of [cimmezoBetoltes, regiHorgony, meresBetoltes, jatekokBetoltes, mikroBetoltes]) {
     try { init() } catch { /* each init is independent */ }
   }
   window.addEventListener('vilagfooldal:sima', simaIndit, { once: true })
@@ -261,7 +267,7 @@ if (vilagEngedelyezett && !simaValasztott) {
   posztertKer()
   eloKer()
   simaElindult = true
-  for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes]) {
+  for (const init of [cimmezoBetoltes, jel, regiHorgony, meresBetoltes, retegekBetoltes, mikroBetoltes]) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
   }
 }
