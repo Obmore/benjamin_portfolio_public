@@ -9,7 +9,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMa
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
-import { hangNota } from '../src/vilag/hang.ts'
+import { Lepteto, hangNota, pengetesEro } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
 import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
 import { AMPY, GX, KAMERA_ELOL, LZ, PADLO, PIC_SHIFT, PICW, REPULES_VEGE, ZP, cx, palya } from '../src/vilag/palya.ts'
@@ -417,6 +417,56 @@ test('sound: the same value always gives the same note, and the scale rises with
   assert.ok(Math.abs(hangNota(1).hz / hangNota(0).hz - 2 ** (21 / 12)) < 1e-9, 'step 9 is the 4th degree of the second octave: 12 + 9 semitones')
   assert.equal(hangNota(-4).lepcso, 0)
   assert.equal(hangNota(7).lepcso, 9)
+})
+
+/** Feeds `mp` seconds of the same camera speed at 60 frames a second to a fresh stepper; returns the audio-clock times of the notes it asks for. */
+function pengetesek(mozgas, mp, szolo = () => 0, t0 = 0) {
+  const l = new Lepteto()
+  const ki = []
+  const dt = 1 / 60
+  for (let i = 0; i < Math.round(mp * 60); i++) {
+    const t = t0 + i * dt
+    if (l.lep(dt, mozgas, t, szolo(t))) ki.push(t)
+  }
+  return ki
+}
+
+test('sound: a still world plucks nothing, a slow drift plucks gently, a fast flick as fast as the gap allows and no faster', () => {
+  assert.deepEqual(pengetesek(0, 10), [], 'no motion, no note')
+  assert.deepEqual(pengetesek(0.03, 10), [], 'a crawl under the stillness limit plucks nothing, however long it lasts')
+  const lassu = pengetesek(0.075, 10) // the speed of a touchpad drift, 0.03 route units a second: one note per 0.016 of road
+  assert.ok(lassu.length >= 14 && lassu.length <= 20, `a slow drift plucks about 1.9 notes a second, got ${lassu.length} in 10 s`)
+  const gyors = pengetesek(1, 4)
+  // at full speed a step of road comes every 40 ms, so the 95 ms gap lets every third one through: about 8 notes a second, and never more than 10.5
+  assert.ok(gyors.length >= 28 && gyors.length <= 42, `a flick plucks 8 to 10 notes a second, got ${gyors.length} in 4 s`)
+  for (let i = 1; i < gyors.length; i++) assert.ok(gyors[i] - gyors[i - 1] >= 0.095 - 1e-9, 'two notes are never closer than the gap')
+})
+
+test('sound: at most seven notes ring together, the road crawled while settling is not saved up, and the same moves give the same notes', () => {
+  assert.deepEqual(pengetesek(1, 3, () => 7), [], 'with seven notes ringing no eighth is plucked')
+  assert.ok(pengetesek(1, 3, () => 6).length > 20)
+  // a fast move, then a standstill: nothing is plucked after it, and a restart is not greeted with a burst of saved-up notes
+  const l = new Lepteto()
+  let db = 0
+  for (let i = 0; i < 60; i++) if (l.lep(1 / 60, 1, i / 60, 0)) db++
+  assert.ok(db > 0)
+  for (let i = 60; i < 240; i++) assert.equal(l.lep(1 / 60, 0.01, i / 60, 0), false, 'still world, no note')
+  let nyitas = 0
+  for (let i = 240; i < 246; i++) if (l.lep(1 / 60, 1, i / 60, 0)) nyitas++
+  assert.ok(nyitas <= 1, 'the first 0.1 s of a new move plucks at most one note')
+  assert.deepEqual(pengetesek(0.4, 5), pengetesek(0.4, 5), 'deterministic')
+})
+
+test('sound: a faster move plucks harder, from a soft touch up to full', () => {
+  assert.ok(Math.abs(pengetesEro(0) - 0.28) < 1e-9)
+  assert.ok(Math.abs(pengetesEro(0.75) - 1) < 1e-9)
+  assert.equal(pengetesEro(5), 1)
+  let prev = 0
+  for (let i = 0; i <= 100; i++) {
+    const e = pengetesEro(i / 100)
+    assert.ok(e >= prev)
+    prev = e
+  }
 })
 
 test('loader: stages are declared up front, count once, and only declared ones count', () => {
