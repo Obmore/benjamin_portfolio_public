@@ -3,9 +3,11 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
 // Concept B "Jelölők a világban" (owner pick 2026-12-07), first step: the Bizonyíték stop. Each proof row of the stop's label gets a marker on its screen of the works station (a ring on the
 // screen's top edge, a stem and a tag), pointing at a marker or at its row points at the other and lets the world dim the other screens, a click on a marker is a click on the row's link.
-// One world load for every check (each world load is the costly part on the CI's software renderer); the widths are resized in the same page. Chromium on SwiftShader, the world admitted
+// One world load for every check (each world load is the costly part on the CI's software renderer). The CI runner is about 4.6 times slower than a developer machine here (a 68 s run took
+// more than 300 s there), and every window resize makes the world draw frames at the new size and ease the camera again: so the geometry is read at two widths only (1280 and 1920), the
+// largest width (2560) is used only for the type size (a CSS value that needs no settled world), and the steps that move the page (Tab) come last. Chromium on SwiftShader, the world admitted
 // through the CI hook, as in e2e/vilag-panelek.spec.ts. Geometry is tested with numbers (getBoundingClientRect, allapot()), never with pixels.
-test.describe.configure({ timeout: 300_000 })
+test.describe.configure({ timeout: 420_000 })
 
 type Doboz = { x0: number; y0: number; x1: number; y1: number }
 
@@ -69,7 +71,6 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   for (const [w, h] of [
     [1280, 720],
     [1920, 1080],
-    [2560, 1440],
   ] as const) {
     // a resize keeps the visitor at the stop (the anchors move under an unchanged scroll offset; the page scrolls with them), no new jump
     await page.setViewportSize({ width: w, height: h })
@@ -108,9 +109,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     if (w >= 1920) expect(betu).toBeGreaterThan(14.5)
   }
 
-  // pointing at the focused screen's marker: its row and its area light up, the world dims the other screens
-  await page.setViewportSize({ width: 1920, height: 1080 })
-  await bizonyitekhez(page, false)
+  // pointing at the focused screen's marker (the page is still at 1920 x 1080 and settled): its row and its area light up, the world dims the other screens
   const r = await reszek(page)
   const fokusz = r.find((x) => x.fokusz)!
   const kozep = await gyuruKozep(page, fokusz.id)
@@ -155,22 +154,8 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await expect(page.locator('.vf-terulet').first()).toHaveAttribute('data-emel', '')
   await page.mouse.move(1500, 150)
 
-  // the keyboard: a row link in focus points at its marker too, and the markers are out of the Tab order and hidden from assistive technology
-  await sor.focus()
-  await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
-  await expect(page.locator('.vf-jelolok')).toHaveAttribute('aria-hidden', 'true')
-  for (let n = 0; n < 6; n++) {
-    await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => document.activeElement?.closest('.vf-jelolok') ?? null)).toBeNull()
-  }
-  // (a Tab into a later stop's label scrolls the page there: back to the stop, and the marker read again)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  await bizonyitekhez(page)
-  const ujra = (await reszek(page)).find((x) => x.id === fokusz.id)!
-  expect(ujra.fokusz).toBe(true)
-  const hely = await gyuruKozep(page, fokusz.id)
-
   // a click on a marker is a click on its row's link (the link's own handler runs; the test only counts it and keeps the page here)
+  const hely = await gyuruKozep(page, fokusz.id)
   await page.evaluate((id) => {
     const a = document.querySelector(`.vf-bizonyitekok li[data-munka="${id}"] a`)!
     ;(window as unknown as { __kattintas: number }).__kattintas = 0
@@ -181,9 +166,27 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   }, fokusz.id)
   await page.mouse.click(hely.x, hely.y)
   await expect.poll(() => page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
+  await page.mouse.move(1500, 150)
 
-  // away from the stop the layer is gone and the world's light is back
+  // the widest screen: only the type size is read (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560); a short window keeps the software renderer's frames small
+  await page.setViewportSize({ width: 2560, height: 720 })
+  await expect.poll(() => page.locator('.vf-jelolok').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(16.5)
+
+  // the keyboard: a row link in focus points at its marker too, and the markers are out of the Tab order and hidden from assistive technology
+  await sor.focus()
+  await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
+  await expect(page.locator('.vf-jelolok')).toHaveAttribute('aria-hidden', 'true')
+  const tabindexek = await page.locator('.vf-jelolo').evaluateAll((els) => els.map((e) => e.getAttribute('tabindex')))
+  expect(tabindexek.length).toBeGreaterThanOrEqual(3)
+  expect(tabindexek.every((t) => t === '-1')).toBe(true)
+  for (let n = 0; n < 3; n++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('.vf-jelolok') ?? null)).toBeNull()
+  }
+
+  // away from the stop the layer is gone and the world's light is back (a Tab into a later stop's label may have moved the page already; the jump is the same)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.evaluate(() => window.__vilagFooldal!.ugrik('bizalom'))
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 30_000 }).toBe('bizalom')
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { timeout: 60_000 }).toBe('bizalom')
   await expect(page.locator('.vf-jelolok')).toBeHidden()
 })
