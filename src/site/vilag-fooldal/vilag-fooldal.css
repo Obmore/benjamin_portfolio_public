@@ -429,6 +429,37 @@ html.vilag-fooldal [data-zarva][data-emel] {
   margin: 0;
 }
 
+/* The Kapcsolat label (concept B, step 5): it stands under the address the world draws, its left edge on the address's, so it is not a column like the others, but its type and width are fluid the same way (13.4 px at 1280, 15.4 at 1920,
+   17.3 at 2560; it was 640 px wide and 18 px at every size): the box, the heading, the reply promise and the two links are in em, and the address field scales with the box's width as before (its own container
+   query, src/site/elemek/cimmezo.css). The selectors carry the layer's attributes, so nothing here reaches the plain page, the touch layout or the other pages that carry the contact end. Tokens only. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) {
+  box-sizing: border-box;
+  font-size: clamp(0.8125rem, 0.3vw + 0.6rem, 1.1875rem);
+  width: clamp(30em, 36vw, 46em);
+  gap: 0.7em;
+  padding: 1em 1.15em 1.1em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) :is(h2, .h2) {
+  font-size: 1.5em;
+  line-height: 1.15;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) .cmz-mondat {
+  margin-block-start: 0.8em;
+  font-size: 1.1em;
+  line-height: 1.4;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) .cmz-linkek {
+  margin-block-start: 0.3em;
+  column-gap: 1.6em;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be']:not(#nyitas) .cmz-linkek .lnk {
+  font-size: 1.05em;
+}
+
 /* a marker of a part with no link (a step of Bizalom) only points */
 .vf-jelolo[data-pontos] {
   cursor: default;
