@@ -237,6 +237,17 @@
     color: var(--jel);
   }
 
+  /* The pill's arrow nudges along its own direction on hover (as the arrow of the /munkaim/ pills does: 160 ms linear, 2 px); where there is a hover at all, so a touch does not leave it moved. */
+  :root.vilag-var #nyitas .jp-nyil svg {
+    transition: transform 0.16s linear;
+  }
+
+  @media (hover: hover) {
+    :root.vilag-var #nyitas .acts-gomb:hover .jp-nyil svg {
+      transform: translate(2px, -2px);
+    }
+  }
+
   :root.vilag-var #nyitas .acts-link {
     display: inline-flex;
     align-items: center;
@@ -285,6 +296,35 @@
   /* the cue has done its work once the visitor scrolls (vilag-fooldal.ts sets the class): it fades out instead of showing through the transparent control bar at the next stop */
   :root.vilag-var.vf-gorgetett .vf-gorgess {
     opacity: 0;
+  }
+
+  /* A 48 px hairline beside the cue with an amber head that runs along it, left to right (1.4 s, linear): the cue says there is more below, and the head says which way. Three runs only (4.2 s,
+     under the five seconds WCAG 2.2.2 allows a self-starting motion), after the opening has settled (0.8 s), then the hairline rests. The head is a second background layer, 0.75rem wide,
+     that starts and ends outside the box; the box clips it. Decorative (the cue is aria-hidden). Tokens only. */
+  :root.vilag-var .vf-gorgess::after {
+    content: '';
+    display: inline-block;
+    width: 3rem;
+    height: 1px;
+    margin-inline-start: 0.75rem;
+    vertical-align: 0.3em;
+    background:
+      linear-gradient(var(--jel), var(--jel)) -0.75rem 0 / 0.75rem 100% no-repeat,
+      linear-gradient(color-mix(in srgb, var(--tinta-halk) 60%, transparent), color-mix(in srgb, var(--tinta-halk) 60%, transparent)) 0 0 / 100% 100% no-repeat;
+    animation: vf-gorgess-fej 1.4s linear 0.8s 3 both;
+  }
+
+  @keyframes vf-gorgess-fej {
+    from {
+      background-position:
+        -0.75rem 0,
+        0 0;
+    }
+    to {
+      background-position:
+        3rem 0,
+        0 0;
+    }
   }
 
   :root.vilag-var .vf-panel h2,

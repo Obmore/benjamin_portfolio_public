@@ -29,6 +29,9 @@
 
 .bk-akciok { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin-top: auto; padding-top: 24px; }
 .bk-akciok .mb-cta { margin-top: 0; }
+/* the call to action of a card is the home cards' pill (the signal pen with its own ink, --jel-tinta on --jel: held at 4.5:1 in tokens-contrast), not the blue a link to a page of this site takes (owner decision 2026-12-07: the same pill, the same colour) */
+.bk-akciok .mb-cta-teli { background: var(--jel); border-color: var(--jel); color: var(--jel-tinta); }
+.bk-akciok .mb-cta-teli:hover { background: color-mix(in srgb, var(--jel) 90%, var(--tinta)); border-color: color-mix(in srgb, var(--jel) 90%, var(--tinta)); }
 
 @media (max-width: 1023px) {
   .bk-lista { grid-template-columns: minmax(0, 1fr); }

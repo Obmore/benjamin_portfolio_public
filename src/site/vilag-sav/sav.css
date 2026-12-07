@@ -43,7 +43,8 @@
   .vsav-fejezetek { position: static; width: 100%; background: var(--papir); border-block-end: 1px solid var(--oldal); }
   .vsav-fejezetek::before, .vsav-fejezetek::after { inset-inline: 0; bottom: 0; height: 2px; }
   .vsav-fejezetek::after { transform-origin: left; scale: var(--vsav-haladas, 0) 1; }
-  .vsav-fejezetek ol { display: flex; flex-direction: row; align-items: center; overflow-x: auto; padding-block: 6px; padding-inline: max(12px, 3vw); }
+  /* The rail is wider than a phone (632 px in 390): a word cut at the edge showed no sign that the rail can be dragged. The outer 26 px fade out (a mask, no motion, no new element); the padding is the fade's width, so the first and the last word stand whole at rest, and a focused key is scrolled in clear of the fade. */
+  .vsav-fejezetek ol { display: flex; flex-direction: row; align-items: center; overflow-x: auto; padding-block: 6px; padding-inline: max(26px, 3vw); scroll-padding-inline: 26px; mask-image: linear-gradient(to right, transparent, var(--tinta) 26px, var(--tinta) calc(100% - 26px), transparent); }
   .vsav-fejezet { height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {

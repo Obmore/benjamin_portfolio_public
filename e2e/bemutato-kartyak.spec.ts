@@ -44,6 +44,32 @@ test.describe('/munkaim/: the demo cards', () => {
     }
   })
 
+  test('the call to action of a card is the home cards\' pill (the signal pen with its own ink), while a link to a page of this site would keep the blue', async ({ page }) => {
+    await open(page)
+    const szinek = await page.evaluate(() => {
+      const szin = (token: string, tulajdonsag: 'color' | 'backgroundColor'): string => {
+        const e = document.createElement('i')
+        e.style[tulajdonsag] = `var(--${token})`
+        document.body.append(e)
+        const v = getComputedStyle(e)[tulajdonsag]
+        e.remove()
+        return v
+      }
+      const stilus = (e: Element) => ({ hatter: getComputedStyle(e).backgroundColor, szoveg: getComputedStyle(e).color, keret: getComputedStyle(e).borderTopColor })
+      return {
+        jel: szin('jel', 'backgroundColor'),
+        jelTinta: szin('jel-tinta', 'color'),
+        kezel: szin('kezel', 'backgroundColor'),
+        kartya: [...document.querySelectorAll('#bemutatok .bk-akciok a.mb-cta')].map(stilus),
+        sajatLink: [...document.querySelectorAll('li[id^="munka-"] a.mb-cta-teli')].map(stilus),
+      }
+    })
+    expect(szinek.kartya.length).toBe(KARTYA_SORREND.length)
+    for (const k of szinek.kartya) expect(k).toEqual({ hatter: szinek.jel, szoveg: szinek.jelTinta, keret: szinek.jel })
+    // a project block's own link to a page of this site (none today, all are other sites) keeps the blue face
+    for (const k of szinek.sajatLink) expect(k.hatter).toBe(szinek.kezel)
+  })
+
   test('each card shows its package\'s price (AAM) and stated time; the demo without a package has no price and links to its part of the offer page', async ({ page }) => {
     await open(page)
     const text = async (id: string) => ((await page.locator(`#bemutato-${id} .bk-adat`).innerText()) ?? '').replace(/\s+/g, ' ')

@@ -37,6 +37,9 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 :root { --ks: 1; --lw: 4px; --w-s: 2.5px; --w-e: 1.5px; --w-d: 1px; --lane-c: 37px; --cx: 98px; --th: 112px; --td: 160ms; --rc: linear(0, 0.632 25%, 0.865 50%, 0.95 75%, 1); }
 @media (max-width: 726px) { :root { --lw: 3px; --w-s: 2px; --w-e: 1.25px; --lane-c: 24px; --cx: 44px; --th: 96px; } }
 :root:has(.jel-oldal) { background: var(--papir); overflow-x: clip; }
+/* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here); the page scrollbar takes the soft ink on the paper. Tokens only. */
+:root:has(.jel-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
+:root:has(.jel-oldal) { scrollbar-color: var(--tinta-halk) var(--papir); }
 
 .jel-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-stretch: 100%; font-weight: 400; font-size: 18px; line-height: 28px; overflow-x: clip; overflow-wrap: normal; }
 @media (max-width: 726px) { .jel-oldal { font-size: 16px; line-height: 25px; } }
