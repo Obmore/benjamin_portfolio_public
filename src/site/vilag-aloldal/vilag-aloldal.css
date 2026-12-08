@@ -1,49 +1,27 @@
-/* The live world's own pieces on a subpage (./vilag-aloldal.ts injects this sheet when it starts; the layout is the page's, under the head script's class: src/site/aloldal/elo.css). Tokens
-   only. Motion only under no-preference (the world itself never runs under reduced motion). */
+/* The live world's own pieces on a subpage (./vilag-aloldal.ts injects this sheet when it starts; the page keeps its still layout: src/site/aloldal/elo.css). Tokens only. Motion only under
+   no-preference (the world itself never runs under reduced motion). */
 
-/* the world is open: the head's still picture (the rail's line, or the demo machine's trace with its labels: the world draws its own) and the still ground give way to it, and the rail's labels
-   settle on the live nodes (the controller's offsets) */
-.al-vilag-kesz :is(.sin-svg, .gk-svg, .gk-cimke, .al-talaj) { opacity: 0; }
+/* the world is open: the head's still picture (the rail's line, or the demo machine's trace with its labels) gives way to the live one, and the rail's labels settle on the live nodes (the
+   controller's offsets). The ground keeps its dust and bokeh, but its paper and glow give way to the world's own, which runs under the whole page. */
+.al-vilag-kesz :is(.sin-svg, .gk-svg, .gk-cimke) { opacity: 0; }
+.al-vilag-kesz .al-talaj { background: none; }
 .al-vilag-kesz .sin-lista > li { translate: var(--alv-dx, 0) var(--alv-dy, 0); }
-
-/* the veil: beside the docked column the world runs on under the text, quieter (the controller sets the column's edge) */
-.al-vilag-var .page.al::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-  background: linear-gradient(to right, color-mix(in srgb, var(--papir) 88%, transparent) calc(var(--alv-fatyol, 50vw) + 12px), transparent calc(var(--alv-fatyol, 50vw) + 140px)); }
-.al-vilag-dokk .page.al::before { opacity: 1; }
-/* at the head the world fades out under the rail's picture (the controller sets its bottom edge), so the first blocks of the page stand on quiet ground */
-.al-vilag-fej .page.al::before { opacity: 1; background: linear-gradient(to bottom, transparent calc(var(--alv-vonal, 100vh) - 56px), color-mix(in srgb, var(--papir) 90%, transparent) calc(var(--alv-vonal, 100vh) + 16px)); }
-
-/* the markers on the line's nodes: the rail's number over each node, a pointer shortcut to the rail's own jump link (aria-hidden, out of the Tab order); the world draws the rings, the lit node
-   gets a second, brighter one (and a pointer on a node draws it too) */
-.alv-jelolok { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-.alv-jelolok[hidden], .alv-jelolo[hidden], .alv-cimke[hidden] { display: none; }
-.alv-jelolo { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; background: none; color: var(--tinta-halk); pointer-events: auto; cursor: pointer; }
-/* two rings that only fade (the motion rule allows opacity, not border-color or box-shadow): ::before for the pointer, ::after for the lit node */
-.alv-jelolo::before, .alv-jelolo::after { content: ""; position: absolute; inset: 2px; box-sizing: border-box; border: 2px solid; border-radius: 50%; opacity: 0; }
-.alv-jelolo::before { border-color: color-mix(in srgb, var(--jel) 70%, transparent); }
-.alv-jelolo::after { border-color: var(--jel); box-shadow: 0 0 16px color-mix(in srgb, var(--jel) 55%, transparent); }
-.alv-jelolo:hover::before, .alv-jelolo[data-kiemelt]::after { opacity: 1; }
-.alv-szam { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 10px; line-height: 12px; letter-spacing: .14em; }
-.alv-jelolo[data-kiemelt] .alv-szam { color: var(--tinta); }
-/* beside the docked column the lit node's number is in its tag */
-.alv-jelolok:not([data-ablak]) .alv-jelolo[data-kiemelt] .alv-szam { visibility: hidden; }
-
-/* the lit node's tag: the rail's number, its name and a package's price, over the node on a stem (it stands to the stem's left where the free area ends: data-balra) */
-.alv-cimke { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 14px 9px 12px; box-sizing: border-box; border: 1px solid var(--oldal); border-left: 2px solid var(--jel);
-  background: var(--lap); white-space: nowrap; transform: translateY(calc(-100% - 48px)); pointer-events: none; }
-.alv-cimke[data-balra] { border-left: 1px solid var(--oldal); border-right: 2px solid var(--jel); }
-.alv-cimke::after { content: ""; position: absolute; left: -2px; top: 100%; width: 2px; height: 32px; background: var(--jel); }
-.alv-cimke[data-balra]::after { left: auto; right: -2px; }
-.alv-cimke-szam { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 10px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-halk); }
-.alv-cimke-nev { font-weight: 650; font-size: 16px; line-height: 21px; color: var(--tinta); }
-.alv-cimke-ar { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px; letter-spacing: .02em; color: var(--tinta); }
-
-/* in a window (below 1100 px) only the rings and their numbers: the stop's own block under the window says the rest */
-.alv-jelolok[data-ablak] .alv-jelolo { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+/* under the head's picture the world fades out where the still used to end (the controller sets the line), so the page's blocks (on a narrow screen the rail's list too) stand on the quiet
+   ground they had; the dust and the bokeh stay over it */
+.al-vilag-var .page.al::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent calc(var(--alv-vonal, 100vh) - 56px), color-mix(in srgb, var(--papir) 90%, transparent) calc(var(--alv-vonal, 100vh) + 16px)); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .al-vilag-var :is(.sin-svg, .gk-svg, .gk-cimke, .al-talaj) { transition: opacity .6s ease-out; }
+  .al-vilag-var :is(.sin-svg, .gk-svg, .gk-cimke) { transition: opacity .6s ease-out; }
   .al-vilag-var .sin-lista > li { transition: translate .4s ease-out; }
-  .al-vilag-var .page.al::before { transition: opacity .4s ease-out; }
-  .alv-jelolo::before, .alv-jelolo::after { transition: opacity .2s ease-out; }
+
+  /* the ground drifts: the two dust layers float up and back at their own paces (the layers reach past the screen, so their edges never show), the bokeh breathes. Slow enough to read as the
+     world's air, not as motion beside the text; the "Mozgás" key stills it with the world (alv-all). */
+  .al-vilag-kesz .al-talaj::before, .al-vilag-kesz .al-por { inset: -96px -48px; }
+  .al-vilag-kesz .al-talaj::before { animation: alv-por 41s ease-in-out infinite alternate; }
+  .al-vilag-kesz .al-por { animation: alv-por 27s ease-in-out -11s infinite alternate-reverse; }
+  .al-vilag-kesz .al-talaj::after { animation: alv-boke 19s ease-in-out -6s infinite alternate; }
+  .alv-all .al-talaj::before, .alv-all .al-talaj::after, .alv-all .al-por { animation-play-state: paused; }
 }
+@keyframes alv-por { from { translate: 0 0; } to { translate: -32px -72px; } }
+@keyframes alv-boke { from { translate: 0 0; scale: 1; } to { translate: 12px -28px; scale: 1.05; } }
