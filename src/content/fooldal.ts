@@ -195,7 +195,7 @@ export const JEL = {
   },
   kapcsolat: {
     cim: 'Mi működjön, és mi kerüljön képernyőre?',
-    /** The copy key's label ([copy: owner]: the word is pending). */
+    /** The copy key's label: 'Másolás' is the owner's approved word (2026-12-08, "mehet"). */
     masolas: 'Másolás',
     link: 'Levelet írok',
     /** The second text link: the talk request with its prefilled mail (label and mail are HIVAS_LEVEL's). */

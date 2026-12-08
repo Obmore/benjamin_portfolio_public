@@ -23,17 +23,20 @@ export const PAROK: readonly Par[] = [
  */
 export const MAGYAR_NAV = { munkak: 'Munkák', csomagok: 'Csomagok', kapcsolat: 'Kapcsolat' } as const
 
-/** Whether the English page is part of the build: a preview build has all of them, the live build only the pages the owner has approved (src/content/beallitasok.ts, ANGOL_ELES). */
-export const angolElo = (id: AngolOldalId, eles: boolean): boolean => !eles || ANGOL_ELES[id]
+/**
+ * Whether the English page is part of the build: a preview build has all of them, the live build only the pages the owner has approved (src/content/beallitasok.ts, ANGOL_ELES). `kapu` is that list;
+ * the tests pass their own, so the unapproved path stays covered after the owner has approved every page.
+ */
+export const angolElo = (id: AngolOldalId, eles: boolean, kapu: Readonly<Record<AngolOldalId, boolean>> = ANGOL_ELES): boolean => !eles || kapu[id]
 
 /**
  * Where the visitor goes to read the page at `utvonal` (a page in the language `nyelv`) in the other language, or null when there is nowhere to go in this build.
  * `azonos` is false for a page that has no counterpart (the terms, the privacy notice): the link leads to the other language's home page then.
  */
-export function masikNyelv(utvonal: string, nyelv: Nyelv, eles: boolean): { href: string; azonos: boolean } | null {
+export function masikNyelv(utvonal: string, nyelv: Nyelv, eles: boolean, kapu: Readonly<Record<AngolOldalId, boolean>> = ANGOL_ELES): { href: string; azonos: boolean } | null {
   const masik: Nyelv = nyelv === 'hu' ? 'en' : 'hu'
   const par = PAROK.find((p) => p[nyelv] === utvonal)
   const cel = par ?? PAROK.find((p) => p.id === 'fooldal')!
-  if (masik === 'en' && !angolElo(cel.id, eles)) return null
+  if (masik === 'en' && !angolElo(cel.id, eles, kapu)) return null
   return { href: cel[masik], azonos: par !== undefined }
 }
