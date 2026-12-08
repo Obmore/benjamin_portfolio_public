@@ -7,7 +7,7 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 // admitted through the CI hook. The game itself is tested in e2e/vilag-jatek.spec.ts. Geometry is tested with numbers, never with pixels.
 test.describe.configure({ timeout: 600_000 })
 
-const CIMKE = '.vf-cimke[data-cimke="be"]'
+const CIMKE = '.vf-cimke[data-cimke="be"]:not([data-szellem])'
 const GOMB = '#vilag-honlap .vf-szakasz-gomb'
 
 async function vilagNyit(page: Page): Promise<void> {
@@ -130,7 +130,7 @@ test('Eset label: a short docked column at every size, the case whole in it, the
       () =>
         page.evaluate(() => {
           const el = document.activeElement as HTMLElement
-          const pin = el.closest<HTMLElement>('.vf-cimke[data-cimke="be"]')
+          const pin = el.closest<HTMLElement>('.vf-cimke[data-cimke="be"]:not([data-szellem])')
           if (!pin) return 'not in a pinned label'
           const r = el.getBoundingClientRect()
           const p = pin.getBoundingClientRect()

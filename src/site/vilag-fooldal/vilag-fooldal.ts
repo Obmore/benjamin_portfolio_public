@@ -16,6 +16,8 @@ import { letoltesHatarido } from './hatarido.ts'
 import { modulBetolt } from './modul-betolt.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
 import mikroVilagCss from './mikro-vilag.css?inline'
+import uvegCss from './uveg.css?inline'
+import { temaAtmenet, temaAtmenetFut } from './tema-atmenet.ts'
 
 export interface VilagFooldal {
   megallok(): readonly { id: MegalloId; cim: string; fejezet?: string }[]
@@ -374,7 +376,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     },
     tema: {
       allit(t: Tema) {
-        temaAlkalmaz(t)
+        // the bar's menu: a different theme turns as a circle from the "Téma" key (tema-atmenet.ts); the same theme, or a browser without view transitions, changes at once
+        if (root.getAttribute('data-tema') === t) temaAlkalmaz(t)
+        else temaAtmenet(() => temaAlkalmaz(t), document.querySelector('.vsav-tema'))
       },
     },
   }
@@ -386,8 +390,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     stilus = document.createElement('style')
     stilus.setAttribute('data-vilag-fooldal-stilus', '')
-    // the world's own paint, then its hidden micro-animations (mikro-vilag.css: motion only, all of it under no-preference)
-    stilus.textContent = vilagFooldalCss + mikroVilagCss
+    // the world's own paint, then its hidden micro-animations (mikro-vilag.css: motion only, all of it under no-preference), then the glass and the springs (uveg.css)
+    stilus.textContent = vilagFooldalCss + mikroVilagCss + uvegCss
     document.body.append(stilus)
 
     root.classList.add('vilag-fooldal')
@@ -403,7 +407,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     )
     kovesdARendszert(temaAlkalmaz, signal)
     // a palette or a theme was put on <html> (the menu, in the bar or in the header): the world reads the tokens again and eases to them
-    window.addEventListener('jel-tema', () => { aktivVilag()?.szinFrissit() }, { signal })
+    window.addEventListener('jel-tema', () => { aktivVilag()?.szinFrissit(temaAtmenetFut()) }, { signal })
     if (!folyam) {
       cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit)
       jelolok = jelolokEpit(() => keretUtolso, savAlja)

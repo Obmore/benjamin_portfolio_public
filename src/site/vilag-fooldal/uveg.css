@@ -1,0 +1,224 @@
+/* Glass and springs of the desktop world (owner pick 2026-12-08, "B Rugó" of the transitions concept: smoother transitions, iOS-like glass on the cards). Injected with vilag-fooldal.css while the
+   world runs, so nothing here reaches the plain page or the touch layout (which never get the label layer's attributes, and are excluded by `vf-folyam` where the bar is concerned).
+   PAINT ONLY on the existing surfaces: the docked label, the markers' tags, the Téma menu and the bar's keys get a background, a backdrop filter, a border, a radius and a shadow; no box moves
+   and no size changes, so the layout rules of vilag-elrendezes.css and vilag-fooldal.css stay the only ones that place anything. Tokens only (the rim light and the shadow are tokens below).
+
+   Contrast. Text sits on a translucent --lap over the moving world, so the fill is as opaque as the worst case needs: 84 % in the dark themes, 74 % in the light ones (the blur of 26 px and the
+   saturation of 1.7 let the light themes go lower). scripts/uveg-kontraszt.test.mjs holds that: the four text tokens stay >= 4.5:1 over the brightest and the darkest backdrop measured under
+   the label (12-26 captures per palette and theme, 2026-12-08), at the alpha written here. The rim light is on the border only, never behind the text.
+   Solid fallbacks: no support for backdrop-filter, prefers-contrast: more, prefers-reduced-transparency, forced colours. The label that is a plate (data-cimke-lemez) or a form (data-cimke-urlap)
+   stays solid, as does the bar on the touch layout.
+
+   Motion. Everything that moves is inside no-preference (the world itself never runs under reduced motion) and inside @supports for linear(), the spring easing (--rugo, lapcsere.css, a damped
+   spring of ratio .74 that overshoots by 3 %; --rugo-lagy below, ratio .8 for the blocks): without it the plotter arrival of vilag-elrendezes.css stays. */
+
+:root.vilag-var {
+  --uveg-fenyes: var(--lap);
+  --uveg-arnyek: var(--tinta);
+  --uveg-alfa: 74%;
+}
+
+:root.vilag-var[data-tema='sotet'] {
+  --uveg-fenyes: var(--tinta);
+  --uveg-arnyek: var(--papir);
+  --uveg-alfa: 84%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.vilag-var:not([data-tema]) {
+    --uveg-fenyes: var(--tinta);
+    --uveg-arnyek: var(--papir);
+    --uveg-alfa: 84%;
+  }
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  /* the docked label, and the pinned label of a stop that has none docked: a pane of glass with a rim of light on its top and left edge and a soft lift */
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas):not([data-cimke-lemez]):not([data-cimke-urlap]) {
+    border: 1px solid color-mix(in srgb, var(--uveg-fenyes) 24%, transparent);
+    border-radius: 20px;
+    background-color: color-mix(in srgb, var(--lap) var(--uveg-alfa), transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7) brightness(1.06);
+    backdrop-filter: blur(26px) saturate(1.7) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 50%, transparent),
+      inset 1px 0 0 color-mix(in srgb, var(--uveg-fenyes) 18%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--uveg-arnyek) 30%, transparent),
+      inset 0 0 0 5px color-mix(in srgb, var(--uveg-fenyes) 4%, transparent),
+      0 24px 48px -18px color-mix(in srgb, var(--uveg-arnyek) 55%, transparent);
+  }
+
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas):not([data-cimke-lemez]):not([data-cimke-urlap])::before {
+    border-radius: 20px 20px 0 0;
+  }
+
+  /* the markers' tags */
+  :root.vilag-var .vf-jelolo-cimke {
+    border-color: color-mix(in srgb, var(--uveg-fenyes) 24%, transparent);
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--lap) var(--uveg-alfa), transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    backdrop-filter: blur(18px) saturate(1.7);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 46%, transparent),
+      0 10px 24px -10px color-mix(in srgb, var(--uveg-arnyek) 55%, transparent);
+  }
+
+  /* the bar: the Téma menu's panel and, on the pointer layout only, the keys (their fill stays the bar's own 58 % --papir, the glass adds the blur and the rim) */
+  :root.vilag-var:not(.vf-folyam) .vsav .tmenu {
+    border: 1px solid color-mix(in srgb, var(--uveg-fenyes) 24%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--lap) var(--uveg-alfa), transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    backdrop-filter: blur(26px) saturate(1.7);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 50%, transparent),
+      0 24px 48px -18px color-mix(in srgb, var(--uveg-arnyek) 55%, transparent);
+  }
+
+  :root.vilag-var:not(.vf-folyam) .vsav :is(.vsav-sima, .vsav-kulcs) {
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 34%, transparent);
+  }
+}
+
+/* solid where the visitor asks for it, or the system draws without transparency */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas),
+  :root.vilag-var .vf-jelolo-cimke,
+  :root.vilag-var .vsav .tmenu,
+  :root.vilag-var .vsav :is(.vsav-sima, .vsav-kulcs) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas),
+  :root.vilag-var .vf-jelolo-cimke,
+  :root.vilag-var .vsav .tmenu {
+    background-color: var(--lap);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timing-function: linear(0, 1)) {
+    :root.vilag-var {
+      --rugo-lagy: linear(0, 0.088, 0.271, 0.47, 0.646, 0.783, 0.881, 0.945, 0.984, 1.004, 1.013, 1.015, 1.014, 1.011, 1.008, 1.005, 1.003, 1.002, 1.001, 1, 1, 1, 1, 1, 1);
+    }
+
+    /* The pinned label rises from its dock on a spring (20 px, from 96.5 % of its size, from its top left corner), its pen line draws 300 ms with an ease and lifts off, and its blocks follow on a
+       softer spring, 40 ms apart (the first at 140 ms; the sixth and every later one share the sixth's delay): the whole arrival is over in about 0.8 s, most of it settled by 0.5 s. */
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) {
+      transform-origin: 0 0;
+      animation: vf-uveg-be 0.56s var(--rugo) 0.06s backwards;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas)::before {
+      animation:
+        vf-cimke-toll 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+        vf-cimke-ki 0.2s linear 0.3s both;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) > * {
+      animation: vf-uveg-blokk 0.46s var(--rugo-lagy) 0.14s backwards;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) > :nth-child(2) {
+      animation-delay: 0.18s;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) > :nth-child(3) {
+      animation-delay: 0.22s;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) > :nth-child(4) {
+      animation-delay: 0.26s;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) > :nth-child(5) {
+      animation-delay: 0.3s;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-cimke='be']:not(#nyitas) > :nth-child(n + 6) {
+      animation-delay: 0.34s;
+    }
+
+    /* the label that leaves (uveg-lap.ts keeps a copy of it where it stood): it shrinks back toward its corner and goes in 170 ms, nothing of its own arrival replays */
+    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) {
+      z-index: 2;
+      pointer-events: none;
+      transform-origin: 0 0;
+      animation: vf-uveg-ki 0.17s cubic-bezier(0.4, 0, 1, 1) both;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) *,
+    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) *::before {
+      animation: none;
+    }
+
+    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas)::before {
+      display: none;
+    }
+
+    /* the Téma menu opens from its key's corner on the same spring */
+    :root.vilag-var:not(.vf-folyam) .vsav .tmenu:not([hidden]) {
+      transform-origin: 100% 0;
+      animation: vf-uveg-menu 0.42s var(--rugo) backwards;
+    }
+
+    @keyframes vf-uveg-be {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.965);
+      }
+    }
+
+    @keyframes vf-uveg-blokk {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
+
+    @keyframes vf-uveg-ki {
+      to {
+        opacity: 0;
+        transform: translateY(6px) scale(0.985);
+      }
+    }
+
+    @keyframes vf-uveg-menu {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.94);
+      }
+    }
+  }
+
+  /* The theme turns as a circle that grows from the Téma key (tema-atmenet.ts: a same-document view transition with the circle's centre and its radius to the farthest corner on <html>). The world's canvas and the named
+     header are given up as groups of their own for the length of the turn, so the whole picture, the world and the cards, is inside the one growing circle. The old picture stays still under it. */
+  html[data-tema-atmenet] .vilag[data-hatter],
+  html[data-tema-atmenet] .fejlec {
+    view-transition-name: none;
+  }
+
+  html[data-tema-atmenet]::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html[data-tema-atmenet]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: vf-uveg-kor 0.9s cubic-bezier(0.45, 0.1, 0.25, 1) both;
+  }
+
+  @keyframes vf-uveg-kor {
+    from {
+      clip-path: circle(0 at var(--tx) var(--ty));
+    }
+
+    to {
+      clip-path: circle(var(--tr) at var(--tx) var(--ty));
+    }
+  }
+}

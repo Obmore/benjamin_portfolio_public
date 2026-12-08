@@ -8,7 +8,7 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 // The copy key's behaviour and the form are tested in the plain-page and contact specs. Geometry is tested with numbers, never with pixels.
 test.describe.configure({ timeout: 600_000 })
 
-const CIMKE = '.vf-cimke[data-cimke="be"]'
+const CIMKE = '.vf-cimke[data-cimke="be"]:not([data-szellem])'
 
 async function vilagNyit(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -134,7 +134,7 @@ test('Kapcsolat plate: full width, flush with the window bottom under the addres
     felLathato: boolean
   }> =>
     page.evaluate(() => {
-      const c = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]')!
+      const c = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]:not([data-szellem])')!
       const r = c.getBoundingClientRect()
       const bottomOf = (sel: string): number => c.querySelector(sel)!.getBoundingClientRect().bottom
       const eleres = (a: HTMLElement | null): boolean => {

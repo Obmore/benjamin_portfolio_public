@@ -86,10 +86,10 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     expect(r.length).toBeGreaterThanOrEqual(3)
     expect(r.filter((x) => x.fokusz)).toHaveLength(1)
     const keret = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().keret)
-    const cimke = await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; right: number; bottom: number })
+    const cimke = await page.locator('.vf-cimke[data-cimke="be"]:not([data-szellem])').evaluate((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; right: number; bottom: number })
     const fokusz = r.find((x) => x.fokusz)!
     // the label is a short column docked at the top left under the control bar: a fluid width, whole in the picture, no scroll inside it, one area open of the two
-    const dokk = await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => ({ x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, w: e.getBoundingClientRect().width, bottom: e.getBoundingClientRect().bottom, gorget: e.scrollHeight - e.clientHeight }))
+    const dokk = await page.locator('.vf-cimke[data-cimke="be"]:not([data-szellem])').evaluate((e) => ({ x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, w: e.getBoundingClientRect().width, bottom: e.getBoundingClientRect().bottom, gorget: e.scrollHeight - e.clientHeight }))
     expect(Math.abs(dokk.x - 16)).toBeLessThanOrEqual(1)
     expect(dokk.y).toBeGreaterThanOrEqual(56)
     expect(dokk.bottom).toBeLessThanOrEqual(h - 15)
@@ -295,7 +295,7 @@ test('Bizonyíték label: the two areas are an accordion, one open at a time, th
   const ids = (n: number) => page.locator('.vf-terulet').nth(n).locator('li[data-munka]').evaluateAll((els) => els.map((e) => e.getAttribute('data-munka')!))
   for (const id of await ids(1)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).toHaveAttribute('data-nyitott', '')
   for (const id of await ids(0)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).not.toHaveAttribute('data-nyitott', '')
-  expect(await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
+  expect(await page.locator('.vf-cimke[data-cimke="be"]:not([data-szellem])').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
   await gomb.nth(0).click()
   await expect(gomb.nth(0)).toHaveAttribute('aria-expanded', 'true')
   for (const id of await ids(0)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).toHaveAttribute('data-nyitott', '')

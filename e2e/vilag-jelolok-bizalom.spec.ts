@@ -92,7 +92,7 @@ test('Bizalom markers: the five steps on the five nodes at every size, pointing 
     const keret = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().keret)
 
     // the label: a short column docked at the top left under the control bar, a fluid width, no scroll inside it, the steps open and the two lists shut
-    const dokk = await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => ({ x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, w: e.getBoundingClientRect().width, right: e.getBoundingClientRect().right, bottom: e.getBoundingClientRect().bottom, gorget: e.scrollHeight - e.clientHeight }))
+    const dokk = await page.locator('.vf-cimke[data-cimke="be"]:not([data-szellem])').evaluate((e) => ({ x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, w: e.getBoundingClientRect().width, right: e.getBoundingClientRect().right, bottom: e.getBoundingClientRect().bottom, gorget: e.scrollHeight - e.clientHeight }))
     expect(Math.abs(dokk.x - 16)).toBeLessThanOrEqual(1)
     expect(dokk.y).toBeGreaterThanOrEqual(56)
     expect(dokk.bottom).toBeLessThanOrEqual(h - 15)
@@ -158,7 +158,7 @@ test('Bizalom markers: the five steps on the five nodes at every size, pointing 
   await expect(page.locator(LEPESEK)).toBeHidden()
   await expect(page.locator('[data-vilag-megallo="bizalom"] .vf-bizalom-listak > div').nth(0).locator('li').first()).toBeVisible()
   expect(await page.locator('.vf-jelolo[hidden]').count()).toBe(0)
-  expect(await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
+  expect(await page.locator('.vf-cimke[data-cimke="be"]:not([data-szellem])').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
   const k2 = await gyuruKozep(page, 'lepes-2')
   await page.mouse.move(k2.x, k2.y)
   await expect(page.locator('[data-vilag-megallo="bizalom"] .vf-folyamat')).toHaveAttribute('data-emel', '')

@@ -14,8 +14,8 @@
 //   so the first screen (the LCP picture) never blinks. No fonts are awaited for this, so the parts are armed before the visitor scrolls.
 import { porget, porgetMind, porgesSzabad } from './porgo.ts'
 
-/** The label's arrival (vilag-elrendezes.css: the pen line 0.24 s, the blocks fade in by 0.38 s + 0.16 s) and an accordion row's draw (vilag-fooldal/mikro-vilag.css: the chevron 0.12 s, then the row 0.24 s) before the drums turn. */
-const CIMKE_MS = 420
+/** The label's arrival (vilag-elrendezes.css: the pen line 0.24 s, the blocks fade in by 0.38 s + 0.16 s; with the spring of uveg.css the blocks start 0.14 to 0.34 s in and have settled by about 0.5 s later) and an accordion row's draw (vilag-fooldal/mikro-vilag.css: the chevron 0.12 s, then the row 0.24 s) before the drums turn. */
+const CIMKE_MS = 520
 const SOR_MS = 360
 /** How long `data-villan` stays: the last step lights 0.42 s after the first and for 0.3 s. */
 const VILLAN_MS = 1300
