@@ -1055,7 +1055,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     hud.cimIr(FEJEZETEK.map((f) => cimLathato(f.id, halado.sima) * giris))
     kocka++
 
-    // the readout and the sound: the true sample under the camera, in the scene of the chapter the visitor is in (for the viewport the scenes were drawn for)
+    // the readout: the true sample under the camera, in the scene of the chapter the visitor is in (for the viewport the scenes were drawn for)
     const asp = aspKi
     const fej = fejezetAt(halado.sima)
     if (fej.id !== fejezetId) {
@@ -1066,8 +1066,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     if (jelenet) {
       const pl = jelenetPl(fej.jelenet, halado.sima)
       hud.olvasatIr(olvasat(fej.id, jelenet.minta(pl, asp)))
-      const v = jelenet.ertek(pl, asp)
-      if (v !== null) hangObj.hang(v, korl(halado.mozgas / ELSO_SZAKASZ, 0, 1)) // the first scene's speed is the one the sound was tuned to
     }
 
     // the ladder: frame intervals decide, the synchronous GPU cost arbitrates (letra.ts). Not while the world is still: frames are rare then and say nothing about the load.

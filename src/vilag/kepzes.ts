@@ -110,10 +110,6 @@ export class Kepzes implements Jelenet {
     return this.adat.minta(p, asp)
   }
 
-  ertek(p: number, asp: number): number | null {
-    return this.adat.ertek(p, asp)
-  }
-
   rajz(k: Kocka, poz: Poz): Vetites {
     const gl = this.gl
     const A = this.adat
