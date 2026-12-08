@@ -58,7 +58,8 @@ test('the docked label is glass, and solid where the visitor asks for contrast',
   if (tag !== 'nincs') expect(tag).toContain('blur(18px)')
 
   await page.emulateMedia({ reducedMotion: 'no-preference', contrast: 'more' })
-  await expect.poll(async () => (await festes(page)).szuro).toBe('none')
+  // A busy runner (the world renders in software, two workers) can hold the page's main thread for seconds: the same generous wait as the other polls of this file, not the 5 s default.
+  await expect.poll(async () => (await festes(page)).szuro, { timeout: 30_000 }).toBe('none')
   expect((await festes(page)).alfa, 'the fill is the sheet itself').toBe(1)
 })
 
