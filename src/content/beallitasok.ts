@@ -22,7 +22,7 @@ export const ANALITIKA: Analitika | null = {
 export const ANGOL_ELES = {
   fooldal: true,
   munkaim: true,
-  csomagok: false,
+  csomagok: true,
   imprint: true,
 } as const satisfies Record<string, boolean>
 export type AngolOldalId = keyof typeof ANGOL_ELES
