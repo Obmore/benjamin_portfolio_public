@@ -10,7 +10,7 @@ import { utvonal } from '../../site/utvonal'
 export type { ParId } from '../fooldal'
 
 export const META: Iker<typeof HU.META> = {
-  cim: 'Ott Benjámin – custom websites and technical software',
+  cim: 'Benjámin Ott – custom websites and technical software',
   leiras: 'Electrical engineer and software developer: custom websites and technical software, from the signal to the browser. Work and demos you can try.',
 }
 
