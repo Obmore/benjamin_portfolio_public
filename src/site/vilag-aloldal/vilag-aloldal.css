@@ -1,8 +1,9 @@
 /* The live world's own pieces on a subpage (./vilag-aloldal.ts injects this sheet when it starts; the layout is the page's, under the head script's class: src/site/aloldal/elo.css). Tokens
    only. Motion only under no-preference (the world itself never runs under reduced motion). */
 
-/* the world is open: the head's still picture and the still ground give way to it, and the rail's labels settle on the live nodes (the controller's offsets) */
-.al-vilag-kesz .sin-svg, .al-vilag-kesz .al-talaj { opacity: 0; }
+/* the world is open: the head's still picture (the rail's line, or the demo machine's trace with its labels: the world draws its own) and the still ground give way to it, and the rail's labels
+   settle on the live nodes (the controller's offsets) */
+.al-vilag-kesz :is(.sin-svg, .gk-svg, .gk-cimke, .al-talaj) { opacity: 0; }
 .al-vilag-kesz .sin-lista > li { translate: var(--alv-dx, 0) var(--alv-dy, 0); }
 
 /* the veil: beside the docked column the world runs on under the text, quieter (the controller sets the column's edge) */
@@ -33,7 +34,7 @@
 .alv-cimke[data-balra] { border-left: 1px solid var(--oldal); border-right: 2px solid var(--jel); }
 .alv-cimke::after { content: ""; position: absolute; left: -2px; top: 100%; width: 2px; height: 32px; background: var(--jel); }
 .alv-cimke[data-balra]::after { left: auto; right: -2px; }
-.alv-cimke-szam { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 10px; line-height: 14px; letter-spacing: .14em; color: var(--tinta-halk); }
+.alv-cimke-szam { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 10px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-halk); }
 .alv-cimke-nev { font-weight: 650; font-size: 16px; line-height: 21px; color: var(--tinta); }
 .alv-cimke-ar { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 13px; line-height: 18px; letter-spacing: .02em; color: var(--tinta); }
 
@@ -41,7 +42,7 @@
 .alv-jelolok[data-ablak] .alv-jelolo { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .al-vilag-var .sin-svg, .al-vilag-var .al-talaj { transition: opacity .6s ease-out; }
+  .al-vilag-var :is(.sin-svg, .gk-svg, .gk-cimke, .al-talaj) { transition: opacity .6s ease-out; }
   .al-vilag-var .sin-lista > li { transition: translate .4s ease-out; }
   .al-vilag-var .page.al::before { transition: opacity .4s ease-out; }
   .alv-jelolo::before, .alv-jelolo::after { transition: opacity .2s ease-out; }

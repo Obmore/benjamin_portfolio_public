@@ -1,9 +1,12 @@
 // The live world behind a subpage (owner pick 2026-12-08, concept B "Olvasó út"): the world engine in background mode (src/vilag, `hatter: true`) behind the page, and the camera on the object
-// of what the visitor reads. /megrendeles/: the Bizalom line with one node per entry of the page's rail (the four packages, "További szolgáltatások", "Kapcsolat").
-// - The page's head: the line stands under the rail's own labels (the still picture gives way to it; the labels settle on the live nodes).
-// - From 1100 px: the page is a docked column at the left (src/site/csomagok.css, under the head script's class), the line stands in the free part at the right, the node of the stop being read
-//   is lit and carries a marker with the rail's number and name and, for a package, its price, all read from the page itself.
-// - Below 1100 px: each stop has a window onto the world above it (the space between the page's painted blocks), the line in it with its node lit.
+// of what the visitor reads (src/site/vilag-aloldal/oldalak.ts says which, per page).
+// /megrendeles/: the Bizalom line with one node per entry of the page's rail (the four packages, "További szolgáltatások", "Kapcsolat").
+// /munkaim/: the demo machine's trace at the head, then the works station, its camera at the screen of the demo card or the work being read.
+// - The page's head: the world takes the still picture's place (on /megrendeles/ the line stands under the rail's own labels, which settle on the live nodes).
+// - From 1100 px: the page is a docked column at the left (the page sheet, under the head script's class), the object stands in the free part at the right, the part of the stop being read
+//   is lit and carries a marker with the stop's own words (the rail's number and name, or the card's kind and name) and its price, all read from the page itself.
+// - Below 1100 px: each stop with a part has a window onto the world above it (the space between the page's painted blocks), the object in it with its part lit.
+// A stop is an element with `data-al-megallo`: "" is the page's head, a number the part it lights, anything else a stop with no part of its own (the camera stays at the part before it).
 // The page stays the content and the way in for the keyboard and the screen reader: the world is aria-hidden, its markers are aria-hidden pointer shortcuts to the rail's own jump links, and the
 // world's pause ("Mozgás", WCAG 2.2.2) is a key in the bar. The head script (megrendeles/index.html) decides the layout before the first paint; this controller takes it off whenever the world
 // cannot run after all (an error, the download deadline, reduced motion), and the page is the still page it was.
@@ -23,7 +26,7 @@ export interface VilagAloldal {
   vilag(): Vilag | null
   /** The stop the visitor reads (its index in the page's order: 0 is the page's head). */
   aktualis(): number
-  /** The node lit for that stop (null: none, the page's head). */
+  /** The part lit for that stop (null: none: the page's head, or a stop with no part of its own). */
   kiemelt(): number | null
   /** How the world is framed now: under the head's rail, in the docked free area, or in a window of the page. */
   mod(): AloldalMod
@@ -62,7 +65,9 @@ const ugyanaz = (a: Doboz | null, b: Doboz | null): boolean =>
 
 interface Megallo {
   el: HTMLElement
-  /** The line's node the stop lights (null: the page's head). */
+  /** The page's head. */
+  fej: boolean
+  /** The part the stop lights (null: the head, or a stop with no part of its own). */
   resz: number | null
 }
 
@@ -82,18 +87,22 @@ export function vilagAloldalIndit(): VilagAloldal | null {
   }
   const megallok: Megallo[] = Array.from(lap.querySelectorAll<HTMLElement>('[data-al-megallo]'), (el) => {
     const v = el.getAttribute('data-al-megallo') ?? ''
-    const n = v === '' ? Number.NaN : Number(v)
-    return { el, resz: Number.isInteger(n) && n >= 0 ? n : null }
+    const n = v === '' || v.trim() !== v ? Number.NaN : Number(v)
+    return { el, fej: v === '', resz: Number.isInteger(n) && n >= 0 ? n : null }
   })
-  // one node per numbered stop; the line has two to seven (src/vilag/bizalom.ts)
-  const n = megallok.reduce((m, x) => (x.resz === null ? m : Math.max(m, x.resz + 1)), 0)
-  if (n < 2 || n > 7 || megallok[0]?.resz !== null) {
+  // the object's parts: the page says how many (`data-al-reszek`, the works station's screens), else one per numbered stop (the Bizalom line has two to seven nodes, src/vilag/bizalom.ts)
+  const reszSzam = Number(lap.getAttribute('data-al-reszek'))
+  const n = Number.isInteger(reszSzam) && reszSzam > 0 ? reszSzam : megallok.reduce((m, x) => (x.resz === null ? m : Math.max(m, x.resz + 1)), 0)
+  const elsoResz = megallok.find((m) => m.resz !== null)
+  if (!megallok[0]?.fej || !elsoResz || megallok.some((m) => m.resz !== null && m.resz >= n) || (beallitas.targy === 'bizalom' && (n < 2 || n > 7))) {
     osztalyokLe()
     return null
   }
   const fej = megallok[0].el
   const sin = fej.querySelector<HTMLElement>('.sin')
   const sinKep = sin?.querySelector<SVGSVGElement>('.sin-svg') ?? null
+  /** The head's still picture, where the world shows at the head: the rail's line (/megrendeles/) or the demo machine's trace (/munkaim/). */
+  const fejKep = sinKep ?? fej.querySelector<SVGSVGElement>('.gk-svg')
   const sinLista = sin?.querySelector<HTMLElement>('.sin-lista') ?? null
   const sinElemek = sinLista ? Array.from(sinLista.querySelectorAll<HTMLElement>(':scope > li')) : []
   const sav = lap.querySelector<HTMLElement>('.al-sav')
@@ -112,8 +121,9 @@ export function vilagAloldalIndit(): VilagAloldal | null {
   let aktualis = 0
   /** null until the first measure, so the first one sets the mode's class */
   let mod: AloldalMod | null = null
-  /** The node sent to the world as lit (undefined: nothing sent yet), the node a pointer or the keyboard is on (a rail label, a marker). */
+  /** The part sent to the world as lit (undefined: nothing sent yet), the part a pointer or the keyboard is on (a rail label, a marker); the route position sent last. */
   let kuldott: number | null | undefined
+  let pKuldott: number | null = null
   let mutatott: number | null = null
   let reszek: readonly TargyReszlet[] = []
   /** The frame sent last, with its options; the head's frame as it was sent (for the calibration); the docked free area (the markers stay in it). */
@@ -159,11 +169,28 @@ export function vilagAloldalIndit(): VilagAloldal | null {
   /** The bottom of the bar (it stays at the top in the world's layout), 0 when it has scrolled away or is missing. */
   const savAlja = (): number => (sav ? Math.max(0, sav.getBoundingClientRect().bottom) : 0)
 
-  /** The docked column's right edge: the first content block of the first numbered stop (every stop's blocks share the column, src/site/csomagok.css). */
+  /** The docked column's right edge: the first content block of the first stop with a part (a grid row's first block, or the stop itself; every stop's blocks share the column). */
   const oszlopJobb = (): number => {
-    const el = megallok[1]?.el
-    const blokk = el ? (el.matches('.in') ? el.firstElementChild : el.querySelector('.in > *')) : null
+    const el = elsoResz.el
+    const blokk = el.matches('.in') ? el.firstElementChild : (el.querySelector('.in > *') ?? el)
     return blokk ? blokk.getBoundingClientRect().right : root.clientWidth / 2
+  }
+
+  /** Where the camera rests for stop `k`: the head's place, its part's, or (a stop with no part) the part's before it, else the first part's. */
+  const megalloP = (k: number): number => {
+    const m = megallok[k]
+    if (!m || m.fej) return beallitas.fejP
+    let r = m.resz
+    for (let j = k - 1; r === null && j >= 0; j--) r = megallok[j]!.resz
+    return beallitas.reszP(r ?? elsoResz.resz!, n)
+  }
+  /** Moves the camera to stop `k`'s place along the route (eased, unless `azonnal`); only a change is sent. */
+  const helyre = (k: number, azonnal = false): void => {
+    const p = megalloP(k)
+    const v = vilagObj
+    if (!v || p === pKuldott) return
+    pKuldott = p
+    v.allit(p, azonnal)
   }
 
   /** A number from a custom property such as "38.2cqw" or "12.5%" (NaN when it is missing). */
@@ -188,7 +215,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
   /** The head's frame: one that puts the live nodes where the still's were (under the rail's labels from 1024 px), from the measured framing (`arany`). */
   const fejKeretSzamol = (): Doboz | null => {
     const c = sinCelok()
-    if (!c) return sinKep ? dobozE(sinKep.getBoundingClientRect()) : null
+    if (!c) return fejKep ? dobozE(fejKep.getBoundingClientRect()) : null
     const s = (c.x[n - 1]! - c.x[0]!) / (n - 1)
     const cx = (c.x[0]! + c.x[n - 1]!) / 2
     const h = s / arany.h
@@ -206,7 +233,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     aktivVilag()?.keret(d, { azonnal, kilog: true })
   }
 
-  /** Asks the world to light node `i` (null: every node lit); only a change is sent. */
+  /** Asks the world to light part `i` (null: every part lit); only a change is sent. */
   const fenyit = (i: number | null): void => {
     if (i === kuldott) return
     kuldott = i
@@ -231,9 +258,10 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     return k
   }
 
-  /** A stop's window onto the world below 1100 px: the still picture's box at the head, else the space above the stop (its top margin, src/site/csomagok.css). */
+  /** A stop's window onto the world below 1100 px: the still picture's box at the head, else the space above a stop with a part (its top margin, src/site/aloldal/elo.css); none for the others. */
   const ablak = (m: Megallo): Doboz | null => {
-    if (m.resz === null) return sinKep ? dobozE(sinKep.getBoundingClientRect()) : null
+    if (m.fej) return fejKep ? dobozE(fejKep.getBoundingClientRect()) : null
+    if (m.resz === null) return null
     const r = m.el.getBoundingClientRect()
     const h = parseFloat(getComputedStyle(m.el).marginTop)
     return Number.isFinite(h) && h > 40 ? { x0: 0, y0: r.top - h, x1: root.clientWidth, y1: r.top } : null
@@ -251,7 +279,14 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     return { k: legjobb.k, d: legjobb.d }
   }
 
-  /** Measures the page and follows: the stop being read, the frame, the lit node, the markers. Runs on every scroll event and frame, on a resize and when the world reports. */
+  /** At the head while its picture is still clear of the bar: the rail's line (its nodes' height) or the still picture's foot. */
+  const fejLathato = (fent: number): boolean => {
+    const c = sinCelok()
+    if (c) return c.y > fent + 24
+    return !!fejKep && fejKep.getBoundingClientRect().bottom > fent + 24
+  }
+
+  /** Measures the page and follows: the stop being read, the frame, the lit part, the camera's place, the markers. Runs on every scroll event and frame, on a resize and when the world reports. */
   const frissit = (): void => {
     if (lezart) return
     const vh = root.clientHeight
@@ -263,9 +298,8 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     szabad = null
     if (szeles.matches) {
       uj = olvasottDokk(fent, vh)
-      const c = uj === 0 ? sinCelok() : null
-      // the head's frame while the rail's line is still clear of the bar, else the free area beside the docked column
-      if (c && c.y > fent + 24) {
+      // the head's frame while its picture is still clear of the bar, else the free area beside the docked column
+      if (uj === 0 && fejLathato(fent)) {
         ujMod = 'fej'
         d = fejKeretSzamol()
       } else {
@@ -279,8 +313,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     } else {
       const a = olvasottAblak(vh)
       uj = a.k
-      const c = uj === 0 ? sinCelok() : null
-      ujMod = c && c.y > fent + 24 ? 'fej' : 'ablak'
+      ujMod = uj === 0 && fejLathato(fent) ? 'fej' : 'ablak'
       d = ujMod === 'fej' ? fejKeretSzamol() : a.d
     }
     fejKeret = ujMod === 'fej' ? d : null
@@ -289,9 +322,9 @@ export function vilagAloldalIndit(): VilagAloldal | null {
       root.classList.toggle('al-vilag-dokk', mod === 'dokk')
       root.classList.toggle('al-vilag-fej', mod === 'fej')
     }
-    if (mod === 'fej' && sinKep) {
-      // under the head's line the world fades out where the still picture used to end, so the page's first blocks (on a narrow screen the rail's list too) stand on quiet ground
-      const vonal = `${Math.round(sinKep.getBoundingClientRect().bottom)}px`
+    if (mod === 'fej' && fejKep) {
+      // under the head's picture the world fades out where the still used to end, so the page's first blocks (on a narrow screen the rail's list too) stand on quiet ground
+      const vonal = `${Math.round(fejKep.getBoundingClientRect().bottom)}px`
       if (vonal !== vonalUtolso) root.style.setProperty('--alv-vonal', (vonalUtolso = vonal))
     }
     if (mod === 'dokk' && szabad) {
@@ -304,6 +337,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
       aktualis = uj
       fenyitMost()
     }
+    helyre(aktualis)
     jelolokHelyez()
   }
 
@@ -332,6 +366,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
   const kalibral = (): void => {
     const v = vilagObj
     const c = sinCelok()
+    // only the rail's line is fitted under labels; a still picture is the frame itself
     if (!v || !c || !fejKeret || performance.now() - gorgetve < 250) return
     const r0 = reszek.find((r) => r.i === 0)
     const r1 = reszek.find((r) => r.i === n - 1)
@@ -365,20 +400,50 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     }
   }
 
-  /** The rail's word for node `i`: its number and its name (the page's own jump link), and a package's price from its record panel. */
+  /** An element's text, one space between words, without the parts that match `kiveve` (the VAT words after a card's price). */
+  const tisztaSzoveg = (el: Element | null | undefined, kiveve?: string): string => {
+    if (!el) return ''
+    const t: string[] = []
+    const jar = (n: Node): void => {
+      if (n instanceof Element && kiveve && n.matches(kiveve)) return
+      if (n.nodeType === Node.TEXT_NODE) t.push(n.textContent ?? '')
+      n.childNodes.forEach(jar)
+    }
+    jar(el)
+    return t.join('').replace(/\s+/g, ' ').trim()
+  }
+
+  /**
+   * The page's own words for part `i`: the first line (the rail's number, or the card's kind), the name (the rail's jump link, or the card's heading) and the price (a package's record panel, or a
+   * card's price row without its VAT words), as the page prints them.
+   */
   const szoveg = (i: number): { szam: string; nev: string; ar: string | null } => {
     const li = sinElemek[i]
     const m = megallok.find((x) => x.resz === i)?.el
     const osszeg = m?.querySelector('.adl-ossz')?.textContent?.trim()
     const utotag = m?.querySelector('.adl-utotag')?.textContent?.trim()
+    const ar = osszeg ? (utotag ? `${osszeg} ${utotag}` : osszeg) : tisztaSzoveg(m?.querySelector('[data-alv-ar]'), '.bk-afa') || null
     return {
-      szam: li?.querySelector('.sin-sz')?.textContent?.trim() ?? String(i + 1).padStart(2, '0'),
-      nev: li?.querySelector('.sin-f')?.textContent?.trim() ?? '',
-      ar: osszeg ? (utotag ? `${osszeg} ${utotag}` : osszeg) : null,
+      szam: li ? (li.querySelector('.sin-sz')?.textContent?.trim() ?? String(i + 1).padStart(2, '0')) : tisztaSzoveg(m?.querySelector('[data-alv-fajta]')),
+      nev: li ? (li.querySelector('.sin-f')?.textContent?.trim() ?? '') : tisztaSzoveg(m?.querySelector('[data-alv-nev]')),
+      ar,
     }
   }
 
-  /** Builds the marker layer: a ring with its number on every node, and one tag for the lit node (built on the first report, so a page whose world never reports has none). */
+  /** A marker's click: the rail's own jump link (the same scroll and address the keyboard gets), or the stop's own address on a page without a rail. */
+  const ugrik = (i: number): void => {
+    const link = sinElemek[i]?.querySelector<HTMLAnchorElement>('a')
+    if (link) {
+      link.click()
+      return
+    }
+    const el = megallok.find((x) => x.resz === i)?.el
+    if (!el?.id) return
+    if (location.hash === `#${el.id}`) el.scrollIntoView({ block: 'start' })
+    else location.hash = el.id
+  }
+
+  /** Builds the marker layer: a ring on every part a stop lights (with the rail's number, where there is a rail), and one tag for the lit part (built on the first report, so a page whose world never reports has none). */
   const retegEpit = (): void => {
     if (reteg) return
     reteg = document.createElement('div')
@@ -386,6 +451,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     reteg.setAttribute('aria-hidden', 'true')
     reteg.hidden = true
     for (let i = 0; i < n; i++) {
+      if (!megallok.some((x) => x.resz === i)) continue
       const el = document.createElement('button')
       el.type = 'button'
       el.tabIndex = -1
@@ -393,10 +459,9 @@ export function vilagAloldalIndit(): VilagAloldal | null {
       el.setAttribute('data-i', String(i))
       const szam = document.createElement('span')
       szam.className = 'alv-szam'
-      szam.textContent = szoveg(i).szam
+      if (sinElemek[i]) szam.textContent = szoveg(i).szam
       el.append(szam)
-      // a click on a node is a click on the rail's own jump link (the same scroll and the same address the keyboard gets)
-      el.addEventListener('click', () => sinElemek[i]?.querySelector<HTMLAnchorElement>('a')?.click(), { signal })
+      el.addEventListener('click', () => ugrik(i), { signal })
       el.addEventListener('pointerenter', () => mutat(i), { signal })
       el.addEventListener('pointerleave', () => mutat(null), { signal })
       jelolok.push({ el, szam })
@@ -430,7 +495,14 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     }
   }
 
-  /** Places the rings on the nodes and the tag over the lit one (wide screens: in the free area; narrow ones: the rings only, cut to the window). None at the head, where the rail's labels stand. */
+  /** A part's marker place: a node's centre, a screen's anchor (the middle of its top edge; its box's top middle when the world gives none). */
+  const hely = (r: TargyReszlet | undefined): { x: number; y: number } | null => {
+    if (!r) return null
+    if (beallitas.jelolo === 'kozep') return kozep(r)
+    return r.horgony ?? { x: (r.doboz.x0 + r.doboz.x1) / 2, y: r.doboz.y0 }
+  }
+
+  /** Places the rings on the parts and the tag over the lit one (wide screens: in the free area; narrow ones: the rings only, cut to the window). None at the head, where the rail's labels stand. */
   const jelolokHelyez = (): void => {
     if (!vilagObj || reszek.length === 0) {
       if (reteg) reteg.hidden = true
@@ -449,17 +521,16 @@ export function vilagAloldalIndit(): VilagAloldal | null {
     // a window: the layer is cut to the window's part on screen, so the rings scroll away with it under the page's blocks
     const vh = root.clientHeight
     r.style.clipPath = mod === 'ablak' ? `inset(${Math.max(0, ter.y0)}px 0 ${Math.max(0, vh - ter.y1)}px 0)` : ''
-    for (const [i, j] of jelolok.entries()) {
-      const r = reszek.find((x) => x.i === i)
-      const h = r ? kozep(r) : null
+    for (const j of jelolok) {
+      const i = Number(j.el.getAttribute('data-i'))
+      const h = hely(reszek.find((x) => x.i === i))
       // a node out of the free area (under the veil, past the screen's edge) has no marker
       j.el.hidden = !h || h.x < ter.x0 || h.x > ter.x1 + RES.jobb
       if (!h) continue
       j.el.style.translate = `${Math.round(h.x)}px ${Math.round(h.y)}px`
       j.el.toggleAttribute('data-kiemelt', i === kiemelt)
     }
-    const rk = kiemelt === null ? undefined : reszek.find((x) => x.i === kiemelt)
-    const h = rk ? kozep(rk) : null
+    const h = kiemelt === null ? null : hely(reszek.find((x) => x.i === kiemelt))
     if (!cimke || mod !== 'dokk' || !h) {
       if (cimke) cimke.hidden = true
       return
@@ -533,7 +604,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
         if (lezart) return
         const v = m.keszit({
           hatter: true,
-          csomopontok: n,
+          ...(beallitas.targy === 'bizalom' ? { csomopontok: n } : {}),
           proba: window.__vilagProba,
           targyak,
           bezarva: () => queueMicrotask(kilep),
@@ -546,7 +617,7 @@ export function vilagAloldalIndit(): VilagAloldal | null {
         // the frame the page asked for while the world was on its way (the closures set it; the compiler cannot see that)
         const k = keretUtolso as { d: Doboz | null; kilog: boolean } | null
         if (k) v.keret(k.d, { azonnal: true, kilog: k.kilog })
-        v.allit(beallitas.p, true)
+        v.allit((pKuldott = megalloP(aktualis)), true)
         await v.megnyit()
         if (lezart) {
           csendben(() => v.megsemmisit())
