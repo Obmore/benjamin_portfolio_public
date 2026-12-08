@@ -1,12 +1,12 @@
-/* /megrendeles/ ("Csomagok és árak") on the shared layer: the page header, the lane and the footer come from jogi.css (which carries keret.css), the record panel from
-   elemek/adatlap.css, the contact end from elemek/cimmezo.css. This sheet holds only the page's own layout: the four taps of the lane, the right column of a package, the price table
+/* /megrendeles/ ("Csomagok és árak") on the shared layer: the page header and the footer come from jogi.css (which carries keret.css and the world's look), the record panel from
+   elemek/adatlap.css, the contact end from elemek/cimmezo.css. This sheet holds only the page's own layout: the right column of a package, the price table
    with its foot, the contact section's spacing. Colours only through the tokens, no theme selector, strokes only var(--lw) and 1 px. No rule of a shared component is overridden here;
    the section headings carry the shared `.h2` class (its rule belongs to the shared layer). Markup: src/site/pages/Csomagok.tsx. */
 
 @import "./jogi.css";
+@import "./aloldal/sin.css";
 @import "./elemek/adatlap.css";
 @import "./elemek/cimmezo.css";
-@import "./elemek/ugrasok.css";
 
 /* an anchor lands 24 px under the top of the viewport (the header is not sticky) */
 html { scroll-padding-top: 24px; }
@@ -18,18 +18,13 @@ html { scroll-padding-top: 24px; }
 .cs-mondat { max-width: 640px; margin: 0 0 40px; font-weight: 500; color: var(--tinta); }
 .nb, .cs-nb { white-space: nowrap; }   /* .nb: the compounds of headings (src/site/kotojeles.ts); .cs-nb: an amount with its suffix, a date */
 
-/* a package: the tap, the panel and, beside it from 1180 px (under it below), what the plate does not state */
+/* a package: the panel and, beside it from 1180 px (under it below), what the plate does not state */
 .cs-sor + .cs-sor { margin-top: 96px; }
 .cs-sor { align-items: start; }
 .in > .cs-par { grid-column: 2 / -1; grid-row: 1; min-width: 0; display: grid; row-gap: 32px; }
 .cs-par > .adl { min-width: 0; }
 /* the panel keeps its own height beside the longer text column (no empty panel face) */
 @media (min-width: 1180px) { .cs-par { grid-template-columns: 466px minmax(0, 1fr); column-gap: 24px; row-gap: 0; align-items: start; } }
-
-/* the tap: from the lane's node, level, to the entry square's left edge (the square is the panel's .adl-bel, 18.5 px under the panel top (1.5 px border, 17 px to the square centre), its left edge 8 px outside the panel);
-   the node sits on the lane at the square's height */
-.in > .cs-tap { grid-column: 1; grid-row: 1; position: relative; display: block; height: var(--lw); margin: calc(18.5px - var(--lw) / 2) -15.5px 0 50%; background: var(--jel); }
-.cs-tap::before { content: ""; position: absolute; left: 0; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--jel); }
 
 /* the right column: the carrying sentence, the fact rows, the prose, the row's one text link; at most 640 px, on the paper */
 .cs-szov { min-width: 0; max-width: 640px; }
@@ -90,8 +85,6 @@ html { scroll-padding-top: 24px; }
   .cs-sec { padding-top: 64px; }
   .cs-mondat { margin-bottom: 32px; }
   .cs-sor + .cs-sor { margin-top: 64px; }
-  /* the lane is at x 24 on a phone, 8 px right of the lane column's centre; the panel starts 12 px right of the column */
-  .in > .cs-tap { margin: calc(18.5px - var(--lw) / 2) -3.5px 0 calc(50% + 8px); }
   .cs-tenyek > div { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
   .cs-kapcs { padding-bottom: 48px; }
   /* each service a block: the name, then price and VAT mark on one baseline at the right, then the text */
@@ -111,6 +104,3 @@ html { scroll-padding-top: 24px; }
   .cs-tabla tr.cs-fej.cs-al { padding-left: 16px; }
 }
 
-@media print {
-  .in > .cs-tap { display: none; }
-}

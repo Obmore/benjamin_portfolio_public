@@ -113,14 +113,14 @@ test.describe('/megrendeles/', () => {
     const names = await page.locator('.adl-gomb').evaluateAll((as) => as.map((a) => (a.getAttribute('aria-label') ?? a.textContent ?? '').trim()))
     expect(new Set(names).size).toBe(4)
     expect(names).toEqual(SEGMENTS.map((s) => s.adat.hos.gomb.felirat))
-    // The right column: the carrying sentence, the four fact rows in the label voice, the row's text link.
+    // The right column: the carrying sentence, the four fact rows in the world's label voice (mono, 500), the row's text link.
     for (const { id, adat } of SEGMENTS) {
       const col = page.locator(`#szolgaltatas-${id}`).locator('xpath=following-sibling::div[contains(@class,"cs-szov")]')
       await expect(col.locator('.cs-hos')).toHaveText(adat.hos.cim)
       await expect(col.locator('.cs-tenyek dt')).toHaveText(Object.values(CSOMAGOK_OLDAL.tenyek))
       await expect(col.locator('.cs-tenyek dd').first()).toHaveText(adat.hos.kinek)
       for (const m of adat.csomagMondatok) await expect(col).toContainText(m.replace(/\s+/g, ' '))
-      expect(await col.locator('.cs-tenyek dt').first().evaluate((e) => getComputedStyle(e).fontWeight)).toBe('700')
+      expect(await col.locator('.cs-tenyek dt').first().evaluate((e) => [getComputedStyle(e).fontWeight, getComputedStyle(e).fontFamily.includes('Martian Mono')])).toEqual(['500', true])
     }
     await expect(page.locator('#szolgaltatas-gepkonyv ~ .cs-szov .cs-nb')).toHaveText(['2027. január 20-tól'])
   })
@@ -257,13 +257,13 @@ test.describe('/megrendeles/', () => {
     })
   }
 
-  test('arrival at a panel: only its entry square is filled; at a table service: that service sits on the second paper and no tap is drawn', async ({ page }) => {
+  test('arrival at a panel: it is the target and in view (the old entry squares are not drawn, no tap); at a table service: that service sits on the second paper', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await gotoOrder(page, '#szolgaltatas-gepkonyv')
-    const fills = await page.locator('.adl-bel').evaluateAll((e) => e.map((x) => getComputedStyle(x).backgroundColor))
-    expect(fills.filter((c) => c !== 'rgba(0, 0, 0, 0)')).toHaveLength(1)
-    expect(fills[1]).not.toBe('rgba(0, 0, 0, 0)')
-    await expect(page.locator('.cs-tap')).toHaveCount(4)
+    expect(await page.evaluate(() => document.querySelector(':target')?.id)).toBe('szolgaltatas-gepkonyv')
+    await expect(page.locator('#szolgaltatas-gepkonyv')).toBeInViewport()
+    expect(await page.locator('.adl-bel').evaluateAll((e) => e.every((x) => getComputedStyle(x).display === 'none'))).toBe(true)
+    await expect(page.locator('.cs-tap')).toHaveCount(0)
     await gotoOrder(page, '#szolgaltatas-adatok')
     // one unbroken face on the row group (not patches on the cells), as wide as the table's rules
     const bg = await page.locator('#szolgaltatas-adatok').evaluate((e) => getComputedStyle(e).backgroundColor)
@@ -271,44 +271,19 @@ test.describe('/megrendeles/', () => {
     expect(await page.locator('#szolgaltatas-adatok :is(th, td)').evaluateAll((es) => es.every((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')), 'the cells carry no patches').toBe(true)
     expect(await page.evaluate(() => Math.abs(document.getElementById('szolgaltatas-adatok')!.getBoundingClientRect().width - document.querySelector('.cs-tabla')!.getBoundingClientRect().width)), 'rule to rule').toBeLessThanOrEqual(0.5)
     expect(bg).not.toBe(other)
-    expect(await page.locator('.adl-bel').evaluateAll((e) => e.every((x) => getComputedStyle(x).backgroundColor === 'rgba(0, 0, 0, 0)'))).toBe(true)
     // A malformed hash does not stop the page's script: the Téma key still opens.
     await page.goto(`${ORDER_PATH}#%E0%A4%A`, { waitUntil: 'networkidle' })
     await expect(page.locator('.tkey')).toBeEnabled()
   })
 
-  test('P12: one unbroken line, four taps plus the contact station\'s; each tap ends flush on its panel\'s entry square (0 px) at the square\'s height, the node on the lane; every tap is 12 px or more from any text', async ({ page }) => {
+  test('P12 (the world\'s look, 2026-12-07): no line, no tap; the contact end draws no tap, node or terminal, only its answered underline', async ({ page }) => {
     for (const width of [360, 727, 1280]) {
       await page.setViewportSize({ width, height: 900 })
       await gotoOrder(page)
-      await expect(page.locator('.cs-tap')).toHaveCount(4)
+      await expect(page.locator('.cs-tap, .sp-l, .hdr .lane')).toHaveCount(0)
       await expect(page.locator('.cmz-svg .cmz-nod')).toHaveCount(1)
-      const m = await page.evaluate(() => {
-        const lane = document.querySelector('.hdr .lane')!.getBoundingClientRect()
-        const spine = document.querySelector('.sp-l .sp')!.getBoundingClientRect()
-        const taps = [...document.querySelectorAll('.cs-tap')].map((t) => {
-          const r = t.getBoundingClientRect()
-          const sq = t.closest('.cs-sor')!.querySelector('.adl-bel')!.getBoundingClientRect()
-          const texts: DOMRect[] = []
-          const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
-          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            if (!n.textContent?.trim()) continue
-            const range = document.createRange()
-            range.selectNodeContents(n)
-            for (const q of range.getClientRects()) texts.push(q)
-          }
-          const dist = (a: DOMRect, b: DOMRect) => Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0))
-          return { right: r.right, left: r.left, cy: r.top + r.height / 2, sqLeft: sq.left, sqCy: sq.top + sq.height / 2, minText: Math.min(...texts.map((q) => dist(r, q))) }
-        })
-        return { laneX: lane.left + lane.width / 2, spineX: spine.left + spine.width / 2, taps }
-      })
-      expect(Math.abs(m.laneX - m.spineX), 'the spine runs through the lane').toBeLessThanOrEqual(1.5)
-      for (const t of m.taps) {
-        expect(Math.abs(t.right - t.sqLeft), `tap end meets the square at ${width}`).toBeLessThanOrEqual(0.5)
-        expect(Math.abs(t.cy - t.sqCy)).toBeLessThanOrEqual(0.5)
-        expect(Math.abs(t.left - m.laneX), 'the tap starts on the lane').toBeLessThanOrEqual(1.5)
-        expect(t.minText, 'a tap keeps 12 px from any text').toBeGreaterThanOrEqual(12)
-      }
+      const shown = await page.locator('.cmz-svg > *').evaluateAll((es) => es.filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getAttribute('class')))
+      expect(shown, `nothing of the line is drawn at ${width}`).toEqual([])
     }
   })
 
@@ -348,11 +323,9 @@ test.describe('/megrendeles/', () => {
         clipped: [...document.querySelectorAll('.adl-gomb, .adl-link, .cs-tabla th, .cs-tabla td.cs-ar, .cs-link a, .cmz-gomb')]
           .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
           .map((e) => `${e.className}:${e.textContent?.slice(0, 24)}`),
-        tapsOut: [...document.querySelectorAll('.cs-tap')].some((e) => e.getBoundingClientRect().left < -0.5),
       }))
       expect(m.sw, `scrollWidth at ${width}`).toBeLessThanOrEqual(m.cw)
       expect(m.clipped, `clipped at ${width}`).toEqual([])
-      expect(m.tapsOut).toBe(false)
     }
   })
 
@@ -425,14 +398,14 @@ test.describe('/megrendeles/', () => {
     expect(scripts.some((s) => /fooldal-|jel-|mount-/.test(s))).toBe(false)
   })
 
-  test('P13: the header boxes equal those of /impresszum/ (mark, every link, key) at 320, 360, 727 and 1280 px; the current mark changes no link width', async ({ page }) => {
+  test('P13: the bar\'s boxes equal those of /impresszum/ (the name, every link\'s row and height, the key) at 320, 360, 727 and 1280 px; only the current link is wider (its dot)', async ({ page }) => {
     const read = () =>
       page.evaluate(() => {
         const box = (e: Element) => {
           const r = e.getBoundingClientRect()
           return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 2) / 2)
         }
-        return { mark: box(document.querySelector('.hdr .mklink')!), links: [...document.querySelectorAll('.hdr nav a')].map(box), key: box(document.querySelector('.hdr .tkey')!) }
+        return { mark: box(document.querySelector('.al-sav .al-marka')!), links: [...document.querySelectorAll('.al-nav a')].map(box), key: box(document.querySelector('.al-sav .tkey')!) }
       })
     for (const width of [320, 360, 727, 1280]) {
       await page.setViewportSize({ width, height: 900 })
@@ -441,17 +414,13 @@ test.describe('/megrendeles/', () => {
       const legal = await read()
       await gotoOrder(page)
       const here = await read()
-      expect(here.mark, `mark at ${width}`).toEqual(legal.mark)
+      expect(here.mark, `name at ${width}`).toEqual(legal.mark)
       expect(here.key, `key at ${width}`).toEqual(legal.key)
-      // Below 727 px the current mark is width-neutral: every link box, the current one included, equals the legal page's. From 727 px the mark is the node before the label, so the
-      // current link is that much wider and the ones before it shift; every link keeps its row and height, and every other link its width.
-      if (width < 727) expect(here.links, `every link box, the current one included, at ${width}`).toEqual(legal.links)
-      else {
-        here.links.forEach((l, i) => {
-          expect([l[1], l[3]], `link ${i} row at ${width}`).toEqual([legal.links[i][1], legal.links[i][3]])
-          if (i !== 1) expect(l[2], `link ${i} width at ${width}`).toBe(legal.links[i][2])
-        })
-      }
+      // The current mark is the world's dot before the label (at every width), so the current link is that much wider; every link keeps its row and height, and every other link its width.
+      here.links.forEach((l, i) => {
+        expect([l[1], l[3]], `link ${i} row at ${width}`).toEqual([legal.links[i][1], legal.links[i][3]])
+        if (i !== 1) expect(l[2], `link ${i} width at ${width}`).toBe(legal.links[i][2])
+      })
     }
   })
 
@@ -465,13 +434,13 @@ test.describe('/megrendeles/', () => {
     await expect((await temaMenuNyit(page)).locator('input[value="sotet"]')).toBeChecked()
   })
 
-  test('P20: print shows no line, no tap, no header, no footer, no key', async ({ page }) => {
+  test('P20: print shows no ground, no picture, no header, no footer, no key', async ({ page }) => {
     await gotoOrder(page)
     await page.emulateMedia({ media: 'print' })
-    for (const sel of ['.sp-l', '.cs-tap', 'header', 'footer']) expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).display), sel).toBe('none')
+    for (const sel of ['.al-talaj', '.sin-svg', 'header', 'footer']) expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).display), sel).toBe('none')
   })
 
-  test('readable and laid out without script: the same panels, the four taps drawn, the key hidden, the address and both links working', async ({ browser }) => {
+  test('readable and laid out without script: the same panels and rail links, the key hidden, the address and both links working', async ({ browser }) => {
     const on = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const off = await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })
     // Only protocol-level APIs below (boundingBox, expect on a locator): page.evaluate does not run with JavaScript off in every engine.
@@ -479,15 +448,13 @@ test.describe('/megrendeles/', () => {
       const page = await ctx.newPage()
       await page.goto(ORDER_PATH, { waitUntil: 'networkidle' })
       const out: number[][] = []
-      for (const sel of ['.adl', '.cs-tap', '.cs-szov']) for (const l of await page.locator(sel).all()) { const b = (await l.boundingBox())!; out.push([Math.round(b.x), Math.round(b.width)]) }
+      for (const sel of ['.adl', '.sin-a', '.cs-szov']) for (const l of await page.locator(sel).all()) { const b = (await l.boundingBox())!; out.push([Math.round(b.x), Math.round(b.width)]) }
       return { page, out }
     }
     const a = await boxes(on)
     const b = await boxes(off)
-    expect(b.out).toHaveLength(12)
+    expect(b.out).toHaveLength(14)
     expect(b.out).toEqual(a.out)
-    await expect(b.page.locator('.cs-tap')).toHaveCount(4)
-    for (const l of await b.page.locator('.cs-tap').all()) expect((await l.boundingBox())!.width, 'a tap is drawn').toBeGreaterThan(10)
     await expect(b.page.locator('.tkey')).toHaveCSS('visibility', 'hidden')
     await expect(b.page.locator('.cmz-kc')).toHaveCSS('display', 'none')
     await expect(b.page.locator('#kapcsolat-email')).toHaveAttribute('href', `mailto:${EMAIL}`)
@@ -524,7 +491,7 @@ test.describe('/megrendeles/', () => {
     await expect(mailLink).toHaveAttribute('data-esemeny', 'email')
     expect(subject((await mailLink.getAttribute('href'))!), 'the approved subject').toBe(CSOMAGOK_KAPCSOLAT.targy)
     expect(CSOMAGOK_KAPCSOLAT.targy).toBe('Megrendelés')
-    await expect(page.locator('.hdr nav a', { hasText: 'Kapcsolat' })).toHaveAttribute('href', '#kapcsolat')
+    await expect(page.locator('.al-nav a', { hasText: 'Kapcsolat' })).toHaveAttribute('href', '#kapcsolat')
     await expect(talk).toHaveCount(1)
     await expect(talk).toHaveAttribute('data-esemeny', 'hivas')
     expect(subject((await talk.getAttribute('href'))!)).toBe(HIVAS_LEVEL.targy)
@@ -865,8 +832,8 @@ test.describe('/megrendeles/', () => {
     await page.goto('/', { waitUntil: 'networkidle' })
     await expect(page.locator('a[href="/megrendeles/"]')).toHaveCount(3) // header, partners section, and the world-only Bemutatók stop
     await gotoOrder(page)
-    await expect(page.locator('.hdr nav a[href="/megrendeles/"]')).toHaveText('Csomagok')
+    await expect(page.locator('.al-nav a[href="/megrendeles/"]')).toHaveText('Csomagok')
     // The header marks this page current: waits for the shared header's current-page input (A2); fails until then.
-    await expect(page.locator('.hdr nav a[href="/megrendeles/"]')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.al-nav a[href="/megrendeles/"]')).toHaveAttribute('aria-current', 'page')
   })
 })

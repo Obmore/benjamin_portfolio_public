@@ -1,32 +1,15 @@
 /* The pages that have no home-page content: the legal pages (/impresszum/, /aszf/, /adatkezeles/, /en/imprint/) and 404.
-   Design system 3.4, 5.3, 5.15, 5.16, 5.19: the shared header and footer (keret.css), one unbroken signal line from the OB mark to the earth symbol,
-   the page header in its legal form, prose at 640 px, fact rows, and for 404 the fault lamp with its one tap. Colours: src/site/fooldal/jel-tokens.css only. */
+   Design system 5.3, 5.15, 5.16, 5.19: the shared header and footer (keret.css), the page header in its legal form, prose at 640 px, fact rows, and for 404 the fault lamp.
+   Every subpage (these and /megrendeles/, /munkaim/, which import this sheet) takes the world's look on top: src/site/aloldal/aloldal.css. Colours: src/site/fooldal/jel-tokens.css only. */
 
 @import "./keret.css";
+@import "./aloldal/aloldal.css";
 
 html { scroll-padding-top: 0; }
-/* the page is at least one viewport tall and the footer sits at its bottom, so the line always runs to the earth */
+/* the page is at least one viewport tall and the footer sits at its bottom */
 .page.al { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .al > main { position: relative; flex: 1 0 auto; }
 .al > footer { flex: none; }
-
-/* The line (3.4): from the mark's lower edge, from a plain node, straight to the earth. The header is 76 px tall (28 px above the 48 px switch row) and the mark
-   44 px, centred in that row, so it ends 2 px above the header's end; on a phone 16 px above, 48 px, 32 px mark, 8 px. The stretch inside <main> starts there
-   (negative top), the last stretch is the stem inside the earth (keret.css .earth, below) and the three meet without a gap. */
-.sp-l { position: absolute; left: 0; right: 0; top: -2px; bottom: 0; pointer-events: none; z-index: 1; }
-.sp-l .in { height: 100%; grid-template-rows: 100%; padding-top: 0; padding-bottom: 0; }
-.sp-l .in > .sp { grid-column: 1; grid-row: 1; justify-self: center; position: relative; width: var(--lw); height: 100%; background: var(--jel); }
-.sp::before { content: ""; position: absolute; top: -5px; left: 50%; margin-left: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--jel); }   /* a plain node where the line leaves the mark */
-@media (max-width: 726px) { .sp-l { top: -8px; } }
-.earth svg { position: absolute; top: 0; left: 50%; margin-left: -32px; overflow: visible; }
-.earth .en { display: none; margin-left: -14px; }
-.earth .stem { position: absolute; left: 50%; width: var(--lw); margin-left: calc(var(--lw) / -2); top: calc(-49px - var(--em, 0px)); height: calc(65px + var(--em, 0px)); background: var(--jel); }
-@media (max-width: 726px) {
-  .earth .ew { display: none; } .earth .en { display: block; }
-  .earth .stem { top: -41px; height: calc(41px + 14.24px); margin-left: calc(var(--lw) / -2 + 8px); }
-  .earth .en { margin-left: -6px; }   /* the lane is at x 24 on a phone: the earth and the line move with the mark */
-  .sp-l .in > .sp { left: 8px; }
-}
 
 /* Page header, legal form (5.3): the H1 in columns 2-8, the date line, on the imprint the one link to the other language */
 .ph .in { padding-top: 44px; }
@@ -79,13 +62,9 @@ html { scroll-padding-top: 0; }
 .tenyek .nb { white-space: nowrap; }
 @media (max-width: 726px) { .tenyek > div { grid-template-columns: minmax(0, 1fr); row-gap: 4px; } }
 
-/* 404 (5.19): the fault lamp the line asks; one level tap from the spine into the lamp's left edge, nothing else */
+/* 404 (5.19): the fault lamp and its label over the heading */
 .hiba .in { padding-top: 44px; }
 .hiba .in > * { grid-column: 2 / 9; }
-.hiba .in > .hiba-csap { grid-column: 1; grid-row: 1; align-self: center; position: relative; height: 0; }
-.hiba-csap::before { content: ""; position: absolute; top: calc(var(--lw) / -2); left: 50%; right: calc(-1 * var(--hiba-res, 24px)); height: var(--lw); background: var(--jel); }
-.hiba-csap::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--jel); }
-.hiba .in > .hiba-sor { grid-row: 1; }
 .hiba-sor { position: relative; display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .hiba-lampa { width: 12px; height: 12px; flex: none; border: var(--w-e) solid var(--tinta); border-radius: 50%; background: var(--jel); box-sizing: border-box; }
 .hiba-jel { font-size: 14px; line-height: 19px; font-weight: 700; font-stretch: 68%; text-transform: uppercase; letter-spacing: .02em; color: var(--tinta); }
@@ -94,15 +73,15 @@ html { scroll-padding-top: 0; }
 .hiba-vissza { margin: 24px 0 0; }
 /* the 404 stack (src/site/retegek/): shown only once its own stylesheet is in (it needs the script too) */
 .rt-404 { display: none; }
-@media (max-width: 726px) { .hiba .in { padding-top: 28px; } .hiba .in > * { grid-column: 2; } .hiba .in > .hiba-csap { grid-column: 1; } .hiba { --hiba-res: 12px; } }
+@media (max-width: 726px) { .hiba .in { padding-top: 28px; } .hiba .in > * { grid-column: 2; } }
 
 /* The footer's entry for the page one stands on is plain ink text, not a link (5.16) */
 .fdata li > span { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); }
 
-/* Print (5.19): a contract gets printed: text in black on white, without the grain, the line, the switch and the footer */
+/* Print (5.19): a contract gets printed: text in black on white, without the grain, the world's ground and pictures, the header and the footer */
 @media print {
   html, body, .tsec { background: none !important; }
   .jel-oldal, .jel-oldal * { color: initial !important; }
-  .ugras, header, footer, .sp-l { display: none !important; }
+  .ugras, header, footer, .al-talaj, .gk, .ps, .sin-svg { display: none !important; }
   .pr-szoveg a:not(.lnk) { text-decoration: underline; }
 }

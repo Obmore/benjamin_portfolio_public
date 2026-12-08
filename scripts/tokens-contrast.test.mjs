@@ -225,27 +225,39 @@ forPalettes((palette) => {
   }
 })
 
-// UI PR 1: the halo behind the /munkaim/ headline (src/site/munkaim.css, --halop) is the red pen at that strength over the paper, in the dark theme only (the light page stays flat).
-// The soft ink, the ink and the accent word (the pen as large type, 3:1) stay legible on the strongest face of the wash, which is the colour at full strength over the dark paper.
+// The subpages' ground (src/site/aloldal/aloldal.css, concept B 2026-12-07; it replaced the /munkaim/ halo of UI PR 1): the signal pen's glow over the paper, with the bokeh discs of
+// the same sheet on top. Text stands anywhere on it, so the soft ink, the ink, the link blue and the accent word (the pen as large type, 3:1) are held on the strongest face: the glow
+// at its full strength over the darker paper of the two, with the densest disc stacked on it, in both themes of every palette.
 const munkaimCss = fs.readFileSync(path.join(root, 'src/site/munkaim.css'), 'utf8')
-const halo = {
-  light: /:root \{ --halop: (\d+)%; \}/.exec(munkaimCss)?.[1],
-  dark: /:root\[data-tema="sotet"\] \{ --halop: (\d+)%; \}/.exec(munkaimCss)?.[1],
-  media: /@media \(prefers-color-scheme: dark\) \{ :root:not\(\[data-tema\]\) \{ --halop: (\d+)%; \} \}/.exec(munkaimCss)?.[1],
+const aloldalCss = fs.readFileSync(path.join(root, 'src/site/aloldal/aloldal.css'), 'utf8')
+const talajSzam = (rule, name) => {
+  const m = new RegExp(`${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{[^}]*--${name}: ([.\\d]+)%?;`).exec(aloldalCss)
+  assert.ok(m, `${rule} sets --${name} in aloldal.css`)
+  return Number(m[1])
 }
+const talaj = Object.fromEntries(['light', 'dark'].map((theme) => {
+  const rule = theme === 'light' ? ':root' : ':root[data-tema="sotet"]'
+  return [theme, { izzas: talajSzam(rule, 'vk-izzas') / 100, boke: talajSzam(rule, 'vk-boke') }]
+}))
 const over = (fg, bg, alpha) => '#' + [0, 1, 2].map((i) => Math.round(parseInt(fg.slice(1 + i * 2, 3 + i * 2), 16) * alpha + parseInt(bg.slice(1 + i * 2, 3 + i * 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('')
-test('UI 1: the halo is 0 in the light theme and the same strength in both dark rules (stored choice and system)', () => {
-  assert.equal(halo.light, '0')
-  assert.ok(halo.dark && Number(halo.dark) > 0 && Number(halo.dark) <= 20, `dark strength ${halo.dark}`)
-  assert.equal(halo.media, halo.dark)
+test('ground: the glow is drawn from the theme number, the system dark rule repeats the stored dark choice, and the bokeh discs are at most 14 %', () => {
+  assert.match(aloldalCss, /color-mix\(in srgb, var\(--jel\) var\(--vk-izzas\), transparent\)/)
+  for (const name of ['vk-izzas', 'vk-boke']) assert.equal(talajSzam(':root:not([data-tema])', name), talajSzam(':root[data-tema="sotet"]', name), name)
+  // every disc of the ground's ::after (both lists: the wide and the upright screen), the pen's share of each
+  const discs = [...aloldalCss.matchAll(/\.al-talaj::after \{[^}]*\}/g)].flatMap((m) => [...m[0].matchAll(/radial-gradient\(circle [^,]+, color-mix\(in srgb, var\(--jel\) ([.\d]+)%, transparent\)/g)].map((d) => Number(d[1])))
+  assert.ok(discs.length >= 10, `the discs are found (${discs.length})`)
+  assert.ok(Math.max(...discs) <= 14, `max ${Math.max(...discs)} %`)
 })
 forPalettes((palette) => {
-  for (const [label, fg, min] of [['soft ink', 'tinta-halk', 4.5], ['ink', 'tinta', 4.5], ['the signal pen (the accent word, large type)', 'jel', 3]]) {
-    test(`UI 1 (${palette}, dark): ${label} on the strongest face of the halo is at least ${min}`, () => {
-      const face = over(jelToken('dark', 'jel', palette), jelToken('dark', 'papir', palette), Number(halo.dark) / 100)
-      const ratio = contrast(jelToken('dark', fg, palette), face)
-      assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
-    })
+  for (const theme of ['light', 'dark']) {
+    for (const [label, fg, min] of [['soft ink', 'tinta-halk', 4.5], ['ink', 'tinta', 4.5], ['link blue', 'kezel', 4.5], ['the signal pen (the accent word, large type)', 'jel', 3]]) {
+      test(`ground (${palette}, ${theme}): ${label} on the strongest face of the ground is at least ${min}`, () => {
+        const jel = jelToken(theme, 'jel', palette)
+        const face = over(jel, over(jel, jelToken(theme, 'papir-2', palette), talaj[theme].izzas), 0.14 * talaj[theme].boke)
+        const ratio = contrast(jelToken(theme, fg, palette), face)
+        assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
+      })
+    }
   }
 })
 test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pair as link blue on the sheet), in both themes of every palette', () => {

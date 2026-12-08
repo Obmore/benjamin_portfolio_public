@@ -1,0 +1,27 @@
+/* /megrendeles/ in the world's look (./aloldal.css): the rail still's jump links. Imported by src/site/csomagok.css only. Tokens only; nothing here moves. */
+
+/* /megrendeles/: the Bizalom rail. From 1024 px each jump link stands over its marker (its box runs down to the marker, so the marker is part of the link); below 1024 px the links are a
+   vertical rail of their own under the picture, a ring before each. --x, --y, --ky, --d: ./Vilagkep.tsx (the picture's geometry from ./rajz.ts). */
+.sin { position: relative; margin-top: 40px; container-type: inline-size; }
+.sin-lista { margin: 0; padding: 0; list-style: none; }
+.jel-oldal .sin-a { color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 11px; line-height: 16.8px; letter-spacing: .12em; text-transform: uppercase; }
+.sin-sz { color: var(--tinta-halk); font-size: 10px; letter-spacing: .14em; }
+.sin-a:hover .sin-f { text-decoration: underline; text-decoration-color: var(--jel); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (min-width: 1024px) {
+  .sin { margin-top: 56px; }
+  .sin-lista { position: absolute; inset: 0; }
+  .sin-lista > li { position: absolute; left: var(--x); top: calc(var(--y) + 18px); width: calc(var(--d) - 8px); transform: translate(-50%, -100%); display: flex; justify-content: center; }
+  .sin-a { display: flex; flex-direction: column; align-items: center; padding: 6px 0 calc(var(--ky) + 18px); text-align: center; }
+  .jel-oldal .sin-a:focus-visible { border-radius: 12px; }
+}
+/* 1024 to 1279 px: a marker's share is 115 to 145 px; the longest word ("szolgáltatások") is 126 px at the full size, 112 px at this one */
+@media (min-width: 1024px) and (max-width: 1279px) { .jel-oldal .sin-a { font-size: 10px; letter-spacing: .1em; } }
+@media (max-width: 1023px) {
+  .sin { margin-top: 24px; }
+  .sin-lista { position: relative; margin-top: 8px; padding-left: 36px; }
+  .sin-lista::before { content: ""; position: absolute; left: 13px; top: 22px; bottom: 22px; width: 2px; background: var(--jel); box-shadow: 0 0 10px var(--jel); }
+  .sin-lista > li { position: relative; }
+  .sin-lista > li::before { --vk-elo: color-mix(in srgb, var(--jel-forro) var(--vk-ej), var(--tinta)); content: ""; position: absolute; left: -31px; top: 14px; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--vk-elo); border-radius: 50%; background: radial-gradient(circle, var(--vk-elo) 0 3px, var(--papir) 3.5px); box-shadow: 0 0 10px color-mix(in srgb, var(--jel) 60%, transparent); pointer-events: none; }
+  .jel-oldal .sin-a { display: flex; align-items: center; min-height: 44px; font-size: 12px; }
+  .sin-sz { display: none; }
+}

@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test'
 
-// The shared header's row (the OB mark, three links, the "Téma" key) at every width that has ever been a boundary: the links never touch or run under the
+// The home page's plain-view header row (the OB mark, three links, the "Téma" key) at every width that has ever been a boundary: the links never touch or run under the
 // key, whatever the platform's font width. Measured on the boxes: from 727 px the last link's text is at least 32 px from the key's outline, from 390 to
 // 726 px at least 12 px (the key is its swatch and its word on one line, 7 px of padding each side), below 390 px the key is the swatch alone in a 44 x 44 px key; always at
-// least 44 x 44 px, with its accessible name unchanged and the focus ring not reaching a link, in both themes, on the home page, the page of the shared layer, a legal page and 404.
+// least 44 x 44 px, with its accessible name unchanged and the focus ring not reaching a link, in both themes. The other pages carry the world's bar instead (below).
 const WIDTHS = [...new Set([...Array.from({ length: 9 }, (_, i) => 320 + i * 10), 359, 360, 726, 727, 768, 800, 824, 1024, 1180, 1279, 1280])].sort((a, b) => a - b)
-const PAGES = ['/', '/megrendeles/', '/munkaim/', '/impresszum/', '/en/imprint/', '/nincs-ilyen', '/a/b/c/']
+const PAGES = ['/']
+const SUBPAGES = ['/megrendeles/', '/munkaim/', '/impresszum/', '/en/imprint/', '/nincs-ilyen', '/a/b/c/']
 const MIN_GAP = (width: number) => (width >= 727 ? 32 : 12)
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -87,8 +88,8 @@ for (const scheme of ['light', 'dark'] as const) {
   }
 }
 
-// The current mark never changes a link's width. On the phone the mark is the 2 px underline in the ::after place, which takes no room: each header link is exactly as
-// wide on the home page with a current section (aria-current="location") as on a subpage where no link is current, and as wide with aria-current set by hand as without it.
+// The current mark never changes a link's width on the home page's plain view. On the phone the mark is the 2 px underline in the ::after place, which takes no room: each header link is
+// exactly as wide with a current section (aria-current="location") as with none, and as wide with aria-current set by hand as without it.
 for (const width of [320, 360]) {
   test(`header links are as wide with aria-current as without it at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
@@ -98,9 +99,7 @@ for (const width of [320, 360]) {
     await page.evaluate(() => document.getElementById('munkak')!.scrollIntoView())
     await expect(page.locator('.hdr nav a[aria-current]')).toHaveCount(1)
     const withCurrent = await widths()
-    await page.goto('/impresszum/')
-    await page.evaluate(() => document.fonts.ready)
-    await expect(page.locator('.hdr nav a[aria-current]')).toHaveCount(0)
+    await page.evaluate(() => document.querySelector('.hdr nav a[aria-current]')!.removeAttribute('aria-current'))
     const without = await widths()
     expect(withCurrent.map(([t]) => t)).toEqual(without.map(([t]) => t))
     expect(withCurrent.map(([, w]) => w)).toEqual(without.map(([, w]) => w))
@@ -112,3 +111,93 @@ for (const width of [320, 360]) {
     }
   })
 }
+
+// The other pages' header is the world's bar (concept B, 2026-12-07; src/site/aloldal/aloldal.css): the name with its dot, the three links in mono, the "Téma" pill. From 727 px one row, the links
+// at least 12 px clear of the pill (and of its focus ring); below 727 px the name and the pill share the first row and the links are spread over a second one. At every width and in both themes:
+// no horizontal overflow, the links on one row, the pill whole (its swatch and its word, at least 44 px high), its name unchanged, the name's link at least 44 px high and clear of the pill;
+// a wider platform font (4 % more letter space) never puts a link under the pill.
+for (const scheme of ['light', 'dark'] as const) {
+  for (const url of SUBPAGES) {
+    test(`the world's bar: links clear of the "Téma" pill at every width, ${url}, ${scheme}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: 400, height: 800 } })
+      const page = await ctx.newPage()
+      await page.goto(url)
+      await page.evaluate(() => document.fonts.ready)
+      await expect(page.locator('.tkey')).toBeEnabled()
+      await expect(page.locator('header.al-sav .al-marka')).toHaveAttribute('href', '/')
+      const measure = () => page.evaluate(() => {
+        const links = [...document.querySelectorAll<HTMLElement>('.al-nav a')]
+        const key = document.querySelector<HTMLElement>('.tkey')!.getBoundingClientRect()
+        const name = document.querySelector<HTMLElement>('.al-marka')!.getBoundingClientRect()
+        const label = document.querySelector<HTMLElement>('.tkey .tk-l')!
+        const lg = document.createRange()
+        lg.selectNodeContents(label)
+        const labelLines = new Set([...lg.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size
+        const boxes = links.map((l) => l.getBoundingClientRect())
+        const under = boxes.map((r) => r.top < key.bottom && r.bottom > key.top && r.right > key.left && r.left < key.right)
+        const cs = getComputedStyle(document.querySelector('.tkey')!)
+        return {
+          rows: new Set(boxes.map((r) => Math.round(r.top))).size,
+          sameRow: boxes.every((r) => Math.abs(r.top + r.height / 2 - (key.top + key.height / 2)) < 2),
+          gap: key.left - boxes[boxes.length - 1]!.right,
+          ring: parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset) || 0,
+          under,
+          keyW: key.width,
+          keyH: key.height,
+          labelShown: getComputedStyle(label).display !== 'none',
+          labelLines,
+          keyName: document.querySelector('.tkey')!.getAttribute('aria-label'),
+          nameH: name.height,
+          nameClear: name.right <= key.left,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        }
+      })
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.locator('.tkey').focus({ timeout: 5000 })
+        const m = await measure()
+        expect(m.overflow, `${url} ${width}: horizontal overflow`).toBeLessThanOrEqual(0)
+        expect(m.rows, `${url} ${width}: the links stay on one row`).toBe(1)
+        expect(m.under, `${url} ${width}: no link under the pill`).toEqual([false, false, false])
+        expect(m.labelShown && m.labelLines === 1, `${url} ${width}: the pill shows its swatch and its word on one line`).toBe(true)
+        expect(m.keyH, `${url} ${width}: the pill is 44 px high`).toBeGreaterThanOrEqual(44)
+        expect(m.keyW, `${url} ${width}: the pill is at least 44 px wide`).toBeGreaterThanOrEqual(44)
+        expect(m.keyName, `${url} ${width}: the accessible name is unchanged`).toMatch(/^(Téma|Theme)$/)
+        expect(m.nameH, `${url} ${width}: the name's link is 44 px high`).toBeGreaterThanOrEqual(44)
+        expect(m.nameClear, `${url} ${width}: the name stays clear of the pill`).toBe(true)
+        if (width >= 727) {
+          expect(m.sameRow, `${url} ${width}: one row`).toBe(true)
+          expect(m.gap - m.ring, `${url} ${width}: the last link and the pill's focus ring`).toBeGreaterThanOrEqual(12)
+        } else {
+          expect(m.sameRow, `${url} ${width}: the links on a second row`).toBe(false)
+        }
+      }
+      await page.addStyleTag({ content: '.al-nav a { letter-spacing: .04em !important }' })
+      for (const width of [320, 360, 400, 727, 800]) {
+        await page.setViewportSize({ width, height: 800 })
+        const m = await measure()
+        expect(m.under, `${url} ${width}: a wider font must not put a link under the pill`).toEqual([false, false, false])
+        expect(m.overflow, `${url} ${width}: a wider font must not overflow`).toBeLessThanOrEqual(0)
+      }
+      await ctx.close()
+    })
+  }
+}
+
+// The current page on the bar: its link carries the signal dot and the 1 px underline (also under reduced motion); the other links carry neither.
+test('the world\'s bar marks the current page with the dot and the underline, under reduced motion too', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  await page.goto('/megrendeles/')
+  const marks = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.al-nav a')].map((a) => ({
+    current: a.getAttribute('aria-current'),
+    dot: getComputedStyle(a, '::before').display,
+    line: getComputedStyle(a, '::after').transform,
+  })))
+  expect(marks.map((m) => m.current)).toEqual([null, 'page', null])
+  expect(marks[1]!.dot).toBe('block')
+  expect(marks[1]!.line).toBe('matrix(1, 0, 0, 1, 0, 0)')
+  expect(marks[0]!.dot).toBe('none')
+  expect(marks[0]!.line).not.toBe('matrix(1, 0, 0, 1, 0, 0)')
+  await ctx.close()
+})

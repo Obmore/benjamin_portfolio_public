@@ -97,47 +97,45 @@ test('the English imprint has the English label of the key and the skip link', a
   await expect(page.locator('footer nav')).toHaveAttribute('aria-label', 'Legal information')
 })
 
+// The world's look on every page of the frame (concept B, 2026-12-07): one bar, the same on each page (its name, its links and its key at the same place), the world's ground behind the page,
+// the dust band under the heading; nothing of the old page's line is left (no OB mark, no lane, no earth, no tap).
 for (const width of WIDTHS) {
-  test(`one header box and one line on every page (${width} px) (A5, A6, A7)`, async ({ page }) => {
+  test(`one bar and the world's ground on every page of the frame (${width} px) (A5, A6, A7)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     const box = (sel: string) => page.evaluate((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height].map((n) => Math.round(n * 10) / 10) }, sel)
-    await page.goto('/')
-    const home = { nav: await box('.hdr nav'), mark: await box('.hdr .mark'), sw: await box('.tkey') }
+    await page.goto('/impresszum/')
+    const first = { name: await box('.al-marka'), nav: await box('.al-nav'), sw: await box('.tkey') }
     for (const url of PAGES) {
       await page.goto(url)
-      expect(await box('.hdr .mark'), `${url}: mark`).toEqual(home.mark)
-      // the key's box is the home page's; on the English imprint its word ("Theme") is wider, so there only its right edge, row and height are the home page's
+      expect(await box('.al-marka'), `${url}: the name`).toEqual(first.name)
+      // on the English imprint the key's word ("Theme") is wider: there only its right edge, row and height are the others'
       const key = await box('.tkey')
-      if (url === '/en/imprint/') expect([key[0]! + key[2]!, key[1], key[3]], `${url}: theme key (right edge, row, height)`).toEqual([home.sw[0]! + home.sw[2]!, home.sw[1], home.sw[3]])
-      else expect(key, `${url}: theme key`).toEqual(home.sw)
-      // the nav row ends at the same x; its start differs only through the label of the second link (Partnerek on the old home, Csomagok now: equal)
-      expect(await box('.hdr nav'), `${url}: nav`).toEqual(home.nav)
-      // earth under the spine, the top bar on the spine's end, no tap on a legal page and exactly one on 404
-      const geo = await page.evaluate(() => {
-        const sp = document.querySelector('.sp')!.getBoundingClientRect()
-        const stem = document.querySelector('.earth .stem')!.getBoundingClientRect()
-        const bar = document.querySelector<SVGPathElement>('.earth svg:not([style*="none"]) path')
-        const visible = [...document.querySelectorAll<SVGSVGElement>('.earth svg')].find((s) => getComputedStyle(s).display !== 'none')!
-        const bars = visible.getBoundingClientRect()
-        const ferrule = document.querySelector('.sp')!
-        return { spineX: sp.x + sp.width / 2, stemX: stem.x + stem.width / 2, earthX: bars.x + bars.width / 2, hasBar: !!bar, spTop: sp.top + scrollY, stemBottom: stem.bottom + scrollY, taps: document.querySelectorAll('.hiba-csap').length, ferr: getComputedStyle(ferrule, '::before').height }
+      if (url === '/en/imprint/') {
+        expect(Math.abs(key[0]! + key[2]! - (first.sw[0]! + first.sw[2]!)), `${url}: theme key's right edge`).toBeLessThanOrEqual(0.2)
+        expect([key[1], key[3]], `${url}: theme key (row, height)`).toEqual([first.sw[1], first.sw[3]])
+      } else expect(key, `${url}: theme key`).toEqual(first.sw)
+      expect((await box('.al-nav'))[1], `${url}: the links' row`).toEqual(first.nav[1])
+      const g = await page.evaluate(() => {
+        const talaj = document.querySelector<HTMLElement>('.al-talaj')!
+        const cs = getComputedStyle(talaj)
+        const r = talaj.getBoundingClientRect()
+        const h1 = document.querySelector('h1')!.getBoundingClientRect()
+        const ps = document.querySelector<HTMLElement>('.ps')
+        return {
+          old: document.querySelectorAll('.mark, .lane, .mklink, .sp-l, .sp, .earth, .stem, .hiba-csap').length,
+          ground: [cs.position, cs.zIndex, talaj.getAttribute('aria-hidden'), Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight],
+          band: ps ? [ps.getAttribute('aria-hidden'), ps.getBoundingClientRect().top >= h1.bottom, ps.getBoundingClientRect().height > 0] : null,
+          sections: [...document.querySelectorAll('header, main, main > section, footer')].map((e) => getComputedStyle(e).backgroundColor),
+          footLine: getComputedStyle(document.querySelector('footer')!).borderTopWidth,
+        }
       })
-      expect(Math.abs(geo.earthX - geo.spineX), `${url}: earth under the spine`).toBeLessThanOrEqual(1)
-      expect(Math.abs(geo.stemX - geo.spineX), `${url}: the last stretch of the line`).toBeLessThanOrEqual(1)
-      expect(geo.taps, `${url}: taps`).toBe(url === '/nincs-ilyen' ? 1 : 0)
-      expect(geo.ferr, 'the line leaves the mark from a plain node, no ferrule').toBe('10px')
-      // the line is unbroken from the mark to the earth: three stretches that meet
-      const gaps = await page.evaluate(() => {
-        const h = document.querySelector('.hdr .mark')!.getBoundingClientRect()
-        const m = document.querySelector('main')!.getBoundingClientRect()
-        const sp = document.querySelector('.sp')!.getBoundingClientRect()
-        const f = document.querySelector('footer')!.getBoundingClientRect()
-        const stem = document.querySelector('.earth .stem')!.getBoundingClientRect()
-        return { top: sp.top - h.bottom, bottom: stem.top - sp.bottom, mainBottom: m.bottom - sp.bottom, footTop: stem.top - f.top }
-      })
-      expect(Math.abs(gaps.top), `${url}: the line leaves the mark's lower edge`).toBeLessThanOrEqual(0.6)
-      expect(gaps.mainBottom, `${url}: the main stretch ends at the footer`).toBeLessThanOrEqual(0.6)
-      expect(gaps.footTop, `${url}: the stem starts at the footer`).toBeLessThanOrEqual(0)
+      expect(g.old, `${url}: nothing of the old line`).toBe(0)
+      expect(g.ground, `${url}: the ground lies fixed behind the page, over the whole viewport, hidden from assistive technology`).toEqual(['fixed', '-1', 'true', true])
+      // the legal pages carry the dust band; 404 keeps its own picture (the stack) and stays small (scripts/check-static-pages.mjs)
+      if (url.startsWith('/nincs')) expect(g.band, `${url}: no band on 404`).toBeNull()
+      else expect(g.band, `${url}: the dust band under the heading`).toEqual(['true', true, true])
+      for (const bg of g.sections) expect(bg, `${url}: a section lets the ground show`).toBe('rgba(0, 0, 0, 0)')
+      expect(g.footLine, `${url}: the hairline over the footer`).toBe('1px')
     }
   })
 }
@@ -161,7 +159,7 @@ test('every new link is 44 px tall and has the 3 px operable-colour focus ring (
     const heights = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('header a, .ph-nyelv a, .pr-linkek a, .hiba-vissza a, footer a')].map((a) => [a.textContent!.trim(), a.getBoundingClientRect().height]))
     for (const [name, h] of heights) expect(h as number, `${url}: ${name}`).toBeGreaterThanOrEqual(43.5)
     await page.keyboard.press('Tab') // the skip link
-    await page.keyboard.press('Tab') // the mark
+    await page.keyboard.press('Tab') // the site's name on the bar
     const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return [s.outlineWidth, s.outlineOffset, s.outlineColor === getComputedStyle(document.documentElement).getPropertyValue('--kezel') || s.outlineStyle] })
     expect(ring[0]).toBe('3px')
     expect(ring[1]).toBe('3px')
@@ -240,18 +238,18 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test('print: the legal text only, black on white, no line, no switch (A14)', async ({ page }) => {
+test('print: the legal text only, black on white, no ground, no picture, no switch (A14)', async ({ page }) => {
   await page.goto('/aszf/')
   await page.emulateMedia({ media: 'print' })
-  expect(await page.evaluate(() => [getComputedStyle(document.querySelector('header')!).display, getComputedStyle(document.querySelector('.sp-l')!).display, getComputedStyle(document.querySelector('footer')!).display])).toEqual(['none', 'none', 'none'])
+  expect(await page.evaluate(() => ['header', '.al-talaj', '.ps', 'footer'].map((s) => getComputedStyle(document.querySelector(s)!).display))).toEqual(['none', 'none', 'none', 'none'])
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.pr-szoveg p')!).color)).toBe('rgb(0, 0, 0)')
 })
 
-// Below 727 px the mark's box is at x 8 to 40 and the lane at x 24 on every page, the content's left edge does
-// not move (x 44), at least 12 px stay clear between the line and any text; the footer is one link per row (44 px) below 727, a fixed two-column grid, column by column,
+// Below 727 px the home page's plain view keeps its mark's box at x 8 to 40 and the lane at x 24, the content's left edge does not move (x 44), at least 12 px stay clear between the
+// line and any text (the other pages have no line: below). The footer is one link per row (44 px) below 727, a fixed two-column grid, column by column,
 // from 727 to 1023, one row of links from 1024; a data label never parts from its value.
 for (const width of [320, 360, 390, 726]) {
-  for (const url of ['/', '/impresszum/', '/nincs-ilyen']) {
+  for (const url of ['/']) {
     test(`B15: the mark box is x 8 to 40, the lane is x 24 and the content starts at x 44 on ${url} at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(url)
@@ -265,6 +263,19 @@ for (const width of [320, 360, 390, 726]) {
       expect(Math.abs(m.right - 40)).toBeLessThanOrEqual(0.6)
       expect(Math.abs(m.laneX - 24)).toBeLessThanOrEqual(0.6)
       expect(m.text - m.laneX, 'the line is 12 px or more from the text').toBeGreaterThanOrEqual(12 + 1.5)
+    })
+  }
+}
+
+// The other pages have no lane: below 727 px the content starts at the page's padding, max(24 px, 5 vw), and the bar's name (its dot) at max(16 px, 3 vw).
+for (const width of [320, 360, 390, 726]) {
+  for (const url of ['/impresszum/', '/nincs-ilyen']) {
+    test(`B15: no lane: the content starts at the page's padding and the bar's name at its own on ${url} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(url)
+      const m = await page.evaluate(() => ({ text: document.querySelector('main h1')!.getBoundingClientRect().left, name: document.querySelector('.al-marka')!.getBoundingClientRect().left }))
+      expect(Math.abs(m.text - Math.max(24, width * 0.05))).toBeLessThanOrEqual(0.6)
+      expect(Math.abs(m.name - Math.max(16, width * 0.03))).toBeLessThanOrEqual(0.6)
     })
   }
 }

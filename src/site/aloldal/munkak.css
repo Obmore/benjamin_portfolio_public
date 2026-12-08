@@ -1,0 +1,33 @@
+/* /munkaim/ in the world's look (./aloldal.css): its jump pills, its sheets and Rollin's keys, and the demo machine's still. Imported by src/site/munkaim.css only. Tokens only;
+   nothing here moves. */
+
+/* ---------- the jump pills (/munkaim/): the world's mono pills; the blue dot is what can be operated ---------- */
+.al .ank { gap: 8px; margin-top: 28px; }
+.al .ank-a { gap: 9.6px; padding: 0 17.6px 0 15.2px; border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 55%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; }
+.al .ank-a::before { content: ""; flex: none; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--kezel); }
+@media (hover: hover) { .al .ank-a:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); } }
+.jel-oldal .al .ank-a:focus-visible { border-radius: 999px; }
+
+/* ---------- /munkaim/: the screens and the cards as the world's sheets, Rollin's keys as its mono pills ---------- */
+.al :is(.bk-k, .bk-kep) { border-color: var(--oldal); }
+.al .bk-k { background: color-mix(in srgb, var(--lap) 92%, transparent); }
+.al .mb-fajta { height: 22px; background: transparent; border-color: var(--oldal); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 10px; letter-spacing: .12em; color: var(--tinta); }
+.al .mb-gombok { gap: 6px; }
+.al .mb-gomb { justify-content: center; gap: 8px; margin: 0; border: 1px solid var(--oldal); border-radius: 999px; background: color-mix(in srgb, var(--papir) 55%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 10px; letter-spacing: .1em; }
+.al .mb-gomb::before { width: 6.4px; height: 6.4px; border: 0; border-radius: 50%; background: var(--tinta-halk); }
+.al .mb-gomb[aria-checked="true"] { border-color: var(--tinta-halk); box-shadow: none; }
+.al .mb-gomb[aria-checked="true"]::before { background: var(--be); }
+.al .mb-gomb:hover:not(:disabled) { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.jel-oldal .al .mb-gomb:focus-visible { border-radius: 999px; }
+@media (max-width: 726px) { .al .mb-gombok { gap: 4px; } .al .mb-gomb { padding: 0 6px; gap: 4px; letter-spacing: .04em; } }
+
+/* /munkaim/: the demo machine's trace with the world's labels at its highest and lowest reading; from 1100 px beside the heading and the introduction. The jump pills run the full width
+   under both: in the half column the mono pills wrap to a second row only once Martian Mono has arrived (it is not preloaded), and that late row moved the page (CLS 0.23 at 1280 px). */
+.gk { position: relative; margin-top: 32px; }
+.gk-cimke { position: absolute; transform: translate(-50%, -100%); margin-top: -18px; padding: 3px 8px; background: color-mix(in srgb, var(--papir) 78%, transparent); border: 1px solid var(--oldal); color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.gk-alul { transform: translate(-50%, 0); margin-top: 18px; }
+@media (min-width: 1100px) {
+  .al .ph-kep .in > * { grid-column: 2 / 7; }
+  .al .ph-kep .in > .gk { grid-column: 7 / -1; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
+  .al .ph-kep .in > .ank { grid-column: 2 / -1; }
+}
