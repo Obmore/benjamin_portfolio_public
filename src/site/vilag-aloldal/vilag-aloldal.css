@@ -17,9 +17,11 @@
 .alv-jelolok { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .alv-jelolok[hidden], .alv-jelolo[hidden], .alv-cimke[hidden] { display: none; }
 .alv-jelolo { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; background: none; color: var(--tinta-halk); pointer-events: auto; cursor: pointer; }
-.alv-jelolo::before { content: ""; position: absolute; inset: 2px; box-sizing: border-box; border: 2px solid transparent; border-radius: 50%; }
-.alv-jelolo:hover::before { border-color: color-mix(in srgb, var(--jel) 70%, transparent); }
-.alv-jelolo[data-kiemelt]::before { border-color: var(--jel); box-shadow: 0 0 16px color-mix(in srgb, var(--jel) 55%, transparent); }
+/* two rings that only fade (the motion rule allows opacity, not border-color or box-shadow): ::before for the pointer, ::after for the lit node */
+.alv-jelolo::before, .alv-jelolo::after { content: ""; position: absolute; inset: 2px; box-sizing: border-box; border: 2px solid; border-radius: 50%; opacity: 0; }
+.alv-jelolo::before { border-color: color-mix(in srgb, var(--jel) 70%, transparent); }
+.alv-jelolo::after { border-color: var(--jel); box-shadow: 0 0 16px color-mix(in srgb, var(--jel) 55%, transparent); }
+.alv-jelolo:hover::before, .alv-jelolo[data-kiemelt]::after { opacity: 1; }
 .alv-szam { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 10px; line-height: 12px; letter-spacing: .14em; }
 .alv-jelolo[data-kiemelt] .alv-szam { color: var(--tinta); }
 /* beside the docked column the lit node's number is in its tag */
@@ -42,5 +44,5 @@
   .al-vilag-var .sin-svg, .al-vilag-var .al-talaj { transition: opacity .6s ease-out; }
   .al-vilag-var .sin-lista > li { transition: translate .4s ease-out; }
   .al-vilag-var .page.al::before { transition: opacity .4s ease-out; }
-  .alv-jelolo::before { transition: border-color .2s ease-out, box-shadow .2s ease-out; }
+  .alv-jelolo::before, .alv-jelolo::after { transition: opacity .2s ease-out; }
 }

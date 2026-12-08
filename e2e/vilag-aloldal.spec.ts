@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { Proba } from '../src/vilag/tipusok'
+import type { Proba, Vilag } from '../src/vilag/tipusok'
 
 // The live world behind /megrendeles/ (owner pick 2026-12-08, concept B "Olvasó út"; src/site/vilag-aloldal/): the head script's gate (megrendeles/index.html) puts the world's layout on before
 // the first paint, the controller loads the world engine in background mode, frames the Bizalom line under the head's rail and then, as the visitor reads, beside the docked column (from 1100 px)
@@ -7,9 +7,18 @@ import type { Proba } from '../src/vilag/tipusok'
 // the fallbacks, never a GPU's frame times or the look on a real screen.
 test.describe.configure({ timeout: 240_000 })
 
+/** The controller's test face (src/site/vilag-aloldal/vilag-aloldal.ts `VilagAloldal`; that module imports the build's virtual modules, so the spec states it). */
+interface VilagAloldal {
+  vilag(): Vilag | null
+  aktualis(): number
+  kiemelt(): number | null
+  mod(): 'fej' | 'dokk' | 'ablak'
+}
+
 declare global {
   interface Window {
     __vilagProba?: Proba
+    __vilagAloldal?: VilagAloldal
   }
 }
 
@@ -147,6 +156,12 @@ test.describe('a wide screen (1440 x 900, mouse)', () => {
     await kulcs.click()
     await expect(kulcs).toHaveAttribute('aria-checked', 'true')
     expect(await page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().nyugodt)).toBe(false)
+    // the two keys stay apart: the pause opens no menu, and the "Téma" key is still the one that does
+    await expect(kulcs).not.toHaveAttribute('aria-controls', /.+/)
+    await expect(page.locator('.tkey')).toHaveCount(1)
+    await expect(page.locator('.tkey')).toBeEnabled()
+    await page.locator('.tkey').click()
+    await expect(page.locator('.tkey')).toHaveAttribute('aria-expanded', 'true')
   })
 
   test('A4: the world file never arrives: after the deadline the page is the still page again (no world layout, the still picture, no key)', async ({ page }) => {

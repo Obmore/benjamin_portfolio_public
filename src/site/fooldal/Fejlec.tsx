@@ -68,9 +68,10 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
               {JEL.nav.kapcsolat}
             </a>
           </nav>
-          {/* The live world's pause (WCAG 2.2.2): in the page from the start, so the bar does not shift when the world arrives; the world's controller enables it (disabled, like the "Téma" key, until its script runs). */}
+          {/* The live world's pause (WCAG 2.2.2): in the page from the start, so the bar does not shift when the world arrives; the world's controller enables it (disabled, like the "Téma" key, until its script runs).
+              Not a .tkey: the theme menu takes the first .tkey of the page (src/site/keret.ts). */}
           {vilag && (
-            <button type="button" className="tkey alv-mozgas" role="switch" aria-checked="true" data-alv-mozgas="" disabled>
+            <button type="button" className="alv-mozgas" role="switch" aria-checked="true" data-alv-mozgas="" disabled>
               {MOZGAS.felirat}
               <span className="alv-szo" aria-hidden="true">
                 {MOZGAS.allapot.be}

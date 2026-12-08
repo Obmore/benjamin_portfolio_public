@@ -10,9 +10,15 @@
 html.al-vilag-var { scroll-padding-top: 88px; }
 .al-vilag-var .al .fejlec.al-sav { position: sticky; top: 0; background: var(--papir); box-shadow: 0 1px 0 var(--oldal); }
 
-/* the "Mozgás" key (WCAG 2.2.2): the "Téma" key's pill with the home bar's state dot (src/site/vilag-sav/sav.css), only in the world's layout */
-.al .al-sav .alv-mozgas { display: none; }
+/* the "Mozgás" key (WCAG 2.2.2): the "Téma" key's pill (src/site/aloldal/aloldal.css) with the home bar's state dot (src/site/vilag-sav/sav.css), only in the world's layout. Its own class, not
+   .tkey: the theme menu wires the first .tkey of the page. */
+.al .al-sav .alv-mozgas { flex: none; position: relative; z-index: 2; display: none; align-items: center; height: 44px; padding: 0 16px 0 12.8px; box-sizing: border-box; border: 1px solid var(--oldal);
+  border-radius: 999px; background: color-mix(in srgb, var(--papir) 58%, transparent); color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 11px;
+  line-height: 16px; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
 .al-vilag-var .al .al-sav .alv-mozgas { display: inline-flex; }
+.al .al-sav .alv-mozgas:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.jel-oldal .al-sav .alv-mozgas:focus-visible { z-index: 3; border-radius: 999px; }
+@media (prefers-reduced-motion: no-preference) { .al .al-sav .alv-mozgas:active { transform: translateY(2px); } }
 .alv-mozgas::before { content: ""; flex: none; width: 6.4px; height: 6.4px; margin-inline-end: 8.8px; border-radius: 50%; background: var(--tinta-halk); }
 .alv-mozgas[aria-checked="true"]::before { background: var(--be); }
 .alv-szo { margin-inline-start: .4em; color: var(--tinta-halk); }
