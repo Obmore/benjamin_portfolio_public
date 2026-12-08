@@ -1,20 +1,13 @@
-/* The live world behind a subpage (owner pick 2026-12-08, concept B "Olvasó út"; src/site/vilag-aloldal/vilag-aloldal.ts). The head script puts "al-vilag-var" on <html> before the first
-   paint when the world may run, and every rule here is under it, so the still page never feels them (the world's controller takes the class off when the world cannot run after all).
-   What shows once the world is open (the markers, the veil, the still giving way) is the controller's own sheet; a page's own layout (the docked column, its painted blocks) is in its page
-   sheet. Imported by the page sheets of the pages with a world. Tokens only; nothing here moves. */
+/* The live world behind a subpage (owner's word 2026-12-08: the still page's layout stays, its world is less still; src/site/vilag-aloldal/vilag-aloldal.ts). The head script puts "al-vilag-var"
+   on <html> before the first paint when the world may run, and the rules that change the page are under it, so the still page never feels them (the world's controller takes the class off when
+   the world cannot run after all). What shows once the world is open (the still giving way, the ground's slow drift) is the controller's own sheet. Imported by the page sheets of the pages with
+   a world. Tokens only; nothing here moves. */
 
 /* the page stands over the world (its canvas is a fixed layer under the page, src/vilag background mode) */
 .al-vilag-var .page.al { position: relative; z-index: 1; }
 
-/* from 727 px the bar stays at the top, so the world's pause is always at hand, and an anchor lands under it; on a phone it scrolls away with the page (the reading room is worth more there,
-   and the pause is one swipe up) */
-@media (min-width: 727px) {
-  html.al-vilag-var { scroll-padding-top: 88px; }
-  .al-vilag-var .al .fejlec.al-sav { position: sticky; top: 0; background: var(--papir); box-shadow: 0 1px 0 var(--oldal); }
-}
-
-/* the "Mozgás" key (WCAG 2.2.2): the "Téma" key's pill (src/site/aloldal/aloldal.css) with the home bar's state dot (src/site/vilag-sav/sav.css), only in the world's layout. Its own class, not
-   .tkey: the theme menu wires the first .tkey of the page. */
+/* the "Mozgás" key (WCAG 2.2.2: it stills the world and the ground's drift): the "Téma" key's pill (src/site/aloldal/aloldal.css) with the home bar's state dot (src/site/vilag-sav/sav.css),
+   only where the world may run. Its own class, not .tkey: the theme menu wires the first .tkey of the page. */
 .al .al-sav .alv-mozgas { flex: none; position: relative; z-index: 2; display: none; align-items: center; height: 44px; padding: 0 16px 0 12.8px; box-sizing: border-box; border: 1px solid var(--oldal);
   border-radius: 999px; background: color-mix(in srgb, var(--papir) 58%, transparent); color: var(--tinta); font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 11px;
   line-height: 16px; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
@@ -35,10 +28,3 @@
   .al-vilag-var .al .al-sav .alv-mozgas { padding-inline: 10px 12px; }
 }
 @media (max-width: 359px) { .al-vilag-var .al .al-sav .alv-mozgas { letter-spacing: .06em; } }
-
-/* below 1100 px each stop that lights a part of the world (a node, a screen) has a window onto the world above it: its top margin, where no block of the page is painted (the page sheet paints
-   its blocks); the head ("") and a stop with no part of its own ("-") have none */
-@media (max-width: 1099px) {
-  .al-vilag-var { --alv-ablak: clamp(176px, 32svh, 280px); }
-  .al-vilag-var .al [data-al-megallo]:not([data-al-megallo=""], [data-al-megallo="-"]) { margin-top: var(--alv-ablak); }
-}
