@@ -438,11 +438,3 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 Demo applications
 The standalone demos under /demos/ carry the licences of the libraries they include in their own folders:
 /demos/kezikonyv/qrcode-generator-LICENSE.txt and /demos/tudaslap/qrcode-generator-LICENSE.txt (qrcode-generator) and /demos/lapszabaszat/JSZip-LICENSE.txt (JSZip).
-
-----
-
-Sound
-The recording under the "Hang" key's room tone (/vilag/patak-4f988bc8.mp3) is an excerpt of "StreamCloseSclolex" by Sclolex, a field recording of a small stream in Taos, New Mexico:
-https://freesound.org/people/Sclolex/sounds/324207/
-Creative Commons Zero 1.0 Universal (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
-It is shortened, filtered (high-pass 100 Hz, low-pass 2 kHz) and re-encoded as MP3 for this site.
