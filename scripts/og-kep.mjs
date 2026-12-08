@@ -1,4 +1,4 @@
-// Renders the link-preview picture (public/og.png, 1200 x 630) and the home-screen icon (public/apple-touch-icon.png, 180 x 180) from the built home page: the opening's own words and the poster's own dust picture
+// Renders the link-preview picture (public/og.png, 1200 x 630), the home-screen icon (public/apple-touch-icon.png, 180 x 180) and the .ico fallback (public/favicon.ico, 16/32/48 px, for browsers without SVG favicons) from the built home page: the opening's own words and the poster's own dust picture
 // (the Jelfutás still, src/site/fooldal/poszter-rajz.ts), painted with the default palette's night tokens (src/site/fooldal/jel-tokens.css, Aranypor dark), with the OB stamp (the header's mark: ink square, paper glyph) at the lower right. Run it after a change of the opening's words or of the default palette:
 //   npm run build && node scripts/og-kep.mjs            (then look at both files; they are committed, nothing renders them at build time)
 // The browser is Playwright's Chromium; on the owner's PC (Smart App Control blocks Playwright's own build) run it with CHANNEL=msedge, in a cloud container with CHROMIUM=<binary path>.
@@ -89,7 +89,31 @@ try {
   const kicsi = await browser.newPage({ viewport: { width: 180, height: 180 }, deviceScaleFactor: 1 })
   await kicsi.setContent(ikon)
   await kicsi.screenshot({ path: path.join(root, 'public/apple-touch-icon.png'), type: 'png' })
+  // The .ico fallback (Safari up to 18 has no SVG favicons): the same favicon.svg at 16, 32 and 48 px, packed as PNG entries of one ICO file.
+  const meretek = [16, 32, 48]
+  const kepek = []
+  for (const m of meretek) {
+    const ikonLap = await browser.newPage({ viewport: { width: m, height: m }, deviceScaleFactor: 1 })
+    await ikonLap.setContent(`<!doctype html><html><body style="margin:0">${fs.readFileSync(path.join(root, 'public/favicon.svg'), 'utf8').replace('width="64" height="64"', `width="${m}" height="${m}"`)}</body></html>`)
+    kepek.push(await ikonLap.screenshot({ type: 'png' }))
+    await ikonLap.close()
+  }
+  const fej = Buffer.alloc(6 + 16 * meretek.length)
+  fej.writeUInt16LE(1, 2) // type: icon
+  fej.writeUInt16LE(meretek.length, 4)
+  let eltolas = fej.length
+  meretek.forEach((m, i) => {
+    const o = 6 + 16 * i
+    fej[o] = m
+    fej[o + 1] = m
+    fej.writeUInt16LE(1, o + 4) // planes
+    fej.writeUInt16LE(32, o + 6) // bits per pixel
+    fej.writeUInt32LE(kepek[i].length, o + 8)
+    fej.writeUInt32LE(eltolas, o + 12)
+    eltolas += kepek[i].length
+  })
+  fs.writeFileSync(path.join(root, 'public/favicon.ico'), Buffer.concat([fej, ...kepek]))
 } finally {
   await browser.close()
 }
-console.log('public/og.png and public/apple-touch-icon.png written')
+console.log('public/og.png, public/apple-touch-icon.png and public/favicon.ico written')
