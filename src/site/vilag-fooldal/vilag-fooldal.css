@@ -94,7 +94,7 @@ html.vilag-fooldal .foot {
   position: absolute;
   left: 0;
   width: 1px;
-  height: 1.6em;
+  height: calc(1.6em + var(--vf-tavolsag, 0px));
   background: var(--jel);
   opacity: 0;
 }
@@ -163,7 +163,7 @@ html.vilag-fooldal .foot {
 }
 
 .vf-jelolo[data-oldal$='f'] .vf-jelolo-cimke {
-  bottom: 2.5em;
+  bottom: calc(2.5em + var(--vf-tavolsag, 0px));
 }
 
 .vf-jelolo[data-oldal$='f'] .vf-jelolo-szal {
@@ -171,7 +171,7 @@ html.vilag-fooldal .foot {
 }
 
 .vf-jelolo[data-oldal$='l'] .vf-jelolo-cimke {
-  top: 2.5em;
+  top: calc(2.5em + var(--vf-tavolsag, 0px));
 }
 
 .vf-jelolo[data-oldal$='l'] .vf-jelolo-szal {
@@ -571,6 +571,14 @@ html.vilag-fooldal [data-zarva][data-emel] {
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat .lnk {
   justify-self: start;
   min-height: 2.2em;
+}
+
+/* The Bemutatók column's closing sentence ends in the "Csomagok és árak" link. The link is a 44 px high inline-flex box, so the line it stood on grew to 44 px and the last words ("vannak.") hung
+   at the foot of a double-height line, a gap in the middle of the paragraph (the overlap sweep of 2026-12-08, seen by two review models). In the docked column the link has its own row instead: the sentence
+   keeps its even lines and the link keeps its full touch height. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-jegyzet > .tlnk {
+  display: flex;
+  width: fit-content;
 }
 
 /* The contact end's ground plate (owner pick 2026-12-07, "Egy lemez", after "the end is still not good": the address stood three times, the card floated over the grid and the page just stopped). The Kapcsolat
