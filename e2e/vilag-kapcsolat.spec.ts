@@ -186,7 +186,47 @@ test('Kapcsolat plate: full width, flush with the window bottom under the addres
     expect(a.top, 'not into the address the world draws').toBeGreaterThanOrEqual(a.targyAlja + 23)
     expect(a.impresszumLathato, 'the footer link is reachable').toBe(true)
     expect(a.felLathato, 'the "Az elejére" link is reachable').toBe(true)
+    // E1 (owner 2026-12-08, "pár animáció még"): the plate arrives in the label's own language: the label's 3 px pen line (its ::before, no fade gradient any more) draws across the top, and the promise, the
+    // copy key and the two link keys fade in after the heading, 60 ms apart, from 140 ms on (computed style: the animations themselves are over by now; they run once, on arrival)
+    const toll = await page.locator(CIMKE).evaluate((e) => {
+      const c = getComputedStyle(e, '::before')
+      return { tartalom: c.content, nev: c.animationName, magas: c.height }
+    })
+    expect(toll.tartalom).toBe('""')
+    expect(toll.nev).toBe('vf-cimke-toll, vf-cimke-ki')
+    expect(toll.magas).toBe('3px')
+    const lepcso = await page.locator(CIMKE).evaluate((e) =>
+      ['.cmz-mondat', '.cmz-sor', '.cmz-linkek .lnk:nth-of-type(1)', '.cmz-linkek .lnk:nth-of-type(2)'].map((q) => {
+        const c = getComputedStyle(e.querySelector(q)!)
+        return [c.animationName, c.animationDelay, c.animationFillMode, c.animationDuration]
+      }),
+    )
+    expect(lepcso).toEqual([
+      ['vf-cimke-blokk', '0.14s', 'backwards', '0.16s'],
+      ['vf-cimke-blokk', '0.26s', 'backwards', '0.16s'],
+      ['vf-cimke-blokk', '0.32s', 'backwards', '0.16s'],
+      ['vf-cimke-blokk', '0.38s', 'backwards', '0.16s'],
+    ])
   }
+
+  // E3: the arrow of "Az elejére" steps up while the link is pointed at (two clicks, 120 ms) and back; E2: a key of the plate drops 2 px while it is pressed and comes back (80 ms, the colour change kept)
+  const fel = page.locator('footer.tsec a.vf-fel')
+  await expect(fel.locator('> span')).toHaveCSS('transition-duration', '0.12s')
+  await expect(fel.locator('> span')).toHaveCSS('translate', 'none')
+  await fel.hover()
+  await expect(fel.locator('> span')).toHaveCSS('translate', '0px -3px')
+  await page.mouse.move(2, 2)
+  await expect(fel.locator('> span')).toHaveCSS('translate', 'none')
+  const kulcs = page.locator(`${CIMKE} .cmz-linkek .lnk`).first()
+  await expect(kulcs).toHaveCSS('transition-property', 'translate, color')
+  await expect(kulcs).toHaveCSS('transition-duration', '0.08s, 0.12s')
+  const doboz = (await kulcs.boundingBox())!
+  await page.mouse.move(doboz.x + doboz.width / 2, doboz.y + doboz.height / 2)
+  await page.mouse.down()
+  await expect(kulcs).toHaveCSS('translate', '0px 2px')
+  await page.mouse.move(2, 2)
+  await page.mouse.up()
+  await expect(kulcs).toHaveCSS('translate', 'none')
 
   // "Az elejére" takes the visitor back to the opening
   await page.locator('footer.tsec a.vf-fel').click()

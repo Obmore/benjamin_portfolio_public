@@ -125,6 +125,33 @@ html.vilag-fooldal .foot {
   color: var(--tinta);
 }
 
+/* what the click does, at the end of the name: → goes on in this tab, ↗ opens a new one (a marker that only points has neither); under it the demo's own note (src/content/kaland.ts, J) */
+.vf-jelolo:not([data-pontos]) .vf-jelolo-cimke {
+  min-width: 12.5em;
+}
+
+.vf-jelolo:not([data-pontos]) .vf-jelolo-nev {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.vf-jelolo:not([data-pontos]) .vf-jelolo-nev::after {
+  content: '→';
+  color: var(--jel);
+  font-weight: 700;
+}
+
+.vf-jelolo[data-kulso] .vf-jelolo-nev::after {
+  content: '↗';
+}
+
+.vf-jelolo-jegyzet {
+  font-size: 0.8em;
+  color: var(--tinta-halk);
+}
+
 .vf-jelolo[data-oldal^='j'] .vf-jelolo-cimke {
   left: -1px;
   border-left: 2px solid var(--jel);
@@ -152,22 +179,32 @@ html.vilag-fooldal .foot {
 }
 
 .vf-jelolo[data-fokusz] .vf-jelolo-cimke,
-.vf-jelolo[data-emel] .vf-jelolo-cimke {
+.vf-jelolo[data-emel] .vf-jelolo-cimke,
+.vf-jelolo[data-nyitott] .vf-jelolo-cimke {
   opacity: 1;
   pointer-events: auto;
 }
 
 .vf-jelolo[data-fokusz] .vf-jelolo-szal,
-.vf-jelolo[data-emel] .vf-jelolo-szal {
+.vf-jelolo[data-emel] .vf-jelolo-szal,
+.vf-jelolo[data-nyitott] .vf-jelolo-szal {
   opacity: 1;
 }
 
-.vf-jelolo[data-emel] .vf-jelolo-gyuru {
+.vf-jelolo[data-emel] .vf-jelolo-gyuru,
+.vf-jelolo[data-nyitott] .vf-jelolo-gyuru {
   background: var(--jel);
 }
 
-.vf-jelolo[data-emel] .vf-jelolo-gyuru::before {
+.vf-jelolo[data-emel] .vf-jelolo-gyuru::before,
+.vf-jelolo[data-nyitott] .vf-jelolo-gyuru::before {
   background: var(--jel-tinta);
+}
+
+/* a row link in keyboard focus (the row is not drawn in the label): its marker carries the focus ring, the page's own one */
+.vf-jelolo[data-billentyu] .vf-jelolo-gyuru {
+  outline: 3px solid var(--kezel);
+  outline-offset: 3px;
 }
 
 /* a work pointed at whose screen is out of the picture: its marker waits at the edge of the picture on the side the screen is on, a dashed ring and an arrow before the name */
@@ -322,11 +359,22 @@ html.vilag-fooldal [data-zarva][data-emel] {
   background: color-mix(in srgb, var(--jel) 14%, transparent);
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-bizonyitekok li {
-  min-height: 2.4em;
-  gap: 0 0.5em;
+/* The works stand on the world's cards only (owner decision 2026-12-08): the docked label does not draw the proof list or the word over it. They are hidden visually (as .sr; `clip` too, because the accordion's draw animates `clip-path`), not taken out: the rows stay in the
+   page for the keyboard and the screen reader, and a row link in focus lights its marker with the focus ring (jelolok-lap.ts). The plain page and the touch layout never get the attributes: they keep the list. */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-bizonyitekok, .vf-bizonyitekok-szo) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
+/* (the `.vf-bizonyitekok .vf-jegyzet` member keeps this rule's specificity where the Bemutatók and Eset rows' kind words need it: an :is() counts its heaviest member) */
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-fajta, .vf-cimke-szo, .vf-bizonyitekok .vf-jegyzet) {
   font-size: 0.8em;
   line-height: 1.4;
@@ -558,15 +606,9 @@ html.vilag-fooldal [data-zarva][data-emel] {
   box-shadow: none;
 }
 
-/* the world fades into the plate over its top 2.5 em; the footer carries a hairline in the same text column between the contact end and the legal lines */
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be'][data-cimke-lemez]:not(#nyitas)::before {
-  content: '';
-  position: absolute;
-  inset: auto 0 100%;
-  height: 2.5em;
-  background: linear-gradient(to bottom, transparent, var(--papir));
-  pointer-events: none;
-}
+/* The plate's top edge is the label's own 3 px pen line (vilag-elrendezes.css `.vf-cimke[data-cimke='be']::before`), drawn across the whole width on arrival and then lifting off to the hairline above; an earlier
+   fade gradient of the world into the plate took that pseudo-element over, and under the label's arrival animation it was gone after 0.4 s, so it is not here. The footer carries a hairline in the same text
+   column between the contact end and the legal lines (below). */
 
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be'][data-cimke-lemez]:not(#nyitas) :is(h2, .h2) {
   grid-column: 1;
@@ -610,6 +652,7 @@ html.vilag-fooldal [data-zarva][data-emel] {
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be'][data-cimke-lemez]:not(#nyitas) .urlap {
   grid-column: 1;
   grid-row: 3;
+  justify-self: start;
   margin-block-start: 0;
 }
 
@@ -675,6 +718,12 @@ html.vilag-fooldal [data-zarva][data-emel] {
 }
 
 @media (hover: hover) {
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be'][data-cimke-lemez]:not(#nyitas) .urlap summary:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
   :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be'][data-cimke-lemez]:not(#nyitas) .cmz-linkek .lnk:hover {
     border-color: var(--tinta);
     color: var(--tinta);
