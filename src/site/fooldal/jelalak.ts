@@ -7,14 +7,16 @@ export const KESKENY_PX = 726
 
 // The numbers behind the traces (the QR modules, CNC-1's 60 samples, the cut order's lengths) are content: src/content/sorozatok.ts, with their units and sampling steps.
 import { CNC1_HOMERSEKLET, PANEL_HOSSZAK, QR_MODULOK, QR_SOR0 } from '../../content/sorozatok.ts'
+import { NYELV } from '../../content/nyelv.ts'
 export { CNC1_HOMERSEKLET, PANEL_HOSSZAK, QR_MODULOK, QR_SOR0 }
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
-/** Decimal comma and a real minus sign, one decimal by default. */
+/** The language's decimal mark (a comma in Hungarian, a point in English) and a real minus sign, one decimal by default. */
 export function fmt(x: number, d = 1): string {
-  return x.toFixed(d).replace('.', ',').replace('-', '−')
+  const s = NYELV === 'hu' ? x.toFixed(d).replace('.', ',') : x.toFixed(d)
+  return s.replace('-', '−')
 }
 
 function sm(x: number): number {

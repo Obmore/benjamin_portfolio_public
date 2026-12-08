@@ -4,7 +4,7 @@
 // The page's sections turn together (the colours fade in the 160 ms of .tsec); the home page's section-by-section turn is its own (src/site/fooldal/tema.ts).
 // Without script the key stays hidden (html:not(.jel-kesz) .tkey) and the page follows the system theme in the default palette.
 
-import { TEMA_EN, TEMA_HU } from '../content/tema.ts'
+import { TEMA } from '../content/tema.ts'
 import { kovesdARendszert, temaMenu, temaValtott, type Tema } from './tema-tar.ts'
 // Why `?worker&url`: it bundles horgony-futtat.ts on its own, so no chunk is shared with another page entry and no new head tag appears.
 // The file must not rely on worker globals.
@@ -20,7 +20,7 @@ function indit() {
     root.setAttribute('data-tema', t)
     temaValtott()
   }
-  temaMenu(gomb, root.lang === 'en' ? TEMA_EN : TEMA_HU, allit)
+  temaMenu(gomb, TEMA, allit)
   gomb.disabled = false
   root.classList.add('jel-kesz')
   kovesdARendszert(allit)

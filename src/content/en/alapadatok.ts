@@ -1,17 +1,33 @@
+import type * as HU from '../alapadatok'
+import type { Iker } from '../iker'
 import type { Ertek } from '../kerdes'
-import { VALLALKOZO as HU_VALLALKOZO } from '../alapadatok'
 
-// English twin of ../alapadatok.ts. The legal facts (name, seat, numbers, address) are the Hungarian module's own, spread unchanged: the English imprint states them the same way.
+// English twin of ../alapadatok.ts. The legal facts (name, seat, numbers, address) are the same as the Hungarian module's: the English imprint states them the same way, and scripts/nyelv-ikrek.test.mjs
+// fails if one of them differs. They are written out here, not spread from the Hungarian object, so the English files carry no Hungarian profession or country word.
 export { SITE_URL, TELEFON, levelCim } from '../alapadatok'
 
-export const VALLALKOZO = {
-  ...HU_VALLALKOZO,
+export const VALLALKOZO: Iker<typeof HU.VALLALKOZO> = {
+  nev: 'Ott Benjámin',
+  /** The legal name is Hungarian by law ("egyéni vállalkozó" = sole proprietor); the English imprint gives it with lang="hu". */
+  jogiNev: 'Ott Benjámin egyéni vállalkozó',
+  rovidNev: 'Ott Benjámin e.v.',
   szakma: 'electrical engineer, software developer',
   helyszin: 'Hungary',
   helyszinOn: 'in Hungary',
-} as const
+  nyilvantartasiSzam: '59492319',
+  adoszam: '90312599-1-40',
+  email: 'ott.benjamin.ev@ottbenjamin.hu',
+  linkedin: 'https://www.linkedin.com/in/benjaminottee',
+  szekhely: { utca: 'Kossuth utca 32.', iranyitoszam: '8944', telepules: 'Sárhida' },
+}
 
 export const TERULET = 'data collection, communication'
+
+export const TIPUSTABLA = [
+  ['Type', VALLALKOZO.szakma],
+  ['Area', TERULET],
+  ['Location', VALLALKOZO.helyszin],
+] as const
 
 export const NYILVANTARTO: Ertek = 'National Tax and Customs Administration'
 

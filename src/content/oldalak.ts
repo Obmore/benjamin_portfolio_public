@@ -18,10 +18,9 @@ export const OLDALAK: readonly Oldal[] = [
   { id: 'csomagok', utvonal: '/megrendeles/', sablon: 'megrendeles/index.html' },
 ]
 
-/** Statikus, nem React-oldalak, amelyek az élesbe és a sitemapbe is kerülnek. */
+/** Statikus, nem React-oldalak, amelyek az élesbe és a sitemapbe is kerülnek. Az angol impresszum az angol menet oldala: src/content/en/oldalak.ts. */
 export const STATIKUS_OLDALAK = [
   { utvonal: '/adatkezeles/', sablon: 'adatkezeles/index.html' },
   { utvonal: '/impresszum/', sablon: 'impresszum/index.html', hreflang: { hu: '/impresszum/', en: '/en/imprint/' } },
-  { utvonal: '/en/imprint/', sablon: 'en/imprint/index.html', hreflang: { hu: '/impresszum/', en: '/en/imprint/' } },
   { utvonal: '/aszf/', sablon: 'aszf/index.html' },
 ] as const

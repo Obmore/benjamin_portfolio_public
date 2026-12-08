@@ -27,7 +27,7 @@ export const CSOMAGOK_OLDAL = {
   // A csoport neve: a tulajdonos korábban jóváhagyott megnevezése.
   tovabbiCim: 'További szolgáltatások',
   // A csomag adatlapjának fejsora és sorai (a tulajdonos jóváhagyta, 2026-11-18); az „Ár” a komponens alapértelmezett felirata.
-  adatlap: { fej: 'Csomag', tartalom: 'Tartalom', hatarido: 'Határidő' },
+  adatlap: { fej: 'Csomag', tartalom: 'Tartalom', hatarido: 'Határidő', ar: 'Ár' },
   // A jobb oszlop tényszavai (a korábbi szegmensoldalak és belépő kártyák szavai).
   tenyek: { kinek: 'Kinek való', tartalmaz: 'Mit tartalmaz', nemTartalmaz: 'Mit nem tartalmaz', kell: 'Mi kell Öntől' },
   // Az ár nélküli szolgáltatások ár-cellája (a tulajdonos jóváhagyta, 2026-11-18); az adatlap hiányzó árának szövegével egyezik. Mellette nincs AAM-jelölés.

@@ -253,7 +253,7 @@ function alkalmaz(v: Verem, o: { azonnal?: boolean } = {}) {
     const nev = $<HTMLButtonElement>('[data-rt-nev]', e)
     if (nev) { nev.disabled = !v.nyitva || k === v.elol; nev.tabIndex = nev.disabled ? -1 : 0 }
     if (k === 'felulet' && v.fajta === 'nyito') {
-      if (v.nyitva) { e.setAttribute('role', 'group'); e.setAttribute('aria-label', $('.rt-nev', e)?.textContent || 'Felület') } else { e.removeAttribute('role'); e.removeAttribute('aria-label') }
+      if (v.nyitva) { e.setAttribute('role', 'group'); e.setAttribute('aria-label', $('.rt-nev', e)?.textContent || '') } else { e.removeAttribute('role'); e.removeAttribute('aria-label') }
     }
     const a = $('.rt-lab a', e)
     if (a && k === 'adat') (a as HTMLElement).tabIndex = v.nyitva ? 0 : -1
@@ -318,7 +318,7 @@ function inditVerem(gyoker: HTMLElement, fajta: Verem['fajta']): Verem {
   veremek.push(v)
   if (v.zarhato) {
     const cimke = $('.kij-cimke', gyoker)?.textContent || $('[data-rt-par][aria-checked="true"]')?.textContent || ''
-    const elojel = $('[data-rt-kulcs] .tk-l')?.textContent || 'Szétszedve'
+    const elojel = $('[data-rt-kulcs] .tk-l')?.textContent || ''
     csikot(v, `${elojel}: ${cimke}`.trim())
   }
   v.ov = fajta === 'nyito' ? undefined : ((gyoker.closest('[data-rt-st]')?.querySelector('.rt-ov') as SVGSVGElement | null) ?? undefined)

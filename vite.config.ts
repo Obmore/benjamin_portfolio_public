@@ -11,7 +11,8 @@ import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
 import { OLDALAK, STATIKUS_OLDALAK } from './src/content/oldalak.ts'
-import { OLDALAK as OLDALAK_EN } from './src/content/en/oldalak.ts'
+import { OLDALAK as OLDALAK_EN, STATIKUS_OLDALAK as STATIKUS_EN } from './src/content/en/oldalak.ts'
+import { PAROK, angolElo } from './src/content/en/nyelvek.ts'
 import { elesBuild, helyorzok, kapuUzenet } from './scripts/lib/helyorzo-kapu.mjs'
 import { nyelvCsere } from './scripts/lib/nyelv-csere.mjs'
 
@@ -91,7 +92,7 @@ function bemutatok(): string[] {
 
 interface RenderModul {
   renderOldal(id: string, epites: { eles: boolean; demok: string[]; ev: number }): { fej: string; test: string }
-  renderKeret(jel: string): string
+  renderKeret(jel: string, beallitas?: { eles: boolean; oldal: string }): string
 }
 
 // Az oldalak HTML-je build közben készül React-komponensekből (src/site/render.tsx); a böngészőbe
@@ -132,7 +133,7 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         const jel = ki.match(/<!--oldal:(\w+)-->/)
         if (!jel && keretek.length === 0) return ki
         const modul = await renderelo(ctx.server)
-        for (const [jelolo, mit] of keretek) ki = insertAt(ki, jelolo, modul.renderKeret(mit))
+        for (const [jelolo, mit] of keretek) ki = insertAt(ki, jelolo, modul.renderKeret(mit, { eles: ELES, oldal: ctx.path.replace(/index\.html$/, '') }))
         if (!jel) return ki
         const { fej, test } = modul.renderOldal(jel[1], { eles: ELES, demok: bemutatok(), ev: new Date().getFullYear() })
         return insertAt(insertAt(ki, '<!--oldal-fej-->', fej), jel[0], test)
@@ -229,20 +230,26 @@ function vilagUrl(): Plugin {
   }
 }
 
+/** One sitemap row; a page that exists in both languages lists both addresses (and x-default, the Hungarian one) as alternates, on each of the two rows. */
+function sitemapSor(utvonal: string): string {
+  const par = PAROK.find((p) => p.hu === utvonal || p.en === utvonal)
+  const alt = par && angolElo(par.id, ELES)
+    ? [['hu', par.hu], ['en', par.en], ['x-default', par.hu]].map(([lang, href]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${href}" />`).join('')
+    : ''
+  return `  <url>\n    <loc>${SITE}${utvonal}</loc>${alt}\n  </url>`
+}
+
 function sitemap(): string {
   const sorok: string[] = []
-  for (const oldal of OLDALAK) {
-    sorok.push(`  <url>\n    <loc>${SITE}${oldal.utvonal}</loc>\n  </url>`)
-  }
+  for (const oldal of OLDALAK) sorok.push(sitemapSor(oldal.utvonal))
   for (const oldal of STATIKUS_OLDALAK) {
     if ('sitemap' in oldal && oldal.sitemap === false) continue
-    const alt =
-      'hreflang' in oldal
-        ? Object.entries(oldal.hreflang)
-            .map(([lang, href]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${href}" />`)
-            .join('')
-        : ''
-    sorok.push(`  <url>\n    <loc>${SITE}${oldal.utvonal}</loc>${alt}\n  </url>`)
+    sorok.push(sitemapSor(oldal.utvonal))
+  }
+  // The English pages of this build (the live build lists only the approved ones).
+  for (const oldal of [...OLDALAK_EN, ...STATIKUS_EN]) {
+    const par = PAROK.find((p) => p.en === oldal.utvonal)
+    if (par && angolElo(par.id, ELES)) sorok.push(sitemapSor(oldal.utvonal))
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sorok.join('\n')}\n</urlset>\n`
 }
@@ -371,7 +378,12 @@ function githubPagesPreview(): Plugin {
 function bemenetek(angol: boolean): Record<string, string> {
   const be: Record<string, string> = {}
   if (angol) {
-    for (const oldal of OLDALAK_EN) be[`en-${oldal.id}`] = path.resolve(root, oldal.sablon)
+    // The live build skips an English page the owner has not approved (src/content/beallitasok.ts, ANGOL_ELES).
+    for (const oldal of OLDALAK_EN) if (angolElo(oldal.id, ELES)) be[`en-${oldal.id}`] = path.resolve(root, oldal.sablon)
+    for (const oldal of STATIKUS_EN) {
+      const par = PAROK.find((p) => p.en === oldal.utvonal)
+      if (par && angolElo(par.id, ELES)) be[`en-${par.id}`] = path.resolve(root, oldal.sablon)
+    }
     return be
   }
   for (const oldal of OLDALAK) {
@@ -379,7 +391,6 @@ function bemenetek(angol: boolean): Record<string, string> {
   }
   be.adatkezeles = path.resolve(root, 'adatkezeles/index.html')
   be.impresszum = path.resolve(root, 'impresszum/index.html')
-  be.imprint = path.resolve(root, 'en/imprint/index.html')
   be.aszf = path.resolve(root, 'aszf/index.html')
   // The 404 page is a page of the new system too: built from the root template, written to dist/404.html (every asset by absolute URL).
   be['404'] = path.resolve(root, '404.html')

@@ -21,9 +21,9 @@ const NEV: Record<MunkaId, string> = {
   rollin: 'Rollin Technologies',
   'lelek-es-nyelv': 'Lélek & Nyelv',
 }
-const FAJTA: Record<string, string> = { Bemutató: 'Demo', Csapatmunka: 'Team project', Ügyfélmunka: 'Client work' }
+const FAJTA: Record<MunkaId, string> = { kezikonyv: 'Demo', lapszabaszat: 'Demo', adatgyujto: 'Demo', rollin: 'Team project', 'lelek-es-nyelv': 'Client work' }
 
-export const TENYEK: readonly Forras[] = HU_TENYEK.map((t) => ({ ...t, nev: NEV[t.id], fajta: FAJTA[t.fajta] }))
+export const TENYEK: readonly Forras[] = HU_TENYEK.map((t) => ({ ...t, nev: NEV[t.id], fajta: FAJTA[t.id] }))
 
 export function teny(id: MunkaId): Forras {
   const t = TENYEK.find((x) => x.id === id)
