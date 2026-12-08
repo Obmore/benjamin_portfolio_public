@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 // The hidden micro-animations of 2026-12-07 (owner pick "Mind a 12, az A3 nélkül") on the plain pages; the world's own are in e2e/vilag-mikro.spec.ts. A1: a price turns once like the drums of an
 // electricity meter when it comes into view, and its text never changes; C1: the amber pill's knob turns while it is pressed; C3: the copy sign's two squares slide together on a copy; C4: a form field
-// takes a pen line on focus. Under reduced motion none of it runs. Observed on the DOM and on computed styles, never on screenshots.
+// takes a pen line on focus; on the subpages (src/site/aloldal/mikro-aloldal.css) C1 on the Jel-pirula, D4: /munkaim/'s screens power on like an LCD and D5: the "Új" mark stamps when they come into
+// view, D6: 404's fault lamp blinks three times. Under reduced motion none of it runs. Observed on the DOM and on computed styles, never on screenshots.
 
 interface Porges {
   /** The amount's place among the page's amounts. */
@@ -128,6 +129,90 @@ test('C3: on a copy the copy sign\'s front square slides onto the back one, and 
   await expect(elso).toHaveCSS('translate', 'none')
 })
 
+test('C1 on the subpages: the Jel-pirula\'s arrow turns 45 degrees in three clicks while the pill is pressed', async ({ page }) => {
+  await lapNyit(page, '/megrendeles/')
+  const gomb = page.locator('.al .adl-gomb').first()
+  expect(await gomb.evaluate((e) => [getComputedStyle(e, '::after').transitionProperty, getComputedStyle(e, '::after').transitionDuration, getComputedStyle(e, '::after').transitionTimingFunction])).toEqual([
+    'rotate',
+    '0.12s',
+    'steps(3)',
+  ])
+  expect(await gomb.evaluate((e) => getComputedStyle(e, '::after').rotate)).toBe('none')
+})
+
+test('D4 and D5 /munkaim/: a screen and the "Új" mark below the fold are armed and play once in view; the parts in view at the start stay as rendered', async ({ page }) => {
+  await lapNyit(page, '/munkaim/')
+  // the script is a file of its own, appended by the page script: wait until it has armed the last screen, far below the fold
+  await expect(page.locator('.al .mb-ter').last()).toHaveAttribute('data-mikro', 'var')
+  // where each part stood when the page started (nothing has scrolled): in view, it is already seen and never armed; below the fold, it waits armed
+  const reszek = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.al :is(.mb-ter, .bk-kep), .al .bk-uj')].map((e) => ({ fent: e.getBoundingClientRect().top, mikro: e.dataset.mikro ?? null, kep: e.querySelector('img') ? getComputedStyle(e.querySelector('img')!).clipPath : null })),
+  )
+  const magas = 800
+  const latszott = reszek.filter((r) => r.fent < magas - 40)
+  const lent = reszek.filter((r) => r.fent > magas + 40)
+  expect(latszott.length, 'a demo card\'s screen is in the first view at 1280 x 800').toBeGreaterThan(0)
+  expect(lent.length).toBeGreaterThan(2)
+  for (const r of latszott) expect(r).toMatchObject({ mikro: null })
+  for (const r of latszott) if (r.kep !== null) expect(r.kep).toBe('none')
+  for (const r of lent) expect(r.mikro).toBe('var')
+
+  // D5 first: the mark is the nearer part below the fold
+  const jel = page.locator('.al .bk-uj').first()
+  await expect(jel).toHaveAttribute('data-mikro', 'var')
+  await expect(jel).toHaveCSS('opacity', '0')
+  await jel.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await expect(jel).toHaveAttribute('data-mikro', 'be')
+  expect(await jel.evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationTimingFunction])).toEqual(['al-belyeg', 'steps(3)'])
+  await expect(jel).toHaveCSS('opacity', '1')
+  // the stamp is a look: its words were there all along
+  await expect(jel).toHaveText(/\S/)
+
+  // D4 armed: the work's picture is a dark screen (clipped to nothing in the middle); the frame and its head are not
+  const ter = page.locator('.al .mb-ter').first()
+  expect(await ter.locator('img').evaluate((e) => getComputedStyle(e).clipPath)).toBe('inset(50% 0px)')
+  expect(await ter.evaluate((e) => getComputedStyle(e.closest('.mb-kep')!).clipPath)).toBe('none')
+  await ter.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await expect(ter).toHaveAttribute('data-mikro', 'be')
+  expect(await ter.locator('img').evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDuration, getComputedStyle(e).animationFillMode])).toEqual(['al-lcd', '0.24s', 'backwards'])
+  // once over, the picture is whole
+  await expect.poll(() => ter.locator('img').evaluate((e) => e.getAnimations().length)).toBe(0)
+  expect(await ter.locator('img').evaluate((e) => getComputedStyle(e).clipPath)).toBe('none')
+})
+
+test('D4 /munkaim/ in print: an armed screen prints whole', async ({ page }) => {
+  await lapNyit(page, '/munkaim/')
+  const masodik = page.locator('.al .mb-ter').first()
+  await expect(masodik).toHaveAttribute('data-mikro', 'var')
+  await page.emulateMedia({ media: 'print' })
+  expect(await masodik.locator('img').evaluate((e) => getComputedStyle(e).clipPath)).toBe('none')
+  await expect(page.locator('.al .bk-uj').first()).toHaveCSS('opacity', '1')
+})
+
+test('D6 404: the fault lamp blinks three times once, then stays lit', async ({ page }) => {
+  await lapNyit(page, '/404.html')
+  const lampa = page.locator('.al .hiba-lampa')
+  expect(await lampa.evaluate((e) => {
+    const c = getComputedStyle(e)
+    return [c.animationName, c.animationDuration, c.animationDelay, c.animationIterationCount, c.animationTimingFunction]
+  })).toEqual(['al-hibakod', '1s', '0.4s', '1', 'steps(1)'])
+  // the code: off, on, off, on, off, on (three lights), read from the keyframes the browser built
+  expect(await lampa.evaluate((e) => {
+    const a = e.getAnimations()[0] as CSSAnimation
+    // the browser adds the implied end (the lamp's own, lit); the code is the keyframes before it
+    return (a.effect as KeyframeEffect).getKeyframes().filter((k) => (k.offset ?? 1) < 1).map((k) => [k.offset, k.opacity ?? null])
+  })).toEqual([
+    [0, '0.2'],
+    [0.16, '1'],
+    [0.33, '0.2'],
+    [0.5, '1'],
+    [0.66, '0.2'],
+    [0.83, '1'],
+  ])
+  await expect.poll(() => lampa.evaluate((e) => e.getAnimations().length), { timeout: 4000 }).toBe(0)
+  await expect(lampa).toHaveCSS('opacity', '1')
+})
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 
@@ -141,8 +226,20 @@ test.describe('reduced motion', () => {
     expect(await osszeg.evaluate((e) => e.childNodes.length === 1 && e.firstChild instanceof Text)).toBe(true)
     await expect(page.locator('.cmz-jel i').last()).not.toHaveCSS('transition-property', 'translate')
 
+    expect(await page.locator('.al .adl-gomb').first().evaluate((e) => getComputedStyle(e, '::after').transitionProperty)).not.toBe('rotate')
+
     await lapNyit(page, '/')
     await expect(page.locator('.vf-megallok .vf-cta-nyil').first()).not.toHaveCSS('transition-property', 'rotate')
     expect(await page.locator('#kapcsolat .urlap-mezo').first().evaluate((e) => getComputedStyle(e, '::after').content)).toBe('none')
+
+    // the subpages: nothing is armed on /munkaim/ (its screens and mark stay as rendered), and 404's lamp is simply lit
+    await lapNyit(page, '/munkaim/')
+    await page.waitForTimeout(500)
+    await expect(page.locator('[data-mikro]')).toHaveCount(0)
+    await page.locator('.al .bk-uj').first().evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(500)
+    await expect(page.locator('[data-mikro]')).toHaveCount(0)
+    await lapNyit(page, '/404.html')
+    await expect(page.locator('.al .hiba-lampa')).toHaveCSS('animation-name', 'none')
   })
 })

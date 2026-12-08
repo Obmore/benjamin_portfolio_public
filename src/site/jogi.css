@@ -4,6 +4,7 @@
 
 @import "./keret.css";
 @import "./aloldal/aloldal.css";
+@import "./aloldal/mikro-aloldal.css";
 
 html { scroll-padding-top: 0; }
 /* the page is at least one viewport tall and the footer sits at its bottom */
