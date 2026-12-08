@@ -21,7 +21,7 @@ What the site ships or copies from elsewhere, with its source and licence. The t
 
 | Item | Source | Licence | Where |
 | --- | --- | --- | --- |
-| The "Hang" key's constant bed (a soft chord) | none: no audio file is shipped or copied; the sound is made in code with the Web Audio API (sine and triangle oscillators, a slow filter, a generated room) | own work, no third-party licence | `src/vilag/hang.ts` (owner's choice of 2026-12-08 among three synthesised candidates, after the scroll-driven kalimba of 2026-12-07 was rejected; a recorded sample was not used) |
+| The "Hang" key's constant bed (soft dark room-tone noise) | none: no audio file is shipped or copied; the sound is made in code with the Web Audio API (looping pink noise through a high-pass and two low-pass filters) | own work, no third-party licence | `src/vilag/hang.ts` (owner's choice of 2026-12-08 among three synthesised candidates, after the scroll-driven kalimba of 2026-12-07 and the breathing chord of 2026-12-08 were rejected; a recorded sample was not used) |
 
 ## Pictures of other people's work
 
