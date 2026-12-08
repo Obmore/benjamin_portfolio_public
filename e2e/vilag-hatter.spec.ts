@@ -263,6 +263,9 @@ test('the carrier is in the output: D3 and its octave stand out of the noise, an
   const d4 = await kiemelkedes(page, 293.66)
   expect(d3, `D3 stands out of the noise around it by ${d3.toFixed(1)} dB`).toBeGreaterThan(6)
   expect(d4, `its octave stands out by ${d4.toFixed(1)} dB`).toBeGreaterThan(4)
+  // a carrier, not a drone: the tones stay about as loud as the noise in their own band (measured here: about 14 dB and 9 dB over the neighbouring bins of a fine FFT)
+  expect(d3, `D3 is not a drone (${d3.toFixed(1)} dB)`).toBeLessThan(20)
+  expect(d4, `neither is its octave (${d4.toFixed(1)} dB)`).toBeLessThan(15)
   // the places between and above the carrier hold only noise: a stray tone (a beating partner, a mis-set frequency) would show here
   for (const hz of [200, 250, 340, 440]) {
     const k = await kiemelkedes(page, hz)
