@@ -21,7 +21,8 @@ What the site ships or copies from elsewhere, with its source and licence. The t
 
 | Item | Source | Licence | Where |
 | --- | --- | --- | --- |
-| The "Hang" key's constant bed (soft dark room-tone noise) | none: no audio file is shipped or copied; the sound is made in code with the Web Audio API (looping pink noise through a high-pass and two low-pass filters) | own work, no third-party licence | `src/vilag/hang.ts` (owner's choice of 2026-12-08 among three synthesised candidates, after the scroll-driven kalimba of 2026-12-07 and the breathing chord of 2026-12-08 were rejected; a recorded sample was not used) |
+| The "Hang" key's constant bed (soft dark room-tone noise) | none: made in code with the Web Audio API (looping pink noise through a high-pass and two low-pass filters) | own work, no third-party licence | `src/vilag/hang.ts` (owner's choice of 2026-12-08 among three synthesised candidates, after the scroll-driven kalimba of 2026-12-07 and the breathing chord of 2026-12-08 were rejected) |
+| The recording under that bed: a small stream | "StreamCloseSclolex" by Sclolex, a field recording of a small stream in Taos, New Mexico, https://freesound.org/people/Sclolex/sounds/324207/ | Creative Commons Zero 1.0 (public domain dedication, no attribution required; credited anyway) | `public/vilag/patak-<hash>.mp3`, loaded by `src/vilag/hang.ts` only after the Hang key is pressed. Changed by us: 63 s excerpt (from 34 s of the 2 min 31 s original), high-pass 100 Hz and low-pass 2 kHz (second order) baked in, level normalised, re-encoded as MP3 (96 kbit/s). Chosen by the owner on 2026-12-08 from four CC0 field recordings, on the research note's criteria (water, steady, least sharp). The licence was read on the Freesound page by a text reader: the owner confirmed it when downloading the original. |
 
 ## Pictures of other people's work
 

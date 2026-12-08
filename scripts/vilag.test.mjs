@@ -1,6 +1,8 @@
 // The pure parts of the adventure world (src/vilag/): the quality ladder, the gate, the chapter timeline, the route geometry, the sound's noise and the loader's counter.
 // They import no DOM and no GL, so the ladder's behaviour is tested here with synthetic frame streams (the e2e spec only has to prove the wiring).
 import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
 import test from 'node:test'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak.ts'
 import { SZONDA_TAV, feliratHelyzet, feliratUtkozes, feliratok, szondaMinta } from '../src/vilag/feliratok.ts'
@@ -9,7 +11,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMa
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
-import { ZAJ_MP, rozsaszin } from '../src/vilag/hang.ts'
+import { PATAK_FAJL, ZAJ_MP, hurokba, rozsaszin } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
 import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
 import { AMPY, GX, KAMERA_ELOL, LZ, PADLO, PIC_SHIFT, PICW, REPULES_VEGE, ZP, cx, palya } from '../src/vilag/palya.ts'
@@ -458,6 +460,42 @@ test('sound: the two loops have coprime lengths, so the pattern repeats only aft
   const nsk = (a, b) => (b ? nsk(b, a % b) : a)
   assert.equal(nsk(x, y), 1)
   assert.ok(x * y >= 120, `the combined loop is ${x * y} s`)
+})
+
+test('sound: the recording loops without a step, whatever the first and last samples of its file are (an equal-power cross-fade into the overlap)', () => {
+  // a smooth, slowly wandering signal stands in for the filtered stream: its natural neighbour step is small, so a step at the seam would show
+  const n = 4000
+  const fed = 800
+  const kep = (i) => Math.sin(i * 0.004) + 0.6 * Math.sin(i * 0.021 + 1) + 0.3 * Math.sin(i * 0.09 + 2)
+  const x = new Float32Array(new ArrayBuffer((n + fed) * 4))
+  for (let i = 0; i < x.length; i++) x[i] = kep(i)
+  const nyers = Math.abs(x[0] - x[n - 1]) // the naive wrap: the file's first sample after its sample n - 1
+  let lepes = 0
+  for (let i = 1; i < n; i++) lepes = Math.max(lepes, Math.abs(x[i] - x[i - 1]))
+  const y = hurokba(x, n, fed)
+  assert.equal(y.length, n)
+  const sav = Math.abs(y[0] - y[n - 1])
+  assert.ok(nyers > 4 * lepes, `the test signal must make a naive wrap visible (wrap ${nyers}, largest step ${lepes})`)
+  assert.ok(sav <= lepes, `the seam steps ${sav}, the largest neighbour step is ${lepes}`)
+  // the fade keeps uncorrelated material at its level: two noises in, the overlap is as loud as the rest (equal power)
+  const z = rozsaszin(SR * 4, 0, 3)
+  const w = new Float32Array(new ArrayBuffer(SR * 6 * 4))
+  w.set(z, 0)
+  w.set(rozsaszin(SR * 2, 0, 5), SR * 4)
+  const rms = (a, b) => Math.sqrt(a.slice(b[0], b[1]).reduce((t, v) => t + v * v, 0) / (b[1] - b[0]))
+  const ref = rms(w, [SR, SR * 2])
+  const f = hurokba(w, SR * 4, SR * 2)
+  const atfedes = rms(f, [0, SR * 2])
+  assert.ok(atfedes > 0.8 * ref && atfedes < 1.25 * ref, `the overlap keeps its level: ${atfedes} against ${ref}`)
+})
+
+test('sound: the recording file is named by the first 8 hex digits of its SHA-256 and stays small (a replaced file cannot be served from an old cache entry)', () => {
+  assert.match(PATAK_FAJL, /^\/vilag\/patak-[0-9a-f]{8}\.mp3$/)
+  const bajt = fs.readFileSync(`public${PATAK_FAJL}`)
+  const hash = crypto.createHash('sha256').update(bajt).digest('hex').slice(0, 8)
+  assert.equal(PATAK_FAJL, `/vilag/patak-${hash}.mp3`)
+  assert.ok(bajt.length < 1024 * 1024, `the file is ${bajt.length} bytes: a minute of sound must stay under 1 MB (the world's other files have 2 MB in all)`)
+  assert.deepEqual(bajt.subarray(0, 3).toString('latin1') === 'ID3' || (bajt[0] === 0xff && (bajt[1] & 0xe0) === 0xe0), true, 'an MP3 file')
 })
 
 test('loader: stages are declared up front, count once, and only declared ones count', () => {
