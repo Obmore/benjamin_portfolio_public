@@ -1,5 +1,6 @@
 import { JEL } from '@/content/fooldal'
 import { reguloAbra } from './rajz'
+import { nyelvhatar } from '../utvonal'
 
 /** The works: the exploded controller (its keys choose the work), the detail view, the list, the cable run. */
 export function Munkak() {
@@ -77,7 +78,7 @@ export function Munkak() {
                 </span>
               </button>
               <div className="wi-extra">
-                <a className="lnk tlnk" href={M.tervezett.link.href}>
+                <a className="lnk tlnk" href={M.tervezett.link.href} {...nyelvhatar(M.tervezett.link.href)}>
                   {M.tervezett.link.felirat}
                 </a>
               </div>

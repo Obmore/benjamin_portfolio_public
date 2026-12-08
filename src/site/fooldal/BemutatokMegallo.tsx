@@ -4,6 +4,7 @@ import { SZEGMENS_IDO, kartyaAdat } from '@/content/bemutatok-kartya'
 import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
 import { AFA, Kerdes, huf, useEpites } from '../util'
+import { nyelvhatar } from '../utvonal'
 
 const T = KARTYA_SZOVEG
 const G = KALAND.gepadat
@@ -61,7 +62,7 @@ export function BemutatokMegallo() {
                       ) : ar.fajta === 'helyorzo' ? (
                         <Kerdes szoveg={ar.kerdes} />
                       ) : (
-                        <a className="lnk tlnk" href={a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href}>
+                        <a className="lnk tlnk" href={a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href} {...nyelvhatar(a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href)}>
                           {T.arNelkul.felirat}
                         </a>
                       )}
@@ -95,7 +96,7 @@ export function BemutatokMegallo() {
         </p>
         <p className="vf-jegyzet">
           {JEL.partnerek.ajanlat}{' '}
-          <a className="lnk tlnk" href={JEL.partnerek.link.href}>
+          <a className="lnk tlnk" href={JEL.partnerek.link.href} {...nyelvhatar(JEL.partnerek.link.href)}>
             {JEL.partnerek.link.felirat}
           </a>
         </p>

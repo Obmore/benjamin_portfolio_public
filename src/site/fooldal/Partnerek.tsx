@@ -1,4 +1,5 @@
 import { JEL } from '@/content/fooldal'
+import { nyelvhatar } from '../utvonal'
 
 /**
  * Partners (a bus with four stations) and the line to the packages page: a section of the plain home page only. The world has no stop for it any more (Látványpékség v1, owner decision 2026-12-03);
@@ -24,7 +25,7 @@ export function Partnerek() {
         <div className="offers full">
           <p className="offtxt">
             {P.ajanlat}
-            <a className="lnk tlnk" href={P.link.href}>
+            <a className="lnk tlnk" href={P.link.href} {...nyelvhatar(P.link.href)}>
               {P.link.felirat}
             </a>
           </p>

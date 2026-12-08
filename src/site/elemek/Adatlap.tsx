@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { nyelvhatar } from '../utvonal'
 
 /** The price of a record, already formatted by the page (src/data/pricing.ts through huf() / VAT_LABEL: the component never formats a price). */
 interface AdatlapAr {
@@ -91,13 +92,13 @@ export function Adatlap(p: AdatlapProps) {
           </div>
         ) : null}
         {p.gomb ? (
-          <a className="adl-gomb" href={p.gomb.href} {...(p.gomb.esemeny ? { 'data-esemeny': p.gomb.esemeny } : {})}>
+          <a className="adl-gomb" href={p.gomb.href} {...nyelvhatar(p.gomb.href)} {...(p.gomb.esemeny ? { 'data-esemeny': p.gomb.esemeny } : {})}>
             {p.gomb.felirat}
           </a>
         ) : null}
         {p.garancia ? <p className="adl-gar">{p.garancia}</p> : null}
         {p.link ? (
-          <a className="lnk tlnk adl-link" href={p.link.href} {...(p.link.esemeny ? { 'data-esemeny': p.link.esemeny } : {})}>
+          <a className="lnk tlnk adl-link" href={p.link.href} {...nyelvhatar(p.link.href)} {...(p.link.esemeny ? { 'data-esemeny': p.link.esemeny } : {})}>
             {p.link.felirat}
           </a>
         ) : null}

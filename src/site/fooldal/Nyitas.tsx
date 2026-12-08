@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { JEL, type ParId } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
 import { Adatlap } from '../elemek/Adatlap'
+import { nyelvhatar } from '../utvonal'
 import { HOM_MAX, HOM_MIN, HOM_UTOLSO, fmt, homAblak, homTrend } from './jelalak'
 import { fagyottSav, gepadatEszkoz, qrAbra } from './rajz'
 import { HatsoLap, LAP_SZELESSEG, erdeklodesHref, parLapok } from '../retegek/Rete'
@@ -101,7 +102,7 @@ export function Nyitas() {
           <b>{JEL.alcim.elso}</b> {JEL.alcim.tovabb}
         </p>
         <div className="acts">
-          <a className="adl-gomb acts-gomb" href={JEL.akciok.weboldal.href} data-esemeny="fo-gomb">
+          <a className="adl-gomb acts-gomb" href={JEL.akciok.weboldal.href} {...nyelvhatar(JEL.akciok.weboldal.href)} data-esemeny="fo-gomb">
             {JEL.akciok.weboldal.felirat}
             <span className="jp-nyil" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
@@ -109,7 +110,7 @@ export function Nyitas() {
               </svg>
             </span>
           </a>
-          <a className="lnk tlnk acts-link" href={JEL.akciok.szoftver.href}>
+          <a className="lnk tlnk acts-link" href={JEL.akciok.szoftver.href} {...nyelvhatar(JEL.akciok.szoftver.href)}>
             {JEL.akciok.szoftver.felirat}
           </a>
         </div>

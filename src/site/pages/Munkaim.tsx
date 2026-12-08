@@ -13,7 +13,7 @@ import { Ugrasok } from '../elemek/Ugrasok'
 import { evek } from '../evek'
 import { JelFejlec } from '../fooldal/Fejlec'
 import { JelLablec } from '../fooldal/Lablec'
-import { utvonal } from '../utvonal'
+import { nyelvhatar, utvonal } from '../utvonal'
 import { Kep, useEpites } from '../util'
 
 // /munkaim/ on the shared layer (PR 7, spec 40): the page header, five work blocks and "Ez a honlap" on the signal line, "Évek" (the former /tapasztalat/) and the shared
@@ -222,7 +222,7 @@ function TeruletSor({ id, cim, reszlet, link }: { id: string; cim: string; reszl
       <h3 className="mb-h3">{cim}</h3>
       <p>{reszlet}</p>
       <p>
-        <a className="lnk tlnk" href={link.href}>
+        <a className="lnk tlnk" href={link.href} {...nyelvhatar(link.href)}>
           {link.felirat}
         </a>
       </p>

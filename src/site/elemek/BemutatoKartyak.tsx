@@ -3,6 +3,7 @@ import { KARTYAK, KARTYA_SORREND, KARTYA_SZOVEG, ertekMegjelenik, kartyaErtekek 
 import { SZEGMENS_IDO, kartyaAdat } from '@/content/bemutatok-kartya'
 import { AFA, Kerdes, Kep, huf, useEpites } from '../util'
 import { Nyil } from './Nyil'
+import { nyelvhatar } from '../utvonal'
 
 const T = KARTYA_SZOVEG
 
@@ -59,7 +60,7 @@ export function BemutatoKartyak() {
                       ) : ar.fajta === 'helyorzo' ? (
                         <Kerdes szoveg={ar.kerdes} />
                       ) : (
-                        <a className="lnk tlnk" href={a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href}>
+                        <a className="lnk tlnk" href={a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href} {...nyelvhatar(a.arHorgony ? `${T.arNelkul.href}#${a.arHorgony}` : T.arNelkul.href)}>
                           {T.arNelkul.felirat}
                         </a>
                       )}
