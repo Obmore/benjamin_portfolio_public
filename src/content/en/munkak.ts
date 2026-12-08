@@ -1,0 +1,85 @@
+import { TENYEK as HU_TENYEK, type MunkaId } from '../munkak'
+
+// English twin of ../munkak.ts. The facts (ids, addresses, picture files and sizes) are the Hungarian module's own; the names and the page's sentences are English.
+export { ALLOMAS_MUNKAK, altKell, technikaCimkek } from '../munkak'
+
+interface Forras {
+  id: string
+  nev: string
+  fajta: string
+  href: string
+  kep: { alap: string; szelesseg: number; magassag: number; egyfajl?: true } | null
+}
+
+export const ELO_FELIRAT = 'View the live site'
+export const ROLLIN_KEP_ALT = 'The Rollin charging station with five docked electric scooters.'
+
+const NEV: Record<MunkaId, string> = {
+  kezikonyv: 'Machine manual with a QR code',
+  lapszabaszat: 'Panel-cutting order form',
+  adatgyujto: 'Machine data in one place',
+  rollin: 'Rollin Technologies',
+  'lelek-es-nyelv': 'Lélek & Nyelv',
+}
+const FAJTA: Record<string, string> = { Bemutató: 'Demo', Csapatmunka: 'Team project', Ügyfélmunka: 'Client work' }
+
+export const TENYEK: readonly Forras[] = HU_TENYEK.map((t) => ({ ...t, nev: NEV[t.id], fajta: FAJTA[t.fajta] }))
+
+export function teny(id: MunkaId): Forras {
+  const t = TENYEK.find((x) => x.id === id)
+  if (!t) throw new Error(`Unknown work: ${id}`)
+  return t
+}
+
+const KEP_ARANY = 1.6
+
+interface MunkaimSzoveg {
+  sorok: string[]
+  feladat?: string
+  amitCsinaltam?: string
+  amitKap?: string
+  technika?: string
+  gomb: string
+  alt: string
+}
+
+const MUNKAIM_SZOVEG = {
+  'lelek-es-nyelv': {
+    sorok: ['Profile site for a mental-health counsellor and English teacher'],
+    feladat: 'Build a profile site for the two services of a mental-health counsellor and English teacher.',
+    amitCsinaltam: 'I designed and built the site, wrote its texts, set up the domain and hosting, and I have run it ever since.',
+    amitKap: 'Visitors learn about the two service areas, how the work together goes, and how to get in touch. Your own profile site could look like this too.',
+    technika: 'React, Tailwind CSS, Vite.',
+    gomb: ELO_FELIRAT,
+    alt: 'The opening screen of the Lélek & Nyelv site (in Hungarian): a headline reading “Biztos tér. Bátrabb hang.” (“A safe space. A braver voice.”), a short introduction below it, and a button.',
+  },
+  rollin: {
+    sorok: ['Team project at a former employer', 'Electric scooter and bicycle rental for hotels'],
+    feladat: 'Connect the hotel rental of electric scooters and bicycles with the docking and charging stations.',
+    amitCsinaltam: 'In the team I worked on the web interface, the server-side system, the remote control of the electric bicycles and the station software.',
+    amitKap: 'The front desk can start the unlocking from the software. Locking a returned vehicle, ending the rental and charging happen automatically.',
+    technika: 'React, TypeScript, .NET, Azure, Raspberry Pi, Python.',
+    gomb: ELO_FELIRAT,
+    alt: ROLLIN_KEP_ALT,
+  },
+} satisfies Partial<Record<MunkaId, MunkaimSzoveg>>
+
+function cimke(href: string): string {
+  if (!/^https?:\/\//.test(href)) return href
+  return new URL(href).hostname
+}
+
+export const MUNKAK = /* @__PURE__ */ (Object.keys(MUNKAIM_SZOVEG) as (keyof typeof MUNKAIM_SZOVEG)[]).map((id) => {
+  const t = teny(id)
+  const { alt, gomb, ...mezok }: MunkaimSzoveg = MUNKAIM_SZOVEG[id]
+  if (!t.kep) throw new Error(`/en/works/: the work needs a picture: ${id}`)
+  const arany = t.kep.szelesseg / t.kep.magassag
+  if (Math.abs(arany - KEP_ARANY) > 0.005) throw new Error(`/en/works/: the picture is not 16:10: ${id} (${t.kep.szelesseg} × ${t.kep.magassag})`)
+  return { id, nev: t.nev, fajta: t.fajta, cim: cimke(t.href), ...mezok, elo: { felirat: gomb, href: t.href }, kep: { ...t.kep, alt } }
+})
+
+export const SAJAT_HONLAP = {
+  cim: 'This website',
+  szoveg: 'I designed and built this website myself too: its texts and prices are each written in one place, so the pages cannot drift apart.',
+  technika: 'Vite, TypeScript.',
+}
