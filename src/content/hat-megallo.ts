@@ -4,7 +4,8 @@
 // Two kinds of string live here, as in kaland.ts:
 //   J  approved wording of the live site, IMPORTED from where it lives and never retyped (src/content/munkak.ts, tapasztalat.ts, munkaim.ts, csomagok.ts, the segment pages), so this stop and the
 //      page cannot drift apart. A sentence taken out of an approved paragraph is cut with `mondatok` (it throws if the paragraph changes shape, so a rewording fails the build, not the page).
-//   Ú  a proposal the owner has not approved: the labels, the headings, the order, the composed lines. src/content/panelek.ts lists every one of them (PANEL_UJ_SZOVEGEK).
+//   Ú  wording typed here: the labels, the headings, the order, the composed lines. The owner approved them word for word on 2026-12-08; src/content/panelek.ts keeps the approval status of every one
+//      (PANEL_UJ_SZOVEGEK is the list still waiting, PANEL_JOVAHAGYOTT the approved ones).
 // No number is typed here: the price is an amount of src/data/pricing.ts (through belepok.ts), the time is the package page's own sentence, the eight working days are the approved fee sentence's own.
 import { KARTYA_SZOVEG } from './bemutatok.ts'
 import { BELEPOK } from './belepok.ts'

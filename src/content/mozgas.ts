@@ -2,7 +2,7 @@
 // subpage's world script does not pull in the home page's texts.
 import { HANG } from './hang'
 
-/** 'Mozgás' is new and shown on the preview only until the owner approves it (vilag-sav.ts); its state words are the sound key's, approved with it. */
+/** 'Mozgás' is the owner's approved word (2026-12-08, "Igen, mind jó szó szerint"); its state words are the sound key's, approved with it. */
 export const MOZGAS = {
   felirat: 'Mozgás',
   allapot: HANG.allapot,

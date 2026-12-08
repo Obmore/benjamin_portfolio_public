@@ -1,8 +1,8 @@
 import type { Mod, Paletta } from '../site/tema-kulcs.ts'
 
 /**
- * The words of the "Téma" menu (the header key that replaces "Sötét mód", the world bar's key, the English imprint). New text of 2026-12-02, shown on the preview only until the owner
- * approves it. The three palette names are proper names and stay the same in English.
+ * The words of the "Téma" menu (the header key that replaces "Sötét mód", the world bar's key, the English imprint). New text of 2026-12-02, approved by the owner on 2026-12-04
+ * (the "Téma" menu). The three palette names are proper names and stay the same in English.
  */
 export interface TemaSzoveg {
   /** The key's label and name. */

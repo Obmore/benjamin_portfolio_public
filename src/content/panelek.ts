@@ -26,10 +26,16 @@ const Z = BIZALOM
 const ESET_AR = `${formatHuf(E.csomag.ar.osszeg, 'hu', NBSP)}${E.csomag.ar.utotag}`
 
 /**
- * Every Ú string (a proposal the owner has not approved, see the header of kaland.ts) that a panel renders. Stage 7 (the live switch) is the owner's approval of exactly this list;
- * scripts/vilag-panelek.test.mjs fails if a panel renders an Ú string that is missing here.
+ * The Ú strings a panel renders: wording typed for the world that the owner has not approved yet. EMPTY since 2026-12-08, when the owner approved every string that had stood here word for word
+ * (earlier approvals: the 2026-12-04 list, the Bemutatók column's lead on 2026-12-07, the five words of 2026-12-08; the rest on 2026-12-08 "Igen, mind jó szó szerint"). New or changed wording goes on this
+ * list first, in the same commit, and moves to PANEL_JOVAHAGYOTT when the owner approves it. The preview may show what is on this list; a replay into the production repository waits until it is empty again.
+ * scripts/vilag-panelek.test.mjs fails if a panel renders a string that is on neither list.
  */
-export const PANEL_UJ_SZOVEGEK: readonly string[] = [
+export const PANEL_UJ_SZOVEGEK: readonly string[] = []
+
+/** The approved strings the world panels render: the J strings imported from the live page's content, then the wording typed for the world that the owner approved (2026-12-04 .. 2026-12-08). Listed so the test can tell every rendered string's status. */
+export const PANEL_JOVAHAGYOTT: readonly string[] = [
+  // Wording typed for the world and approved by the owner (see PANEL_UJ_SZOVEGEK): the groups below kept their comments from the time they were proposals
   // the Bemutatók stop: its short name in the rail, and the caption of the ribbon behind the cards (what it is: the sentence is Ú, the simulated notice after it is J)
   KARTYA_SZOVEG.megallo,
   G.mondat,
@@ -63,10 +69,6 @@ export const PANEL_UJ_SZOVEGEK: readonly string[] = [
   H.meretek,
   // the Kapcsolat stop's form (brief item 7, version 1: the mail is composed in the visitor's own mail program)
   ...Object.values(KALAND.kapcsolat.urlap),
-]
-
-/** The approved (J) strings the world panels render: imported from the live page's content, listed so the test can tell every rendered string's status. */
-export const PANEL_JOVAHAGYOTT: readonly string[] = [
   // the Bemutatók stop: the cards' own wording, names, sentences, prices and times (src/content/bemutatok.ts, approved 2026-12-02), the ribbon's simulated-data notice and the line to the packages
   ...kartyaSzovegek(KARTYA_SORREND),
   G.szimulalt,
