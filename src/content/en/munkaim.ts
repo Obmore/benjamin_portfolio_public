@@ -3,7 +3,7 @@ import type { Iker } from '../iker'
 
 // English twin of ../munkaim.ts (the text of the works page).
 export const MUNKAIM_META: Iker<typeof HU.MUNKAIM_META> = {
-  cim: 'Works – Ott Benjámin',
+  cim: 'Works – Benjámin Ott',
   leiras: 'Finished work seen through a small business: what the task was, what I did, and what the client gets from it. With live sites and demos you can try.',
 }
 

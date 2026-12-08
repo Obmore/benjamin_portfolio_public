@@ -14,7 +14,8 @@ const gyoker = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const olvas = (rel) => fs.readFileSync(path.join(gyoker, rel), 'utf8')
 
 test('the legal facts of the English twin are the Hungarian module\'s own (the English imprint states the same things)', () => {
-  for (const kulcs of ['nev', 'jogiNev', 'rovidNev', 'nyilvantartasiSzam', 'adoszam', 'email', 'linkedin']) assert.equal(EN.VALLALKOZO[kulcs], HU.VALLALKOZO[kulcs], kulcs)
+  for (const kulcs of ['jogiNev', 'rovidNev', 'nyilvantartasiSzam', 'adoszam', 'email', 'linkedin']) assert.equal(EN.VALLALKOZO[kulcs], HU.VALLALKOZO[kulcs], kulcs)
+  assert.equal(EN.VALLALKOZO.nev.split(' ').reverse().join(' '), HU.VALLALKOZO.nev, 'the display name is the same two words, in English order')
   assert.deepEqual(EN.VALLALKOZO.szekhely, HU.VALLALKOZO.szekhely)
   assert.equal(EN.SITE_URL, HU.SITE_URL)
   assert.equal(EN.TELEFON, HU.TELEFON)

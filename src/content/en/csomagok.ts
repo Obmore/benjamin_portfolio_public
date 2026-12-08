@@ -6,7 +6,7 @@ import type { Level } from '../kozos'
 // The terms and conditions and the privacy notice stay in Hungarian, so the link to them says so.
 
 export const CSOMAGOK_META: Iker<typeof HU.CSOMAGOK_META> = {
-  cim: 'Packages and prices – Ott Benjámin',
+  cim: 'Packages and prices – Benjámin Ott',
   leiras:
     'Packages and prices: web order form, company profile site, product descriptions and hosting for a fixed fee; automation and measurement-data processing within an agreed cap.',
 }
