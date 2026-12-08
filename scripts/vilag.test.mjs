@@ -1,8 +1,6 @@
 // The pure parts of the adventure world (src/vilag/): the quality ladder, the gate, the chapter timeline, the route geometry, the sound's noise and the loader's counter.
 // They import no DOM and no GL, so the ladder's behaviour is tested here with synthetic frame streams (the e2e spec only has to prove the wiring).
 import assert from 'node:assert/strict'
-import crypto from 'node:crypto'
-import fs from 'node:fs'
 import test from 'node:test'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak.ts'
 import { SZONDA_TAV, feliratHelyzet, feliratUtkozes, feliratok, szondaMinta } from '../src/vilag/feliratok.ts'
@@ -11,7 +9,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMa
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
-import { PATAK_FAJL, ZAJ_MP, hurokba, rozsaszin } from '../src/vilag/hang.ts'
+import { TON_ALAP_HZ, TON_RESZEK, ZAJ_MP, hurokba, rozsaszin } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
 import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
 import { AMPY, GX, KAMERA_ELOL, LZ, PADLO, PIC_SHIFT, PICW, REPULES_VEGE, ZP, cx, palya } from '../src/vilag/palya.ts'
@@ -462,8 +460,8 @@ test('sound: the two loops have coprime lengths, so the pattern repeats only aft
   assert.ok(x * y >= 120, `the combined loop is ${x * y} s`)
 })
 
-test('sound: the recording loops without a step, whatever the first and last samples of its file are (an equal-power cross-fade into the overlap)', () => {
-  // a smooth, slowly wandering signal stands in for the filtered stream: its natural neighbour step is small, so a step at the seam would show
+test('sound: the loop builder joins a loop without a step, whatever the first and last samples are (an equal-power cross-fade into the overlap)', () => {
+  // a smooth, slowly wandering signal: its natural neighbour step is small, so a step at the seam would show
   const n = 4000
   const fed = 800
   const kep = (i) => Math.sin(i * 0.004) + 0.6 * Math.sin(i * 0.021 + 1) + 0.3 * Math.sin(i * 0.09 + 2)
@@ -489,13 +487,18 @@ test('sound: the recording loops without a step, whatever the first and last sam
   assert.ok(atfedes > 0.8 * ref && atfedes < 1.25 * ref, `the overlap keeps its level: ${atfedes} against ${ref}`)
 })
 
-test('sound: the recording file is named by the first 8 hex digits of its SHA-256 and stays small (a replaced file cannot be served from an old cache entry)', () => {
-  assert.match(PATAK_FAJL, /^\/vilag\/patak-[0-9a-f]{8}\.mp3$/)
-  const bajt = fs.readFileSync(`public${PATAK_FAJL}`)
-  const hash = crypto.createHash('sha256').update(bajt).digest('hex').slice(0, 8)
-  assert.equal(PATAK_FAJL, `/vilag/patak-${hash}.mp3`)
-  assert.ok(bajt.length < 1024 * 1024, `the file is ${bajt.length} bytes: a minute of sound must stay under 1 MB (the world's other files have 2 MB in all)`)
-  assert.deepEqual(bajt.subarray(0, 3).toString('latin1') === 'ID3' || (bajt[0] === 0xff && (bajt[1] & 0xe0) === 0xe0), true, 'an MP3 file')
+test('sound: the carrier is whole-number multiples of D3, so its tones cannot beat, and nothing of it is sharp', () => {
+  assert.ok(Math.abs(TON_ALAP_HZ - 440 * 2 ** ((50 - 69) / 12)) < 0.01, `the root is D3 (146.83 Hz), not ${TON_ALAP_HZ}`)
+  assert.ok(TON_RESZEK.length >= 1 && TON_RESZEK.length <= 3, 'a carrier, not a chord')
+  assert.equal(new Set(TON_RESZEK.map(([n]) => n)).size, TON_RESZEK.length, 'every multiple once')
+  for (const [n, szint, fazis] of TON_RESZEK) {
+    assert.ok(Number.isInteger(n) && n >= 1, `${n} is a whole-number multiple of the root: tones that are whole multiples of one root cannot beat`)
+    assert.ok(TON_ALAP_HZ * n < 600, `${TON_ALAP_HZ * n} Hz stays low: sharpness lives at 2-4 kHz`)
+    assert.ok(szint > 0 && szint <= 1, `level ${szint} is a fraction of the root's`)
+    assert.ok(fazis >= 0 && fazis < 2 * Math.PI, `phase ${fazis} is a fixed angle`)
+  }
+  assert.equal(TON_RESZEK[0][0], 1, 'the root itself sounds (the pitch the ear takes is the root)')
+  assert.equal(TON_RESZEK[0][1], Math.max(...TON_RESZEK.map(([, szint]) => szint)), 'and it is the strongest')
 })
 
 test('loader: stages are declared up front, count once, and only declared ones count', () => {
