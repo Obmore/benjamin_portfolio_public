@@ -1,6 +1,8 @@
-// The pure parts of the adventure world (src/vilag/): the quality ladder, the gate, the chapter timeline, the route geometry, the sound's noise and the loader's counter.
+// The pure parts of the adventure world (src/vilag/): the quality ladder, the gate, the chapter timeline, the route geometry, the sound's loop and file and the loader's counter.
 // They import no DOM and no GL, so the ladder's behaviour is tested here with synthetic frame streams (the e2e spec only has to prove the wiring).
 import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
 import test from 'node:test'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak.ts'
 import { SZONDA_TAV, feliratHelyzet, feliratUtkozes, feliratok, szondaMinta } from '../src/vilag/feliratok.ts'
@@ -9,7 +11,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMa
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
-import { TON_ALAP_HZ, TON_RESZEK, ZAJ_MP, hurokba, rozsaszin } from '../src/vilag/hang.ts'
+import { ZENE_FAJL, hurokba } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
 import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
 import { AMPY, GX, KAMERA_ELOL, LZ, PADLO, PIC_SHIFT, PICW, REPULES_VEGE, ZP, cx, palya } from '../src/vilag/palya.ts'
@@ -401,64 +403,18 @@ test('route: the picture fits the view at the end for a tall phone and a wide sc
 })
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// the sound's noise, the loader's counter, the matrix helpers
+// the sound's loop and file, the loader's counter, the matrix helpers
 const SR = 44100
-const VARR = Math.floor(SR * 0.25)
-/** Mean, rms of the samples, rms of the step between neighbours, and the lag-1 correlation of a noise. */
-function zajMeres(d) {
-  let sq = 0
-  let dd = 0
-  let lag = 0
-  let atl = 0
-  let max = 0
-  for (let i = 0; i < d.length; i++) {
-    sq += d[i] * d[i]
-    atl += d[i]
-    max = Math.max(max, Math.abs(d[i]))
-    if (i) {
-      dd += (d[i] - d[i - 1]) ** 2
-      lag += d[i] * d[i - 1]
-    }
+/** A seeded noise in [-1, 1) (a small linear congruential generator), so that the test is the same on every run. */
+function zaj(n, mag) {
+  let a = mag >>> 0
+  const x = new Float32Array(new ArrayBuffer(n * 4))
+  for (let i = 0; i < n; i++) {
+    a = (Math.imul(a, 1664525) + 1013904223) >>> 0
+    x[i] = a / 2147483648 - 1
   }
-  return { atlag: atl / d.length, rms: Math.sqrt(sq / d.length), lepes: Math.sqrt(dd / (d.length - 1)), lag1: lag / sq, max }
+  return x
 }
-
-test('sound: the noise is seeded, finite and soft, and each channel and each loop is its own noise', () => {
-  const n = SR * 2
-  const a = rozsaszin(n, VARR, 101)
-  const b = rozsaszin(n, VARR, 101)
-  assert.equal(a.length, n)
-  assert.deepEqual(a, b, 'the same seed gives the same noise (the bed is the same on every visit)')
-  assert.notDeepEqual(a, rozsaszin(n, VARR, 102), 'another seed gives another noise')
-  assert.ok(a.every(Number.isFinite), 'finite samples only')
-  const m = zajMeres(a)
-  assert.ok(m.max < 1, `no clipping before the master level, peak ${m.max}`)
-  assert.ok(m.rms > 0.05 && m.rms < 0.5, `a usable level, rms ${m.rms}`)
-  assert.ok(Math.abs(m.atlag) < 0.05, `no offset, mean ${m.atlag}`)
-})
-
-test('sound: the noise is pink, not white (neighbouring samples are strongly correlated)', () => {
-  const m = zajMeres(rozsaszin(SR * 4, VARR, 7))
-  assert.ok(m.lag1 > 0.6, `pink noise has most of its energy low: lag-1 correlation ${m.lag1}`)
-  assert.ok(m.lepes < m.rms, 'a white noise would step by about 1.4 times its rms')
-})
-
-test('sound: a loop has no step at its seam (the sample after the last continues the sequence)', () => {
-  for (const mp of ZAJ_MP) {
-    const n = SR * mp
-    const d = rozsaszin(n, VARR, mp * 31)
-    const m = zajMeres(d)
-    const sav = Math.abs(d[0] - d[n - 1])
-    assert.ok(sav < 1.2 * m.lepes, `the seam steps ${sav}, a typical neighbour step is ${m.lepes}`)
-  }
-})
-
-test('sound: the two loops have coprime lengths, so the pattern repeats only after two minutes', () => {
-  const [x, y] = ZAJ_MP
-  const nsk = (a, b) => (b ? nsk(b, a % b) : a)
-  assert.equal(nsk(x, y), 1)
-  assert.ok(x * y >= 120, `the combined loop is ${x * y} s`)
-})
 
 test('sound: the loop builder joins a loop without a step, whatever the first and last samples are (an equal-power cross-fade into the overlap)', () => {
   // a smooth, slowly wandering signal: its natural neighbour step is small, so a step at the seam would show
@@ -476,10 +432,9 @@ test('sound: the loop builder joins a loop without a step, whatever the first an
   assert.ok(nyers > 4 * lepes, `the test signal must make a naive wrap visible (wrap ${nyers}, largest step ${lepes})`)
   assert.ok(sav <= lepes, `the seam steps ${sav}, the largest neighbour step is ${lepes}`)
   // the fade keeps uncorrelated material at its level: two noises in, the overlap is as loud as the rest (equal power)
-  const z = rozsaszin(SR * 4, 0, 3)
   const w = new Float32Array(new ArrayBuffer(SR * 6 * 4))
-  w.set(z, 0)
-  w.set(rozsaszin(SR * 2, 0, 5), SR * 4)
+  w.set(zaj(SR * 4, 3), 0)
+  w.set(zaj(SR * 2, 5), SR * 4)
   const rms = (a, b) => Math.sqrt(a.slice(b[0], b[1]).reduce((t, v) => t + v * v, 0) / (b[1] - b[0]))
   const ref = rms(w, [SR, SR * 2])
   const f = hurokba(w, SR * 4, SR * 2)
@@ -487,18 +442,27 @@ test('sound: the loop builder joins a loop without a step, whatever the first an
   assert.ok(atfedes > 0.8 * ref && atfedes < 1.25 * ref, `the overlap keeps its level: ${atfedes} against ${ref}`)
 })
 
-test('sound: the carrier is whole-number multiples of D3, so its tones cannot beat, and nothing of it is sharp', () => {
-  assert.ok(Math.abs(TON_ALAP_HZ - 440 * 2 ** ((50 - 69) / 12)) < 0.01, `the root is D3 (146.83 Hz), not ${TON_ALAP_HZ}`)
-  assert.ok(TON_RESZEK.length >= 1 && TON_RESZEK.length <= 3, 'a carrier, not a chord')
-  assert.equal(new Set(TON_RESZEK.map(([n]) => n)).size, TON_RESZEK.length, 'every multiple once')
-  for (const [n, szint, fazis] of TON_RESZEK) {
-    assert.ok(Number.isInteger(n) && n >= 1, `${n} is a whole-number multiple of the root: tones that are whole multiples of one root cannot beat`)
-    assert.ok(TON_ALAP_HZ * n < 600, `${TON_ALAP_HZ * n} Hz stays low: sharpness lives at 2-4 kHz`)
-    assert.ok(szint > 0 && szint <= 1, `level ${szint} is a fraction of the root's`)
-    assert.ok(fazis >= 0 && fazis < 2 * Math.PI, `phase ${fazis} is a fixed angle`)
-  }
-  assert.equal(TON_RESZEK[0][0], 1, 'the root itself sounds (the pitch the ear takes is the root)')
-  assert.equal(TON_RESZEK[0][1], Math.max(...TON_RESZEK.map(([, szint]) => szint)), 'and it is the strongest')
+test('sound: the loop builder works in place (no second copy of a 34 MB buffer) and hands back the first n samples as a view of the same memory', () => {
+  const n = 1000
+  const fed = 200
+  const x = zaj(n + fed, 9)
+  const kezdet = x[n + 10]
+  const y = hurokba(x, n, fed)
+  assert.equal(y.buffer, x.buffer, 'a view, not a copy')
+  assert.equal(y.length, n)
+  assert.equal(x[n + 10], kezdet, 'the overlap itself is left alone')
+  assert.notEqual(x[10], zaj(n + fed, 9)[10], 'the start of the loop was rewritten in place')
+})
+
+test('sound: the music file is named by the first 8 hex digits of its SHA-256 (no stale cache), is an MP3 and stays inside the 2 MB frame of the world files', () => {
+  const m = /^\/vilag\/zene-([0-9a-f]{8})\.mp3$/.exec(ZENE_FAJL)
+  assert.ok(m, `${ZENE_FAJL} is /vilag/zene-<8 hex>.mp3`)
+  const bytes = fs.readFileSync(new URL(`../public${ZENE_FAJL}`, import.meta.url))
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8), m[1], 'the file name is its hash: change the file, change the name')
+  assert.ok(bytes.length < 2 * 1024 * 1024, `${bytes.length} bytes: the world's other files have 2 MB raw in all`)
+  const id3 = bytes.subarray(0, 3).toString('latin1') === 'ID3'
+  const sync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0
+  assert.ok(id3 || sync, 'an MP3 starts with an ID3 tag or a frame sync')
 })
 
 test('loader: stages are declared up front, count once, and only declared ones count', () => {

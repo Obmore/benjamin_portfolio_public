@@ -42,7 +42,7 @@ const MAIN_BUDGETS = {
 }
 
 // The adventure world (src/vilag/): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
-// Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). A warning since 2026-11-30, like the rest.
+// Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: one looping 1.5 MB music file, the sound under the Hang key, since 2026-12-08). A warning since 2026-11-30, like the rest.
 const WORLD_BUDGETS = {
   js: 250 * 1024,
   assets: 2 * 1024 * 1024,
