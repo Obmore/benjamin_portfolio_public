@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { VAT_LABEL, formatHuf, isAmountKey, isPriceKey, type AmountKey } from '@/data/pricing'
 import { levelCim } from '@/content/alapadatok'
+import { NYELV } from '@/content/nyelv'
 import { isKerdes, type Ertek } from '@/content/kerdes'
 import type { Level } from '@/content/kozos'
 
@@ -19,10 +20,10 @@ export const useEpites = () => useContext(EpitesContext)
 const NBSP = '\u00a0'
 
 export function huf(key: AmountKey): string {
-  return formatHuf(key, 'hu', NBSP)
+  return formatHuf(key, NYELV, NBSP)
 }
 
-export const AFA = VAT_LABEL.hu
+export const AFA = VAT_LABEL[NYELV]
 
 /** A helyőrző előnézetben látható jelölése. Az éles build ezt a szöveget keresi (helyorzoKapu). */
 export function Kerdes({ szoveg }: { szoveg: string }) {
@@ -44,7 +45,7 @@ export function arakkal(szoveg: string): string {
       return huf(key)
     }
     if (!isPriceKey(key) || isAmountKey(key)) throw new Error(`Ismeretlen küszöbkulcs: ${key}`)
-    return formatHuf(key, 'hu', NBSP)
+    return formatHuf(key, NYELV, NBSP)
   })
 }
 

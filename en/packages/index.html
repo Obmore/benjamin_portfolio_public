@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // Before first paint: the live world behind the page (owner pick 2026-12-08, concept B "Olvasó út"). Its layout (src/site/aloldal/elo.css, "al-vilag-var": the docked column on a wide
+      // screen, the windows onto the world on a narrow one) is decided here, so the page does not jump to it when the world arrives. The same gate as the home page's head script (index.html)
+      // without the home page's plain-only fragments: scripts/vilag-aloldal.test.mjs keeps the two equal. The page script (src/site/megrendeles.ts) starts the world only under this class, and the
+      // world's controller (src/site/vilag-aloldal/) takes it off whenever the world cannot run after all: the page is then the still page it was before.
+      (function () {
+        var r = document.documentElement
+        try {
+          var w = window, n = navigator, soft = !!(w.__vilagProba && w.__vilagProba.szoftveres), gl = null, ok = false
+          var quiet = matchMedia('(prefers-reduced-motion: no-preference)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches
+          var weak = !fine && ((n.deviceMemory !== undefined && n.deviceMemory < 4) || (n.hardwareConcurrency !== undefined && n.hardwareConcurrency < 4))
+          if (quiet && !weak && sessionStorage.getItem('vilag-nezet') !== 'sima' && (n.webdriver !== true || w.__vilagProba !== undefined) && typeof WebGL2RenderingContext !== 'undefined' &&
+              !(n.connection && n.connection.saveData) && !(n.connection && /^(slow-)?2g$/.test(n.connection.effectiveType)) && !matchMedia('(prefers-reduced-data: reduce)').matches) {
+            gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !soft })
+            if (gl) {
+              var x = gl.getExtension('WEBGL_debug_renderer_info')
+              ok = soft || !/swiftshader|llvmpipe|softpipe|basic render|microsoft basic|warp/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+              var lc = gl.getExtension('WEBGL_lose_context')
+              if (lc) lc.loseContext()
+            }
+          }
+          if (ok) r.classList.add('al-vilag-var')
+        } catch (e) { /* the still page */ }
+        // the page's own module script failed (a blocked or failed request): nothing will start the world, so the still page is shown (the build stamps that script: vite.config.ts, jelModul)
+        document.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.hasAttribute('data-jel-modul')) r.classList.remove('al-vilag-var')
+        }, true)
+      })()
+    </script>
+    <!-- A browser without module support never runs the page script: the still page at once. -->
+    <script nomodule>document.documentElement.classList.remove('al-vilag-var')</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="author" content="Ott Benjámin" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/archivo-latin.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/archivo-latin-ext.woff2" />
+    <!--oldal-fej-->
+    <!--jel-fej-->
+    <script type="module" src="/src/site/megrendeles.ts"></script>
+    <link rel="stylesheet" href="/src/site/csomagok.css" />
+  </head>
+  <body class="jel-oldal">
+    <!--oldal:csomagok-->
+  </body>
+</html>

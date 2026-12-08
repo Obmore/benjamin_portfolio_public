@@ -1,4 +1,4 @@
-import { HIVAS_LEVEL, TERULET, VALLALKOZO } from './alapadatok'
+import { HIVAS_LEVEL, TIPUSTABLA, VALLALKOZO } from './alapadatok'
 import { altKell, ELO_FELIRAT, ROLLIN_KEP_ALT, teny, type MunkaId } from './munkak'
 import { HOM_NYUGALOM, fmt } from '../site/fooldal/jelalak'
 
@@ -176,11 +176,9 @@ export const JEL = {
     mind: { felirat: 'Minden munka', href: '/munkaim/' },
     kabelAlt: 'A kiválasztott munka jele a kábelen: a görbe a vezérlő alján lévő csatlakozóba fut.',
     /** The nameplate of the controller (the narrow view shows it as a list above the figure). */
-    tipustabla: [
-      ['Típus', VALLALKOZO.szakma],
-      ['Terület', TERULET],
-      ['Hely', VALLALKOZO.helyszin],
-    ] as const,
+    tipustabla: TIPUSTABLA,
+    /** The accessible name of the type table. */
+    tipustablaNev: 'Típustábla',
     // The works come from src/content/munkak.ts (FOOLDAL_MUNKAK above); their order is the order of the keys on the controller. The first work shown is the third (index 2), as in the approved prototype.
     elso: 2,
     tetelek: JEL_MUNKAK,

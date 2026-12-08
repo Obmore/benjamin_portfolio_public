@@ -92,8 +92,9 @@ test('the English imprint has the English label of the key and the skip link', a
   await page.goto('/en/imprint/')
   await expect(page.getByRole('button', { name: 'Theme' })).toBeVisible()
   await expect(page.locator('a.ugras')).toHaveText('Skip to content')
-  await expect(page.locator('header nav a')).toHaveText(['Munkák', 'Csomagok', 'Kapcsolat'])
-  await expect(page.locator('header nav a').first()).toHaveAttribute('lang', 'hu')
+  // the preview build has every English page, so the header speaks English and leads to them (the live build, where an English page is not approved yet, leads to the Hungarian page: scripts/check-nyelv.mjs)
+  await expect(page.locator('header nav a')).toHaveText(['Works', 'Packages', 'Contact'])
+  await expect(page.locator('header nav a').first()).toHaveAttribute('href', '/en/works/')
   await expect(page.locator('footer nav')).toHaveAttribute('aria-label', 'Legal information')
 })
 
@@ -156,7 +157,7 @@ test('404 is one viewport tall at least, three levels deep too, and the same pag
 test('every new link is 44 px tall and has the 3 px operable-colour focus ring (A10)', async ({ page }) => {
   for (const url of ['/impresszum/', '/nincs-ilyen']) {
     await page.goto(url)
-    const heights = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('header a, .ph-nyelv a, .pr-linkek a, .hiba-vissza a, footer a')].map((a) => [a.textContent!.trim(), a.getBoundingClientRect().height]))
+    const heights = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('header a, .pr-linkek a, .hiba-vissza a, footer a')].map((a) => [a.textContent!.trim(), a.getBoundingClientRect().height]))
     for (const [name, h] of heights) expect(h as number, `${url}: ${name}`).toBeGreaterThanOrEqual(43.5)
     await page.keyboard.press('Tab') // the skip link
     await page.keyboard.press('Tab') // the site's name on the bar

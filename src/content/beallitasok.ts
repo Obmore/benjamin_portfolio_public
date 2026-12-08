@@ -15,3 +15,14 @@ export const ANALITIKA: Analitika | null = {
   szkript: 'https://cloud.umami.is/script.js',
   azonosito: 'f25856de-48a6-48dc-a6a8-c2611bd42fe5',
 }
+
+// Az angol oldalak éles kapuja (Benjámin döntése, 2026-12-08: az angol szöveget oldalanként ő hagyja jóvá). Az előnézeti build mindegyiket tartalmazza;
+// az éles build (ELES_BUILD=1) csak a `true` oldalakat építi, és csak azokra mutat nyelvváltó, hreflang és sitemap-sor. Egy oldalt akkor kapcsolj `true`-ra,
+// ha Benjámin az angol szövegét jóváhagyta. Az impresszum angol változata régóta él, ezért `true`.
+export const ANGOL_ELES = {
+  fooldal: false,
+  munkaim: false,
+  csomagok: false,
+  imprint: true,
+} as const satisfies Record<string, boolean>
+export type AngolOldalId = keyof typeof ANGOL_ELES

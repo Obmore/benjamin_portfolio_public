@@ -1,6 +1,6 @@
-import type { RollinStage } from './scene'
+import type { RollinStage } from '../rollin/scene'
 
-// A Rollin-dokkoló szemléltető jelenet szövege. Az oldal (src/site/pages/Munkaim.tsx) és a jelenet csomagja (mount.ts) is innen veszi, egy példányban; DOM-ot nem használ,
+// A Rollin-dokkoló szemléltető jelenet szövege. Az oldal (src/site/pages/Munkaim.tsx) és a jelenet csomagja (src/rollin/mount.ts) is innen veszi, egy példányban; DOM-ot nem használ,
 // így az oldal építésekor is betölthető. A rajz szemléltetés, nem pontos másolat; leírása a rajzterület leírása, amíg a rajz látszik (a „Fénykép” kulcs a fotót mutatja).
 export const SZOVEG = {
   /** A rajzterület leírása, amíg a rajz látszik. */

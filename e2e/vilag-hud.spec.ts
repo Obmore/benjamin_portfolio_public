@@ -1,11 +1,11 @@
 // E2E spec for the 3D world's DOM controls (HUD): sound state label, Esc key badge, error recovery, and pointer hover.
 // Runs on the software renderer through the CI hook (proba), except T4 which exercises the visitor's own gate.
 
-import fs from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { KALAND } from '../src/content/kaland'
 import type { Allapot, Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
+import { vilagFajl } from './vilag-fajl'
 
 const OLDAL = '/aszf/'
 const NYITO = '.al-marka' // the bar's name link (the subpages wear the world's bar since 2026-12-07)
@@ -15,11 +15,7 @@ declare global {
     __bezarva: BezarOk[]
   }
 }
-function vilagUrl(): string {
-  const fajlok = fs.readdirSync('dist/vilag').filter((f) => /^vilag-[\w-]+\.js$/.test(f))
-  expect(fajlok, 'exactly one world file in dist/vilag').toHaveLength(1)
-  return `/vilag/${fajlok[0]}`
-}
+const vilagUrl = (): string => vilagFajl()
 interface Inditas { proba?: Beallitas['proba']; nyugodt?: boolean }
 async function keszit(page: Page, o: Inditas = {}): Promise<void> {
   await page.emulateMedia({ reducedMotion: o.nyugodt ? 'reduce' : 'no-preference' })

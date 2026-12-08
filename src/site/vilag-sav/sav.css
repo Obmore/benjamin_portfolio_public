@@ -109,3 +109,21 @@
   .vsav-marka { gap: 0.5rem; margin-inline-end: 0; font-size: 0.875rem; }
   .vsav-sima, .vsav-kulcs { font-size: 0.625rem; }
 }
+
+/* the language switch ("HU | EN"): the pair is cloned from the plain header's own (savEpit), so its words, its link and its live gate are the page's. Desktop: after the menu, at the bar's right end; phone: next to the name, not behind "Menü". */
+.vsav-nyelv { position: relative; flex: none; display: inline-flex; align-items: stretch; height: 44px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--papir) 58%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 0.6875rem; line-height: 1rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.vsav-nyelv.nyelv::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--oldal); border-radius: inherit; pointer-events: none; }
+.vsav-nyelv .nyelv-most, .vsav-nyelv .nyelv-masik { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 0 0.75rem; color: var(--tinta); text-decoration: none; }
+.vsav-nyelv .nyelv-most { background: var(--tinta); color: var(--papir); }
+.vsav-nyelv .nyelv-vonal { display: none; }
+.vsav-nyelv .nyelv-masik:hover { background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.vsav-nyelv .nyelv-masik:focus-visible { border-radius: 999px; }
+@media (width >= 700px) { .vsav-nyelv { order: 10; } }
+@media (width < 700px) { .vsav-marka { order: -2; } .vsav-nyelv { order: -1; } .vsav-nyelv .nyelv-most, .vsav-nyelv .nyelv-masik { min-width: 36px; padding: 0 0.5rem; } }   /* the markup has the pair last (the second Tab stop is "Sima nézet"); on a phone it stands right after the name */
+/* a phone's top row now holds four things (name, "HU | EN", the plain-view key, the menu key: about 450 px at their usual spacing): under 500 px the name keeps only its dot, as on a tablet (the text stays in the
+   bar for assistive technology), and the pair takes the narrow form; the menu key stays on the screen at 320 px (the pair is 66 px wide there, the row about 270 px). */
+@media (width < 500px) {
+  .vsav-marka { font-size: 0; gap: 0; margin-inline-end: 0; }
+  .vsav-nyelv .nyelv-most, .vsav-nyelv .nyelv-masik { min-width: 32px; }
+}
+@media (width < 380px) { .vsav-nyelv .nyelv-most, .vsav-nyelv .nyelv-masik { min-width: 32px; padding: 0 0.4rem; letter-spacing: 0.05em; } }

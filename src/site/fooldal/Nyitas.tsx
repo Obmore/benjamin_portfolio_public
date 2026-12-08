@@ -192,7 +192,7 @@ export function Nyitas() {
               {elso.olvasat}
             </span>
             <div className="ctl">
-              <button type="button" className="runbtn" aria-pressed="true" aria-label={JEL.futas.nev} data-jel-js="" disabled>
+              <button type="button" className="runbtn" aria-pressed="true" aria-label={JEL.futas.nev} data-fut={JEL.futas.fut} data-all={JEL.futas.all} data-jel-js="" disabled>
                 <span className="rs" aria-hidden="true" />
                 <span className="rt">{JEL.futas.fut}</span>
               </button>

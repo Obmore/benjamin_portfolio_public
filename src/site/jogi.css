@@ -19,13 +19,10 @@ html { scroll-padding-top: 0; }
 @media (max-width: 1023px) { .ph-h1 { font-size: 44px; line-height: 48px; } }
 .ph-datum { grid-column: 2 / 9; margin: 16px 0 0; font-size: 16px; line-height: 23px; color: var(--tinta-halk); }
 .ph-datum .mono { color: var(--tinta); }
-.ph-nyelv { grid-column: 2 / 9; margin: 16px 0 0; }
-.ph-nyelv .lnk { font-size: 16px; line-height: 22px; }
 @media (max-width: 726px) {
   .ph .in { padding-top: 28px; }
   .ph-h1 { grid-column: 2; font-size: min(32px, calc(10.4vw - 7.3px)); line-height: 1.19; }
-  .ph-datum, .ph-nyelv { grid-column: 2; }
-  .ph-nyelv { margin-top: 12px; }
+  .ph-datum { grid-column: 2; }
 }
 
 /* Prose (5.19): from column 2, at most 640 px, 48 px (28) under the page header */

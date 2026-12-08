@@ -5,7 +5,10 @@ import { CSOMAGOK_META } from '@/content/csomagok'
 import { JEL, META } from '@/content/fooldal'
 import { isKerdes } from '@/content/kerdes'
 import { MUNKAIM_META } from '@/content/munkaim'
+import { NYELV } from '@/content/nyelv'
 import { OLDALAK, type OldalId } from '@/content/oldalak'
+import { KERET } from '@/content/keret'
+import { PAROK, angolElo } from '@/content/en/nyelvek'
 import { PorSav } from './aloldal/Vilagkep'
 import { JelFejlec } from './fooldal/Fejlec'
 import { JelLablec, type LablecAktualis } from './fooldal/Lablec'
@@ -14,6 +17,7 @@ import { Csomagok } from './pages/Csomagok'
 import { Fooldal } from './pages/Fooldal'
 import { Munkaim } from './pages/Munkaim'
 import { kotojelesekEgyben } from './kotojeles'
+import { cel } from './utvonal'
 import { EpitesContext, type Epites } from './util'
 
 // Build-idejű megjelenítés: a vite.config.ts `oldalak` bővítménye hívja minden oldalsablonra.
@@ -73,9 +77,10 @@ function strukturaltAdat(utvonal: string, nev: string, leiras: string) {
       areaServed: { '@type': 'Country', name: VALLALKOZO.helyszin },
     },
   ]
-  if (utvonal !== '/') {
+  if (utvonal !== OLDALAK.find((o) => o.id === 'fooldal')!.utvonal) {
     graph.push({
       '@type': 'WebPage',
+      inLanguage: NYELV,
       name: nev,
       description: leiras,
       url: `${SITE_URL}${utvonal}`,
@@ -85,19 +90,32 @@ function strukturaltAdat(utvonal: string, nev: string, leiras: string) {
   return { '@context': 'https://schema.org', '@graph': graph }
 }
 
-function fej(utvonal: string, cim: string, leiras: string): string {
+/** The language-specific head parts: the Open Graph locale, the share picture (the English one carries the opening's English words), and the page's alternates in the other language. */
+const OG_LOCALE = NYELV === 'hu' ? { sajat: 'hu_HU', masik: 'en_GB' } : { sajat: 'en_GB', masik: 'hu_HU' }
+const OG_KEP = NYELV === 'hu' ? '/og.png' : '/og-en.png'
+
+/** The `<link rel="alternate">` lines of a page that exists in both languages (hu, en and x-default = the Hungarian one); none for a page without a counterpart or while the English page is not live. */
+function nyelviAlternatak(utvonal: string, eles: boolean): string[] {
+  const par = PAROK.find((p) => p.hu === utvonal || p.en === utvonal)
+  if (!par || !angolElo(par.id, eles)) return []
+  return [['hu', par.hu], ['en', par.en], ['x-default', par.hu]].map(([nyelv, href]) => `<link rel="alternate" hreflang="${nyelv}" href="${SITE_URL}${href}" />`)
+}
+
+function fej(utvonal: string, cim: string, leiras: string, eles: boolean): string {
   const url = `${SITE_URL}${utvonal}`
   const json = JSON.stringify(strukturaltAdat(utvonal, cim, leiras)).replace(/</g, '\\u003c')
   return [
     `<title>${esc(cim)}</title>`,
     `<meta name="description" content="${esc(leiras)}" />`,
     `<link rel="canonical" href="${url}" />`,
+    ...nyelviAlternatak(utvonal, eles),
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:locale" content="hu_HU" />`,
+    `<meta property="og:locale" content="${OG_LOCALE.sajat}" />`,
+    ...(nyelviAlternatak(utvonal, eles).length ? [`<meta property="og:locale:alternate" content="${OG_LOCALE.masik}" />`] : []),
     `<meta property="og:title" content="${esc(cim)}" />`,
     `<meta property="og:description" content="${esc(leiras)}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${SITE_URL}/og.png" />`,
+    `<meta property="og:image" content="${SITE_URL}${OG_KEP}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta property="og:image:alt" content="${esc(OG_KEP_ALT)}" />`,
@@ -121,25 +139,37 @@ export function renderOldal(id: string, epites: Epites): Megjelenitett {
   const test = kotojelesekEgyben(
     renderToStaticMarkup(<EpitesContext.Provider value={epites}>{tartalom.elem}</EpitesContext.Provider>),
   )
-  return { fej: fej(oldal.utvonal, tartalom.cim, tartalom.leiras), test }
+  return { fej: fej(oldal.utvonal, tartalom.cim, tartalom.leiras, epites.eles), test }
 }
 
 /**
  * The shared header and footer for the pages built from hand-written templates (the legal pages and 404). The template holds a marker
  * <!--keret:fejlec:hu--> or <!--keret:lablec:hu:impresszum--> (language, and for the footer the entry that is the page itself; without it no entry is); <!--keret:porsav--> is the world's still
- * under the heading.
+ * under the heading. The language in the marker must be the language of the build (the English pass builds the English templates), so a template cannot say one language and get the other's words.
+ * `oldal` is the page's own address (the language switch needs it), `eles` the live build.
  */
-export function renderKeret(jel: string): string {
+export function renderKeret(jel: string, beallitas: { eles: boolean; oldal: string } = { eles: false, oldal: '' }): string {
   const [mit, nyelv, aktualis] = jel.split(':')
   if (mit === 'retegek' && nyelv === 'hiba') return kotojelesekEgyben(renderToStaticMarkup(<Hiba404 />))   // the 404's stack
   if (mit === 'porsav' && nyelv === undefined) return renderToStaticMarkup(<PorSav />)   // the still under a legal page's or the 404's heading (src/site/aloldal/Vilagkep.tsx)
+  if (mit === 'csomagoklink' && nyelv === 'en' && NYELV === 'en') {   // the English imprint's related link: the English packages page, or (live build, page not approved yet) the Hungarian one, said so
+    const c = cel('csomagok')
+    return renderToStaticMarkup(
+      <li>
+        <a className="lnk tlnk" href={c.href} {...(c.hu ? { hrefLang: 'hu' } : {})}>
+          {c.hu ? `${KERET.csomagokLink.felirat} (${KERET.csomagokLink.nyelvJelzo})` : KERET.csomagokLink.felirat}
+        </a>
+      </li>,
+    )
+  }
   if (nyelv !== 'hu' && nyelv !== 'en') throw new Error("Ismeretlen keret-jelölő: " + jel)
+  if (nyelv !== NYELV) throw new Error(`keret-jelölő: "${jel}" says ${nyelv}, but this build is ${NYELV}`)
   const elem =
     mit === 'fejlec' ? (
-      <JelFejlec keret={{ oldal: 'aloldal', nyelv }} />
+      <JelFejlec keret={{ oldal: 'aloldal', lap: beallitas.oldal }} />
     ) : mit === 'lablec' ? (
-      <JelLablec aloldal nyelv={nyelv} aktualis={(aktualis || null) as LablecAktualis} />
+      <JelLablec aloldal aktualis={(aktualis || null) as LablecAktualis} />
     ) : null
   if (!elem) throw new Error("Ismeretlen keret-jelölő: " + jel)
-  return kotojelesekEgyben(renderToStaticMarkup(elem))
+  return kotojelesekEgyben(renderToStaticMarkup(<EpitesContext.Provider value={{ eles: beallitas.eles, demok: [], ev: new Date().getFullYear() }}>{elem}</EpitesContext.Provider>))
 }

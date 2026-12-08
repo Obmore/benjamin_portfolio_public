@@ -42,3 +42,6 @@ interface Navigator {
   /** Approximate device memory in GB (Chromium only: 0.25 to 8); undefined elsewhere. The world's gate reads it for touch devices (src/vilag/kapu.ts erintoGyenge). */
   readonly deviceMemory?: number
 }
+
+// The live build (ELES_BUILD=1) as a constant of the build (vite.config.ts, `define`, in the build and in the embedded render server); src/site/utvonal.ts reads it.
+declare const __ELES__: boolean | undefined

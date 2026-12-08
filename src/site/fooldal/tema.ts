@@ -2,7 +2,7 @@
 // 120 ms apart; the reduced form turns everything at once in 200 ms). The visitor's own choices are remembered in the browser (the head snippet of index.html applies them before the
 // first paint); a blocked storage only means that a choice is not kept. Without a stored choice the page follows the system (prefers-color-scheme). Ported from the approved prototype (parts.js).
 
-import { TEMA_HU } from '../../content/tema.ts'
+import { TEMA } from '../../content/tema.ts'
 import { JL } from './core.ts'
 import { kovesdARendszert, temaMenu, temaValtott, type Tema } from '../tema-tar.ts'
 
@@ -64,6 +64,6 @@ function setTheme(dark: boolean, opt: { instant?: boolean } = {}) {
 
 /** Makes the key open the menu and the page follow the system while no choice is stored. */
 export function mountMenu(btn: HTMLButtonElement) {
-  temaMenu(btn, TEMA_HU, (t) => setTheme(t === 'sotet'))
+  temaMenu(btn, TEMA, (t) => setTheme(t === 'sotet'))
   kovesdARendszert((t) => setTheme(t === 'sotet', { instant: true }), JL.sig)
 }

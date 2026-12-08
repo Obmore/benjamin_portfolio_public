@@ -1,8 +1,8 @@
 import type { Mod, Paletta } from '../site/tema-kulcs.ts'
 
 /**
- * The words of the "Téma" menu (the header key that replaces "Sötét mód", the world bar's key, the English imprint). New text of 2026-12-02, approved by the owner on 2026-12-04
- * (the "Téma" menu). The three palette names are proper names and stay the same in English.
+ * The words of the "Téma" menu (the header key that replaces "Sötét mód", the world bar's key). New text of 2026-12-02, approved by the owner on 2026-12-04
+ * (the "Téma" menu). The three palette names are proper names and stay the same in English (the English twin, src/content/en/tema.ts, has the English words).
  */
 export interface TemaSzoveg {
   /** The key's label and name. */
@@ -17,21 +17,11 @@ export interface TemaSzoveg {
   modok: Record<Mod, string>
 }
 
-export const TEMA_HU: TemaSzoveg = {
+export const TEMA: TemaSzoveg = {
   gomb: 'Téma',
   panel: 'Téma beállításai',
   paletta: 'Színek',
   mod: 'Megjelenés',
   palettak: { aranypor: 'Aranypor', cianotipia: 'Cianotípia', smaragd: 'Smaragd' },
   modok: { rendszer: 'Rendszer', vilagos: 'Világos', sotet: 'Sötét' },
-}
-
-/** The English imprint (the only English page). */
-export const TEMA_EN: TemaSzoveg = {
-  gomb: 'Theme',
-  panel: 'Theme settings',
-  paletta: 'Colours',
-  mod: 'Appearance',
-  palettak: { aranypor: 'Aranypor', cianotipia: 'Cianotípia', smaragd: 'Smaragd' },
-  modok: { rendszer: 'System', vilagos: 'Light', sotet: 'Dark' },
 }

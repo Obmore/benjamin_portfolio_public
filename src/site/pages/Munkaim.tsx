@@ -4,7 +4,7 @@ import { MUNKAIM_KAPCSOLAT, MUNKAIM_OLDAL, EVEK, ROLLIN_KEP } from '@/content/mu
 import { KARTYA_SORREND, KARTYA_SZOVEG } from '@/content/bemutatok'
 import { MUNKAK, SAJAT_HONLAP, technikaCimkek, type Munka } from '@/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '@/content/tapasztalat'
-import { SZOVEG as ROLLIN } from '../../rollin/szoveg'
+import { SZOVEG as ROLLIN } from '@/content/rollin'
 import { GepadatKep } from '../aloldal/Vilagkep'
 import { BemutatoKartyak } from '../elemek/BemutatoKartyak'
 import { Cimmezo } from '../elemek/Cimmezo'
@@ -13,6 +13,7 @@ import { Ugrasok } from '../elemek/Ugrasok'
 import { evek } from '../evek'
 import { JelFejlec } from '../fooldal/Fejlec'
 import { JelLablec } from '../fooldal/Lablec'
+import { utvonal } from '../utvonal'
 import { Kep, useEpites } from '../util'
 
 // /munkaim/ on the shared layer (PR 7, spec 40): the page header, five work blocks and "Ez a honlap" on the signal line, "Évek" (the former /tapasztalat/) and the shared
@@ -242,7 +243,7 @@ export function Munkaim() {
   ]
   return (
     <div className="page al" id="top" data-al-vilag="munkaim">
-      <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'munkak', sajatKapcsolat: true, vilag: true }} />
+      <JelFejlec keret={{ oldal: 'aloldal', lap: utvonal('munkaim'), aktualis: 'munkak', sajatKapcsolat: true, vilag: true }} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
         <section className="ph ph-kep" aria-labelledby="h1" data-al-fej="">
           <div className="in">

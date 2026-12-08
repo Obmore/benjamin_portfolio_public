@@ -26,7 +26,7 @@ export const EVEK = {
   zaro: 'Egyéni vállalkozóként, egyedül dolgozom: Ön velem beszél, nincs közvetítő, és ugyanaz készíti el a munkát, akivel egyeztet.',
 }
 
-/** A Rollin-képernyő vezérlőinek és állapotsorának szövege (S5, S6: Benjámin jóváhagyta, 2026-11-24). A lépések nevei és az állapotmondatok: src/rollin/szoveg.ts. */
+/** A Rollin-képernyő vezérlőinek és állapotsorának szövege (S5, S6: Benjámin jóváhagyta, 2026-11-24). A lépések nevei és az állapotmondatok: src/content/rollin.ts. */
 export const ROLLIN_KEP = {
   fenykep: 'Fénykép',
   alairas: 'Fénykép a rollindocking.com oldaláról.',

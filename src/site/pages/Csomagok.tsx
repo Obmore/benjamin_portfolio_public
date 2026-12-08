@@ -14,6 +14,7 @@ import { Adatlap, type AdatlapSor } from '../elemek/Adatlap'
 import { Cimmezo } from '../elemek/Cimmezo'
 import { JelFejlec } from '../fooldal/Fejlec'
 import { JelLablec } from '../fooldal/Lablec'
+import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, huf, mailto, useEpites } from '../util'
 
 // The offer page (/megrendeles/) on the shared layer of the new system: the page header in the legal form, four record panels (src/site/elemek/Adatlap.tsx), each beside
@@ -83,6 +84,7 @@ function Csomag({ adat, link }: { adat: Szegmens; link: 'masodlagos' | 'demo' })
         <Adatlap
           id={`szolgaltatas-${id}`}
           fej={CSOMAGOK_OLDAL.adatlap.fej}
+          arCimke={CSOMAGOK_OLDAL.adatlap.ar}
           cim={belepo.nev}
           cimSzint="h3"
           sorok={sorok}
@@ -264,7 +266,7 @@ export function Csomagok() {
   ]
   return (
     <div className="page al" id="top" data-al-vilag="csomagok">
-      <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'csomagok', sajatKapcsolat: true, vilag: true }} />
+      <JelFejlec keret={{ oldal: 'aloldal', lap: utvonal('csomagok'), aktualis: 'csomagok', sajatKapcsolat: true, vilag: true }} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
         <section className="ph" aria-labelledby="h1" data-al-fej="">
           <div className="in">

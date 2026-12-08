@@ -1,4 +1,4 @@
-import { TERULET, VALLALKOZO } from '../../../content/alapadatok.ts'
+import { TIPUSTABLA } from '../../../content/alapadatok.ts'
 // MINTA-200 exploded drawing: one data object of real dimensions (mm), one dimetric projection for every part.
 // Painter's order inside each part replaces hidden-line removal; convex solids are culled by face normal.
 
@@ -257,7 +257,7 @@ const STANDOFFS = [[-21, -31], [21, -31], [-21, 31], [21, 31]]
 const PLUG_Y = [-17.25, -5.75, 5.75, 17.25]
 const FRB: Frame = { u: [0, 1], v: [-1, 0] } // reading frame along +y, letters upright towards -x
 const SCREW_LIFT = 24 // mm, screws out
-const NP_LINES: readonly [number, string, string][] = [[0, 'Típus:', VALLALKOZO.szakma], [1, 'Terület:', TERULET], [2, 'Hely:', VALLALKOZO.helyszin]]
+const NP_LINES: readonly [number, string, string][] = TIPUSTABLA.map(([k, v], i) => [i, `${k}:`, v])
 const ZA = { base: 0, board: 26, display: 35.6, leaflet: 8, cover: 28 }
 
 function partCover(c: C, o: PartOpts = {}): void {

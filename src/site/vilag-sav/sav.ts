@@ -114,7 +114,12 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   }
 
   menuElem.append(menuNav, kulcsok)
-  sor.append(marka, simaGomb, menuGomb, menuElem)
+  // the language switch: a copy of the plain header's pair (the page's own words, link and live gate); none where the page has none. It is the LAST thing in the bar's markup, so that the second Tab stop stays
+  // "Sima nézet" (contract K1: the way out of the world comes before anything else); the CSS puts it where the eye wants it (last from 700 px, right after the name on a phone)
+  const nyelvForras = document.querySelector<HTMLElement>('.hdr .nyelv')
+  const nyelv = nyelvForras ? (nyelvForras.cloneNode(true) as HTMLElement) : null
+  if (nyelv) nyelv.classList.add('vsav-nyelv')
+  sor.append(marka, simaGomb, menuGomb, menuElem, ...(nyelv ? [nyelv] : []))
 
   const fejezetekNav = document.createElement('nav')
   fejezetekNav.className = 'vsav-fejezetek'
