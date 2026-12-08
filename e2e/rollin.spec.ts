@@ -539,8 +539,8 @@ test.describe('Rollin block: reduced motion', () => {
 })
 
 test.describe('Rollin block: layout and accessibility', () => {
-  for (const width of [320, 360, 390, 727, 1280]) {
-    test(`no horizontal scroll at ${width}px, every key label whole, one row from 360 and 3 + 2 below`, async ({ page }) => {
+  for (const width of [320, 360, 390, 429, 430, 727, 1280]) {
+    test(`no horizontal scroll at ${width}px, every key label whole and inside the screen, one row from 430 and 3 + 2 below`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/munkaim/')
       await page.locator(CARD).scrollIntoViewIfNeeded()
@@ -553,12 +553,15 @@ test.describe('Rollin block: layout and accessibility', () => {
         expect(box.x).toBeGreaterThanOrEqual(0)
         expect(box.x + box.width).toBeLessThanOrEqual(width)
       }
-      const keys = await page.locator(KEYS).evaluateAll((buttons) => buttons.map((b) => ({ top: Math.round(b.getBoundingClientRect().top), whole: b.scrollWidth <= b.clientWidth + 1, height: b.getBoundingClientRect().height })))
+      const keys = await page.locator(KEYS).evaluateAll((buttons) => buttons.map((b) => ({ top: Math.round(b.getBoundingClientRect().top), right: b.getBoundingClientRect().right, whole: b.scrollWidth <= b.clientWidth + 1, height: b.getBoundingClientRect().height })))
       expect(keys.every((k) => k.whole), `a key label is cut off: ${JSON.stringify(keys)}`).toBe(true)
+      // no key stands outside the screen or outside its block (a page that clips its overflow shows no horizontal scroll while the last key is cut off at the edge)
+      const hook = (await page.locator(HOOK).boundingBox())!
+      expect(keys.every((k) => k.right <= Math.min(width, hook.x + hook.width) + 0.5), `a key is outside the block or the screen: ${JSON.stringify(keys)}`).toBe(true)
       expect(keys.every((k) => k.height >= 44), 'keys are at least 44 px high').toBe(true)
       const rows = new Set(keys.map((k) => k.top)).size
-      expect(rows, `rows at ${width}px: ${JSON.stringify(keys)}`).toBe(width < 360 ? 2 : 1)
-      if (width < 360) expect(keys.map((k) => k.top).filter((t) => t === keys[0]!.top)).toHaveLength(3)
+      expect(rows, `rows at ${width}px: ${JSON.stringify(keys)}`).toBe(width < 430 ? 2 : 1)
+      if (width < 430) expect(keys.map((k) => k.top).filter((t) => t === keys[0]!.top)).toHaveLength(3)
     })
   }
 

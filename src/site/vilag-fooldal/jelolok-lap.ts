@@ -64,6 +64,8 @@ interface Jelolo {
   x: number
   y: number
   pref: string
+  /** How far (CSS px) the tag stands beyond its usual distance from the ring, along the stem: only when no side of the ring has a free place for it (see `helyez`). */
+  dy: number
   szelen: boolean
 }
 
@@ -176,7 +178,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         }, { signal })
       }
       gyoker.append(el)
-      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', szelen: false })
+      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', dy: 0, szelen: false })
     })
     nyitottFrissit()
   }
@@ -270,30 +272,54 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       for (let i = 1; i < sor.length; i++) sor[i]!.y = Math.min(Math.round(sz.y1 - BELUL - em), Math.max(sor[i]!.y, sor[i - 1]!.y + lepes))
     }
     // The tags: every ring is in the way of every tag, and the tags that are lit keep clear of each other. A tag takes its side if it is free and inside the free area, else the opposite one above/below,
-    // the other side, or both turned (an edge marker's side is fixed: it stands inward); if none is free it keeps its own side.
+    // the other side, or both turned (an edge marker's side is fixed: it stands inward). If no side is free the tag moves out along its stem, one tag's height at a time (the stem grows with it), up to three
+    // times, in the order of the sides; if even that finds no place it takes the side where it covers least, so a tag is never left on top of another by default.
     const lathatok = jelolok.filter((j) => !j.el.hidden)
     const foglalt: Dob[] = lathatok.map((j) => ({ x0: j.x - gyuru, y0: j.y - gyuru, x1: j.x + gyuru, y1: j.y + gyuru }))
-    const dobozOldal = (j: Jelolo, o: string): Dob => {
+    const dobozOldal = (j: Jelolo, o: string, dy = 0): Dob => {
       const x0 = o[0] === 'j' ? j.x - 1 : j.x + 1 - j.w
-      const y0 = o[1] === 'f' ? j.y - tav - j.h : j.y + tav
+      const y0 = o[1] === 'f' ? j.y - tav - dy - j.h : j.y + tav + dy
       return { x0, y0, x1: x0 + j.w, y1: y0 + j.h }
     }
+    /** The stem from the ring to the tag (a hairline, from just clear of its own ring): another tag or ring must not stand across it either. */
+    const szalDoboz = (j: Jelolo, o: string, dy: number): Dob =>
+      o[1] === 'f' ? { x0: j.x, y0: j.y - tav - dy, x1: j.x, y1: j.y - gyuru - RES - 1 } : { x0: j.x, y0: j.y + gyuru + RES + 1, x1: j.x, y1: j.y + tav + dy }
     const forditV = (o: string): string => `${o[0]}${o[1] === 'f' ? 'l' : 'f'}`
     const forditH = (o: string): string => `${o[0] === 'j' ? 'b' : 'j'}${o[1]}`
     const fontos = (j: Jelolo): number => ((emelt?.includes(j.id) ?? false) ? 0 : j.el.hasAttribute('data-fokusz') ? 1 : 2)
     const rendben = (d: Dob): boolean => d.x0 >= sz.x0 && d.x1 <= sz.x1 && d.y0 >= felso + BELUL && d.y1 <= sz.y1 - BELUL
+    const szabad2 = (d: Dob, szal: Dob): boolean => rendben(d) && !foglalt.some((f) => metszi(d, f)) && !foglalt.some((f) => metszi(szal, f))
+    const takar = (d: Dob): number => foglalt.reduce((o, f) => o + Math.max(0, Math.min(d.x1, f.x1) - Math.max(d.x0, f.x0)) * Math.max(0, Math.min(d.y1, f.y1) - Math.max(d.y0, f.y0)), 0)
     for (const j of [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))) {
       const jeloltek = j.szelen ? [j.pref, forditV(j.pref)] : [j.pref, forditV(j.pref), forditH(j.pref), forditH(forditV(j.pref))]
-      const o = jeloltek.find((c) => {
-        const d = dobozOldal(j, c)
-        return rendben(d) && !foglalt.some((f) => metszi(d, f))
-      })
-      j.pref = o ?? j.pref
-      foglalt.push(dobozOldal(j, j.pref))
+      let jo: { o: string; dy: number } | null = null
+      for (let k = 0; k <= 3 && !jo; k++) {
+        const dy = k * (j.h + RES)
+        const o = jeloltek.find((c) => szabad2(dobozOldal(j, c, dy), szalDoboz(j, c, dy)))
+        if (o) jo = { o, dy }
+      }
+      if (!jo) {
+        // nowhere free: the side where it covers least (the first on a tie)
+        let legjobb = j.pref
+        let legkevesebb = Infinity
+        for (const c of jeloltek) {
+          const t = takar(dobozOldal(j, c)) + (rendben(dobozOldal(j, c)) ? 0 : 1e6)
+          if (t < legkevesebb) {
+            legkevesebb = t
+            legjobb = c
+          }
+        }
+        jo = { o: legjobb, dy: 0 }
+      }
+      j.pref = jo.o
+      j.dy = jo.dy
+      foglalt.push(dobozOldal(j, j.pref, j.dy))
     }
     for (const j of lathatok) {
       j.el.style.transform = `translate(${j.x}px, ${j.y}px)`
       j.el.dataset.oldal = j.pref
+      if (j.dy > 0) j.el.style.setProperty('--vf-tavolsag', `${j.dy}px`)
+      else j.el.style.removeProperty('--vf-tavolsag')
     }
   }
 

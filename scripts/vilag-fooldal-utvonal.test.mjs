@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, munkaHely, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
+import { MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, munkaHely, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
 import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
@@ -224,3 +224,28 @@ test('utvonalY: the inverse of utvonalHely, so a resize keeps the visitor at the
   assert.equal(utvonalY(2, nagy), nagy[N - 1].y)
 })
 
+
+test('nyitoVeg / nyitoLathato: the opening\'s words are gone before the bar and before the next stop is pinned, and come back whole at the top', () => {
+  // 1920 x 1080: the bar is 56 px, the words start at 678, the second anchor is 1024 away: the bar comes first (622 - 4 = 618), a quarter of the way earlier
+  const meretek = MEGALLOK.map((id, i) => ({ id, teteje: 56 + i * 1024, magassag: 1024 }))
+  const h = horgonyok(meretek, 1080, 5 * 1024, 56)
+  assert.equal(h[1].y, 1024)
+  const nagy = nyitoVeg(678, 56, h)
+  assert.equal(nagy, 0.75 * Math.min(678 - 56 - 4, 512))
+  // 1280 x 720: the words start at 338, so the bar's edge (278) comes before the half way to the second anchor (332)
+  const kicsi = horgonyok(MEGALLOK.map((id, i) => ({ id, teteje: 56 + i * 664, magassag: 664 })), 720, 5 * 664, 56)
+  assert.equal(nyitoVeg(338, 56, kicsi), 0.75 * (338 - 56 - 4))
+  // a window with no room at all (the words already under the bar) still gets a fade of 48 px; one anchor only: the bar's edge decides
+  assert.equal(nyitoVeg(40, 56, kicsi), 48)
+  assert.equal(nyitoVeg(500, 56, [h[0]]), 0.75 * (500 - 56 - 4))
+  // the fade: whole at the top and for the first 8 % of the way, a straight line to nothing at the end, nothing after it; no end known: whole
+  assert.equal(nyitoLathato(0, nagy), 1)
+  assert.equal(nyitoLathato(0.08 * nagy, nagy), 1)
+  assert.ok(Math.abs(nyitoLathato(0.54 * nagy, nagy) - 0.5) < 1e-9)
+  assert.equal(nyitoLathato(nagy, nagy), 0)
+  assert.equal(nyitoLathato(nagy * 3, nagy), 0)
+  assert.equal(nyitoLathato(-50, nagy), 1)
+  assert.equal(nyitoLathato(100, 0), 1)
+  // gone strictly before the stop changes (aktualisMegallo names the second stop from half way to its anchor on)
+  assert.ok(nagy <= h[1].y / 2 && kicsi && nyitoVeg(338, 56, kicsi) <= kicsi[1].y / 2)
+})

@@ -112,13 +112,26 @@
     padding-block: 1rem clamp(1.25rem, 5svh, 3.25rem);
   }
 
+  /* The scrim reaches 8rem past the section's bottom edge and fades out there (the 86 % stop sits at the edge, as before): scrolled up into the picture, the section's end showed as a hard line across the world. */
   :root.vilag-var #nyitas::before {
     content: "";
     position: absolute;
-    inset: 38% 0 0;
+    inset: 38% 0 -8rem;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(to top, color-mix(in srgb, var(--papir) 86%, transparent), transparent);
+    background: linear-gradient(to top, transparent, color-mix(in srgb, var(--papir) 86%, transparent) 8rem, transparent);
+  }
+
+  /* The opening's words and scrim fade out as the visitor scrolls on (vilag-fooldal.ts sets --vf-nyito from the scroll offset): they are gone before they reach the control bar and before the next stop's label is
+     pinned in the same corner, so no text stands under the bar's name and keys, under the docked column, or beside the world's own labels. Not in the touch layout, where the opening scrolls away in the page's
+     flow over the solid bar. A faded opening is out of the way of a click on the world, but its buttons stay in the page for the keyboard (focusing one scrolls back up, and it shows again). */
+  :root.vilag-var:not(.vf-folyam) #nyitas > .in,
+  :root.vilag-var:not(.vf-folyam) #nyitas::before {
+    opacity: var(--vf-nyito, 1);
+  }
+
+  :root.vilag-var:not(.vf-folyam).vf-nyito-ki #nyitas > .in:not(:focus-within) {
+    pointer-events: none;
   }
 
   :root.vilag-var #nyitas > .in {

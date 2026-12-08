@@ -193,6 +193,10 @@ html:not(.js) .mb-vez { display: none; }
   .mb { --h3l: 24px; }
   .mb-h3 { font-size: 18px; }
   .mb-cim { display: none; }
+}
+/* The five keys are one row only where they fit: the Hungarian labels in the mono pills are 368 px with their gaps (the row is 382 px wide at 430, 366 at 414), so below 430 px the last key stood outside the
+   screen at 360-414 px (the "Töltés" key cut off at the edge, owner's overlap sweep 2026-12-08). Three keys on the first row and two below, as it was below 360 px. */
+@media (max-width: 429px) {
   .mb-gombok { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .mb-gomb:nth-child(-n+3) { grid-column: span 2; }
   .mb-gomb:nth-child(n+4) { grid-column: span 3; }
