@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { JEL } from '@/content/fooldal'
 import { MUNKAIM_KAPCSOLAT, MUNKAIM_OLDAL, EVEK, ROLLIN_KEP } from '@/content/munkaim'
 import { KARTYA_SORREND, KARTYA_SZOVEG } from '@/content/bemutatok'
-import { MUNKAK, SAJAT_HONLAP, technikaCimkek, type Munka } from '@/content/munkak'
+import { ALLOMAS_MUNKAK, MUNKAK, SAJAT_HONLAP, technikaCimkek, type Munka } from '@/content/munkak'
 import { IDOVONAL, TERULETEK, evSzoveg } from '@/content/tapasztalat'
 import { SZOVEG as ROLLIN } from '../../rollin/szoveg'
 import { GepadatKep } from '../aloldal/Vilagkep'
@@ -20,6 +20,8 @@ import { Kep, useEpites } from '../util'
 // scene (src/rollin/, started by src/site/munkaim.ts). The page takes the world's look (src/site/aloldal/aloldal.css): its head holds the demo machine's real readings as the world's lit trace.
 // Pills (UI PR 1): a pill that can be operated is blue-collared or ink-outlined and 44 px high (the jump pills under the intro, the one link of a block: solid with "→" for a page of this site, outlined with "↗" for another site);
 // a tag is small, mono, hairline-outlined and does nothing (the technique list). The words on them are the ones already on the page; nothing here adds a number, a status or a label.
+// The live world behind the page (owner pick 2026-12-08, concept B "Olvasó út", src/site/vilag-aloldal/): the head, the demo cards, the works and the sections are its stops (`data-al-megallo`),
+// each card and work lighting its screen on the world's works station (`data-al-reszek` is the station's screen count); the world's layout is the page sheet's, under the head script's class.
 
 const C = MUNKAIM_OLDAL.cimkek
 
@@ -91,15 +93,23 @@ function RollinVezerlo() {
   )
 }
 
+/** The work's screen on the world's works station (src/site/vilag-aloldal/): its stop lights it; a work with no screen there is a stop that lights none. */
+const kepernyo = (id: string): string => {
+  const i = (ALLOMAS_MUNKAK as readonly string[]).indexOf(id)
+  return i >= 0 ? String(i) : '-'
+}
+
 function Munkablokk({ munka, elso }: { munka: Munka; elso: boolean }) {
   const rollin = munka.id === 'rollin'
   const kulso = /^https?:\/\//.test(munka.elo.href)
   return (
-    <li className="in mb" id={`munka-${munka.id}`}>
+    <li className="in mb" id={`munka-${munka.id}`} data-al-megallo={kepernyo(munka.id)}>
       <div className="mb-verem">
         <figure className="adl mb-kep" data-s="felulet">
           <div className="adl-fej">
-            <span className="mb-fajta">{munka.fajta}</span>
+            <span className="mb-fajta" data-alv-fajta="">
+              {munka.fajta}
+            </span>
             <span className="mb-cim mono">{munka.cim}</span>
           </div>
           <i className="adl-bel" aria-hidden="true" />
@@ -116,7 +126,9 @@ function Munkablokk({ munka, elso }: { munka: Munka; elso: boolean }) {
       </div>
       {rollin ? <RollinVezerlo /> : null}
       <div className="mb-szov">
-        <h3 className="mb-h3">{munka.nev}</h3>
+        <h3 className="mb-h3" data-alv-nev="">
+          {munka.nev}
+        </h3>
         {munka.sorok.map((s) => (
           <p className="mb-sor" key={s}>
             {s}
@@ -137,7 +149,7 @@ function Munkablokk({ munka, elso }: { munka: Munka; elso: boolean }) {
 /** "Ez a honlap": no screen, the text alone. */
 function SajatHonlap() {
   return (
-    <li className="in mb mb-sajat" id="munka-sajat-honlap">
+    <li className="in mb mb-sajat" id="munka-sajat-honlap" data-al-megallo="-">
       <div className="mb-szov">
         <h3 className="mb-h3">{SAJAT_HONLAP.cim}</h3>
         <p className="mb-sajat-szoveg">{SAJAT_HONLAP.szoveg}</p>
@@ -153,7 +165,7 @@ function Evek() {
   const g = evek(IDOVONAL, epitesEv)
   const n = g.cellak.length
   return (
-    <section className="ev" id="evek" aria-labelledby="evek-cim">
+    <section className="ev" id="evek" aria-labelledby="evek-cim" data-al-megallo="-">
       <div className="in">
         <h2 className="h2" id="evek-cim">
           {EVEK.cim}
@@ -239,10 +251,10 @@ export function Munkaim() {
     { felirat: EVEK.cim, cel: 'evek' },
   ]
   return (
-    <div className="page al" id="top">
-      <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'munkak', sajatKapcsolat: true }} />
+    <div className="page al" id="top" data-al-vilag="munkaim" data-al-reszek={ALLOMAS_MUNKAK.length}>
+      <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'munkak', sajatKapcsolat: true, vilag: true }} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
-        <section className="ph ph-kep" aria-labelledby="h1">
+        <section className="ph ph-kep" aria-labelledby="h1" data-al-megallo="">
           <div className="in">
             <h1 className="ph-h1" id="h1">
               <Cim szoveg={MUNKAIM_OLDAL.cim} kiemelt={MUNKAIM_OLDAL.kiemelt} />
@@ -253,7 +265,7 @@ export function Munkaim() {
           </div>
         </section>
 
-        <BemutatoKartyak />
+        <BemutatoKartyak vilag />
 
         <section className="mb-sec" id="munkak" aria-labelledby="munkak-cim">
           <h2 className="sr" id="munkak-cim">
@@ -269,7 +281,7 @@ export function Munkaim() {
 
         <Evek />
 
-        <section className="mb-kapcs" id="kapcsolat" aria-labelledby="h-kapcsolat">
+        <section className="mb-kapcs" id="kapcsolat" aria-labelledby="h-kapcsolat" data-al-megallo="-">
           <div className="in">
             <h2 className="h2" id="h-kapcsolat">
               {K.cim}

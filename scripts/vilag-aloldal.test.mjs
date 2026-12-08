@@ -6,13 +6,16 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { LASSU_KAPCSOLAT, SZOFTVERES } from '../src/vilag/kapu.ts'
-import { FEJEZETEK } from '../src/vilag/idovonal.ts'
-import { ALOLDAL_VILAGOK } from '../src/site/vilag-aloldal/oldalak.ts'
+import { FEJEZETEK, MUNKA_SETA, SZAKASZOK, munkaPl } from '../src/vilag/idovonal.ts'
+import { ALOLDAL_VILAGOK, UTVONAL, munkaP } from '../src/site/vilag-aloldal/oldalak.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const olvas = (rel) => readFile(path.join(root, rel), 'utf8')
 /** The pages with a live world, each with its page entry. */
-const OLDALAK = [{ html: 'megrendeles/index.html', belepo: 'src/site/megrendeles.ts', vilag: 'csomagok' }]
+const OLDALAK = [
+  { html: 'megrendeles/index.html', belepo: 'src/site/megrendeles.ts', vilag: 'csomagok', lap: 'src/site/csomagok.css' },
+  { html: 'munkaim/index.html', belepo: 'src/site/munkaim.ts', vilag: 'munkaim', lap: 'src/site/munkaim.css' },
+]
 /** A selector list split at its top-level commas (not inside `:is(…)`). */
 function lista(s) {
   const ki = []
@@ -60,10 +63,24 @@ test('a subpage\'s head script is the home page\'s world gate (the same conditio
   }
 })
 
-test('a subpage\'s world rests where its chapter rests on the home page\'s route', () => {
-  const bizalom = FEJEZETEK.find((f) => f.id === 'bizalom')
-  assert.ok(bizalom)
-  assert.ok(Math.abs(ALOLDAL_VILAGOK.csomagok.p - bizalom.nyugalom) < 1e-9, `${ALOLDAL_VILAGOK.csomagok.p} vs ${bizalom.nyugalom}`)
+test('a subpage\'s world rests where its chapter rests on the home page\'s route, and the works station\'s screens where the home page\'s Munkák stops put them', async () => {
+  const nyugalom = (id) => FEJEZETEK.find((f) => f.id === id).nyugalom
+  const kozel = (a, b, mi) => assert.ok(Math.abs(a - b) < 1e-9, `${mi}: ${a} vs ${b}`)
+  kozel(UTVONAL.bizalom, nyugalom('bizalom'), 'bizalom')
+  kozel(UTVONAL.gepadat, nyugalom('gepadat'), 'gepadat')
+  const sz = SZAKASZOK.find((x) => x.jelenet === 'munkak')
+  kozel(UTVONAL.munkak.tol, sz.tol, 'munkak.tol')
+  kozel(UTVONAL.munkak.ig, sz.ig, 'munkak.ig')
+  kozel(UTVONAL.munkak.a, MUNKA_SETA.a, 'munkak.a')
+  kozel(UTVONAL.munkak.b, MUNKA_SETA.b, 'munkak.b')
+  // the station's screens (src/content/munkak.ts ALLOMAS_MUNKAK): the home page's stop for screen k (src/site/vilag-fooldal/utvonal.ts munkaHely) and the subpage's agree
+  const allomas = (await olvas('src/content/munkak.ts')).match(/export const ALLOMAS_MUNKAK = \[([^\]]*)\]/)
+  assert.ok(allomas)
+  const db = allomas[1].split(',').filter((x) => x.trim()).length
+  assert.equal(db, 5)
+  for (let k = 0; k < db; k++) kozel(munkaP(k, db), sz.tol + (sz.ig - sz.tol) * munkaPl(k, db), `screen ${k}`)
+  kozel(ALOLDAL_VILAGOK.csomagok.fejP, nyugalom('bizalom'), 'csomagok head')
+  kozel(ALOLDAL_VILAGOK.munkaim.fejP, nyugalom('gepadat'), 'munkaim head')
   for (const o of OLDALAK) assert.ok(ALOLDAL_VILAGOK[o.vilag], o.vilag)
 })
 
@@ -73,8 +90,11 @@ test('the world\'s layout never reaches the still page: every rule of the shared
   assert.ok(szelektorok.length > 5)
   for (const s of szelektorok) for (const egy of lista(s)) assert.ok(/al-vilag-var|alv-mozgas|alv-szo/.test(egy), egy)
   assert.match(css, /(?:^|\n)\.al \.al-sav \.alv-mozgas \{[^}]*\bdisplay: none;/, 'the key is hidden on the still page')
-  // the page sheet's own world rules
-  const lap = (await olvas('src/site/csomagok.css')).replace(/\/\*[\s\S]*?\*\//g, '')
-  const vilagResz = lap.slice(lap.indexOf('@media (min-width: 1100px)'))
-  for (const [, s] of vilagResz.matchAll(/([^{}@]+)\{[^{}]*\}/g)) for (const egy of lista(s)) assert.ok(egy.includes('al-vilag-var'), egy)
+  // each page sheet's own world rules (its last part, from the docked column's width on)
+  for (const o of OLDALAK) {
+    const lap = (await olvas(o.lap)).replace(/\/\*[\s\S]*?\*\//g, '')
+    const i = lap.lastIndexOf('@media (min-width: 1100px)')
+    assert.ok(i > 0, `${o.lap}: the world's rules`)
+    for (const [, s] of lap.slice(i).matchAll(/([^{}@]+)\{[^{}]*\}/g)) for (const egy of lista(s)) assert.ok(egy.includes('al-vilag-var'), `${o.lap}: ${egy}`)
+  }
 })

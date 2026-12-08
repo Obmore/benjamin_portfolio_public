@@ -8,6 +8,7 @@ import masoloUrl from './elemek/masolo-futtat.ts?worker&url&munk'
 import meresUrl from './meres-futtat.ts?worker&url&munk'
 import mikroUrl from './elemek/mikro-futtat.ts?worker&url&munk'
 import rollinUrl from '../rollin/rollin-futtat.ts?worker&url&munk'
+import vilagUrl from './vilag-aloldal-futtat.ts?worker&url&munk'
 
 function onalloModul(url: string, hiba?: () => void) {
   const s = document.createElement('script')
@@ -32,6 +33,14 @@ try {
   if (document.querySelector('[data-esemeny]') || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) onalloModul(meresUrl)
 } catch {
   /* no analytics */
+}
+// The live world behind the page (owner pick 2026-12-08, concept B "Olvasó út"): only when the head script (munkaim/index.html) chose the world's layout. If the append throws or the world's
+// script does not arrive (blocked, missing, the network gone), the layout comes off and the page is the still page: the controller's own download deadline only runs once its script does.
+const vilagLe = () => document.documentElement.classList.remove('al-vilag-var')
+try {
+  if (document.documentElement.classList.contains('al-vilag-var')) onalloModul(vilagUrl, vilagLe)
+} catch {
+  vilagLe()
 }
 try {
   // the prices' drums, the screens' power-on and the "Új" mark (src/site/elemek/mikro-futtat.ts): the screens are there even when a build shows no price

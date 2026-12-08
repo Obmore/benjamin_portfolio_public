@@ -36,8 +36,9 @@
 }
 @media (max-width: 359px) { .al-vilag-var .al .al-sav .alv-mozgas { letter-spacing: .06em; } }
 
-/* below 1100 px each stop that lights a node has a window onto the world above it: its top margin, where no block of the page is painted (the page sheet paints its blocks) */
+/* below 1100 px each stop that lights a part of the world (a node, a screen) has a window onto the world above it: its top margin, where no block of the page is painted (the page sheet paints
+   its blocks); the head ("") and a stop with no part of its own ("-") have none */
 @media (max-width: 1099px) {
   .al-vilag-var { --alv-ablak: clamp(176px, 32svh, 280px); }
-  .al-vilag-var .al [data-al-megallo]:not([data-al-megallo=""]) { margin-top: var(--alv-ablak); }
+  .al-vilag-var .al [data-al-megallo]:not([data-al-megallo=""], [data-al-megallo="-"]) { margin-top: var(--alv-ablak); }
 }

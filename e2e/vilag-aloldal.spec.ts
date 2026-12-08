@@ -243,3 +243,145 @@ test.describe('a phone (390 x 844, touch)', () => {
     expect(await elso.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
   })
 })
+
+// /munkaim/ (the second page of the same pick): the head's machine-readings still gives way to the world's own ribbon, each demo card and work lights its screen on the works station,
+// and the camera walks along the station the way the home page's works stop does (src/site/vilag-aloldal/oldalak.ts `munkaP`, equal to the home walk by scripts/vilag-aloldal.test.mjs).
+const MUNKAIM = '/munkaim/'
+
+/** The station's screens as the world reports them (centres of their boxes, CSS px of the viewport). */
+async function kepernyok(page: Page): Promise<{ i: number; x: number; y: number }[]> {
+  return page.evaluate(() =>
+    (window.__vilagAloldal?.vilag()?.allapot().targyak.find((t) => t.id === 'bizonyitek')?.reszek ?? []).map((r) => ({ i: r.i, x: (r.doboz.x0 + r.doboz.x1) / 2, y: (r.doboz.y0 + r.doboz.y1) / 2 })),
+  )
+}
+
+/** The camera's place on the route once it has settled. */
+const utHely = (page: Page) => page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().p)
+
+/** The page's own words of an element, as the tag reads them (without the VAT word, whitespace collapsed). */
+const lapSzoveg = (page: Page, sel: string) =>
+  page.locator(sel).evaluate((el) => {
+    const c = el.cloneNode(true) as Element
+    c.querySelectorAll('.bk-afa').forEach((x) => x.remove())
+    return (c.textContent ?? '').replace(/\s+/g, ' ').trim()
+  })
+
+test.describe('/munkaim/ on a wide screen (1440 x 900, mouse)', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('M1: the head frames the world in the readings\' picture; a demo card docks the page and lights its screen with its kind, name and price; a work lights its own; a card or section with no screen lights none', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto(MUNKAIM)
+    await expect(html(page)).toHaveClass(osztaly('al-vilag-var'))
+    await vilagNyitva(page)
+    await expect(page.locator('.vilag[data-hatter]')).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => window.__vilagAloldal!.mod())).toBe('fej')
+    await expect(page.locator('.gk-svg')).toHaveCSS('opacity', '0', { timeout: 5_000 })
+    await expect(page.locator('.gk-cimke').first()).toHaveCSS('opacity', '0')
+    // the world is drawn into the still's own box (the frame eases there)
+    const kep = await page.locator('.gk-svg').boundingBox()
+    await expect
+      .poll(async () => {
+        const k = await page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().keret)
+        return k ? Math.max(Math.abs(k.x0 - kep!.x), Math.abs(k.x1 - kep!.x - kep!.width), Math.abs(k.y0 - kep!.y), Math.abs(k.y1 - kep!.y - kep!.height)) : 999
+      }, { timeout: 20_000 })
+      .toBeLessThan(3)
+    expect(await page.evaluate(() => window.__vilagAloldal!.kiemelt())).toBeNull()
+    expect(await page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().munkak.emel)).toBeNull()
+
+    // the first card with a screen: the station's first screen, lit, beside the docked column, at the home walk's place
+    await megallohoz(page, '#bemutato-kezikonyv')
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.mod())).toBe('dokk')
+    await expect(html(page)).toHaveClass(osztaly('al-vilag-dokk'))
+    expect(await page.evaluate(() => window.__vilagAloldal!.kiemelt())).toBe(0)
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().munkak.emel)).toEqual([0])
+    await expect.poll(() => utHely(page), { timeout: 15_000 }).toBeCloseTo(0.465, 2)
+    const oszlop = await page.locator('#bemutato-kezikonyv .bk-szov').evaluate((el) => el.getBoundingClientRect().right)
+    await expect
+      .poll(async () => (await kepernyok(page)).find((k) => k.i === 0)?.x ?? 0, { timeout: 10_000 })
+      .toBeGreaterThan(oszlop)
+    const cimke = page.locator('.alv-cimke')
+    await expect(cimke).toBeVisible()
+    await expect(cimke.locator('.alv-cimke-szam')).toHaveText(await lapSzoveg(page, '#bemutato-kezikonyv [data-alv-fajta]'))
+    await expect(cimke.locator('.alv-cimke-szam')).toHaveCSS('text-transform', 'uppercase')
+    await expect(cimke.locator('.alv-cimke-nev')).toHaveText(await lapSzoveg(page, '#bemutato-kezikonyv [data-alv-nev]'))
+    const ar = await lapSzoveg(page, '#bemutato-kezikonyv [data-alv-ar]')
+    expect(ar).toMatch(/\d/)
+    await expect(cimke.locator('.alv-cimke-ar')).toHaveText(ar)
+    const t = await cimke.boundingBox()
+    expect(t!.x).toBeGreaterThan(oszlop)
+    expect(t!.x + t!.width).toBeLessThanOrEqual(1440)
+
+    // a work: Rollin's screen (the station's fourth), its name on the tag and no price
+    await megallohoz(page, '#munka-rollin')
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.kiemelt())).toBe(3)
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().munkak.emel)).toEqual([3])
+    await expect.poll(() => utHely(page), { timeout: 15_000 }).toBeCloseTo(0.568, 2)
+    await expect(cimke.locator('.alv-cimke-nev')).toHaveText(await lapSzoveg(page, '#munka-rollin [data-alv-nev]'))
+    await expect(cimke.locator('.alv-cimke-ar')).toHaveCount(0)
+    // the lit screen's ring is the work's own address (only the screens in the free area carry one: at 1440 px the neighbours stand under the column or past the edge)
+    const gyuru = page.locator('.alv-jelolo[data-i="3"]')
+    await expect(gyuru).toBeVisible()
+    await expect(page.locator('.alv-jelolo:not([hidden])')).toHaveCount(1)
+    await gyuru.click()
+    await expect(page).toHaveURL(/#munka-rollin$/)
+    // the pointer leaves the ring (a ring under the pointer lights its screen, wherever the page stands)
+    await page.mouse.move(5, 300)
+
+    // stops with no screen: the card of a demo the station does not show, and the years
+    for (const sel of ['#bemutato-termekoldal-ellenorzo', '#evek']) {
+      await megallohoz(page, sel)
+      await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.kiemelt())).toBeNull()
+      await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().munkak.emel)).toBeNull()
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440)
+  })
+
+  test('M2: the world\'s own script never loads (blocked): the page script takes the layout off at once and the readings\' picture is back', async ({ page }) => {
+    await eszkoz(page, { szoftveres: true })
+    await page.route('**/assets/vilag-aloldal-futtat-*.js', (route) => route.abort())
+    await page.goto(MUNKAIM)
+    await expect(html(page)).not.toHaveClass(osztaly('al-vilag-var'), { timeout: 5_000 })
+    await expect(page.locator('.vilag')).toHaveCount(0)
+    await expect(page.locator('.gk-svg')).toHaveCSS('opacity', '1')
+    // the still layout: the cards two to a row again
+    const sorok = await page.locator('.bk-lista').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    expect(sorok).toBeGreaterThan(1)
+  })
+})
+
+test.describe('/munkaim/ on a phone (390 x 844, touch)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('M3: a card or work with a screen has a window above it, the one in view lights its screen inside it; a card with no screen has none; nothing is wider than the screen', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto(MUNKAIM)
+    await vilagNyitva(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    const resz = page.locator('#bemutato-lapszabaszat')
+    const ablak = await resz.evaluate((el) => parseFloat(getComputedStyle(el).marginTop))
+    expect(ablak).toBeGreaterThan(150)
+    expect(await page.locator('#munka-rollin').evaluate((el) => parseFloat(getComputedStyle(el).marginTop))).toBeGreaterThan(150)
+    expect(await page.locator('#bemutato-termekoldal-ellenorzo').evaluate((el) => parseFloat(getComputedStyle(el).marginTop))).toBeLessThan(60)
+
+    await page.evaluate((h) => {
+      const el = document.querySelector('#bemutato-lapszabaszat')!
+      window.scrollTo({ top: Math.round(el.getBoundingClientRect().top + scrollY - h / 2 - innerHeight / 2), behavior: 'instant' })
+    }, ablak)
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.mod())).toBe('ablak')
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.kiemelt())).toBe(1)
+    await expect.poll(() => page.evaluate(() => window.__vilagAloldal!.vilag()!.allapot().munkak.emel)).toEqual([1])
+    const top = await resz.evaluate((el) => el.getBoundingClientRect().top)
+    // the lit screen stands in the window: between the window's top and the card
+    await expect
+      .poll(async () => {
+        const k = (await kepernyok(page)).find((x) => x.i === 1)
+        return !!k && k.y > top - ablak && k.y < top && k.x > 0 && k.x < 390
+      }, { timeout: 20_000 })
+      .toBe(true)
+    // the card is painted: the world shows only in the windows
+    expect(await resz.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
+})
