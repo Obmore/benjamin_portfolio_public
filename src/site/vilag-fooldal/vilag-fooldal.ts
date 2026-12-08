@@ -10,7 +10,7 @@ import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
 import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
 import { harmonikakEpit, type HarmonikaReteg } from './harmonika-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, utvonalHely, utvonalY } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import { modulBetolt } from './modul-betolt.ts'
@@ -88,6 +88,10 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let keretUtolso: Doboz | null = null
   let rafId: number | null = null
   let aktualisHorgonyok: Horgony[] = []
+  /** The scroll offset at which the opening's words have faded out (utvonal.ts `nyitoVeg`); 0 in the touch layout, where the words scroll away in the page's own flow. */
+  let nyitoVegY = 0
+  /** The last opacity written for the opening's words (the CSS custom property `--vf-nyito`). */
+  let nyitoUtolso = 1
   /** The touch layout's lead (utvonal.ts `aktualisMegalloFolyam`): half the screen minus the control bar, measured with the anchors. */
   let folyamElore = 0
   let jelenlegiMegallo: MegalloId = 'nyitas'
@@ -162,6 +166,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       harmonikak?.megsemmisit()
       harmonikak = null
       root.style.removeProperty('--vf-sav-magassag')
+      root.style.removeProperty('--vf-nyito')
+      root.classList.remove('vf-nyito-ki')
       if (root.getAttribute('style') === '') root.removeAttribute('style')
       ac.abort()
       ro?.disconnect()
@@ -253,6 +259,18 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     const max = Math.max(0, root.scrollHeight - nezet)
     aktualisHorgonyok = horgonyok(meretek, nezet, max, fent, folyam)
     folyamElore = nezet / 2 - fent
+    // the opening's words: where on the scroll they are gone (the text block's top is measured in the document, whatever the scroll is now)
+    const szoveg = folyam ? null : document.querySelector<HTMLElement>('#nyitas > .in')
+    nyitoVegY = szoveg ? nyitoVeg(szoveg.getBoundingClientRect().top + y, fent, aktualisHorgonyok) : 0
+  }
+
+  /** The opening's words fade out as the visitor scrolls on (vilag-elrendezes.css, `--vf-nyito`): they never stand under the control bar or under the next stop's docked label. */
+  const nyitoAllit = (y: number): void => {
+    const o = Math.round(nyitoLathato(y, nyitoVegY) * 100) / 100
+    if (o === nyitoUtolso) return
+    nyitoUtolso = o
+    root.style.setProperty('--vf-nyito', String(o))
+    root.classList.toggle('vf-nyito-ki', o < 0.05)
   }
 
   /** The free area of the world: hands it to the camera director (the world may not exist yet; it gets the last one when it is made). Only a changed area is sent. */
@@ -296,6 +314,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     const y = window.scrollY
     // The opening's "Görgess" cue has done its work once the visitor scrolls: it fades out instead of passing under the transparent control bar (vilag-elrendezes.css, `.vf-gorgetett`).
     root.classList.toggle('vf-gorgetett', y > 24)
+    nyitoAllit(y)
     const p = utvonalHely(y, aktualisHorgonyok)
     aktivVilag()?.allit(p)
     const ujMegallo = megalloItt(y)

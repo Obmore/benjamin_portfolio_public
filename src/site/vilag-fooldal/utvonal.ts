@@ -133,3 +133,21 @@ export function aktualisMegalloFolyam(y: number, h: readonly Horgony[], elore: n
   for (const a of h) if (a.y <= y + Math.max(0, elore)) ki = a
   return ki.id
 }
+
+/**
+ * The scroll offset at which the opening's words are gone (fully faded): before they reach the control bar (`szovegTeteje`: the document y of the top of the opening's text block, `fent`: the bar's
+ * bottom edge), and before the next stop's label is pinned in the same corner (half way to the second anchor, where `aktualisMegallo` changes the stop): they are gone a quarter of the way earlier than either, because the opening's
+ * picture (the pulse) sweeps through the same place as the camera moves on, and half-faded words over it are hard to read. The words are real page text that scrolls up over the world's picture: without
+ * this they stood under the bar's name and keys, and under the docked label that comes in at the next stop. At least 48 px, so a window with no room still has a fade.
+ */
+export function nyitoVeg(szovegTeteje: number, fent: number, h: readonly Horgony[]): number {
+  const fel = h.length > 1 ? (h[0]!.y + h[1]!.y) / 2 : Infinity
+  return Math.max(48, 0.75 * Math.min(szovegTeteje - fent - 4, fel))
+}
+
+/** How much of the opening's words shows at scroll offset `y` (1: all, 0: gone): whole for the first 8 % of the way to `veg`, then a straight fade. */
+export function nyitoLathato(y: number, veg: number): number {
+  if (!(veg > 0)) return 1
+  const t = Math.min(1, Math.max(0, y / veg))
+  return Math.min(1, Math.max(0, (1 - t) / 0.92))
+}

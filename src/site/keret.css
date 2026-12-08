@@ -77,6 +77,9 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 .lnk:hover::after, .lnk:focus-visible::after { transform: scaleX(1); }
 .lnk:hover, .lnk:focus-visible { color: var(--kezel); }
 .lnk::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--jel); margin-right: 10px; flex: none; display: none; }
+/* A link that stands alone in its paragraph, list item or table cell can wrap onto a second line on a phone (the English "Digital machine manual for machine manufacturers"): the underline bar sits 8 px above the
+   foot of the box, which is inside the second line unless the box has room under the text. 9.5 px above and below keeps a one-line link exactly 44 px high (25 px line + 19 px), a wrapped one gets the bar under its last line. */
+:is(p, li, td) > .lnk:only-child:not(.adl-link) { box-sizing: border-box; padding-block: 9.5px; }
 .lnk[aria-current]::before { display: block; }
 .tlnk { color: var(--kezel); }
 .tlnk::after { transform: scaleX(1); }
