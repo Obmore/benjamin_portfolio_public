@@ -22,6 +22,16 @@ export function cel(id: OldalId, horgony = ''): { href: string; hu: boolean } {
 /** The address of the page `id` in this build's language (see `cel`). */
 export const utvonal = (id: OldalId, horgony = ''): string => cel(id, horgony).href
 
+/**
+ * Props for a link whose `href` came from a content module as a plain string: `hrefLang="hu"` when it leaves the language (the live build, an English page the owner has not approved yet: see `cel`).
+ * A link to an approved page, a link in the Hungarian build and every other address get nothing.
+ */
+export function nyelvhatar(href: string): { hrefLang?: 'hu' } {
+  if (NYELV !== 'en' || !ELES) return {}
+  const ut = href.split('#')[0]
+  return PAROK.some((p) => p.hu === ut && !ANGOL_ELES[p.id]) ? { hrefLang: 'hu' } : {}
+}
+
 /** The language switch's target for the page at `utvonal` in this build's language (see masikNyelv in src/content/en/nyelvek.ts); `eles`: the live build. */
 export function masikNyelv(oldal: string, eles: boolean): { href: string; azonos: boolean } | null {
   return masik(oldal, NYELV, eles)

@@ -20,9 +20,9 @@ export const ANALITIKA: Analitika | null = {
 // az éles build (ELES_BUILD=1) csak a `true` oldalakat építi, és csak azokra mutat nyelvváltó, hreflang és sitemap-sor. Egy oldalt akkor kapcsolj `true`-ra,
 // ha Benjámin az angol szövegét jóváhagyta. Az impresszum angol változata régóta él, ezért `true`.
 export const ANGOL_ELES = {
-  fooldal: false,
-  munkaim: false,
-  csomagok: false,
+  fooldal: true,
+  munkaim: true,
+  csomagok: true,
   imprint: true,
 } as const satisfies Record<string, boolean>
 export type AngolOldalId = keyof typeof ANGOL_ELES

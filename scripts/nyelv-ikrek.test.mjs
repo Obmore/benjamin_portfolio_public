@@ -50,7 +50,10 @@ test('the language pair leads to the counterpart, to the other home page when th
   assert.deepEqual(masikNyelv('/en/packages/', 'en', false), { href: '/megrendeles/', azonos: true })
   assert.deepEqual(masikNyelv('/aszf/', 'hu', false), { href: '/en/', azonos: false })
   assert.deepEqual(masikNyelv('/en/imprint/', 'en', true), { href: '/impresszum/', azonos: true })
-  assert.equal(masikNyelv('/munkaim/', 'hu', true), null, 'the live build has no link to an unapproved page')
+  // The live build follows the gate: a page leads to its English counterpart only when that page is approved (the test reads the gate, so flipping a page does not break it).
+  for (const [hu, id, en] of [['/munkaim/', 'munkaim', '/en/works/'], ['/megrendeles/', 'csomagok', '/en/packages/']]) {
+    assert.deepEqual(masikNyelv(hu, 'hu', true), ANGOL_ELES[id] ? { href: en, azonos: true } : null, `${hu}: the live build has no link to an unapproved page`)
+  }
   assert.deepEqual(masikNyelv('/impresszum/', 'hu', true), { href: '/en/imprint/', azonos: true }, 'the imprint is approved')
-  assert.equal(masikNyelv('/aszf/', 'hu', true), null, 'no English home page in the live build: nowhere to go')
+  assert.deepEqual(masikNyelv('/aszf/', 'hu', true), ANGOL_ELES.fooldal ? { href: '/en/', azonos: false } : null, 'a page with no counterpart leads to the English home page, when that is approved; else nowhere')
 })
