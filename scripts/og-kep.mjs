@@ -1,5 +1,5 @@
 // Renders the link-preview picture (public/og.png, 1200 x 630) and the home-screen icon (public/apple-touch-icon.png, 180 x 180) from the built home page: the opening's own words and the poster's own dust picture
-// (the Jelfutás still, src/site/fooldal/poszter-rajz.ts), painted with the default palette's night tokens (src/site/fooldal/jel-tokens.css, Aranypor dark). Run it after a change of the opening's words or of the default palette:
+// (the Jelfutás still, src/site/fooldal/poszter-rajz.ts), painted with the default palette's night tokens (src/site/fooldal/jel-tokens.css, Aranypor dark), with the OB stamp (the header's mark: ink square, paper glyph) at the lower right. Run it after a change of the opening's words or of the default palette:
 //   npm run build && node scripts/og-kep.mjs            (then look at both files; they are committed, nothing renders them at build time)
 // The browser is Playwright's Chromium; on the owner's PC (Smart App Control blocks Playwright's own build) run it with CHANNEL=msedge, in a cloud container with CHROMIUM=<binary path>.
 // The words are read from dist/index.html, so the picture cannot drift from the page: the kicker, the three lines of the H1 and the bold first sentence of the subline. Nothing else is typed here.
@@ -22,6 +22,9 @@ const kicker = decode(kivesz(/<p class="kick">([^<]*)<\/p>/, 'kicker')[1])
 const sorok = [...kivesz(/<h1 class="h1"[^>]*>(.*?)<\/h1>/s, 'H1')[1].matchAll(/<span class="l">([^<]*)<\/span>/g)].map((m) => decode(m[1]))
 const alcim = decode(kivesz(/<p class="sub"[^>]*><b>([^<]*)<\/b>/, 'subline')[1])
 const svg = kivesz(/<svg class="pz-svg".*?<\/svg>/s, 'poster')[0]
+// The OB glyph is the favicon's path (public/favicon.svg, id="ob"): one drawing for the header, the favicon and this picture.
+const obUt = olvas('public/favicon.svg').match(/<path id="ob"[^>]* d="([^"]+)"/)?.[1]
+if (!obUt) throw new Error('public/favicon.svg has no path with id="ob"')
 
 // The night tokens of the default palette: the rule of jel-tokens.css that sets them under data-tema="sotet" (first one).
 const sotet = olvas('src/site/fooldal/jel-tokens.css').match(/:root\[data-tema="sotet"\][^{]*\{([^}]*)\}/)?.[1]
@@ -63,10 +66,13 @@ ${poszterCss}
 .kicker{font-family:"Martian Mono",ui-monospace,monospace;font-weight:500;font-size:19px;line-height:26px;letter-spacing:.14em;text-transform:uppercase;color:var(--jel);margin-bottom:18px}
 h1{max-width:900px;font-stretch:112%;font-weight:800;font-size:76px;line-height:78px;letter-spacing:-.02em}
 .alcim{margin-top:22px;font-size:30px;line-height:38px;font-weight:650}
-.cim{position:absolute;right:72px;bottom:62px;font-family:"Martian Mono",ui-monospace,monospace;font-weight:500;font-size:20px;letter-spacing:.06em;color:var(--tinta-halk)}
+.cim{position:absolute;right:160px;bottom:62px;font-family:"Martian Mono",ui-monospace,monospace;font-weight:500;font-size:20px;letter-spacing:.06em;color:var(--tinta-halk)}
+/* the stamp: the header's mark (ink square, paper glyph), 64 px, right of the domain */
+.bely{position:absolute;right:72px;bottom:56px;width:64px;height:64px;display:block}
 </style></head><body>${svg}<div class="scrim"></div>
 <div class="szoveg"><p class="kicker">${kicker}</p><h1><span style="display:block">${sorok[0]}</span> ${sorok.slice(1).join(' ')}</h1><p class="alcim">${alcim}</p></div>
-<p class="cim">ottbenjamin.hu</p></body></html>`
+<p class="cim">ottbenjamin.hu</p>
+<svg class="bely" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="var(--tinta)"/><path fill="var(--papir)" d="${obUt}"/></svg></body></html>`
 
 // The home-screen icon is the favicon's mark on the same ground (iOS rounds the corners itself, so the square is opaque).
 const ikon = `<!doctype html><html><body style="margin:0;background:${T.papir}">${fs.readFileSync(path.join(root, 'public/favicon.svg'), 'utf8').replace('width="64" height="64"', 'width="180" height="180"')}</body></html>`
