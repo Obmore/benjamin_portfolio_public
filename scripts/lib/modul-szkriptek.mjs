@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { walk } from './walk.mjs'
+import { NYELVEK, nyelviFajlok, nyelviOldalak } from './nyelv-nezet.mjs'
 
 // The one place that says which local module scripts each built page carries (in document order, names without Vite's content hash).
 // A page that is not listed expects none (demos, redirect stubs): a new page or entry module is added here, in the same change that adds it.
-const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum', 'en/imprint']
+const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum']
 export const VART_MODULOK = new Map([
   // The home page's entry is built as fooldal-<hash>.js (the entry's key).
   ['index.html', ['fooldal']],
@@ -13,6 +14,12 @@ export const VART_MODULOK = new Map([
   ['megrendeles/index.html', ['csomagok']],
   // /munkaim/ (with the former /tapasztalat/ as its "Évek" section): the entry appends the same three standalone scripts and the Rollin scene as a fourth one, appended near the block (`?worker&url&munk`).
   ['munkaim/index.html', ['munkaim']],
+  // The English pages (the second build pass, `vite build --mode en`): the same entries, named `en-<page>` after the pass's entry keys. The English imprint is a legal page: its head carries the entry
+  // only, and the theme module is a modulepreload there (the English pass shares it between its own entries, the Hungarian legal pages list it as a tag).
+  ['en/index.html', ['en-fooldal']],
+  ['en/works/index.html', ['en-munkaim']],
+  ['en/packages/index.html', ['en-csomagok']],
+  ['en/imprint/index.html', ['en-imprint']],
 ])
 
 // Standalone modules (src/site/<name>-futtat.ts, started by a loader as a script of their own): each is bundled once, as `<name>-futtat-<hash>.js`, and never as a shared chunk named after the module.
@@ -51,15 +58,36 @@ export function ellenorizModulSzkriptek(dist, vart = VART_MODULOK) {
   return errors
 }
 
-/** Errors for a shared chunk named after a standalone module (anything but its own `<name>-futtat-<hash>.js`), for a missing standalone file, and for the helper chunks. */
-export function ellenorizChunkok(dist, onallo = ONALLO_MODULOK) {
+/**
+ * Errors for a shared chunk named after a standalone module (anything but its own `<name>-futtat-<hash>.js`), for a missing standalone file, and for the helper chunks.
+ * `nyelvSzam` = how many build passes wrote into `dist` (the Hungarian pass, then the English one): each pass writes its own copy of a module whose content differs between the languages,
+ * so one to `nyelvSzam` own files are right here; that each language loads exactly one is `ellenorizNyelviModulok`.
+ */
+export function ellenorizChunkok(dist, onallo = ONALLO_MODULOK, nyelvSzam = 1) {
   const errors = []
   const assets = walk(path.join(dist, 'assets'), (f) => f.endsWith('.js')).map((f) => path.basename(f))
   for (const name of onallo) {
     const own = assets.filter((f) => new RegExp(`^${name}-futtat-[\\w-]{8}\\.js$`).test(f))
-    if (own.length !== 1) errors.push(`dist/assets: expected exactly one ${name}-futtat-<hash>.js, found ${own.length}`)
+    if (own.length < 1 || own.length > nyelvSzam) errors.push(`dist/assets: expected ${nyelvSzam === 1 ? 'exactly one' : `one per language (1 to ${nyelvSzam})`} ${name}-futtat-<hash>.js, found ${own.length}`)
     for (const f of assets) if (f.startsWith(`${name}-`) && !own.includes(f)) errors.push(`dist/assets/${f}: a chunk named after the standalone module "${name}" (shared chunk)`)
   }
   for (const f of assets) if (TILOS_CHUNKOK.some((re) => re.test(f))) errors.push(`dist/assets/${f}: helper chunk (a module is shared or dynamically imported across entries)`)
+  return errors
+}
+
+/** Errors for a language whose pages do not load exactly one copy of each standalone module (`<name>-futtat-<hash>.js`), found through the pages' own references (scripts/lib/nyelv-nezet.mjs). */
+export function ellenorizNyelviModulok(dist, onallo = ONALLO_MODULOK, nyelvek = NYELVEK) {
+  const errors = []
+  for (const nyelv of nyelvek) {
+    if (nyelviOldalak(dist, nyelv).length === 0) {
+      errors.push(`dist: no ${nyelv === 'en' ? 'English' : 'Hungarian'} page was built${nyelv === 'en' ? ' (the second pass, `vite build --mode en`, did not run)' : ''}`)
+      continue
+    }
+    const betoltott = [...nyelviFajlok(dist, nyelv).js].map((f) => path.basename(f))
+    for (const name of onallo) {
+      const db = betoltott.filter((f) => new RegExp(`^${name}-futtat-[\\w-]{8}\\.js$`).test(f)).length
+      if (db !== 1) errors.push(`${nyelv} pages: expected exactly one ${name}-futtat-<hash>.js to be loaded, found ${db}`)
+    }
+  }
   return errors
 }

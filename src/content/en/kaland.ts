@@ -20,7 +20,7 @@ const HONLAP_PAR = JEL.nyito.parok.find((p) => p.id === 'honlap')
 const GEPADAT_PAR = JEL.nyito.parok.find((p) => p.id === 'gepadat')
 const GEPADAT_MUNKA = JEL.munkak.tetelek.find((m) => m.id === 'adatgyujto')
 const HONLAP_MUNKA = JEL.munkak.tetelek.find((m) => m.id === 'lelek-es-nyelv')
-if (!HONLAP_PAR || !GEPADAT_PAR || !GEPADAT_MUNKA || !HONLAP_MUNKA) throw new Error('kaland (en): the first screen no longer has the Honlap or the Gépadat pair')
+if (!HONLAP_PAR || !GEPADAT_PAR || !GEPADAT_MUNKA || !HONLAP_MUNKA) throw new Error('kaland (en): the first screen no longer has the website pair or the machine-data pair')
 
 if (typeof VALASZIDO !== 'string') throw new Error('kaland (en): the response time is no longer a plain sentence')
 

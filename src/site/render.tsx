@@ -7,6 +7,7 @@ import { isKerdes } from '@/content/kerdes'
 import { MUNKAIM_META } from '@/content/munkaim'
 import { NYELV } from '@/content/nyelv'
 import { OLDALAK, type OldalId } from '@/content/oldalak'
+import { KERET } from '@/content/keret'
 import { PAROK, angolElo } from '@/content/en/nyelvek'
 import { PorSav } from './aloldal/Vilagkep'
 import { JelFejlec } from './fooldal/Fejlec'
@@ -16,6 +17,7 @@ import { Csomagok } from './pages/Csomagok'
 import { Fooldal } from './pages/Fooldal'
 import { Munkaim } from './pages/Munkaim'
 import { kotojelesekEgyben } from './kotojeles'
+import { cel } from './utvonal'
 import { EpitesContext, type Epites } from './util'
 
 // Build-idejű megjelenítés: a vite.config.ts `oldalak` bővítménye hívja minden oldalsablonra.
@@ -150,6 +152,16 @@ export function renderKeret(jel: string, beallitas: { eles: boolean; oldal: stri
   const [mit, nyelv, aktualis] = jel.split(':')
   if (mit === 'retegek' && nyelv === 'hiba') return kotojelesekEgyben(renderToStaticMarkup(<Hiba404 />))   // the 404's stack
   if (mit === 'porsav' && nyelv === undefined) return renderToStaticMarkup(<PorSav />)   // the still under a legal page's or the 404's heading (src/site/aloldal/Vilagkep.tsx)
+  if (mit === 'csomagoklink' && nyelv === 'en' && NYELV === 'en') {   // the English imprint's related link: the English packages page, or (live build, page not approved yet) the Hungarian one, said so
+    const c = cel('csomagok')
+    return renderToStaticMarkup(
+      <li>
+        <a className="lnk tlnk" href={c.href} {...(c.hu ? { hrefLang: 'hu' } : {})}>
+          {c.hu ? `${KERET.csomagokLink.felirat} (${KERET.csomagokLink.nyelvJelzo})` : KERET.csomagokLink.felirat}
+        </a>
+      </li>,
+    )
+  }
   if (nyelv !== 'hu' && nyelv !== 'en') throw new Error("Ismeretlen keret-jelölő: " + jel)
   if (nyelv !== NYELV) throw new Error(`keret-jelölő: "${jel}" says ${nyelv}, but this build is ${NYELV}`)
   const elem =

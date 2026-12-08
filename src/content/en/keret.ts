@@ -14,6 +14,7 @@ export const KERET: Iker<typeof HU.KERET> = {
     hu: { felirat: 'HU', nev: 'HU – magyar' },
     en: { felirat: 'EN', nev: 'EN – English' },
   },
+  csomagokLink: { felirat: 'Packages and prices', nyelvJelzo: 'Hungarian' },
   lablec: {
     lista: [
       { kulcs: 'impresszum', href: '/en/imprint/', felirat: 'Imprint' },

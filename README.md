@@ -1,7 +1,7 @@
 # Ott Benjámin – ottbenjamin.hu
 
 Website of Ott Benjámin e.v. (sole proprietor, Hungary): custom websites and technical software, with fixed-price entry
-packages. Hungarian only; the English imprint stays at `/en/imprint/`. Live at <https://ottbenjamin.hu> (GitHub Pages).
+packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Live at <https://ottbenjamin.hu> (GitHub Pages).
 
 ## Stack
 
@@ -16,9 +16,18 @@ packages. Hungarian only; the English imprint stays at `/en/imprint/`. Live at <
 ```bash
 npm ci
 npm run dev        # http://localhost:5173/, the dev server renders the pages on request
-npm run build      # preview build: open questions stay visible, marked [KÉRDÉS: …]
+npm run dev -- --mode en   # the same for the English pages (/en/, /en/works/, …), rendered from the English twins
+npm run build      # preview build: open questions stay visible, marked [KÉRDÉS: …]; both languages (see below)
 npm run preview
 ```
+
+## Two languages
+
+The site is Hungarian and English, built in **two passes into one `dist/`**: `vite build` (Hungarian, as always), then `vite build --mode en` (only the English pages, under `/en/`). The English pass reads an **English twin** of every content module that has one: `src/content/en/<x>.ts` stands in for `src/content/<x>.ts` (the plugin is `scripts/lib/nyelv-csere.mjs`; imports made from inside `src/content/en/` are never swapped: `../x` is the Hungarian module, `./x` the twin). A twin is typed `Iker<typeof HU.X>` (`src/content/iker.ts`), so the compiler lists whatever is missing or of another shape, and no Hungarian file changes when English is added. `NYELV` (`src/content/nyelv.ts`) is the language of the build; components ask for a page by id with `utvonal(id)` (`src/site/utvonal.ts`), never by path. A twin must not import Hungarian *values* (types only): a Hungarian string that reaches an English script is found by `check:nyelv`.
+
+The switch is the pair `HU | EN` in every bar (`NyelvValto`): plain links, no script, no cookie, no storage, no automatic redirect; the `#fragment` goes with the click. Pages have `hreflang` links (hu, en, x-default) and sitemap alternates; `og-en.png` is the English link preview.
+
+**English goes live page by page**, only after the owner has approved the English text: `ANGOL_ELES` in `src/content/beallitasok.ts`. A preview build has every English page; the live build (`ELES_BUILD=1`) builds, links and lists in the sitemap only the approved ones, and a link to a page that is not approved leads to the Hungarian page, labelled so. Prices stay in forints (`HUF 149,000`, `VAT exempt (AAM)`), no euro.
 
 ## Pages
 
@@ -27,6 +36,7 @@ npm run preview
 | `/` | `index.html`, `src/site/pages/Fooldal.tsx`, `src/site/fooldal/` | `src/site/main.ts` (and the lazy chunk `fooldal/jel.ts`) |
 | `/megrendeles/` ("Csomagok és árak") | `megrendeles/index.html`, `pages/Csomagok.tsx`, `src/content/csomagok.ts` | `src/site/megrendeles.ts` |
 | `/munkaim/` ("Munkák és évek", with the Rollin scene) | `munkaim/index.html`, `pages/Munkaim.tsx`, `src/content/munkak.ts`, `tapasztalat.ts` | `src/site/munkaim.ts` |
+| `/en/`, `/en/works/`, `/en/packages/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
 | `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `404.html` | hand-written HTML | `src/site/keret.ts` |
 | `/demos/*` | standalone, noindex demos under `public/demos/` with invented company names | their own |
 
@@ -91,10 +101,11 @@ npm run test:e2e   # builds, serves with vite preview, runs Playwright (chromium
 
 | Check | What it guards |
 | --- | --- |
-| `check:size` | gzip budgets for JS and CSS, raw-size budgets for fonts and preloads (`scripts/check-budgets.mjs`) |
-| `check:hardening` | the first load, the world's download and estimated slow-network times (warnings only), and the facts that must hold: the world is not in the first load, one world file, the connection rule is in the code (`scripts/check-hardening.mjs`; `docs/hardening-kezi-lista.md`) |
+| `check:size` | gzip budgets for JS and CSS, raw-size budgets for fonts and preloads, per language (`scripts/check-budgets.mjs hu`, `… en`) |
+| `check:hardening` | the first load, the world's download and estimated slow-network times (warnings only), and the facts that must hold: the world is not in the first load, one world file per language, the connection rule is in the code (`scripts/check-hardening.mjs`; `docs/hardening-kezi-lista.md`) |
 | `check:motion` | the motion rules above |
 | `check:megrendeles` | the order page: money formatting, no hand-typed amounts, shared-layer markup |
+| `check:nyelv` | the two languages: each page of a pair is built and says its language right (`lang`, canonical, hreflang, og), the switch leads to the other page, the same body in both, the same amounts, no Hungarian word or string in the English pages and scripts, no link to a page that is not built, the live gate (`scripts/check-nyelv.mjs`, rules in `scripts/lib/nyelv-szabaly.mjs`) |
 | `check:static` | redirect stubs, the legal pages, each page's script list |
 | `check:privacy` | privacy notice source equals the built page |
 | `check:site` | sitemap, one contact address, page-turn opt-in, colours, third-party notices |
@@ -127,7 +138,7 @@ official Playwright container whose image tag must match `@playwright/test` in `
 - **Home page modes:** the same six sections everywhere. Where the visitor's device can run it (motion allowed, a fine hovering pointer, WebGL2 and a real GPU) the opening and the stops are the 3D world (`src/vilag/`, `src/site/vilag-fooldal/`, panel layout in `src/site/fooldal/vilag-elrendezes.css`); everywhere else (phones, tablets, reduced motion, "Sima nézet", Save-Data, a refused or stalled world, no script) the opening shows its poster (`docs/poszter.md`) and the stops are ordinary sections of the page (`src/site/fooldal/megallok.css`, the plain part). The stops' markup is one set (`VilagMegallok.tsx`); parts that only make sense beside the world's picture are `data-vilag-csak`.
 - **Link preview and icons:** `public/og.png` (1200 x 630), `public/apple-touch-icon.png` and `public/favicon.svg` use the default palette's night tokens. After a change of the opening's words or of the default palette run `npm run build && CHROMIUM=<browser binary> node scripts/og-kep.mjs` (it reads the words and the poster picture from `dist/index.html`) and commit both pictures; the favicon's two colours are edited by hand.
 - **Third-party material and licences:** `docs/THIRD_PARTY.md`, served as `public/third-party-notices.txt`.
-- **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement, Hungarian only.
+- **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement; Hungarian and English (decided 2026-12-08), English text approved page by page.
 - **Docs:** `docs/teendo-2027-01-01-mkik.md` (the registry authority changes from NAV to MKIK on 2027-01-01),
   `docs/poszter.md` (the poster mode's contract), `docs/hardening-kezi-lista.md` (what a machine cannot check: real phone,
   real GPU, screen reader; written in Hungarian), `docs/THIRD_PARTY.md`, `docs/privacy-content.sha256`. The planning

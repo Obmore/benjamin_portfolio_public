@@ -6,7 +6,8 @@ import { RETEG } from '@/content/retegek'
 import { TEMA } from '@/content/tema'
 import { AlTalaj } from '../aloldal/Vilagkep'
 import { OB_UT } from '../ob-jel'
-import { utvonal } from '../utvonal'
+import { MAGYAR_NAV } from '@/content/en/nyelvek'
+import { cel, utvonal } from '../utvonal'
 import { NyelvValto } from './NyelvValto'
 
 /** Which page the shared header is on: the home page (anchors, the current section marked by the page script) or any other page. */
@@ -33,6 +34,15 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
   const sajatKapcsolat = keret.oldal === 'aloldal' && keret.sajatKapcsolat === true
   const vilag = keret.oldal === 'aloldal' && keret.vilag === true
   const most = (nev: 'munkak' | 'csomagok') => (aktualis === nev ? { 'aria-current': 'page' as const } : {})
+  /** A nav link to another page: in the live build, while the English page is not approved, it leads to the Hungarian page and says so (its word in Hungarian, lang="hu"), as the English imprint always did. */
+  const navLink = (id: 'fooldal' | 'munkaim' | 'csomagok', kulcs: 'munkak' | 'csomagok' | 'kapcsolat', extra: { 'aria-current'?: 'page' } = {}, horgony = '') => {
+    const c = cel(id, horgony)
+    return (
+      <a className="lnk" href={c.href} {...(c.hu ? { lang: 'hu', hrefLang: 'hu' } : {})} {...extra}>
+        {c.hu ? MAGYAR_NAV[kulcs] : JEL.nav[kulcs]}
+      </a>
+    )
+  }
   const temaKulcs = (
     <span className="tmenu-wrap">
       <button type="button" className="tkey" aria-label={TEMA.gomb} aria-expanded="false" data-jel-js="" disabled>
@@ -50,19 +60,19 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
         </a>
         <AlTalaj />
         <header className="tsec fejlec al-sav" data-fejlec>
-          <a className="al-marka" href={utvonal('fooldal')} aria-label={sz.fooldal}>
+          <a className="al-marka" href={utvonal('fooldal')} {...(cel('fooldal').hu ? { hrefLang: 'hu' } : {})} aria-label={sz.fooldal}>
             {VALLALKOZO.nev}
           </a>
           <nav className="al-nav" aria-label={sz.fonav}>
-            <a className="lnk" href={utvonal('munkaim')} {...most('munkak')}>
-              {JEL.nav.munkak}
-            </a>
-            <a className="lnk" href={utvonal('csomagok')} {...most('csomagok')}>
-              {JEL.nav.csomagok}
-            </a>
-            <a className="lnk" href={sajatKapcsolat ? '#kapcsolat' : utvonal('fooldal', '#kapcsolat')}>
-              {JEL.nav.kapcsolat}
-            </a>
+            {navLink('munkaim', 'munkak', most('munkak'))}
+            {navLink('csomagok', 'csomagok', most('csomagok'))}
+            {sajatKapcsolat ? (
+              <a className="lnk" href="#kapcsolat">
+                {JEL.nav.kapcsolat}
+              </a>
+            ) : (
+              navLink('fooldal', 'kapcsolat', {}, '#kapcsolat')
+            )}
           </nav>
           {/* The live world's pause (WCAG 2.2.2): in the page from the start, so the bar does not shift when the world arrives; the world's controller enables it (disabled, like the "Téma" key, until its script runs).
               Not a .tkey: the theme menu takes the first .tkey of the page (src/site/keret.ts). */}
@@ -100,9 +110,7 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
               <a className="lnk" href="#munkak" data-sec="munkak">
                 {JEL.nav.munkak}
               </a>
-              <a className="lnk" href={utvonal('csomagok')}>
-                {JEL.nav.csomagok}
-              </a>
+              {navLink('csomagok', 'csomagok')}
               <a className="lnk" href="#kapcsolat" data-sec="kapcsolat">
                 {JEL.nav.kapcsolat}
               </a>

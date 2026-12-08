@@ -112,6 +112,7 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       logLevel: 'warn',
       appType: 'custom',
       plugins: [...kiegeszito, react()],
+      define: { __ELES__: JSON.stringify(ELES) },
       resolve: { alias: { '@': path.resolve(root, 'src') } },
       // watch: null – különben a beágyazott szerver fájlfigyelői nyitva tartják a build folyamatát.
       server: { middlewareMode: true, hmr: false, ws: false, watch: null },
@@ -187,6 +188,7 @@ function vilag(kiegeszito: Plugin[]): Plugin {
         root,
         logLevel: 'warn',
         plugins: kiegeszito,
+        define: { __ELES__: JSON.stringify(ELES) },
         resolve: { alias: { '@': path.resolve(root, 'src') } },
         build: {
           write: false,
@@ -408,6 +410,7 @@ export default defineConfig(({ mode }) => {
     plugins: [...csere, react(), oldalak(csere), jelModul(), lapcsere(angol), pricePlaceholders(), kimenet(angol), vilag(csere), vilagUrl(), githubPagesPreview()],
     worker: { plugins: () => [...csere, vilagUrl()] },
     ...(angol ? { publicDir: false as const } : {}),
+    define: { __ELES__: JSON.stringify(ELES) },
     resolve: {
       alias: {
         '@': path.resolve(root, './src'),

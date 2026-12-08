@@ -12,12 +12,19 @@ import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { walk } from './lib/walk.mjs'
 import { appendedScripts } from './lib/megrendeles-szabaly.mjs'
+import { NYELVEK, nyelviFajlok, nyelviOldalak } from './lib/nyelv-nezet.mjs'
 import { HALOZAT_PROFILOK, becsultIdo, formaz, halozatiSzabalyBent, hibak, sor, vilagAzElsoBetoltesben } from './lib/hardening.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
 const json = process.argv.includes('--json')
 const csakJelent = process.argv.includes('--report-only')
+// One language per run (`node scripts/check-hardening.mjs [hu|en]`, default hu; `npm run check:hardening` runs both): the site is built in two passes into one dist/, and every row
+// is the files ONE language's pages load (scripts/lib/nyelv-nezet.mjs). The marks are the same for both languages.
+const NYELV = process.argv.slice(2).find((a) => NYELVEK.includes(a)) ?? 'hu'
+const EN = NYELV === 'en'
+const FOOLDAL = EN ? 'en/index.html' : 'index.html'
+const elotag = EN ? '[en] ' : ''
 
 // Stage 6 (2026-11-30), measured on main aabedc9 + stage 6: first load of / 201.0 KB (205,835 B), slow-3g model 4.9 s. The limits are that plus about 8 % slack, rounded
 // (docs/hardening-kezi-lista.md step 1). Warnings only: going over prints OVER and the PR says why. null = report only.
@@ -37,9 +44,14 @@ function attrs(tag) {
 }
 
 function ellenoriz() {
-  const htmlPath = path.join(dist, 'index.html')
+  const htmlPath = path.join(dist, FOOLDAL)
+  // the live build (ELES_BUILD=1) builds only the approved English pages (ANGOL_ELES): without the English home page there is nothing to measure
+  if (EN && process.env.ELES_BUILD === '1' && !fs.existsSync(htmlPath)) {
+    console.log('Hardening check (English pages): skipped, the English home page is not part of this live build.')
+    process.exit(0)
+  }
   if (!fs.existsSync(htmlPath)) {
-    console.error('dist/index.html missing. Run npm run build first.')
+    console.error(`dist/${FOOLDAL} missing. Run npm run build first.`)
     process.exit(1)
   }
   const html = fs.readFileSync(htmlPath, 'utf8')
@@ -85,37 +97,40 @@ function ellenoriz() {
   const kepRaw = [...kepek].reduce((n, f) => n + raw(f), 0)
 
   const vilagDir = path.join(dist, 'vilag')
+  const nyelvFajlok = nyelviFajlok(dist, NYELV)
   const vilagFajlok = walk(vilagDir, () => true)
-  const vilagJs = vilagFajlok.filter((f) => /^vilag-[\w-]{8}\.js$/.test(path.basename(f)))
+  const osszesVilagJs = vilagFajlok.filter((f) => /^vilag-[\w-]{8}\.js$/.test(path.basename(f)))
+  const vilagJs = osszesVilagJs.filter((f) => nyelvFajlok.world.has(path.normalize(f)))
   const vilagJsGz = vilagJs.reduce((n, f) => n + gz(f), 0)
-  const vilagEgyeb = vilagFajlok.filter((f) => !vilagJs.includes(f)).reduce((n, f) => n + raw(f), 0)
+  const vilagEgyeb = vilagFajlok.filter((f) => !osszesVilagJs.includes(f)).reduce((n, f) => n + raw(f), 0)
   const vilagNyitva = elsoBetoltes + vilagJsGz + vilagEgyeb
 
   const sorok = [
-    sor('Home page HTML (gzip)', htmlGz, null, 'B'),
-    sor('Home page scripts incl. appended ones (gzip)', jsGz, null, 'B'),
-    sor('Home page stylesheets (gzip)', cssGz, null, 'B'),
-    sor('Home page preloaded fonts (raw)', fontRaw, null, 'B'),
-    sor('FIRST LOAD of / (sum of the four above)', elsoBetoltes, HARDENING_LIMITS.firstLoadGzip, 'B'),
-    sor(`Home page preloaded images (raw, ${kepek.size} file${kepek.size === 1 ? '' : 's'}; not in the sum, they share the pipe)`, kepRaw, null, 'B'),
-    sor('World JS (gzip, lazy)', vilagJsGz, null, 'B'),
-    sor('World other files (raw, lazy)', vilagEgyeb, null, 'B'),
-    sor('Everything a visitor downloads once the world is open', vilagNyitva, HARDENING_LIMITS.worldOpenTotal, 'B'),
+    sor(elotag + 'Home page HTML (gzip)', htmlGz, null, 'B'),
+    sor(elotag + 'Home page scripts incl. appended ones (gzip)', jsGz, null, 'B'),
+    sor(elotag + 'Home page stylesheets (gzip)', cssGz, null, 'B'),
+    sor(elotag + 'Home page preloaded fonts (raw)', fontRaw, null, 'B'),
+    sor(elotag + 'FIRST LOAD of / (sum of the four above)', elsoBetoltes, HARDENING_LIMITS.firstLoadGzip, 'B'),
+    sor(elotag + `Home page preloaded images (raw, ${kepek.size} file${kepek.size === 1 ? '' : 's'}; not in the sum, they share the pipe)`, kepRaw, null, 'B'),
+    sor(elotag + 'World JS (gzip, lazy)', vilagJsGz, null, 'B'),
+    sor(elotag + 'World other files (raw, lazy)', vilagEgyeb, null, 'B'),
+    sor(elotag + 'Everything a visitor downloads once the world is open', vilagNyitva, HARDENING_LIMITS.worldOpenTotal, 'B'),
   ]
   for (const [nev, profil] of Object.entries(HALOZAT_PROFILOK)) {
-    sorok.push(sor(`Estimated first load on ${nev} (model, 2 rounds)`, becsultIdo(elsoBetoltes, profil, 2), nev === 'slow-3g' ? HARDENING_LIMITS.slow3gFirstLoadSeconds : null, 's'))
+    sorok.push(sor(elotag + `Estimated first load on ${nev} (model, 2 rounds)`, becsultIdo(elsoBetoltes, profil, 2), nev === 'slow-3g' ? HARDENING_LIMITS.slow3gFirstLoadSeconds : null, 's'))
   }
-  sorok.push(sor('Estimated world download on slow-3g (model, after the click)', becsultIdo(vilagJsGz + vilagEgyeb, HALOZAT_PROFILOK['slow-3g'], 1), null, 's'))
-  sorok.push(sor('Estimated world download on 2g (model, after the click)', becsultIdo(vilagJsGz + vilagEgyeb, HALOZAT_PROFILOK['2g'], 1), null, 's'))
+  sorok.push(sor(elotag + 'Estimated world download on slow-3g (model, after the click)', becsultIdo(vilagJsGz + vilagEgyeb, HALOZAT_PROFILOK['slow-3g'], 1), null, 's'))
+  sorok.push(sor(elotag + 'Estimated world download on 2g (model, after the click)', becsultIdo(vilagJsGz + vilagEgyeb, HALOZAT_PROFILOK['2g'], 1), null, 's'))
 
   const problemak = []
   const elsoUrlek = [...scripts, ...styles, ...fonts].map((f) => '/' + path.relative(dist, f).split(path.sep).join('/'))
   const vilagBent = vilagAzElsoBetoltesben(elsoUrlek)
   if (vilagBent.length) problemak.push(`the first load of / contains world files: ${vilagBent.join(', ')}`)
-  for (const oldal of walk(dist, (f) => f.endsWith('.html'))) {
+  if (vilagJs.length !== 1) problemak.push(`the ${EN ? 'English' : 'Hungarian'} pages name ${vilagJs.length} world files (vilag-<hash>.js), expected exactly one`)
+  for (const oldal of nyelviOldalak(dist, NYELV)) {
     if (/<(?:script|link)\b[^>]*\/vilag\//i.test(fs.readFileSync(oldal, 'utf8'))) problemak.push(`${path.relative(dist, oldal)} links the world with a tag`)
   }
-  const belepoSzoveg = walk(path.join(dist, 'assets'), (f) => f.endsWith('.js')).map((f) => fs.readFileSync(f, 'utf8')).join('\n')
+  const belepoSzoveg = [...nyelvFajlok.js].map((f) => fs.readFileSync(f, 'utf8')).join('\n')
   const szabaly = halozatiSzabalyBent(belepoSzoveg)
   if (vilagJs.length > 0 && !szabaly.saveData) problemak.push('no built script under assets/ mentions saveData: the save-data rule of the warm-up seems lost')
   if (vilagJs.length > 0 && !szabaly.effectiveType) problemak.push('no built script under assets/ mentions effectiveType: the slow-connection rule of the warm-up seems lost')
@@ -128,7 +143,7 @@ const rosszak = hibak(sorok)
 if (json) {
   console.log(JSON.stringify({ sorok, problemak }, null, 2))
 } else {
-  console.log('\nHardening report (gzip level 9 for JS/CSS/HTML, raw bytes for fonts and world assets; times are MODELS, not measurements)\n')
+  console.log(`\nHardening report, ${EN ? 'English' : 'Hungarian'} pages (gzip level 9 for JS/CSS/HTML, raw bytes for fonts and world assets; times are MODELS, not measurements)\n`)
   console.log('| Row | Value | Limit | Status |')
   console.log('| --- | ---: | ---: | --- |')
   for (const s of sorok) console.log(`| ${s.nev} | ${formaz(s.ertek, s.egyseg)} | ${s.limit === null ? 'report only' : formaz(s.limit, s.egyseg)} | ${s.limit === null ? '-' : s.ok ? 'OK' : 'OVER (warning)'} |`)
@@ -139,4 +154,4 @@ if (problemak.length && !csakJelent) {
   console.error('\nHardening check failed.')
   process.exit(1)
 }
-if (!json) console.log('\nHardening check passed.')
+if (!json) console.log(`\nHardening check passed (${EN ? 'English' : 'Hungarian'} pages).`)

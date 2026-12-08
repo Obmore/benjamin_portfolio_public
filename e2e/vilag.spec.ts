@@ -1,4 +1,3 @@
-import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { KALAND } from '../src/content/kaland'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak'
@@ -10,6 +9,7 @@ import { palya } from '../src/vilag/palya'
 import { LEPESEK } from '../src/vilag/toltes'
 import { toltesIndex } from '../src/vilag/toltoszal'
 import { ALAP_HATASOK } from '../src/vilag/utofeldolgozas'
+import { vilagFajl } from './vilag-fajl'
 import { token } from './support/tema'
 import type { Allapot, Beallitas, BezarOk, NezetId, Vilag } from '../src/vilag/tipusok'
 /** A chapter's rest position (its route key), by id. */
@@ -40,11 +40,7 @@ declare global {
   }
 }
 
-function vilagUrl(): string {
-  const fajlok = fs.readdirSync('dist/vilag').filter((f) => /^vilag-[\w-]+\.js$/.test(f))
-  expect(fajlok, 'exactly one world file in dist/vilag').toHaveLength(1)
-  return `/vilag/${fajlok[0]}`
-}
+const vilagUrl = (): string => vilagFajl()
 
 interface Inditas {
   /** The CI hook; left out, the world runs under the visitor's own gate (and refuses this software renderer). */

@@ -1,6 +1,6 @@
-import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Allapot, Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
+import { vilagFajl } from './vilag-fajl'
 
 // The adventure world's engine in background mode (`keszit({ hatter: true })` in src/vilag/, built into dist/vilag/vilag-<hash>.js; thread V2): this spec imports the built module into /aszf/ and drives the background world through its public API, admitted on Playwright's software renderer (SwiftShader) through `proba.szoftveres`.
 //
@@ -19,11 +19,7 @@ declare global {
   }
 }
 
-function vilagUrl(): string {
-  const fajlok = fs.readdirSync('dist/vilag').filter((f) => /^vilag-[\w-]+\.js$/.test(f))
-  expect(fajlok, 'exactly one world file in dist/vilag').toHaveLength(1)
-  return `/vilag/${fajlok[0]}`
-}
+const vilagUrl = (): string => vilagFajl()
 
 async function keszit(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'no-preference' })

@@ -11,16 +11,17 @@
     "deploy": "gh workflow run deploy.yml --ref main",
     "build:fonts": "node scripts/build-fonts.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
-    "check:size": "node scripts/check-budgets.mjs",
-    "check:hardening": "node scripts/check-hardening.mjs",
+    "check:size": "node scripts/check-budgets.mjs hu && node scripts/check-budgets.mjs en",
+    "check:hardening": "node scripts/check-hardening.mjs hu && node scripts/check-hardening.mjs en",
     "check:motion": "node scripts/check-motion.mjs",
     "check:megrendeles": "node scripts/check-megrendeles.mjs",
     "check:static": "node scripts/check-static-pages.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
     "check:site": "node scripts/check-site.mjs",
+    "check:nyelv": "node scripts/check-nyelv.mjs",
     "test:e2e": "playwright test",
     "vitals": "node scripts/web-vitals.mjs",
-    "check": "npm run lint && npm run test:scripts && npm run build && npm run check:size && npm run check:hardening && npm run check:motion && npm run check:megrendeles && npm run check:static && npm run check:privacy && npm run check:site"
+    "check": "npm run lint && npm run test:scripts && npm run build && npm run check:size && npm run check:hardening && npm run check:motion && npm run check:megrendeles && npm run check:static && npm run check:privacy && npm run check:site && npm run check:nyelv"
   },
   "dependencies": {
     "zdog": "1.1.3"

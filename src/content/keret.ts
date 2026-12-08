@@ -24,6 +24,8 @@ export const KERET = {
     hu: { felirat: 'HU', nev: 'HU – magyar' },
     en: { felirat: 'EN', nev: 'EN – English' },
   },
+  /** The legal pages' related link to the packages page (the English imprint's template, <!--keret:csomagoklink:en-->): its words, and what is added when the link leaves the language. */
+  csomagokLink: { felirat: 'Csomagok és árak', nyelvJelzo: 'angolul' },
   lablec: {
     lista: [
       { kulcs: 'impresszum', href: '/impresszum/', felirat: 'Impresszum' },
