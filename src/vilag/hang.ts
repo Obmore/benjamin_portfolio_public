@@ -1,77 +1,29 @@
-// Optional sound: off until the visitor presses the key (a browser requires that gesture anyway). One constant bed, a soft, dark "room tone": pink noise made in code, high-passed and low-passed twice,
-// so almost nothing above 1.5 kHz is left and most of the energy sits between 110 and 700 Hz. Inside it one clean carrier, the site's own story in sound (a noisy signal in, a clean one out: the Jelvonal
-// mark): a pure D3 (146.83 Hz) and its octave, sounding just about as loud as the noise around them, and whole-number multiples of one root, so they cannot beat. The sound does not follow the scroll or the
-// data: it is the same whether the visitor moves or not. Nothing in it moves: the two tones never change pitch or level, there is no moving filter, no event, no timer and no per-frame script. Why: loudness
-// first, then sharpness (2-4 kHz) and roughness or fluctuation (1-200 Hz amplitude modulation) are what make a sound unpleasant, and a steady sound disturbs less than a changing one (see the research note the
-// owner was given on 2026-12-08). The slow fades keep the start and the stop soft. While the key is off, or the tab is hidden, the audio clock is suspended, so the sound costs the page nothing.
-/** The master level: the room tone with its carrier is matched in loudness (about 1.5 sone, as loud as the plain room tone the owner chose on 2026-12-08), measured by rendering this class offline. */
-const SZINT = 0.0518
-/** The fade-in and fade-out times (time constants of the master gain, seconds): a slow start and a soft stop. */
+// Optional sound: off until the visitor presses the key (a browser requires that gesture anyway). One constant loop of quiet, slow, melancholic music that accompanies the whole page: "Lassú húrok" (slow strings),
+// a piece of our own made in code (see docs/THIRD_PARTY.md): soft string-like chords in D minor, a new one every 8 seconds, a faint high line above them, a long dark reverb; 96 seconds, built so that it loops
+// without a seam. Why this and not a noise bed: the owner asked for music (2026-12-08), and slow tempo, soft dynamics and the minor mode are the cues the research note he was given lists for music that sounds
+// sad yet calm; it is also kept as quiet and as dull as the bed before it (about 1.5 sone, sharpness 0.49 acum, almost nothing above 2 kHz, roughness 0.28 asper). The file is fetched only after the first key press (never before,
+// 1.5 MB), and if it cannot be fetched or decoded nothing plays and the next key press asks again. The music does not follow the scroll or the data: it is the same whether the visitor moves or not. Nothing
+// about it is scheduled by script: no timer, no per-frame code, no oscillator; the loop runs on the browser's own audio thread. The slow fades keep the start and the stop soft. While the key is off, or the tab
+// is hidden, the audio clock is suspended, so the sound costs the page nothing.
+/** The master level: the file (normalised to a peak of -3 dBFS) is matched in loudness to 1.5 sone, as loud as the room tone the owner chose earlier (2026-12-08), measured by rendering this class offline (the make-up gain of the safety compressor included). */
+const SZINT = 0.0497
+/** The fade-in and fade-out times (time constants of the gains, seconds): a slow start and a soft stop. */
 const BE_TAU = 2.5
 const KI_TAU = 0.6
 /** The audio clock stops this long after the key goes off (seven time constants: the fade has ended by then). */
 const LEALL_MS = 4200
-/** The lengths of the two looping noises, seconds: coprime, so the combined pattern repeats only every 143 s. */
-export const ZAJ_MP = [11, 13] as const
-/** The cross-fade at each loop seam, seconds. */
-const VARR_MP = 0.25
-/** The carrier: the root, Hz (D3), and the multiples that sound with their level and start phase (radians, fixed, so the waveform is the same on every visit): 1 is the root, 2 its octave. Whole-number multiples of one root cannot beat. */
-export const TON_ALAP_HZ = 146.83
-export const TON_RESZEK = [
-  [1, 1, 4.36],
-  [2, 0.5, 5.01],
-] as const
-/** The carrier's level in front of the master: about the same power as the noise inside the 100 Hz band around D3 (tone-to-noise ratio about 0 dB, measured on the offline render), so the pitch is noticed but is no drone. */
-const TON_SZINT = 0.068
-/** The filters that make the noise dark: a high-pass, then a low-pass twice (24 dB per octave), Hz. */
-const HP_HZ = 110
-const LP_HZ = 700
-const LP_Q = 0.55
+/** The music: a file under public/vilag/, named by the first 8 hex digits of its SHA-256 (a unit test pins it), so that a replaced file can never be served from an old cache entry. Stereo MP3, 99 s: the loop is 96 s and the last 3 s are its true continuation. */
+export const ZENE_FAJL = '/vilag/zene-af9d3f0c.mp3'
+/** The overlap at the end of the file, seconds: it is faded into the start, so the loop has no step and does not depend on how a browser trims MP3 padding. */
+const ATFEDES_MP = 3
 
-/** A small seeded random source, so that the bed is the same on every visit. */
-function veletlen(mag: number): () => number {
-  let a = mag >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-/** Makes `x` (n + fed samples) loop without a step: its first `fed` samples become an equal-power cross-fade into the `fed` samples that follow sample n - 1, so the sample after the last of the first n is the true continuation. Returns those n samples (x is changed). */
+/** Makes `x` (n + fed samples) loop without a step: its first `fed` samples become an equal-power cross-fade into the `fed` samples that follow sample n - 1, so the sample after the last of the first n is the true continuation. Changes `x` in place and returns the first n samples of it (a view). */
 export function hurokba(x: Float32Array<ArrayBuffer>, n: number, fed: number): Float32Array<ArrayBuffer> {
   for (let i = 0; i < fed; i++) {
     const k = ((i + 0.5) / fed) * (Math.PI / 2)
     x[i] = x[i] * Math.sin(k) + x[n + i] * Math.cos(k)
   }
-  return x.slice(0, n)
-}
-
-/** `n` samples of pink noise (Paul Kellet's filter) that loop without a step (`hurokba` over `fed` more samples). */
-export function rozsaszin(n: number, fed: number, mag: number): Float32Array<ArrayBuffer> {
-  const r = veletlen(mag)
-  const x = new Float32Array(new ArrayBuffer((n + fed) * 4))
-  let b0 = 0
-  let b1 = 0
-  let b2 = 0
-  let b3 = 0
-  let b4 = 0
-  let b5 = 0
-  let b6 = 0
-  for (let i = 0; i < x.length; i++) {
-    const w = r() * 2 - 1
-    b0 = 0.99886 * b0 + w * 0.0555179
-    b1 = 0.99332 * b1 + w * 0.0750759
-    b2 = 0.969 * b2 + w * 0.153852
-    b3 = 0.8665 * b3 + w * 0.3104856
-    b4 = 0.55 * b4 + w * 0.5329522
-    b5 = -0.7616 * b5 - w * 0.016898
-    x[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11
-    b6 = w * 0.115926
-  }
-  return hurokba(x, n, fed)
+  return x.subarray(0, n)
 }
 
 interface Lanc {
@@ -79,15 +31,19 @@ interface Lanc {
   master: GainNode
 }
 
+/** Where the music stands: not asked for yet, on its way, running, or given up (nothing plays, and the next key press asks again). */
+type ZeneAllapot = 'nincs' | 'tolt' | 'kesz' | 'hiba'
+
 export class Hang {
   /** The key is on: the world is allowed to make sound. */
   on = false
   private lanc: Lanc | null = null
   private leall: ReturnType<typeof setTimeout> | null = null
+  private zene: ZeneAllapot = 'nincs'
+  private megszakit: AbortController | null = null
 
-  /** Builds the whole bed: one graph, made on the first press and kept (the sources run only while the audio clock does). */
+  /** Builds the graph: a master level and the gentle safety limiter; one graph, made on the first press and kept (the source runs only while the audio clock does). */
   private epit(ctx: AudioContext): Lanc {
-    const t0 = ctx.currentTime
     const master = ctx.createGain()
     master.gain.value = 0
     // a gentle safety limiter: the sound must never be able to hurt
@@ -99,53 +55,40 @@ export class Hang {
     komp.release.value = 0.25
     master.connect(komp)
     komp.connect(ctx.destination)
+    return { ctx, master }
+  }
 
-    // two stereo noises of different lengths (each channel its own noise), mixed: the pattern repeats only every 143 s
-    const zaj = ctx.createGain()
-    ZAJ_MP.forEach((mp, i) => {
-      const n = Math.floor(ctx.sampleRate * mp)
-      const buf = ctx.createBuffer(2, n, ctx.sampleRate)
-      for (let c = 0; c < 2; c++) buf.copyToChannel(rozsaszin(n, Math.floor(ctx.sampleRate * VARR_MP), (3 + 2 * i) * 31 + c * 7919), c)
+  /** Fetches, decodes and starts the music; called after the key press, never before. Any failure (offline, a 404, an undecodable file) leaves the sound silent, and the next key press tries again. */
+  private async betolt(lanc: Lanc): Promise<void> {
+    const { ctx, master } = lanc
+    this.zene = 'tolt'
+    const megszakit = new AbortController()
+    this.megszakit = megszakit
+    try {
+      const res = await fetch(ZENE_FAJL, { signal: megszakit.signal })
+      if (!res.ok) throw new Error(`zene: ${res.status}`)
+      const buf = await ctx.decodeAudioData(await res.arrayBuffer())
+      if (this.lanc !== lanc) return // the world was closed meanwhile
+      const fed = Math.floor(buf.sampleRate * ATFEDES_MP)
+      const n = buf.length - fed
+      if (n < fed) throw new Error('zene: the file is shorter than its overlap')
+      for (let c = 0; c < buf.numberOfChannels; c++) hurokba(buf.getChannelData(c), n, fed)
       const forras = ctx.createBufferSource()
       forras.buffer = buf
       forras.loop = true
+      forras.loopStart = 0
+      forras.loopEnd = n / buf.sampleRate
       const g = ctx.createGain()
-      g.gain.value = 0.5
+      g.gain.value = 0
       forras.connect(g)
-      g.connect(zaj)
-      forras.start(t0)
-    })
-    const hp = ctx.createBiquadFilter()
-    hp.type = 'highpass'
-    hp.frequency.value = HP_HZ
-    hp.Q.value = Math.SQRT1_2
-    zaj.connect(hp)
-    let elozo: AudioNode = hp
-    for (let i = 0; i < 2; i++) {
-      const lp = ctx.createBiquadFilter()
-      lp.type = 'lowpass'
-      lp.frequency.value = LP_HZ
-      lp.Q.value = LP_Q
-      elozo.connect(lp)
-      elozo = lp
+      g.connect(master)
+      forras.start()
+      // it comes in slowly, whenever the file has arrived
+      g.gain.setTargetAtTime(1, ctx.currentTime, BE_TAU)
+      this.zene = 'kesz'
+    } catch {
+      if (this.lanc === lanc) this.zene = 'hiba'
     }
-    elozo.connect(master)
-
-    // the carrier: whole-number multiples of one root, each from its own fixed phase, summed into one gain (nothing about it ever changes)
-    const ton = ctx.createGain()
-    ton.gain.value = TON_SZINT
-    ton.connect(master)
-    for (const [n, szint, fazis] of TON_RESZEK) {
-      const osz = ctx.createOscillator()
-      osz.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, Math.sin(fazis)]), new Float32Array([0, Math.cos(fazis)]), { disableNormalization: true }))
-      osz.frequency.value = TON_ALAP_HZ * n
-      const g = ctx.createGain()
-      g.gain.value = szint
-      osz.connect(g)
-      g.connect(ton)
-      osz.start(t0)
-    }
-    return { ctx, master }
   }
 
   /** Starts (or resumes) the sound. Resolves false where the browser has no Web Audio or refuses. */
@@ -166,6 +109,7 @@ export class Hang {
     master.gain.cancelScheduledValues(ctx.currentTime)
     master.gain.setTargetAtTime(SZINT, ctx.currentTime, BE_TAU)
     this.on = true
+    if (this.zene === 'nincs' || this.zene === 'hiba') void this.betolt(this.lanc)
     return true
   }
 
@@ -197,6 +141,9 @@ export class Hang {
   /** Frees the audio graph. */
   megsemmisit(): void {
     this.on = false
+    this.megszakit?.abort()
+    this.megszakit = null
+    this.zene = 'nincs'
     if (this.leall) clearTimeout(this.leall)
     this.leall = null
     if (this.lanc) {
