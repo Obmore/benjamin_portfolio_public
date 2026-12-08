@@ -45,6 +45,7 @@ export const WORLD_GROUPS = {
     'e2e/vilag-atmenet.spec.ts',
     'e2e/vilag-hatter.spec.ts',
     'e2e/vilag-hud.spec.ts',
+    'e2e/vilag-uveg.spec.ts',
   ],
 }
 

@@ -83,19 +83,19 @@
   }
 }
 
-/* solid where the visitor asks for it, or the system draws without transparency */
+/* solid where the visitor asks for it, or the system draws without transparency (the selectors weigh the same as the glass rules above, and come after them) */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas),
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas):not([data-cimke-lemez]):not([data-cimke-urlap]),
   :root.vilag-var .vf-jelolo-cimke,
-  :root.vilag-var .vsav .tmenu,
-  :root.vilag-var .vsav :is(.vsav-sima, .vsav-kulcs) {
+  :root.vilag-var:not(.vf-folyam) .vsav .tmenu,
+  :root.vilag-var:not(.vf-folyam) .vsav :is(.vsav-sima, .vsav-kulcs) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas),
+  :root.vilag-var .vf-cimke[data-cimke='be']:not(#nyitas):not([data-cimke-lemez]):not([data-cimke-urlap]),
   :root.vilag-var .vf-jelolo-cimke,
-  :root.vilag-var .vsav .tmenu {
+  :root.vilag-var:not(.vf-folyam) .vsav .tmenu {
     background-color: var(--lap);
   }
 }
