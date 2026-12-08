@@ -4,6 +4,9 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 // Concept B "Jelölők a világban" (owner pick 2026-12-07), first and second step: the Bizonyíték stop. The label is a docked column (top left under the control bar, a fluid width, no inner scroll) with its two
 // areas as an accordion, one open at a time (harmonika-lap.ts); pointing at a shut area's heading points at its works in the world. Each proof row of the stop's label gets a marker on its screen of the works station (a ring on the
 // screen's top edge, a stem and a tag), pointing at a marker or at its row points at the other and lets the world dim the other screens, a click on a marker is a click on the row's link.
+// Owner decision 2026-12-08: the works stand on the world's cards only. The docked label does not draw the proof list or the word over it (they are visually hidden, one pixel, and stay in the page for the keyboard and
+// the screen reader), the markers of the area that is open keep their tags (the kind, the name, an arrow for what the click does, the demo's simulated-data note), a work of the open area whose screen is out of the
+// picture waits at the picture's edge, the lit tags keep clear of each other and of every ring, and a row link the keyboard reaches lights its marker with the focus ring.
 // One world load for every check (each world load is the costly part on the CI's software renderer). The CI runner is about 4.6 times slower than a developer machine here (a 68 s run took
 // more than 300 s there), and every window resize makes the world draw frames at the new size and ease the camera again: so the geometry is read at two widths only (1280 and 1920), the
 // largest width (2560) is used only for the type size (a CSS value that needs no settled world; it and the accordion are the second test of this file), and the steps that move the page (Tab) come last. Chromium on SwiftShader, the world admitted
@@ -109,6 +112,45 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     expect(tag.bottom).toBeLessThanOrEqual(h)
     const kulon = tag.right <= cimke.x || tag.x >= cimke.right || tag.bottom <= cimke.y || tag.y >= cimke.bottom
     expect(kulon).toBe(true)
+    // the label does not draw the proofs: the open area's list and the word over it are one visually hidden pixel (the rows stay in the page), the shut area's are not displayed at all
+    const rejtve = await page.locator('.vf-terulet:not([data-zarva]) :is(.vf-bizonyitekok, .vf-bizonyitekok-szo)').evaluateAll((els) =>
+      els.map((e) => {
+        const b = e.getBoundingClientRect()
+        return { w: b.width, h: b.height, pozicio: getComputedStyle(e).position }
+      }),
+    )
+    expect(rejtve).toHaveLength(2)
+    for (const x of rejtve) expect(x).toEqual({ w: 1, h: 1, pozicio: 'absolute' })
+    expect(await page.locator('.vf-terulet:not([data-zarva]) li[data-munka] a').count()).toBe(2)
+    // both works of the open area keep their tags lit: the kind, the name, the arrow of what the click does (↗ opens a new tab, → goes on in this one), the demo's note under its name
+    const nyitottak = await page.locator('.vf-terulet:not([data-zarva]) li[data-munka]').evaluateAll((els) => els.map((e) => e.getAttribute('data-munka')!))
+    expect(nyitottak).toHaveLength(2)
+    for (const id of nyitottak) {
+      const jelolo = page.locator(`.vf-jelolo[data-munka="${id}"]`)
+      await expect(jelolo).toHaveAttribute('data-nyitott', '')
+      await expect(jelolo.locator('.vf-jelolo-cimke')).toHaveCSS('opacity', '1')
+      const nyil = await jelolo.evaluate((e) => ({ kulso: e.hasAttribute('data-kulso'), jel: getComputedStyle(e.querySelector('.vf-jelolo-nev')!, '::after').content }))
+      expect(nyil.jel).toBe(nyil.kulso ? '"↗"' : '"→"')
+      const sorSzoveg = await page.locator(`.vf-terulet:not([data-zarva]) li[data-munka="${id}"]`).evaluate((e) => ({ jegyzet: e.querySelector('.vf-jegyzet')?.textContent?.trim() ?? '', kulso: e.querySelector('a')?.getAttribute('target') === '_blank' }))
+      expect(nyil.kulso, 'a link that opens a new tab gets ↗').toBe(sorSzoveg.kulso)
+      if (sorSzoveg.jegyzet) await expect(jelolo.locator('.vf-jelolo-jegyzet')).toHaveText(sorSzoveg.jegyzet)
+      else await expect(jelolo.locator('.vf-jelolo-jegyzet')).toHaveCount(0)
+    }
+    // the lit tags keep clear of each other and of every ring (the tags and rings of markers that show)
+    const dobozok = await page.locator('.vf-jelolo:not([hidden])').evaluateAll((els) =>
+      els.map((e) => {
+        const c = e.querySelector('.vf-jelolo-cimke')!.getBoundingClientRect()
+        const g = e.querySelector('.vf-jelolo-gyuru')!.getBoundingClientRect()
+        return { id: (e as HTMLElement).dataset.munka!, lit: getComputedStyle(e.querySelector('.vf-jelolo-cimke')!).opacity === '1', c: { x0: c.x, y0: c.y, x1: c.right, y1: c.bottom }, g: { x0: g.x, y0: g.y, x1: g.right, y1: g.bottom } }
+      }),
+    )
+    const metszi = (a: Doboz, b: Doboz) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+    for (const a of dobozok.filter((x) => x.lit)) {
+      for (const b of dobozok) {
+        if (b.id !== a.id) expect(metszi(a.c, b.g), `the tag of ${a.id} covers the ring of ${b.id} at ${w}`).toBe(false)
+        if (b.id !== a.id && b.lit) expect(metszi(a.c, b.c), `the tags of ${a.id} and ${b.id} overlap at ${w}`).toBe(false)
+      }
+    }
     // every visible ring is inside the free area the world was given (never under the label, never on the control bar)
     const gyuruk = await page.locator('.vf-jelolo:not([hidden]) .vf-jelolo-gyuru').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; width: number }))
     expect(gyuruk.length).toBeGreaterThanOrEqual(1)
@@ -146,18 +188,21 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     .poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.suly.every((v) => v > 0.99)), { timeout: 30_000 })
     .toBe(true)
 
-  // pointing at the row (the other direction), and at an area's heading (both of its works)
+  // pointing at the row (the other direction; the row is not drawn, so it is the keyboard that reaches it, below), and at an area's heading (both of its works)
   const sor = page.locator(`.vf-bizonyitekok li[data-munka="${fokusz.id}"] a`)
-  await sor.hover()
+  await sor.focus()
   await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toEqual([fokusz.i])
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await expect(page.locator('.vf-jelolok')).not.toHaveAttribute('data-emelt', '')
   // a row whose screen is out of the picture (under the label, past the edge): its marker waits at the picture's edge, inside the free area, with an arrow to its side
   const rejtett = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].find((e) => e.hidden)?.dataset.munka ?? null)
   if (rejtett) {
     // (its row may be in the shut area: the heading opens it)
     const zart = page.locator(`.vf-terulet[data-zarva]:has(li[data-munka="${rejtett}"]) .vf-szakasz-gomb`)
     if ((await zart.count()) > 0) await zart.click()
-    await page.locator(`.vf-bizonyitekok li[data-munka="${rejtett}"] a`).hover()
+    // (a work of the open area stays at the edge without being pointed at)
+    await page.mouse.move(1500, 150)
     const szel = page.locator(`.vf-jelolo[data-munka="${rejtett}"]`)
     await expect(szel).toHaveAttribute('data-szelen', /^[bj]$/)
     await expect(szel.locator('.vf-jelolo-cimke')).toBeVisible()
@@ -199,9 +244,18 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   expect(await page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
   await page.mouse.move(1500, 150)
 
-  // the keyboard: a row link in focus points at its marker too, and the markers are out of the Tab order and hidden from assistive technology
-  await sor.focus()
-  await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
+  // the keyboard: the row links are not drawn, a Tab from the open area's heading reaches the first one; it points at its marker too, which carries the focus ring (the row has none to show), and the markers
+  // are out of the Tab order and hidden from assistive technology
+  await page.locator(BIZ_GOMB).nth(0).focus()
+  await page.keyboard.press('Tab')
+  const elsoId = await page.evaluate(() => document.activeElement?.closest('.vf-terulet:not([data-zarva]) li[data-munka]')?.getAttribute('data-munka') ?? null)
+  expect(elsoId, 'Tab goes from the heading to the first proof link of the open area').not.toBeNull()
+  await expect(page.locator(`.vf-jelolo[data-munka="${elsoId}"]`)).toHaveAttribute('data-emel', '')
+  await expect(page.locator(`.vf-jelolo[data-munka="${elsoId}"]`)).toHaveAttribute('data-billentyu', '')
+  await expect(page.locator(`.vf-jelolo[data-munka="${elsoId}"] .vf-jelolo-gyuru`)).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('.vf-jelolo[data-billentyu]')).toHaveCount(0)
+  await page.keyboard.press('Tab')
   await expect(page.locator('.vf-jelolok')).toHaveAttribute('aria-hidden', 'true')
   const tabindexek = await page.locator('.vf-jelolo').evaluateAll((els) => els.map((e) => e.getAttribute('tabindex')))
   expect(tabindexek.length).toBeGreaterThanOrEqual(3)
@@ -236,12 +290,16 @@ test('Bizonyíték label: the two areas are an accordion, one open at a time, th
   await gomb.nth(1).click()
   await expect(gomb.nth(1)).toHaveAttribute('aria-expanded', 'true')
   await expect(gomb.nth(0)).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.locator('.vf-terulet').nth(1).locator('.vf-bizonyitekok')).toBeVisible()
   await expect(page.locator('.vf-terulet').nth(0).locator('.vf-bizonyitekok')).toBeHidden()
+  // the markers' tags follow the open area: its works are lit, the shut area's are not
+  const ids = (n: number) => page.locator('.vf-terulet').nth(n).locator('li[data-munka]').evaluateAll((els) => els.map((e) => e.getAttribute('data-munka')!))
+  for (const id of await ids(1)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).toHaveAttribute('data-nyitott', '')
+  for (const id of await ids(0)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).not.toHaveAttribute('data-nyitott', '')
   expect(await page.locator('.vf-cimke[data-cimke="be"]').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
   await gomb.nth(0).click()
   await expect(gomb.nth(0)).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('.vf-terulet').nth(0).locator('.vf-bizonyitekok')).toBeVisible()
+  for (const id of await ids(0)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).toHaveAttribute('data-nyitott', '')
+  for (const id of await ids(1)) await expect(page.locator(`.vf-jelolo[data-munka="${id}"]`)).not.toHaveAttribute('data-nyitott', '')
   await page.mouse.move(1500, 150)
 
   // the widest screen: only the type size is read (13.4 px at 1280, 15.4 at 1920, 17.3 at 2560); a short window keeps the software renderer's frames small

@@ -1,7 +1,9 @@
 // The page side of the world's markers (owner pick 2026-12-07, concept B "Jelölők a világban": the world's objects carry the words, not one card hanging beside them). The first stop to get them was
 // Bizonyíték: each proof row of the stop's label (`li[data-munka]`: the kind, the name, the link) gets a marker on its screen of the works station, a ring on the screen's top edge with a stem and a short
 // tag (the kind and the name); the second is Bizalom: each step of "Hogyan megy" gets a marker on its node of the line (the time and the step's name; a step has no link, so its marker only points). The label stays the page's real HTML and the way in for the keyboard and the screen reader; the markers are the same links drawn where the work stands, so they are
-// `aria-hidden` and out of the Tab order. Pointing at either one (a marker, a proof row, or an area's whole block) points at the other and asks the world, with the `vilag:jatek` event (`munkak`,
+// `aria-hidden` and out of the Tab order. At Bizonyíték (owner decision 2026-12-08, "the works stand on the world's cards only") the docked label no longer draws the rows (vilag-fooldal.css hides them visually and
+// leaves them in the page), so the markers of the area that is open stay lit with their tags (kind, name, an arrow for what the click does, the demo's simulated-data note), a work whose screen is out of the
+// picture waits at the picture's edge, and a row link in keyboard focus lights its marker with a focus ring. Pointing at either one (a marker, a proof row, or an area's whole block) points at the other and asks the world, with the `vilag:jatek` event (`munkak`,
 // `forras: 'lap'`), to let the other screens dim; a click on a marker is a click on its row's link. Positions come from the world's per-screen boxes (`TargyHely.reszek`); a screen outside the free
 // area (under the label, off the canvas) has no marker. The layer is one aria-hidden element over the canvas; the world's own words stay the world's.
 import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
@@ -24,14 +26,20 @@ interface Megallo {
   link: boolean
   /** The parts' ids in the object's order, left to right (for the side a part with no box is on); null: the rows' own order. */
   sorrend: readonly string[] | null
+  /** The row's small note, shown in the tag under the name (the demo's simulated-data notice); null: the rows have none. */
+  jegyzet: string | null
+  /** The markers of the block that is open (not `data-zarva`) keep their tags lit: the rows are not drawn in the label, so the markers are where the works are read. */
+  mindig: boolean
 }
 const MEGALLOK: Readonly<Record<string, Megallo>> = {
-  bizonyitek: { id: 'bizonyitek', sorok: '.vf-bizonyitekok li[data-munka]', blokk: '.vf-terulet', fajta: '.vf-fajta', nev: 'a', link: true, sorrend: ALLOMAS_MUNKAK },
-  bizalom: { id: 'bizalom', sorok: '.vf-lepesek li[data-munka]', blokk: '.vf-folyamat', fajta: '.vf-cimke-szo', nev: 'strong', link: false, sorrend: null },
+  bizonyitek: { id: 'bizonyitek', sorok: '.vf-bizonyitekok li[data-munka]', blokk: '.vf-terulet', fajta: '.vf-fajta', nev: 'a', link: true, sorrend: ALLOMAS_MUNKAK, jegyzet: '.vf-jegyzet', mindig: true },
+  bizalom: { id: 'bizalom', sorok: '.vf-lepesek li[data-munka]', blokk: '.vf-folyamat', fajta: '.vf-cimke-szo', nev: 'strong', link: false, sorrend: null, jegyzet: null, mindig: false },
 }
 const celSel = (m: Megallo, resz: string): string => `[data-vilag-megallo="${m.id}"] ${resz}`
 /** A marker stays this far (CSS px) inside the free area's edges. */
 const BELUL = 12
+/** The least gap (CSS px) between two tags, and between a tag and another marker's ring. */
+const RES = 6
 
 export interface JeloloReteg {
   /** The world's latest object boxes (the stop's screens are in `reszek`). */
@@ -52,7 +60,21 @@ interface Jelolo {
   /** The tag's size (CSS px), measured when it is built and after a resize: it decides which side of the stem the tag stands on. */
   w: number
   h: number
+  /** Where the ring stands in the viewport (CSS px) and the side the tag would take if nothing were in its way (see `helyez`); `szelen`: the ring waits at the picture's edge. */
+  x: number
+  y: number
+  pref: string
+  szelen: boolean
 }
+
+/** A box in viewport CSS px. */
+interface Dob {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+const metszi = (a: Dob, b: Dob): boolean => a.x0 < b.x1 + RES && b.x0 < a.x1 + RES && a.y0 < b.y1 + RES && b.y0 < a.y1 + RES
 
 /**
  * Builds the layer. `szabad` gives the free area the world was asked to draw into (CSS px of the viewport, null: the whole screen), `fent` the height of the control bar. The markers are built from
@@ -123,15 +145,22 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       if (!id || (m.link && !link)) return
       const fajta = sor.querySelector(m.fajta)?.textContent?.trim() ?? ''
       const nev = sor.querySelector(m.nev)?.textContent?.trim() ?? ''
+      const jegyzet = m.jegyzet ? (sor.querySelector(m.jegyzet)?.textContent?.trim() ?? '') : ''
       const el = document.createElement('button')
       el.type = 'button'
       el.className = 'vf-jelolo'
       el.tabIndex = -1
       el.dataset.munka = id
       if (!link) el.dataset.pontos = ''
-      el.innerHTML = '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span></span>'
+      // a link that opens in a new tab gets the arrow that leaves (↗), one that goes on in the tab the plain one (→)
+      else if (link instanceof HTMLAnchorElement && link.target === '_blank') el.dataset.kulso = ''
+      el.innerHTML =
+        '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span>' +
+        (jegyzet ? '<span class="vf-jelolo-jegyzet"></span>' : '') +
+        '</span>'
       el.querySelector('.vf-jelolo-fajta')!.textContent = fajta
       el.querySelector('.vf-jelolo-nev')!.textContent = nev
+      if (jegyzet) el.querySelector('.vf-jelolo-jegyzet')!.textContent = jegyzet
       if (link) {
         // the marker stands for its row's link: a plain click follows it, a click with a modifier or the middle button keeps the browser's own meaning (a new tab or window), as on the link itself
         const kovet = (e: MouseEvent): void => {
@@ -147,8 +176,20 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         }, { signal })
       }
       gyoker.append(el)
-      jelolok.push({ id, el, sor, link, w: 0, h: 0 })
+      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', szelen: false })
     })
+    nyitottFrissit()
+  }
+
+  /** The markers of the block that is open keep their tags lit (a stop that says so: its rows are not drawn in the label). */
+  function nyitottFrissit(): void {
+    if (!megallo) return
+    const m = megallo
+    for (const j of jelolok) {
+      const t = m.mindig && m.blokk ? j.sor.closest(m.blokk) : null
+      j.el.toggleAttribute('data-nyitott', t !== null && !t.hasAttribute('data-zarva'))
+    }
+    kerj()
   }
 
   /** Measures a marker's tag (a hidden marker measures 0: it is measured again once it shows). */
@@ -168,6 +209,13 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
   /** The place of part `id` in the object's order (left to right): the stop's own list, else the rows' order. */
   const sorrendben = (id: string): number => (megallo?.sorrend ? megallo.sorrend.indexOf(id) : jelolok.findIndex((j) => j.id === id))
 
+  /** Whether a marker's tag is lit now: the screen the camera is at, a work the visitor points at, a work of the open block; while some are pointed at, only those. */
+  const cimkeLatszik = (j: Jelolo): boolean => {
+    const pontoz = emelt?.includes(j.id) ?? false
+    if (j.el.hidden || (emelt !== null && !pontoz)) return false
+    return pontoz || j.el.hasAttribute('data-fokusz') || j.el.hasAttribute('data-nyitott')
+  }
+
   const helyez = (): void => {
     raf = null
     const aktiv = megallo !== null && reszek.length > 0
@@ -180,35 +228,72 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     }
     const sz = szabad() ?? { x0: 0, y0: 0, x1: document.documentElement.clientWidth, y1: window.innerHeight }
     const felso = Math.max(sz.y0, fent())
+    const gyuru = 0.9 * em
+    const tav = 2.5 * em
     for (const j of jelolok) {
       const r = reszek.find((x) => x.id === j.id)
       const h = r?.horgony
       // the ring (0.9 em) may reach to the free area's right edge, where the chapter rail's room begins; the left edge is the label's, the top the control bar's
       const lathato = !!r && !!h && h.x >= sz.x0 + BELUL && h.x <= sz.x1 && h.y >= felso + BELUL && h.y <= sz.y1 - BELUL
-      // a work pointed at whose screen is out of the picture (under the label, past the edge, behind the camera) gets its marker at the free area's edge, on the side its screen is on, so the
-      // pointing still shows where it is (the station's order says the side when the world has no box for it)
-      const szelen = !lathato && (emelt?.includes(j.id) ?? false)
+      // a work pointed at (or of the open block) whose screen is out of the picture (under the label, past the edge, behind the camera) gets its marker at the free area's edge, on the side its screen
+      // is on, so the pointing still shows where it is (the station's order says the side when the world has no box for it)
+      const szelen = !lathato && ((emelt?.includes(j.id) ?? false) || j.el.hasAttribute('data-nyitott'))
       j.el.hidden = !lathato && !szelen
       if (!j.el.hidden && j.w === 0) meretEgy(j)
       j.el.toggleAttribute('data-fokusz', !!r && lathato && r.fokusz)
+      j.szelen = szelen
       if (szelen) {
         const fok = reszek.find((x) => x.fokusz)
         const balra = h ? h.x < sz.x0 + BELUL : fok ? sorrendben(j.id) < fok.i : true
-        const x = balra ? sz.x0 + BELUL + em : sz.x1 - BELUL - em
-        const y = Math.min(sz.y1 - BELUL - em, Math.max(felso + BELUL + em, h?.y ?? fok?.horgony?.y ?? (felso + sz.y1) / 2))
-        const fentSz = y - j.h - 2.5 * em >= felso + BELUL
-        j.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
-        j.el.dataset.oldal = `${balra ? 'j' : 'b'}${fentSz ? 'f' : 'l'}`
+        j.x = Math.round(balra ? sz.x0 + BELUL + em : sz.x1 - BELUL - em)
+        j.y = Math.round(Math.min(sz.y1 - BELUL - em, Math.max(felso + BELUL + em, h?.y ?? fok?.horgony?.y ?? (felso + sz.y1) / 2)))
+        j.pref = `${balra ? 'j' : 'b'}${j.y - j.h - tav >= felso + BELUL ? 'f' : 'l'}`
         j.el.dataset.szelen = balra ? 'b' : 'j'
-        continue
+      } else {
+        delete j.el.dataset.szelen
+        if (!lathato || !r || !h) continue
+        // the tag stands up and to the right of its ring (the screen's top edge); where the right has no room it stands to the left, where the top has none it hangs below
+        j.x = Math.round(h.x)
+        j.y = Math.round(h.y)
+        j.pref = `${h.x + j.w + BELUL <= sz.x1 ? 'j' : 'b'}${h.y - j.h - tav >= felso + BELUL ? 'f' : 'l'}`
       }
-      delete j.el.dataset.szelen
-      if (!lathato || !r || !h) continue
-      // the tag stands up and to the right of its ring (the screen's top edge); where the right has no room it stands to the left, where the top has none it hangs below
-      const jobb = h.x + j.w + BELUL <= sz.x1
-      const fent2 = h.y - j.h - 2.5 * em >= felso + BELUL
-      j.el.style.transform = `translate(${Math.round(h.x)}px, ${Math.round(h.y)}px)`
-      j.el.dataset.oldal = `${jobb ? 'j' : 'b'}${fent2 ? 'f' : 'l'}`
+    }
+    // Edge markers keep clear of the rings that are at a screen's place (they stand at the picture's edge at the height of the screen they stand for, where its neighbour's ring may be) by going up, and they
+    // stand apart on one side (their rings are not at a screen's place, so nothing else keeps them apart).
+    const sajatok = jelolok.filter((j) => !j.el.hidden && !j.szelen)
+    const lepes = Math.ceil(2 * gyuru + RES)
+    for (const j of jelolok.filter((x) => !x.el.hidden && x.szelen)) {
+      for (let i = 0; i < 3 && sajatok.some((o) => Math.abs(o.x - j.x) < 2 * gyuru + RES && Math.abs(o.y - j.y) < 2 * gyuru + RES) && j.y - lepes >= felso + BELUL + em; i++) j.y -= lepes
+    }
+    for (const kant of ['b', 'j']) {
+      const sor = jelolok.filter((j) => !j.el.hidden && j.szelen && j.el.dataset.szelen === kant).sort((p, q) => p.y - q.y)
+      for (let i = 1; i < sor.length; i++) sor[i]!.y = Math.min(Math.round(sz.y1 - BELUL - em), Math.max(sor[i]!.y, sor[i - 1]!.y + lepes))
+    }
+    // The tags: every ring is in the way of every tag, and the tags that are lit keep clear of each other. A tag takes its side if it is free and inside the free area, else the opposite one above/below,
+    // the other side, or both turned (an edge marker's side is fixed: it stands inward); if none is free it keeps its own side.
+    const lathatok = jelolok.filter((j) => !j.el.hidden)
+    const foglalt: Dob[] = lathatok.map((j) => ({ x0: j.x - gyuru, y0: j.y - gyuru, x1: j.x + gyuru, y1: j.y + gyuru }))
+    const dobozOldal = (j: Jelolo, o: string): Dob => {
+      const x0 = o[0] === 'j' ? j.x - 1 : j.x + 1 - j.w
+      const y0 = o[1] === 'f' ? j.y - tav - j.h : j.y + tav
+      return { x0, y0, x1: x0 + j.w, y1: y0 + j.h }
+    }
+    const forditV = (o: string): string => `${o[0]}${o[1] === 'f' ? 'l' : 'f'}`
+    const forditH = (o: string): string => `${o[0] === 'j' ? 'b' : 'j'}${o[1]}`
+    const fontos = (j: Jelolo): number => ((emelt?.includes(j.id) ?? false) ? 0 : j.el.hasAttribute('data-fokusz') ? 1 : 2)
+    const rendben = (d: Dob): boolean => d.x0 >= sz.x0 && d.x1 <= sz.x1 && d.y0 >= felso + BELUL && d.y1 <= sz.y1 - BELUL
+    for (const j of [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))) {
+      const jeloltek = j.szelen ? [j.pref, forditV(j.pref)] : [j.pref, forditV(j.pref), forditH(j.pref), forditH(forditV(j.pref))]
+      const o = jeloltek.find((c) => {
+        const d = dobozOldal(j, c)
+        return rendben(d) && !foglalt.some((f) => metszi(d, f))
+      })
+      j.pref = o ?? j.pref
+      foglalt.push(dobozOldal(j, j.pref))
+    }
+    for (const j of lathatok) {
+      j.el.style.transform = `translate(${j.x}px, ${j.y}px)`
+      j.el.dataset.oldal = j.pref
     }
   }
 
@@ -218,14 +303,30 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
 
   // a proof row or an area under the mouse or in focus points at the same works as the markers do
   document.addEventListener('pointerover', (e) => emel(idkFelol(e.target)), { signal })
-  document.addEventListener('focusin', (e) => emel(idkFelol(e.target)), { signal })
+  // a row link the keyboard reaches (the label does not draw the rows: they are visually hidden, so no focus ring can show on them) gives its marker the focus ring
+  const billentyu = (cel: EventTarget | null): void => {
+    const el = cel instanceof Element && cel.matches(':focus-visible') ? cel : null
+    for (const j of jelolok) j.el.toggleAttribute('data-billentyu', el !== null && j.sor.contains(el))
+  }
+  document.addEventListener(
+    'focusin',
+    (e) => {
+      emel(idkFelol(e.target))
+      billentyu(e.target)
+    },
+    { signal },
+  )
   document.addEventListener(
     'focusout',
     (e) => {
       if (!idkFelol(e.relatedTarget)) emel(null)
+      billentyu(null)
     },
     { signal },
   )
+  // an area opens or shuts (harmonika-lap.ts): its markers' tags come or go
+  const figyel = new MutationObserver(nyitottFrissit)
+  figyel.observe(document.body, { attributes: true, attributeFilter: ['data-zarva'], subtree: true })
   document.documentElement.addEventListener('pointerleave', () => emel(null), { signal })
   window.addEventListener('resize', () => {
     meret()
@@ -268,6 +369,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       raf = null
       emel(null)
       ac.abort()
+      figyel.disconnect()
       gyoker.remove()
       jelolok = []
     },
