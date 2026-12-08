@@ -1,5 +1,6 @@
 /* The record panel with a rating plate, P2. Markup: src/site/elemek/Adatlap.tsx. Colours only through the tokens, no theme selector; strokes only 1.5, 2.5 and 1 px
    (2 px below 727). The home page's source slot, /megrendeles/ and /munkaim/ import it. */
+@import "./mikro.css";
 
 .adl { position: relative; width: 466px; max-width: 100%; background: var(--lap); color: var(--tinta); border: 1.5px solid var(--tinta); border-radius: 0; }
 .adl-fej { display: flex; align-items: center; min-height: 34px; padding: 7px 12px; border-bottom: 1.5px solid var(--tinta); font-family: var(--font-sans); font-stretch: 100%; font-weight: 700; font-size: 14px; line-height: 19px; }

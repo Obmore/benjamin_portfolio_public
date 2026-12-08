@@ -80,7 +80,7 @@ export function Adatlap(p: AdatlapProps) {
             {p.ar ? (
               <>
                 <p className="adl-sum">
-                  <span className="adl-ossz">{p.ar.osszeg}</span>
+                  <span data-porog="" className="adl-ossz">{p.ar.osszeg}</span>
                   {p.ar.utotag ? <span className="adl-utotag">{p.ar.utotag}</span> : null}
                 </p>
                 <p className="adl-afa">{p.ar.afa}</p>

@@ -6,6 +6,7 @@
 import keretUrl from './keret.ts?worker&url&munk'
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url&munk'
 import meresUrl from './meres-futtat.ts?worker&url&munk'
+import mikroUrl from './elemek/mikro-futtat.ts?worker&url&munk'
 import rollinUrl from '../rollin/rollin-futtat.ts?worker&url&munk'
 
 function onalloModul(url: string, hiba?: () => void) {
@@ -31,6 +32,11 @@ try {
   if (document.querySelector('[data-esemeny]') || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) onalloModul(meresUrl)
 } catch {
   /* no analytics */
+}
+try {
+  if (document.querySelector('[data-porog]')) onalloModul(mikroUrl)
+} catch {
+  /* the prices stay still */
 }
 
 // "Évek": drawn once, when 40 % of the diagram is in view (munkaim.css holds the states: data-var hides the channels, data-kesz draws them top to bottom). Under reduced motion, or without
