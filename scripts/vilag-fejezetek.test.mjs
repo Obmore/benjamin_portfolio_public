@@ -227,8 +227,6 @@ test('Kapcsolat: a bitmap without ink is an error, the stage has no labels (the 
       assert.equal(u[0] > 0 && u[0] < 1 && u[1] > 0 && u[1] < 1, true, `the text's corner ${x},${y} on a ${asp} screen: ${u}`)
     }
   }
-  assert.equal(K.ertek(0, 1.6), 0)
-  assert.equal(K.ertek(1, 1.6), 1)
   assert.equal(K.padlo, KAPCS.padlo)
 })
 

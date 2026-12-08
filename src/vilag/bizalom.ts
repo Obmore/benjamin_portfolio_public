@@ -106,7 +106,6 @@ export function bizalomAdat(n: number): BizalomAdat {
     ora,
     csoportok: () => csoportok,
     minta: () => null,
-    ertek: (pl) => korl(ora(pl) / (1 + dur), 0, 1),
     feny: () => null,
     padloFeny: () => null,
   }
