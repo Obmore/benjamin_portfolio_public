@@ -3,7 +3,7 @@ import type { Link } from './kozos'
 // Az „Évek” szakasz tartalma a /munkaim/ oldalon (a korábbi /tapasztalat/ oldal ebbe olvadt, PR 7; a régi cím átirányítás, src/content/atiranyitasok.ts). Forrás: Benjámin jóváhagyott iránya és
 // leírása (2026-11-05): két terület (villamosmérnök, szoftverfejlesztő) kisvállalkozói
 // szemmel, rövid idővonal CSAK terület és évszámok (munkáltató neve nincs: Benjámin döntése, 2026-11-05);
-// önéletrajz-fájl, PDF és LinkedIn-link nincs (Benjámin döntése, 2026-11-04).
+// önéletrajz-fájl, PDF és látható LinkedIn-link nincs (Benjámin döntése, 2026-11-04); a LinkedIn-cím egyedül a strukturált adat sameAs mezőjében szerepel (alapadatok.ts).
 // Az oldal saját szövegei (az „Évek” címe, a záró mondat): src/content/munkaim.ts.
 
 interface Terulet {

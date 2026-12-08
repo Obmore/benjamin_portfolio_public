@@ -230,7 +230,7 @@
   font-size: 0.75rem;
   line-height: 1.125rem;
   letter-spacing: 0.06em;
-  color: var(--jel);
+  color: var(--jel-szoveg);
 }
 
 :root .vf-megallok .vf-terulet .vf-cimke-szo {

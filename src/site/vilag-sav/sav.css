@@ -68,7 +68,7 @@
 .vsav-kulcs[aria-checked="true"]::before, .vsav-menu-gomb[aria-expanded="true"]::before { background: var(--be); }
 .vsav-sima:hover, .vsav-kulcs:hover, .vsav-sima:focus-visible { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); color: var(--tinta); }
 .vsav-menu nav a { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta); }
-.vsav-menu nav a:hover, .vsav-menu nav a:focus-visible { color: var(--jel); }
+.vsav-menu nav a:hover, .vsav-menu nav a:focus-visible { color: var(--jel-szoveg); }
 .vsav-menu nav a::after { background: var(--jel); bottom: 10px; }
 .vsav-fejezet { font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.14em; }
 .vsav-fejezet::after { border-radius: 50%; }
