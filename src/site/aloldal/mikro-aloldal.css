@@ -1,0 +1,109 @@
+/* The subpages' hidden micro-animations (owner pick 2026-12-07 "Mind a 12, az A3 nélkül"; the subpages in the world's look since concept B "Állókép"). Imported by src/site/jogi.css after
+   ./aloldal.css, so every subpage has them and ./aloldal.css stays still. Each one plays once and is over within about a second and a half; screen only (an armed part must never print dark);
+   tokens only. The script-keyed ones (`data-mikro`, set by src/site/elemek/mikro-futtat.ts) arm only parts below the fold when the page starts, so nothing in the first view blinks. */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* C1, the Jel-pirula's knob (the record panel's key on /megrendeles/ and /munkaim/): while the pill is pressed, the arrow in its paper disc turns 45 degrees in three clicks (120 ms),
+     like a rotary switch, and turns back when it is let go: the home page's pills do the same (src/site/elemek/mikro.css). */
+  .al .adl-gomb::after {
+    transition: rotate 0.12s steps(3, end);
+  }
+
+  .al .adl-gomb:active::after {
+    rotate: 45deg;
+  }
+
+  /* D4, /munkaim/: a work's screen and a demo card's screen power on like an LCD when they come into view: a bright line in the middle opens to the whole picture (240 ms) and the
+     glow over it settles (a signal-coloured light in screen blend, so the picture brightens in every theme; no filter, the motion rules keep it off). Armed, the screen is dark inside
+     its frame (the sheet and its head stay). Only the picture and its light are clipped, so the frame's focus ring and hairline are never cut. */
+  .al :is(.mb-ter, .bk-kep)[data-mikro='var'] img {
+    clip-path: inset(50% 0);
+  }
+
+  .al :is(.mb-ter, .bk-kep)[data-mikro='be'] {
+    position: relative;
+  }
+
+  .al :is(.mb-ter, .bk-kep)[data-mikro='be'] img {
+    animation: al-lcd 0.24s linear backwards;
+  }
+
+  .al :is(.mb-ter, .bk-kep)[data-mikro='be']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--jel);
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+    animation: al-lcd-feny 0.24s linear;
+  }
+
+  @keyframes al-lcd {
+    from {
+      clip-path: inset(calc(50% - 1px) 0);
+    }
+
+    55%,
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes al-lcd-feny {
+    from {
+      clip-path: inset(calc(50% - 1px) 0);
+      opacity: 0.6;
+    }
+
+    55% {
+      clip-path: inset(0);
+      opacity: 0.3;
+    }
+
+    to {
+      clip-path: inset(0);
+      opacity: 0;
+    }
+  }
+
+  /* D5, /munkaim/: a demo card's "Új" mark stamps onto the card in three clicks (180 ms) when it comes into view, as in the world's Bemutatók row (src/site/vilag-fooldal/mikro-vilag.css). */
+  .al .bk-uj[data-mikro='var'] {
+    opacity: 0;
+  }
+
+  .al .bk-uj[data-mikro='be'] {
+    animation: al-belyeg 0.18s steps(3, end) backwards;
+  }
+
+  @keyframes al-belyeg {
+    from {
+      opacity: 0;
+      scale: 1.7;
+    }
+
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  /* D6, 404: the fault lamp blinks its code three times when the page opens (1 s, after 0.4 s), then stays lit. Off dims the lamp with its glow (opacity takes the glow along), which a light theme shows as well. */
+  .al .hiba-lampa {
+    animation: al-hibakod 1s steps(1, end) 0.4s backwards;
+  }
+
+  @keyframes al-hibakod {
+    0%,
+    33%,
+    66% {
+      opacity: 0.2;
+    }
+
+    16%,
+    50%,
+    83% {
+      opacity: 1;
+    }
+  }
+}

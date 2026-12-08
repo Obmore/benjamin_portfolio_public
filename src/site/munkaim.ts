@@ -34,9 +34,10 @@ try {
   /* no analytics */
 }
 try {
-  if (document.querySelector('[data-porog]')) onalloModul(mikroUrl)
+  // the prices' drums, the screens' power-on and the "Új" mark (src/site/elemek/mikro-futtat.ts): the screens are there even when a build shows no price
+  if (document.querySelector('[data-porog], .mb-ter, .bk-uj')) onalloModul(mikroUrl)
 } catch {
-  /* the prices stay still */
+  /* the prices, the screens and the mark stay still */
 }
 
 // "Évek": drawn once, when 40 % of the diagram is in view (munkaim.css holds the states: data-var hides the channels, data-kesz draws them top to bottom). Under reduced motion, or without

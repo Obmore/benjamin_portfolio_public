@@ -9,6 +9,9 @@
 //   The fonts are awaited first, because the drum's line is measured.
 // B2, Bizalom's steps light up in the label and in the world at the same moment (the motion is vilag-fooldal/mikro-vilag.css, keyed on `data-villan`): when the stop's markers first show (the marker
 //   layer, src/site/vilag-fooldal/jelolok-lap.ts, builds them once the world hands over the stop's parts, which can be a second after the label arrives), and when the steps' section opens again.
+// D4 and D5 on /munkaim/, the screens power on and the "Új" mark stamps (the motion is src/site/aloldal/mikro-aloldal.css, keyed on `data-mikro`): a part that is below the fold when the page
+//   starts is armed (`data-mikro="var"`: the screen dark, the mark away) and plays once (`"be"`) when it has come into view; a part in view at the start is already seen and stays as rendered,
+//   so the first screen (the LCP picture) never blinks. No fonts are awaited for this, so the parts are armed before the visitor scrolls.
 import { porget, porgetMind, porgesSzabad } from './porgo.ts'
 
 /** The label's arrival (vilag-elrendezes.css: the pen line 0.24 s, the blocks fade in by 0.38 s + 0.16 s) and an accordion row's draw (vilag-fooldal/mikro-vilag.css: the chevron 0.12 s, then the row 0.24 s) before the drums turn. */
@@ -16,6 +19,10 @@ const CIMKE_MS = 420
 const SOR_MS = 360
 /** How long `data-villan` stays: the last step lights 0.42 s after the first and for 0.3 s. */
 const VILLAN_MS = 1300
+
+/** The /munkaim/ parts that play when they come into view (D4: a work's screen, a demo card's screen; D5: a card's "Új" mark), and how much of each must be in view. */
+const LATHATO = '.al :is(.mb-ter, .bk-kep), .al .bk-uj'
+const LATHATO_ARANY = { kep: 0.3, jel: 1 }
 
 const root = document.documentElement
 const pinned = (): boolean => root.classList.contains('vf-cimkek')
@@ -51,6 +58,33 @@ function osszegekIndit(): void {
     },
     { once: true },
   )
+}
+
+function lathatoIndit(): void {
+  if (!('IntersectionObserver' in window)) return
+  const elemek = document.querySelectorAll<HTMLElement>(LATHATO)
+  if (elemek.length === 0) return
+  const elsoNezes = new WeakSet<Element>()
+  const figyelo = new IntersectionObserver(
+    (bejegyzesek) => {
+      for (const b of bejegyzesek) {
+        const el = b.target as HTMLElement
+        // the first report says where the part is when the page starts: in view (any of it) it is already seen; below or above, it is armed
+        if (!elsoNezes.has(el)) {
+          elsoNezes.add(el)
+          if (b.isIntersecting) figyelo.unobserve(el)
+          else el.setAttribute('data-mikro', 'var')
+          continue
+        }
+        if (b.intersectionRatio >= (el.classList.contains('bk-uj') ? LATHATO_ARANY.jel : LATHATO_ARANY.kep) - 0.01) {
+          figyelo.unobserve(el)
+          el.setAttribute('data-mikro', 'be')
+        }
+      }
+    },
+    { threshold: [0, LATHATO_ARANY.kep, LATHATO_ARANY.jel] },
+  )
+  for (const el of elemek) figyelo.observe(el)
 }
 
 let villanIdo = 0
@@ -121,13 +155,16 @@ function vilagIndit(): void {
 }
 
 // Each part on its own; any failure leaves the page as it was rendered.
-function indit(): void {
+function mozoghat(): boolean {
   try {
-    if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+    return matchMedia('(prefers-reduced-motion: no-preference)').matches
   } catch {
-    return
+    return false
   }
-  for (const resz of [osszegekIndit, vilagIndit]) {
+}
+function futtat(reszek: readonly (() => void)[]): void {
+  if (!mozoghat()) return
+  for (const resz of reszek) {
     try {
       resz()
     } catch {
@@ -135,5 +172,7 @@ function indit(): void {
     }
   }
 }
+futtat([lathatoIndit])
+const indit = (): void => futtat([osszegekIndit, vilagIndit])
 if (document.fonts?.ready) void document.fonts.ready.then(indit, indit)
 else indit()
