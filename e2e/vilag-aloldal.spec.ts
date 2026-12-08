@@ -180,6 +180,17 @@ test.describe('a wide screen (1440 x 900, mouse)', () => {
     expect(par).toBe(2)
   })
 
+  test('A4b: the world\'s own script never loads (blocked): the page script takes the layout off at once', async ({ page }) => {
+    await eszkoz(page, { szoftveres: true })
+    await page.route('**/assets/vilag-aloldal-futtat-*.js', (route) => route.abort())
+    await page.goto(OLDAL)
+    await expect(html(page)).not.toHaveClass(osztaly('al-vilag-var'), { timeout: 5_000 })
+    await expect(page.locator('.vilag')).toHaveCount(0)
+    await expect(page.locator('[data-alv-mozgas]')).toBeHidden()
+    const par = await page.locator('[data-al-megallo="0"] .cs-par').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    expect(par).toBe(2)
+  })
+
   test('A5: reduced motion keeps the still page from the start', async ({ page }) => {
     await page.addInitScript(() => {
       window.__vilagProba = { szoftveres: true }

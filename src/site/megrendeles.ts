@@ -8,8 +8,9 @@ import meresUrl from './meres-futtat.ts?worker&url&megr'
 import mikroUrl from './elemek/mikro-futtat.ts?worker&url&megr'
 import vilagUrl from './vilag-aloldal-futtat.ts?worker&url&megr'
 
-function onalloModul(url: string) {
+function onalloModul(url: string, hiba?: () => void) {
   const s = document.createElement('script')
+  if (hiba) s.addEventListener('error', hiba)
   s.type = 'module' // the dev server serves it with ES imports; the built file is a self-contained IIFE that also runs as a module
   s.src = url
   document.head.append(s)
@@ -37,10 +38,12 @@ try {
 } catch {
   /* the prices stay still */
 }
-// The live world behind the page (owner pick 2026-12-08, concept B "Olvasó út"): only when the head script (megrendeles/index.html) chose the world's layout; if the append fails, the
-// layout comes off and the page is the still page.
+// The live world behind the page (owner pick 2026-12-08, concept B "Olvasó út"): only when the head script (megrendeles/index.html) chose the world's layout. If the append throws or the
+// world's script does not arrive (blocked, missing, the network gone), the layout comes off and the page is the still page: the controller's own download deadline only runs once its
+// script does.
+const vilagLe = () => document.documentElement.classList.remove('al-vilag-var')
 try {
-  if (document.documentElement.classList.contains('al-vilag-var')) onalloModul(vilagUrl)
+  if (document.documentElement.classList.contains('al-vilag-var')) onalloModul(vilagUrl, vilagLe)
 } catch {
-  document.documentElement.classList.remove('al-vilag-var')
+  vilagLe()
 }

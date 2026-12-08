@@ -55,7 +55,8 @@ test('a subpage\'s head script is the home page\'s world gate (the same conditio
     assert.ok(fej.includes("hasAttribute('data-jel-modul')) r.classList.remove('al-vilag-var')"), `${o.html}: a failed page script ends the world's layout`)
     assert.ok(fej.includes("<script nomodule>document.documentElement.classList.remove('al-vilag-var')</script>"), `${o.html}: no module support, no world's layout`)
     const belepo = await olvas(o.belepo)
-    assert.ok(belepo.includes("if (document.documentElement.classList.contains('al-vilag-var')) onalloModul(vilagUrl)"), `${o.belepo}: the world's script only under the head script's class`)
+    assert.ok(belepo.includes("if (document.documentElement.classList.contains('al-vilag-var')) onalloModul(vilagUrl, vilagLe)"), `${o.belepo}: the world's script only under the head script's class, and its load error ends the layout`)
+    assert.ok(belepo.includes("const vilagLe = () => document.documentElement.classList.remove('al-vilag-var')"), `${o.belepo}: the load error takes the layout off`)
   }
 })
 
