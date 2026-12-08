@@ -135,13 +135,6 @@ export class Reszecskek implements Jelenet {
     return szondaMinta(this.palya, this.adat.ertekek.length, v, sw, sh, px, py)
   }
 
-  ertek(p: number, asp: number): number | null {
-    // While the picture forms, the sound holds the middle of the scale: there is no single value under the camera any more.
-    if (sm(0.55, 0.95, p) > 0.5) return 0.5
-    const z = this.palya.poz(p, asp).zc
-    return this.palya.vnAt(Math.min(1, Math.max(0, -z / LZ)))
-  }
-
   rajz(k: Kocka, poz: Poz): Vetites {
     const gl = this.gl
     const N = k.nezet

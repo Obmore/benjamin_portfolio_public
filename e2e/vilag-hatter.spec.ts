@@ -135,14 +135,14 @@ test('nyugodt and hang through the API', async ({ page }) => {
   expect((await allapot(page)).hang).toBe(false)
 })
 
-// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` counts the notes (three oscillators each).
+// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` shows that the whole bed is built once.
 // The audio clock is real time, so this proves wiring and silence, not taste: the sound itself was judged by the owner on the listening page.
 interface HangFigyelo {
   oszcillatorok: number
   elemzo: AnalyserNode | null
 }
 
-test('the sound plucks notes only while the camera moves: a still world and a key that is off are silent at the output', async ({ page }) => {
+test('the sound is one constant bed: nothing before the key, audible whether or not the camera moves, silent and stopped when the key goes off', async ({ page }) => {
   await page.addInitScript(() => {
     const f: HangFigyelo = { oszcillatorok: 0, elemzo: null }
     ;(window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo = f
@@ -164,7 +164,8 @@ test('the sound plucks notes only while the camera moves: a still world and a ke
   await keszit(page)
   await page.evaluate(() => window.__v.megnyit())
   const oszcillatorok = () => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.oszcillatorok)
-  /** The largest sample the output showed over `ms` milliseconds (sampled every 25 ms: a note rings for seconds). */
+  const orak = () => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.elemzo?.context.state ?? null)
+  /** The largest sample the output showed over `ms` milliseconds (sampled every 25 ms). */
   const csucs = (ms: number) =>
     page.evaluate(async (ido) => {
       const f = (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo
@@ -181,28 +182,34 @@ test('the sound plucks notes only while the camera moves: a still world and a ke
       return max
     }, ms)
 
+  expect(await csucs(600), 'before the key there is no audio graph at all').toBe(0)
+  expect(await oszcillatorok()).toBe(0)
+
   expect(await page.evaluate(() => window.__v.hang(true)), 'the browser makes an audio context').toBe(true)
-  expect(await csucs(1500), 'the key is on but the camera stands still: silence').toBeLessThan(1e-4)
-  expect(await oszcillatorok(), 'no note without motion').toBe(0)
-
+  const epitve = await oszcillatorok()
+  expect(epitve, 'the whole bed is built at the press').toBeGreaterThan(0)
+  await expect.poll(() => csucs(500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
+  const allo = await csucs(3000)
+  expect(allo, 'the camera stands still and the bed is heard').toBeGreaterThan(2e-3)
+  expect(allo, 'and stays soft (the master level is matched to the old sound)').toBeLessThan(0.35)
   await page.evaluate(() => window.__v.allit(0.3))
-  const jatek = await csucs(5000)
-  expect(jatek, 'a moving camera is heard').toBeGreaterThan(2e-3)
-  expect(jatek, 'and stays soft (the master level is matched to the old sound)').toBeLessThan(0.35)
-  expect(await oszcillatorok(), 'a note is three oscillators, and at least one note was plucked').toBeGreaterThanOrEqual(3)
-  expect((await oszcillatorok()) % 3).toBe(0)
+  const mozog = await csucs(3000)
+  expect(mozog, 'a moving camera hears the same bed').toBeGreaterThan(2e-3)
+  expect(mozog).toBeLessThan(0.35)
+  expect(await oszcillatorok(), 'nothing is made per note or per frame while it plays').toBe(epitve)
 
-  // the camera has arrived: the last notes ring out (a note dies in about 2.6 s, its room in about 2 s more) and then nothing is left running
-  await expect.poll(() => csucs(400), { timeout: 20_000, intervals: [500] }).toBeLessThan(5e-4)
-  const jegyezve = await oszcillatorok()
-  expect(await csucs(1500), 'a still world stays silent').toBeLessThan(5e-4)
-  expect(await oszcillatorok(), 'and plucks nothing').toBe(jegyezve)
-
-  // the key off: moving again makes no note and no sound
+  // the key off: the output fades to silence and the audio clock stops, moving or not
   expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
+  await expect.poll(() => csucs(400), { timeout: 10_000, intervals: [500] }).toBeLessThan(5e-4)
+  await expect.poll(orak, { timeout: 10_000, intervals: [500] }).toBe('suspended')
   await page.evaluate(() => window.__v.allit(0))
-  expect(await csucs(4000), 'key off: silence while moving').toBeLessThan(5e-4)
-  expect(await oszcillatorok(), 'key off: no note').toBe(jegyezve)
+  expect(await csucs(2000), 'key off: silence while moving').toBeLessThan(5e-4)
+
+  // the key on again: the same bed wakes, no second graph is built
+  expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
+  await expect.poll(() => csucs(500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
+  expect(await orak()).toBe('running')
+  expect(await oszcillatorok(), 'the key reuses the bed it built').toBe(epitve)
 })
 
 test('a switch to reduced motion closes the background world with reason mozgas', async ({ page }) => {

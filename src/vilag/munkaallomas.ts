@@ -342,7 +342,6 @@ export function munkaAllomasAdat(kepek: readonly MunkaKepRacs[]): MunkaAllomasAd
     ora,
     csoportok,
     minta: (pl) => korl(Math.round(fokusz(pl)), 0, S - 1),
-    ertek: (pl) => (S <= 1 ? 0.5 : korl(fokusz(pl) / (S - 1), 0, 1)),
     feny(pl) {
       const h = hely(fokusz(pl))
       return [h.x, 7, h.z - 3]

@@ -98,8 +98,6 @@ export interface Jelenet {
   readonly feliratok: readonly Felirat[]
   /** The index of the sample under the camera at a route position (the readout and the twin name it), or null when no sample is under it. */
   minta(p: number, asp: number): number | null
-  /** The value under the camera between 0 and 1 (the sound sings it), or null when the scene has none here. */
-  ertek(p: number, asp: number): number | null
   /** The sample nearest to the pointer on the screen (the probe names it), or null when none is near. Optional: a scene without samples under a pointer leaves it out. */
   szonda?(v: Vetites, sw: number, sh: number, px: number, py: number): { i: number; x: number; y: number } | null
   dispose(): void

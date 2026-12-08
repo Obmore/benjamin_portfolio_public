@@ -149,8 +149,6 @@ export interface KepzesAdat {
   csoportok(pl: number): Float32Array
   /** The sample under the camera at `pl` (the readout and the twin name it), or null. */
   minta(pl: number, asp: number): number | null
-  /** The value under the camera between 0 and 1 (the sound sings it), or null. */
-  ertek(pl: number, asp: number): number | null
   /** A world point the light shafts start from at `pl`, or null (no light); and where the scene's light lands on the floor (a world point on the floor and its strength 0..1), or null. */
   feny(pl: number): V3 | null
   padloFeny(pl: number): { pont: V3; ero: number } | null
