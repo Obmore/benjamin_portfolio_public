@@ -95,6 +95,11 @@
 .jel-oldal .al-sav .tkey:focus-visible { border-radius: 999px; }
 .al .al-sav .tmenu-sw { width: 24px; height: 9.6px; margin-inline-end: 9.6px; border: 1px solid var(--tinta-halk); border-radius: 999px; }
 .al .al-sav .tk-l { display: inline; }
+.al-sav .nyelv { flex: none; margin-inline-start: 12px; height: 44px; border: 1px solid var(--oldal); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--papir) 58%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: .14em; }
+.al-sav .nyelv-most, .al-sav .nyelv-masik { min-width: 44px; padding: 0 12px; color: var(--tinta); }
+.al-sav .nyelv-most { background: var(--tinta); color: var(--papir); }
+.al-sav .nyelv-masik:hover { background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.jel-oldal .al-sav .nyelv-masik:focus-visible { border-radius: 999px; }
 .al-sav .tmenu { top: calc(100% + 8px); padding: 9.6px 9.6px 12.8px; border: 1px solid var(--oldal); border-radius: 16px; background: var(--papir); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: .14em; text-transform: uppercase; }
 .al-sav .tmenu-cs legend { font-size: 10px; letter-spacing: .14em; }
 .al-sav .tmenu-o { font-weight: 500; border-radius: 999px; }

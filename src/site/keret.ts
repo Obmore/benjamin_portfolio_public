@@ -39,6 +39,13 @@ try {
 const sima = () => requestAnimationFrame(() => { root.dataset.sima = '' })
 if (document.readyState === 'complete') sima()
 else window.addEventListener('load', sima, { once: true })
+// The language pair ("HU | EN", NyelvValto) keeps the page's fragment (not the link of a page without a counterpart, which leads to the other home page): both languages use the same ids (the same lines are in main.ts: a shared module would become a shared chunk). No cookie, no storage.
+const nyelvHash = (e: Event) => {
+  const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[data-nyelv-masik]:not([data-nyelv-fooldal])')
+  if (a && location.hash.length > 1) a.hash = location.hash
+}
+document.addEventListener('click', nyelvHash)
+document.addEventListener('auxclick', nyelvHash)
 // A shared link to a heading (e.g. /aszf/#elso-resz) is re-aligned once after the late web-font swap: a script of its own (src/site/horgony-futtat.ts), added only when there is a hash.
 try {
   if (location.hash.length > 1) {

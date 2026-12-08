@@ -114,7 +114,11 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   }
 
   menuElem.append(menuNav, kulcsok)
-  sor.append(marka, simaGomb, menuGomb, menuElem)
+  // the language switch: a copy of the plain header's pair (the page's own words, link and live gate); none where the page has none
+  const nyelvForras = document.querySelector<HTMLElement>('.hdr .nyelv')
+  const nyelv = nyelvForras ? (nyelvForras.cloneNode(true) as HTMLElement) : null
+  if (nyelv) nyelv.classList.add('vsav-nyelv')
+  sor.append(marka, ...(nyelv ? [nyelv] : []), simaGomb, menuGomb, menuElem)
 
   const fejezetekNav = document.createElement('nav')
   fejezetekNav.className = 'vsav-fejezetek'

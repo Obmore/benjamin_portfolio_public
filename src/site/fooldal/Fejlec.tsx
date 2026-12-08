@@ -24,7 +24,7 @@ export type KeretOldal =
  * other page (`aloldal`) it is the world's bar (concept B, owner's choice 2026-12-07; src/site/aloldal/aloldal.css): the site's name with the signal dot, the links in the world's mono type, the
  * "Téma" pill, over the world's ground (`AlTalaj`). There the links are real pages; the one that is the page itself carries aria-current (`aktualis`) and "Kapcsolat" goes to the page's own
  * #kapcsolat when it has one (`sajatKapcsolat`). The words and the addresses are those of the build's language (src/content/keret.ts, the page registry): the English pass builds the English pages with the English words.
- * Every header carries the language switch, the pair "HU | EN" before the "Téma" key (NyelvValto).
+ * Every header carries the language switch, the pair "HU | EN" after the "Téma" key (NyelvValto).
  */
 export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal }) {
   const fooldal = keret.oldal === 'fooldal'
@@ -74,8 +74,8 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
               </span>
             </button>
           )}
-          <NyelvValto lap={keret.lap} />
           {temaKulcs}
+          <NyelvValto lap={keret.lap} />
         </header>
       </>
     )
@@ -110,8 +110,8 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
             <button type="button" className="szkey" role="switch" aria-checked="false" data-rt-kulcs="" disabled>
               <span className="tk-l">{RETEG.kulcs}</span>
             </button>
-            <NyelvValto lap={utvonal('fooldal')} />
             {temaKulcs}
+            <NyelvValto lap={utvonal('fooldal')} />
           </div>
         </div>
       </header>

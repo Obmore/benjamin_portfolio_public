@@ -122,6 +122,20 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 html:not(.jel-kesz) .tkey, html:not(.jel-kesz) .szkey { visibility: hidden; }
 /* the two keys share one edge and the later one ("Téma") paints over its neighbour: a focused key lifts itself, so its 3 px ring is whole on every side */
 .tkey:focus-visible, .szkey:focus-visible { z-index: 3; }
+/* the language switch ("HU | EN", NyelvValto): after "Téma", the same height and outline as the keys. The page's own language is the filled half (plain text, aria-current), the other half is the link;
+   the filled half takes the key's colours reversed, so it reads in the light and the dark theme alike. */
+.nyelv { flex: none; display: inline-flex; align-items: stretch; height: 44px; box-sizing: border-box; border: 1.5px solid var(--tinta); background: var(--lap); font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; font-size: 14px; line-height: 16px; letter-spacing: .03em; text-transform: uppercase; }
+.nyelv-most, .nyelv-masik { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 10px; color: var(--tinta); text-decoration: none; }
+.nyelv-most { background: var(--tinta); color: var(--lap); }
+.nyelv-vonal { display: none; }
+.nyelv-masik:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
+/* 727 to 899 px: the pair "HU | EN" is added to a row that was full (727 to 740 px, and from 824 px with the "Szétszedve" key): it is the phone's compact form, the gaps are 8 px and the links carry 10 px of side padding (14 px above), so the links keep their one row with 9 % to spare */
+@media (min-width: 727px) and (max-width: 899px) {
+  .hdr .hr { gap: 8px; }
+  .hdr nav a { padding: 0 10px; } .hdr nav a::after { left: 10px; right: 10px; }
+  .nyelv { font-size: 12px; line-height: 13px; }
+  .nyelv-most, .nyelv-masik { min-width: 32px; padding: 0 6px; }
+}
 /* the "Szétszedve" key (Rétegek): the same selector key, left of "Téma" and joined to it by one shared rule; from 824 px (below it the stack has its own edge strip) */
 .szkey { margin-right: calc(-1.5px - 20px); min-width: 120px; }
 html:not(.js) .szkey { display: none; }
@@ -171,6 +185,13 @@ html:not(.js) .szkey { display: none; }
   .hdr nav a[aria-current]::before { display: none; }
   .hdr nav a.lnk[aria-current]:not(.tlnk)::after { transform: scaleX(1); background: var(--jel); }   /* 08 5.1: the phone's mark of the current page (and, on /, of the section in view: aria-current="location"), the 2 px --jel underline in the hover underline's place (also under reduced motion, hover or focus) */
   .tkey { min-width: 44px; padding: 0 7px; gap: 5px; font-size: 12px; line-height: 13px; white-space: nowrap; }
+  .nyelv { font-size: 12px; line-height: 13px; }
+  .nyelv-most, .nyelv-masik { min-width: 32px; padding: 0 5px; }
+  /* the pair "HU | EN" does not fit beside the links and the key at 320 to about 480 px (the row was tuned to the pixel without it): it drops to a row of its own under the key, right-aligned, and the links keep their one row;
+     wider, all three share the row (the two auto margins split the spare room). */
+  .hdr .hr { flex-wrap: wrap; row-gap: 6px; }
+  .hdr .hr > .tkey, .hdr .hr > .nyelv { margin-left: auto; }
+  .hdr .hr > .nyelv { height: 32px; }
   .tkey .tmenu-sw { width: 16px; height: 10px; }   /* the word "Theme" of the English imprint is wider than "Téma": at 360 px the narrower swatch keeps the links on one row */
   .earth { grid-column: 1; }
   .foot .in { padding-top: 40px; padding-bottom: 110px; }

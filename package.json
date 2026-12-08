@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --mode en",
     "lint": "oxlint && tsc -p tsconfig.e2e.json",
     "preview": "vite preview",
     "deploy": "gh workflow run deploy.yml --ref main",
