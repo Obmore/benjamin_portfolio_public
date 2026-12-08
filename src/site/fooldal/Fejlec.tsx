@@ -1,5 +1,6 @@
 import { VALLALKOZO } from '@/content/alapadatok'
 import { JEL } from '@/content/fooldal'
+import { MOZGAS } from '@/content/mozgas'
 import { RETEG } from '@/content/retegek'
 import { TEMA_EN, TEMA_HU } from '@/content/tema'
 import { AlTalaj } from '../aloldal/Vilagkep'
@@ -8,8 +9,11 @@ import { OB_UT } from '../ob-jel'
 /** Which page the shared header is on: the home page (anchors, the current section marked by the page script) or any other page. */
 export type KeretOldal =
   | { oldal: 'fooldal' }
-  /** `aktualis`: the nav link that is this page ("munkak" on /munkaim/, "csomagok" on /megrendeles/); `sajatKapcsolat`: the page has its own #kapcsolat, so "Kapcsolat" stays on the page. */
-  | { oldal: 'aloldal'; nyelv: 'hu' | 'en'; aktualis?: 'munkak' | 'csomagok'; sajatKapcsolat?: boolean }
+  /**
+   * `aktualis`: the nav link that is this page ("munkak" on /munkaim/, "csomagok" on /megrendeles/); `sajatKapcsolat`: the page has its own #kapcsolat, so "Kapcsolat" stays on the page;
+   * `vilag`: the page can have the live world behind it (src/site/vilag-aloldal/), so the bar carries its "Mozgás" key (shown only in the world's layout, src/site/aloldal/elo.css).
+   */
+  | { oldal: 'aloldal'; nyelv: 'hu' | 'en'; aktualis?: 'munkak' | 'csomagok'; sajatKapcsolat?: boolean; vilag?: boolean }
 
 const SZOVEG = {
   hu: { ugras: 'Ugrás a tartalomra', fonav: 'Fő navigáció', fooldal: `${VALLALKOZO.nev}, főoldal`, kapcsolo: TEMA_HU.gomb },
@@ -30,6 +34,7 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
   const sz = SZOVEG[nyelv]
   const aktualis = keret.oldal === 'aloldal' ? keret.aktualis : undefined
   const sajatKapcsolat = keret.oldal === 'aloldal' && keret.sajatKapcsolat === true
+  const vilag = keret.oldal === 'aloldal' && keret.vilag === true
   const most = (nev: 'munkak' | 'csomagok') => (aktualis === nev ? { 'aria-current': 'page' as const } : {})
   const magyar = nyelv === 'en' ? { lang: 'hu', hrefLang: 'hu' } : {}
   const temaKulcs = (
@@ -63,6 +68,15 @@ export function JelFejlec({ keret = { oldal: 'fooldal' } }: { keret?: KeretOldal
               {JEL.nav.kapcsolat}
             </a>
           </nav>
+          {/* The live world's pause (WCAG 2.2.2): in the page from the start, so the bar does not shift when the world arrives; the world's controller enables it (disabled, like the "Téma" key, until its script runs). */}
+          {vilag && (
+            <button type="button" className="tkey alv-mozgas" role="switch" aria-checked="true" data-alv-mozgas="" disabled>
+              {MOZGAS.felirat}
+              <span className="alv-szo" aria-hidden="true">
+                {MOZGAS.allapot.be}
+              </span>
+            </button>
+          )}
           {temaKulcs}
         </header>
       </>

@@ -5,6 +5,7 @@
 
 @import "./jogi.css";
 @import "./aloldal/sin.css";
+@import "./aloldal/elo.css";
 @import "./elemek/adatlap.css";
 @import "./elemek/cimmezo.css";
 
@@ -102,5 +103,32 @@ html { scroll-padding-top: 24px; }
   .cs-tabla .cs-fej.cs-al > .cs-nev { padding-left: 0; }
   .cs-szoveg.cs-al .cs-szoveg-be { padding-left: 0; }
   .cs-tabla tr.cs-fej.cs-al { padding-left: 16px; }
+}
+
+/* ---------- the live world behind the page (owner pick 2026-12-08, concept B "Olvasó út"; ./aloldal/elo.css, src/site/vilag-aloldal/): only under the head script's class ---------- */
+/* from 1100 px: every block of the stops stands in the left six of the eleven columns (the head keeps the whole width: its rail stands over the line), the world in the free part at the right */
+@media (min-width: 1100px) {
+  .al-vilag-var main > .cs-sec > .in > * { grid-column: 2 / span 6; }
+  .al-vilag-var .cs-par { grid-template-columns: minmax(0, 1fr); column-gap: 0; row-gap: 32px; }
+  /* the price table in the column: each service a block, as on a phone (the rules under 727 px below) */
+  .al-vilag-var :is(.cs-tabla, .cs-szolg, .cs-tabla tr, .cs-tabla th, .cs-tabla td) { display: block; }
+  .al-vilag-var .cs-tabla colgroup { display: none; }
+  .al-vilag-var .cs-tabla tr.cs-fej { display: flex; flex-wrap: wrap; align-items: baseline; padding: 16px 0 8px; }
+  .al-vilag-var .cs-tabla .cs-fej > :is(th, td) { padding: 0; }
+  .al-vilag-var .cs-fej .cs-nev { flex: 1 0 100%; }
+  .al-vilag-var .cs-tabla td.cs-ar { margin-right: 8px; text-align: left; }
+  .al-vilag-var .cs-tabla td.cs-afa { padding-left: 0; }
+  .al-vilag-var :is(.cs-szoveg, .cs-link) td { padding: 0 0 16px; }
+  .al-vilag-var .cs-szolg:target > tr { padding-left: 12px; padding-right: 12px; }
+  .al-vilag-var .cs-szolg:target :is(th, td), .al-vilag-var .cs-szolg:target .cs-fej.cs-al > .cs-nev, .al-vilag-var .cs-tabla .cs-fej.cs-al > .cs-nev, .al-vilag-var .cs-szoveg.cs-al .cs-szoveg-be { padding-left: 0; padding-right: 0; }
+  .al-vilag-var .cs-tabla tr.cs-fej.cs-al { padding-left: 16px; }
+}
+/* below 1100 px: the page's blocks are painted, so the world shows only in the windows above the stops (./aloldal/elo.css) and in the head */
+@media (max-width: 1099px) {
+  .al-vilag-var .cs-sec { padding-top: 0; padding-bottom: 0; }
+  .al-vilag-var .cs-sec > .in { padding-top: 40px; padding-bottom: 40px; background: var(--papir); }
+  .al-vilag-var .cs-sec > .cs-fej-be { padding-bottom: 0; }
+  .al-vilag-var .cs-kapcs > .in { padding-bottom: 56px; }
+  .al-vilag-var .foot { background: var(--papir); }
 }
 

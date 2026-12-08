@@ -51,6 +51,11 @@ export interface Beallitas {
   /** Background mode: the world is the fixed backdrop of the page under it, not a dialog. No role, aria-hidden and inert (the page's own HTML is the content), the page is never made inert, no focus moves, no loader screen, no input of its own except the pointer's position; the page moves the camera with `allit` from its own scroll. It closes itself (reason 'mozgas') when the visitor asks for reduced motion. */
   hatter?: boolean
   /**
+   * The number of nodes on the Bizalom line (bizalom.ts `bizalomAdat`), 2 or more; left out: one per step of the home page's Bizalom stop. A subpage that draws its own list as the line (the
+   * packages page: one node per package and section of its rail) passes its own count; the page lights a node with the same event as a screen of the works station (jatek-esemeny.ts `kijeloltek`).
+   */
+  csomopontok?: number
+  /**
    * Background mode: called after a drawn frame whenever the screen boxes of the objects the page's labels name have changed (the label layer, src/vilag/cimkek.ts): each object with the page stop
    * its label belongs to, its box and the point the label's leader line ends at, in CSS px of the viewport. An empty list: none of them is on screen (the page then lays its panels out as before).
    */
@@ -157,8 +162,11 @@ export interface Vilag {
   /**
    * Background mode, the camera director: the free part of the screen beside the page's label (CSS px of the viewport; src/vilag/cimkek.ts `szabadTer`), or null for the whole canvas. The scenes
    * are drawn for that area and their pictures placed in it (eased, at once while the world is still); the picture still runs on behind the label, only its object moves out from under it.
+   * `mod.azonnal`: the frame takes the area on the next frame without easing (a page that moves the area with its own scroll, so the picture does not trail the page). `mod.kilog`: the area may run
+   * past the canvas edges, even wholly off the screen, and is kept as it is instead of being cut to the canvas, so the picture keeps its size and only its part on screen shows (the subpages' head
+   * frames the line under its rail, whose framing box runs below a short screen; a window of the page scrolled away keeps its picture). An area under a tenth of the canvas still means the whole canvas.
    */
-  keret(d: { x0: number; y0: number; x1: number; y1: number } | null): void
+  keret(d: { x0: number; y0: number; x1: number; y1: number } | null, mod?: { azonnal?: boolean; kilog?: boolean }): void
   /**
    * The page's palette or theme changed: reads the token colours again (--jel, --jel-forro, --papir, --tinta-halk of the world's root) and eases the scenes to them in about
    * half a second (at once under reduced motion). Cheap and safe to call at any time, also before the world is prepared.

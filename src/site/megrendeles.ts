@@ -6,6 +6,7 @@ import keretUrl from './keret.ts?worker&url&megr'
 import masoloUrl from './elemek/masolo-futtat.ts?worker&url&megr'
 import meresUrl from './meres-futtat.ts?worker&url&megr'
 import mikroUrl from './elemek/mikro-futtat.ts?worker&url&megr'
+import vilagUrl from './vilag-aloldal-futtat.ts?worker&url&megr'
 
 function onalloModul(url: string) {
   const s = document.createElement('script')
@@ -14,7 +15,7 @@ function onalloModul(url: string) {
   document.head.append(s)
 }
 
-// Four appends, each on its own: one that throws must not keep the others from starting. The conditions are twins of main.ts (onalloModul, cimmezoBetoltes, meresBetoltes, mikroBetoltes):
+// Five appends, each on its own: one that throws must not keep the others from starting. The conditions are twins of main.ts (onalloModul, cimmezoBetoltes, meresBetoltes, mikroBetoltes):
 // change them there and here together (the same selectors, the same host test).
 try {
   onalloModul(keretUrl)
@@ -35,4 +36,11 @@ try {
   if (document.querySelector('[data-porog]')) onalloModul(mikroUrl)
 } catch {
   /* the prices stay still */
+}
+// The live world behind the page (owner pick 2026-12-08, concept B "Olvasó út"): only when the head script (megrendeles/index.html) chose the world's layout; if the append fails, the
+// layout comes off and the page is the still page.
+try {
+  if (document.documentElement.classList.contains('al-vilag-var')) onalloModul(vilagUrl)
+} catch {
+  document.documentElement.classList.remove('al-vilag-var')
 }

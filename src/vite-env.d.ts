@@ -18,7 +18,7 @@ declare module '*?worker&url&munk' {
   export default src
 }
 
-// The URL of the adventure world's self-contained module (vite.config.ts `vilagUrl()`, src/site/vilag-fooldal/vilag-fooldal.ts).
+// The URL of the adventure world's self-contained module (vite.config.ts `vilagUrl()`, src/site/vilag-fooldal/modul-betolt.ts).
 declare module 'virtual:vilag-url' {
   const url: string
   export default url
@@ -27,6 +27,8 @@ declare module 'virtual:vilag-url' {
 interface Window {
   __vilagProba?: import('./vilag/tipusok.ts').Proba
   __vilagFooldal?: import('./site/vilag-fooldal/vilag-fooldal.ts').VilagFooldal
+  /** The subpages' live world controller (src/site/vilag-aloldal/vilag-aloldal.ts): set only when a test opts in through __vilagProba. */
+  __vilagAloldal?: import('./site/vilag-aloldal/vilag-aloldal.ts').VilagAloldal
   /** The WebGL verdict of the head script's quick gate (index.html), set only when it made its throwaway context; main.ts reuses it instead of making a second one. */
   __vilagFejKapu?: boolean
   /**

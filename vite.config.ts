@@ -144,20 +144,21 @@ function oldalak(): Plugin {
   }
 }
 
-/** Stamps the home page's own module script (the entry the build or the dev server put in the head) with data-jel-modul: the head snippet of index.html reacts to a failure of that script only. */
+/** Stamps the page's own module script (the entry the build or the dev server put in the head) with data-jel-modul on the home page and on a subpage with the live world: their head snippets react to a failure of that script only. */
 function jelModul(): Plugin {
   return {
     name: 'jel-modul',
     transformIndexHtml: {
       order: 'post',
       handler(html) {
-        if (!html.includes("classList.add('jel-var')")) return html
+        // the home page (its "jel-var" wait) and a subpage with the live world (its "al-vilag-var" layout): each head script ends its wait when this script fails
+        if (!html.includes("classList.add('jel-var')") && !html.includes("classList.add('al-vilag-var')")) return html
         let stamped = false
         const ki = html.replace(/<script type="module"([^>]*) src="(?!\/@vite\/)([^"]+)"([^>]*)>/, (_m, a: string, src: string, b: string) => {
           stamped = true
           return `<script type="module"${a} src="${src}"${b} data-jel-modul>`
         })
-        if (!stamped) throw new Error('jelModul: the home page has no module script to stamp')
+        if (!stamped) throw new Error('jelModul: a page with a waiting head script has no module script to stamp')
         return ki
       },
     },
