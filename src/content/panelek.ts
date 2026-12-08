@@ -1,6 +1,7 @@
 // The information panels of the world home page (stage 3): what each world stop's panel says, as data.
 // Every string is imported from src/content/ (KALAND, JEL, the demo cards); nothing here is new wording. The components in src/site/fooldal/VilagMegallok.tsx only render these.
 import { formatHuf } from '../data/pricing.ts'
+import { NYELV } from './nyelv.ts'
 import { KARTYA_SORREND, KARTYA_SZOVEG } from './bemutatok.ts'
 import { kartyaSzovegek } from './bemutatok-kartya.ts'
 import { JEL } from './fooldal.ts'
@@ -23,7 +24,7 @@ const E = ESET
 const B = BIZONYITEK
 const Z = BIZALOM
 /** The Eset package's price as the stop prints it (an amount of src/data/pricing.ts and the package's suffix). */
-const ESET_AR = `${formatHuf(E.csomag.ar.osszeg, 'hu', NBSP)}${E.csomag.ar.utotag}`
+const ESET_AR = `${formatHuf(E.csomag.ar.osszeg, NYELV, NBSP)}${E.csomag.ar.utotag}`
 
 /**
  * The Ú strings a panel renders: wording typed for the world that the owner has not approved yet. EMPTY since 2026-12-08, when the owner approved every string that had stood here word for word

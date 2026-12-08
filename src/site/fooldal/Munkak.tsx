@@ -13,7 +13,7 @@ export function Munkak() {
           {M.cim}
         </h2>
         <div className="wleft">
-          <dl className="np-html" aria-label="Típustábla">
+          <dl className="np-html" aria-label={M.tipustablaNev}>
             {M.tipustabla.map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>
@@ -45,7 +45,7 @@ export function Munkak() {
               </a>
             </figcaption>
           </figure>
-          <div role="radiogroup" aria-label="Munkák">
+          <div role="radiogroup" aria-label={JEL.nav.munkak}>
           <ul className="wl">
             {M.tetelek.map((w, i) => (
               <li

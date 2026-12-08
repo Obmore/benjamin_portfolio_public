@@ -1,5 +1,5 @@
 import { buildRollinScene, STAGE_MS, type RollinStage } from './scene'
-import { SZOVEG } from './szoveg'
+import { SZOVEG } from '../content/rollin'
 
 const SORREND: RollinStage[] = ['signal', 'open', 'leaving', 'ride', 'return', 'locking', 'charge']
 /** The step key a stage belongs to (0 Dokkolva, 1 Nyitás, 2 Úton, 3 Töltés); the page's key row has the photo's key in front of these four. */

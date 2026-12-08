@@ -9,6 +9,12 @@ Website of Ott Benjámin e.v. (ottbenjamin.hu). Read README.md first: its "Rules
 - Cross-browser specs: `npx playwright test -c playwright.compat.config.ts --project=webkit` (or `firefox`). Run them only before merge.
 - Cloud sessions: Chromium is at `/opt/pw-browsers/chromium`; pass it as `executablePath` and do not edit the Playwright config files.
 
+## Two languages
+- The site is Hungarian and English (`/en/…`), built in two passes: `vite build`, then `vite build --mode en`. English content is a twin file, `src/content/en/<x>.ts` for `src/content/<x>.ts`, typed `Iker<typeof HU.X>`; the Hungarian files do not change for English. Link to a page by id with `utvonal(id)`, never by path. README, "Two languages", has the rest. English dev server: `npm run dev -- --mode en`.
+- English text goes live only when the owner has approved that page: `ANGOL_ELES` in `src/content/beallitasok.ts` (default `false`; the live build skips the page). Never flip it yourself and never invent English wording as final: draft it for the owner's approval. Prices stay in forints.
+- `npm run check:nyelv` must pass (no Hungarian word in English pages or scripts, same amounts in both, no dead link). An English twin must not import Hungarian values, only types.
+- A spec that needs "the world file" asks `vilagFajl()` (`e2e/vilag-fajl.ts`): each pass writes its own copy under `dist/vilag/`.
+
 ## Traps
 - `compat (webkit)` can fail on `e2e/mozgas.spec.ts` with no related change. Re-run it once before looking for a cause.
 - A production build (`ELES_BUILD=1`) fails on any remaining `[KÉRDÉS: …]`. Never invent an owner decision (phone, photo, capacity, partner links, copy): ask.

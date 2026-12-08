@@ -1,6 +1,7 @@
 // Renders the link-preview picture (public/og.png, 1200 x 630), the home-screen icon (public/apple-touch-icon.png, 180 x 180) and the .ico fallback (public/favicon.ico, 16/32/48 px, for browsers without SVG favicons) from the built home page: the opening's own words and the poster's own dust picture
 // (the Jelfutás still, src/site/fooldal/poszter-rajz.ts), painted with the default palette's night tokens (src/site/fooldal/jel-tokens.css, Aranypor dark), with the OB stamp (the header's mark: ink square, paper glyph) at the lower right. Run it after a change of the opening's words or of the default palette:
 //   npm run build && node scripts/og-kep.mjs            (then look at both files; they are committed, nothing renders them at build time)
+//   npm run build && node scripts/og-kep.mjs en         the English preview picture only (public/og-en.png, from dist/en/index.html: the English opening's own words, the same poster and palette)
 // The browser is Playwright's Chromium; on the owner's PC (Smart App Control blocks Playwright's own build) run it with CHANNEL=msedge, in a cloud container with CHROMIUM=<binary path>.
 // The words are read from dist/index.html, so the picture cannot drift from the page: the kicker, the three lines of the H1 and the bold first sentence of the subline. Nothing else is typed here.
 import fs from 'node:fs'
@@ -11,11 +12,13 @@ import { chromium } from '@playwright/test'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const olvas = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
 
-const html = olvas('dist/index.html')
+const NYELV = process.argv[2] === 'en' ? 'en' : 'hu'
+const FOOLDAL = NYELV === 'en' ? 'dist/en/index.html' : 'dist/index.html'
+const html = olvas(FOOLDAL)
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'")
 const kivesz = (re, nev) => {
   const m = html.match(re)
-  if (!m) throw new Error(`dist/index.html has no ${nev}: build first (npm run build)`)
+  if (!m) throw new Error(`${FOOLDAL} has no ${nev}: build first (npm run build)`)
   return m
 }
 const kicker = decode(kivesz(/<p class="kick">([^<]*)<\/p>/, 'kicker')[1])
@@ -51,7 +54,7 @@ const fontok = [
   betu('archivo-latin-ext.woff2', 'Archivo', { suly: '100 900', nyujtas: '62% 125%' }),
 ].join('\n')
 
-const lap = `<!doctype html><html lang="hu"><head><meta charset="utf-8"><style>
+const lap = `<!doctype html><html lang="${NYELV}"><head><meta charset="utf-8"><style>
 ${fontok}
 :root{--papir:${T.papir};--tinta:${T.tinta};--tinta-halk:${T['tinta-halk']};--jel:${T.jel};--jel-forro:${T['jel-forro']}}
 *{box-sizing:border-box;margin:0}
@@ -85,35 +88,38 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
   await page.setContent(lap)
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: path.join(root, 'public/og.png'), type: 'png' })
-  const kicsi = await browser.newPage({ viewport: { width: 180, height: 180 }, deviceScaleFactor: 1 })
-  await kicsi.setContent(ikon)
-  await kicsi.screenshot({ path: path.join(root, 'public/apple-touch-icon.png'), type: 'png' })
-  // The .ico fallback (Safari up to 18 has no SVG favicons): the same favicon.svg at 16, 32 and 48 px, packed as PNG entries of one ICO file.
-  const meretek = [16, 32, 48]
-  const kepek = []
-  for (const m of meretek) {
-    const ikonLap = await browser.newPage({ viewport: { width: m, height: m }, deviceScaleFactor: 1 })
-    await ikonLap.setContent(`<!doctype html><html><body style="margin:0">${fs.readFileSync(path.join(root, 'public/favicon.svg'), 'utf8').replace('width="64" height="64"', `width="${m}" height="${m}"`)}</body></html>`)
-    kepek.push(await ikonLap.screenshot({ type: 'png' }))
-    await ikonLap.close()
+  await page.screenshot({ path: path.join(root, NYELV === 'en' ? 'public/og-en.png' : 'public/og.png'), type: 'png' })
+  // the home-screen icon and the .ico have no words: they are made once, with the Hungarian picture
+  if (NYELV === 'hu') {
+    const kicsi = await browser.newPage({ viewport: { width: 180, height: 180 }, deviceScaleFactor: 1 })
+    await kicsi.setContent(ikon)
+    await kicsi.screenshot({ path: path.join(root, 'public/apple-touch-icon.png'), type: 'png' })
+    // The .ico fallback (Safari up to 18 has no SVG favicons): the same favicon.svg at 16, 32 and 48 px, packed as PNG entries of one ICO file.
+    const meretek = [16, 32, 48]
+    const kepek = []
+    for (const m of meretek) {
+      const ikonLap = await browser.newPage({ viewport: { width: m, height: m }, deviceScaleFactor: 1 })
+      await ikonLap.setContent(`<!doctype html><html><body style="margin:0">${fs.readFileSync(path.join(root, 'public/favicon.svg'), 'utf8').replace('width="64" height="64"', `width="${m}" height="${m}"`)}</body></html>`)
+      kepek.push(await ikonLap.screenshot({ type: 'png' }))
+      await ikonLap.close()
+    }
+    const fej = Buffer.alloc(6 + 16 * meretek.length)
+    fej.writeUInt16LE(1, 2) // type: icon
+    fej.writeUInt16LE(meretek.length, 4)
+    let eltolas = fej.length
+    meretek.forEach((m, i) => {
+      const o = 6 + 16 * i
+      fej[o] = m
+      fej[o + 1] = m
+      fej.writeUInt16LE(1, o + 4) // planes
+      fej.writeUInt16LE(32, o + 6) // bits per pixel
+      fej.writeUInt32LE(kepek[i].length, o + 8)
+      fej.writeUInt32LE(eltolas, o + 12)
+      eltolas += kepek[i].length
+    })
+    fs.writeFileSync(path.join(root, 'public/favicon.ico'), Buffer.concat([fej, ...kepek]))
   }
-  const fej = Buffer.alloc(6 + 16 * meretek.length)
-  fej.writeUInt16LE(1, 2) // type: icon
-  fej.writeUInt16LE(meretek.length, 4)
-  let eltolas = fej.length
-  meretek.forEach((m, i) => {
-    const o = 6 + 16 * i
-    fej[o] = m
-    fej[o + 1] = m
-    fej.writeUInt16LE(1, o + 4) // planes
-    fej.writeUInt16LE(32, o + 6) // bits per pixel
-    fej.writeUInt32LE(kepek[i].length, o + 8)
-    fej.writeUInt32LE(eltolas, o + 12)
-    eltolas += kepek[i].length
-  })
-  fs.writeFileSync(path.join(root, 'public/favicon.ico'), Buffer.concat([fej, ...kepek]))
 } finally {
   await browser.close()
 }
-console.log('public/og.png, public/apple-touch-icon.png and public/favicon.ico written')
+console.log(NYELV === 'en' ? 'public/og-en.png written' : 'public/og.png, public/apple-touch-icon.png and public/favicon.ico written')

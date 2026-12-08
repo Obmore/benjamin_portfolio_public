@@ -1,6 +1,6 @@
-import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Allapot, Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
+import { vilagFajl } from './vilag-fajl'
 
 // The adventure world's engine in background mode (`keszit({ hatter: true })` in src/vilag/, built into dist/vilag/vilag-<hash>.js; thread V2): this spec imports the built module into /aszf/ and drives the background world through its public API, admitted on Playwright's software renderer (SwiftShader) through `proba.szoftveres`.
 //
@@ -19,11 +19,7 @@ declare global {
   }
 }
 
-function vilagUrl(): string {
-  const fajlok = fs.readdirSync('dist/vilag').filter((f) => /^vilag-[\w-]+\.js$/.test(f))
-  expect(fajlok, 'exactly one world file in dist/vilag').toHaveLength(1)
-  return `/vilag/${fajlok[0]}`
-}
+const vilagUrl = (): string => vilagFajl()
 
 async function keszit(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -135,21 +131,28 @@ test('nyugodt and hang through the API', async ({ page }) => {
   expect((await allapot(page)).hang).toBe(false)
 })
 
-// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` shows that the bed has no tone at all (nothing that can beat or glide).
-// The audio clock is real time, so this proves wiring and silence, not taste: the sound itself was judged by the owner on the listening page.
+// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` shows that the bed has no tone at all (nothing that can beat or glide),
+// and a counter on `createBufferSource` shows the voices (two room-tone noises, then the recording once it has loaded).
+// The audio clock is real time, so this proves wiring and silence, not taste: the sound itself was judged by the owner on the listening pages.
 interface HangFigyelo {
   oszcillatorok: number
+  forrasok: number
   elemzo: AnalyserNode | null
 }
 
-test('the sound is one constant soft bed: nothing before the key, audible whether or not the camera moves, silent and stopped when the key goes off', async ({ page }) => {
+async function figyeloBeszur(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const f: HangFigyelo = { oszcillatorok: 0, elemzo: null }
+    const f: HangFigyelo = { oszcillatorok: 0, forrasok: 0, elemzo: null }
     ;(window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo = f
     const eredetiOszc = BaseAudioContext.prototype.createOscillator
     BaseAudioContext.prototype.createOscillator = function (this: BaseAudioContext) {
       f.oszcillatorok++
       return eredetiOszc.call(this)
+    }
+    const eredetiForras = BaseAudioContext.prototype.createBufferSource
+    BaseAudioContext.prototype.createBufferSource = function (this: BaseAudioContext) {
+      f.forrasok++
+      return eredetiForras.call(this)
     }
     const csatol = AudioNode.prototype.connect as unknown as (...a: unknown[]) => unknown
     AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
@@ -161,54 +164,116 @@ test('the sound is one constant soft bed: nothing before the key, audible whethe
       return csatol.apply(this, a)
     } as unknown as typeof AudioNode.prototype.connect
   })
+}
+
+const oszcillatorok = (page: Page) => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.oszcillatorok)
+const forrasok = (page: Page) => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.forrasok)
+const orak = (page: Page) => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.elemzo?.context.state ?? null)
+/** The largest sample the output showed over `ms` milliseconds (sampled every 25 ms). */
+const csucs = (page: Page, ms: number) =>
+  page.evaluate(async (ido) => {
+    const f = (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo
+    const adat = new Float32Array(2048)
+    let max = 0
+    const vege = performance.now() + ido
+    while (performance.now() < vege) {
+      if (f.elemzo) {
+        f.elemzo.getFloatTimeDomainData(adat)
+        for (const x of adat) max = Math.max(max, Math.abs(x))
+      }
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    return max
+  }, ms)
+
+/** Every request for the recording this page makes (the file is public/vilag/patak-<hash>.mp3). */
+function patakKerelmek(page: Page): string[] {
+  const lista: string[] = []
+  page.on('request', (r) => {
+    if (/\/vilag\/patak-[0-9a-f]{8}\.mp3$/.test(new URL(r.url()).pathname)) lista.push(r.url())
+  })
+  return lista
+}
+
+test('the sound is one constant soft bed: nothing before the key, audible whether or not the camera moves, silent and stopped when the key goes off', async ({ page }) => {
+  await figyeloBeszur(page)
+  const kerelmek = patakKerelmek(page)
   await keszit(page)
   await page.evaluate(() => window.__v.megnyit())
-  const oszcillatorok = () => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.oszcillatorok)
-  const orak = () => page.evaluate(() => (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo.elemzo?.context.state ?? null)
-  /** The largest sample the output showed over `ms` milliseconds (sampled every 25 ms). */
-  const csucs = (ms: number) =>
-    page.evaluate(async (ido) => {
-      const f = (window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo
-      const adat = new Float32Array(2048)
-      let max = 0
-      const vege = performance.now() + ido
-      while (performance.now() < vege) {
-        if (f.elemzo) {
-          f.elemzo.getFloatTimeDomainData(adat)
-          for (const x of adat) max = Math.max(max, Math.abs(x))
-        }
-        await new Promise((r) => setTimeout(r, 25))
-      }
-      return max
-    }, ms)
 
-  expect(await csucs(600), 'before the key there is no audio graph at all').toBe(0)
-  expect(await oszcillatorok()).toBe(0)
+  expect(await csucs(page, 600), 'before the key there is no audio graph at all').toBe(0)
+  expect(await oszcillatorok(page)).toBe(0)
+  expect(kerelmek, 'the recording is not asked for before the key').toHaveLength(0)
 
   expect(await page.evaluate(() => window.__v.hang(true)), 'the browser makes an audio context').toBe(true)
-  expect(await oszcillatorok(), 'a noise bed: no oscillator, so no tone, no beating, no glide').toBe(0)
-  await expect.poll(() => csucs(500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
-  const allo = await csucs(3000)
+  expect(await oszcillatorok(page), 'a noise bed: no oscillator, so no tone, no beating, no glide').toBe(0)
+  await expect.poll(() => csucs(page, 500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
+  const allo = await csucs(page, 3000)
   expect(allo, 'the camera stands still and the bed is heard').toBeGreaterThan(2e-3)
   expect(allo, 'and stays soft (about -36 LUFS: a peak of 0.06 at full level)').toBeLessThan(0.15)
   await page.evaluate(() => window.__v.allit(0.3))
-  const mozog = await csucs(3000)
+  const mozog = await csucs(page, 3000)
   expect(mozog, 'a moving camera hears the same bed').toBeGreaterThan(2e-3)
   expect(mozog).toBeLessThan(0.15)
-  expect(await oszcillatorok(), 'nothing is made per note or per frame while it plays').toBe(0)
+  expect(await oszcillatorok(page), 'nothing is made per note or per frame while it plays').toBe(0)
 
   // the key off: the output fades to silence and the audio clock stops, moving or not
   expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
-  await expect.poll(() => csucs(400), { timeout: 10_000, intervals: [500] }).toBeLessThan(5e-4)
-  await expect.poll(orak, { timeout: 10_000, intervals: [500] }).toBe('suspended')
+  await expect.poll(() => csucs(page, 400), { timeout: 10_000, intervals: [500] }).toBeLessThan(5e-4)
+  await expect.poll(() => orak(page), { timeout: 10_000, intervals: [500] }).toBe('suspended')
   await page.evaluate(() => window.__v.allit(0))
-  expect(await csucs(2000), 'key off: silence while moving').toBeLessThan(5e-4)
+  expect(await csucs(page, 2000), 'key off: silence while moving').toBeLessThan(5e-4)
 
   // the key on again: the same bed wakes
   expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
-  await expect.poll(() => csucs(500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
-  expect(await orak()).toBe('running')
-  expect(await oszcillatorok(), 'still no oscillator').toBe(0)
+  await expect.poll(() => csucs(page, 500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
+  expect(await orak(page)).toBe('running')
+  expect(await oszcillatorok(page), 'still no oscillator').toBe(0)
+})
+
+test('the recording under the bed: asked for only after the key, once, played in a loop, and kept across key off and on', async ({ page }) => {
+  await figyeloBeszur(page)
+  const kerelmek = patakKerelmek(page)
+  await keszit(page)
+  await page.evaluate(() => window.__v.megnyit())
+  expect(kerelmek, 'the recording is not asked for before the key').toHaveLength(0)
+
+  expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
+  await expect.poll(() => forrasok(page), { timeout: 20_000, intervals: [250], message: 'two room-tone noises, then the recording: three buffer sources' }).toBe(3)
+  expect(kerelmek, 'asked for once').toHaveLength(1)
+  const allo = await csucs(page, 3000)
+  expect(allo, 'the bed with the recording is heard').toBeGreaterThan(2e-3)
+  expect(allo, 'and is as soft as the bed alone').toBeLessThan(0.15)
+
+  // off and on again: the recording is kept, not fetched again, and not started a second time
+  expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
+  await expect.poll(() => orak(page), { timeout: 10_000, intervals: [500] }).toBe('suspended')
+  expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
+  await expect.poll(() => csucs(page, 500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
+  expect(kerelmek, 'still asked for once').toHaveLength(1)
+  expect(await forrasok(page), 'still three sources').toBe(3)
+})
+
+test('a recording that cannot be fetched changes nothing the visitor can hear except that it is absent: the room tone plays on, no error, and the next key press tries again', async ({ page }) => {
+  await figyeloBeszur(page)
+  const hibak: string[] = []
+  page.on('pageerror', (e) => hibak.push(e.message))
+  await page.route(/\/vilag\/patak-[0-9a-f]{8}\.mp3$/, (r) => r.fulfill({ status: 404, body: 'gone' }))
+  const kerelmek = patakKerelmek(page)
+  await keszit(page)
+  await page.evaluate(() => window.__v.megnyit())
+
+  expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
+  await expect.poll(() => kerelmek.length, { timeout: 10_000, intervals: [250] }).toBe(1)
+  const allo = await csucs(page, 4000)
+  expect(allo, 'the room tone is heard at full level').toBeGreaterThan(2e-3)
+  expect(await forrasok(page), 'the two noises only').toBe(2)
+
+  expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
+  expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
+  await expect.poll(() => kerelmek.length, { timeout: 10_000, intervals: [250] }).toBe(2)
+  expect(await forrasok(page), 'still the two noises only').toBe(2)
+  expect(hibak, 'a failed recording raises no page error').toEqual([])
 })
 
 test('a switch to reduced motion closes the background world with reason mozgas', async ({ page }) => {

@@ -431,7 +431,7 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
     runbtn.style.visibility = live ? '' : 'hidden'
     runbtn.inert = !live
     runbtn.setAttribute('aria-pressed', S.run ? 'true' : 'false')
-    $('.rt', runbtn)!.textContent = S.run ? 'Fut' : 'Áll'
+    $('.rt', runbtn)!.textContent = (S.run ? runbtn.dataset.fut : runbtn.dataset.all) ?? ''
   }
 
   for (const k of keys) {

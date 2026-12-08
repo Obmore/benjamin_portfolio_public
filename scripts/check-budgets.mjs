@@ -4,11 +4,27 @@ import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { walk } from './lib/walk.mjs'
 import { appendedScripts } from './lib/megrendeles-szabaly.mjs'
+import { NYELVEK, nyelviFajlok, nyelviOldalak } from './lib/nyelv-nezet.mjs'
 
+// One language per run: `node scripts/check-budgets.mjs [hu|en]` (default hu; `npm run check:size` runs both). The site is built in two passes into one dist/ (the Hungarian pages, then the pages
+// under /en/), so "everything under assets/" would add the two passes' copies: every row is the files ONE language's pages load (scripts/lib/nyelv-nezet.mjs), and the budgets are the same
+// for both languages (an English page is not allowed to weigh more than a Hungarian one).
+const NYELV = process.argv[2] ?? 'hu'
+if (!NYELVEK.includes(NYELV)) {
+  console.error(`Unknown language ${JSON.stringify(NYELV)}; use one of ${NYELVEK.join(', ')}.`)
+  process.exit(1)
+}
+const EN = NYELV === 'en'
+const elotag = EN ? '[en] ' : ''
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
-const mainHtmlPath = path.join(dist, 'index.html')
-const orderHtmlPath = path.join(dist, 'megrendeles/index.html')
+const mainRel = EN ? 'en/index.html' : 'index.html'
+const orderRel = EN ? 'en/packages/index.html' : 'megrendeles/index.html'
+const legalRel = EN ? 'en/imprint/index.html' : 'aszf/index.html'
+const orderName = EN ? '/en/packages/' : '/megrendeles/'
+const orderEntry = EN ? 'en-csomagok-' : 'csomagok-'
+const mainHtmlPath = path.join(dist, mainRel)
+const orderHtmlPath = path.join(dist, orderRel)
 
 // Gzip budgets (level 9) for JS and CSS, raw bytes for fonts. They WARN, they do not fail (owner, 2026-11-30: a spectacular site is the goal, the numbers are weighed, not obeyed):
 // a row over its budget prints OVER and a warning, and the PR says why the growth is worth it. What still fails the check are the structural rules below (missing files, exactly one
@@ -26,7 +42,7 @@ const MAIN_BUDGETS = {
 }
 
 // The adventure world (src/vilag/): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
-// Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). A warning since 2026-11-30, like the rest.
+// Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: one looping 740 KB recording, the stream under the Hang key, since 2026-12-08). A warning since 2026-11-30, like the rest.
 const WORLD_BUDGETS = {
   js: 250 * 1024,
   assets: 2 * 1024 * 1024,
@@ -115,13 +131,19 @@ function printRows(title, rows, unit = 'gzip') {
   for (const row of rows) console.log(`  ${row.file}: ${kb(row.size)} ${unit}`)
 }
 
+// The live build (ELES_BUILD=1) builds only the English pages the owner has approved (src/content/beallitasok.ts, ANGOL_ELES): until the English home page and the packages page are both in, there is
+// nothing to budget for the English pages, and the Hungarian budgets above are the whole check.
+if (EN && process.env.ELES_BUILD === '1' && !(fs.existsSync(mainHtmlPath) && fs.existsSync(orderHtmlPath))) {
+  console.log('Budget check (English pages): skipped, the English home page and packages page are not part of this live build.')
+  process.exit(0)
+}
 if (!fs.existsSync(mainHtmlPath)) {
-  console.error('dist/index.html missing. Run npm run build first.')
+  console.error(`dist/${mainRel} missing. Run npm run build first.`)
   process.exit(1)
 }
 
 if (!fs.existsSync(orderHtmlPath)) {
-  console.error('dist/megrendeles/index.html missing. Run npm run build first.')
+  console.error(`dist/${orderRel} missing. Run npm run build first.`)
   process.exit(1)
 }
 
@@ -141,31 +163,34 @@ const scriptIo = {
   read: (file) => (path.normalize(file).startsWith(worldDir + path.sep) ? '' : fs.readFileSync(file, 'utf8')),
   exists: (file) => fs.existsSync(file),
 }
-const orderOwnEntries = [...order.entryJs].filter((file) => path.basename(file).startsWith('csomagok-'))
+const orderOwnEntries = [...order.entryJs].filter((file) => path.basename(file).startsWith(orderEntry))
 let orderAppended = []
 try {
   orderAppended = withoutWorld(appendedScripts(orderOwnEntries, dist, scriptIo))
 } catch (error) {
-  console.error(`/megrendeles/: ${error.message}`)
+  console.error(`${orderName}: ${error.message}`)
   process.exit(1)
 }
 if (orderOwnEntries.length === 0 || orderAppended.length === 0) {
-  console.error('/megrendeles/: no appended standalone script found from the built entry (csomagok-*.js); the JS row would measure the entry alone')
+  console.error(`${orderName}: no appended standalone script found from the built entry (${orderEntry}*.js); the JS row would measure the entry alone`)
   process.exit(1)
 }
 const orderJsFiles = [...new Set([...order.entryJs, ...orderAppended].map((file) => path.normalize(file)))]
 const orderJsGzip = sum(orderJsFiles, gzipSize)
 const orderCssGzip = sum([...order.cssFiles], gzipSize)
 
-const allMainJsFiles = walk(path.join(dist, 'assets'), (file) => file.endsWith('.js'))
+// The files this language's pages load (scripts/lib/nyelv-nezet.mjs): for the Hungarian pass they are exactly the files under assets/ of a Hungarian-only build.
+const nyelvFajlok = nyelviFajlok(dist, NYELV)
+if (nyelvFajlok.missing.size > 0) {
+  console.error(`Referenced but missing in dist: ${[...nyelvFajlok.missing].map((file) => path.relative(dist, file)).join(', ')}`)
+  process.exit(1)
+}
+const allMainJsFiles = [...nyelvFajlok.js].sort()
 const mainAllJsGzip = sum(allMainJsFiles, gzipSize)
 
 // Every other stylesheet: per-page and lazily loaded CSS that no other line measures.
 const mainCssSet = new Set([...main.cssFiles].map((file) => path.normalize(file)))
-const otherCssFiles = walk(path.join(dist, 'assets'), (file) => {
-  if (!file.endsWith('.css')) return false
-  return !mainCssSet.has(path.normalize(file))
-})
+const otherCssFiles = [...nyelvFajlok.css].filter((file) => !mainCssSet.has(path.normalize(file))).sort()
 const otherCssGzip = sum(otherCssFiles, gzipSize)
 
 const fontFiles = walk(path.join(dist, 'fonts'), (file) => file.endsWith('.woff2'))
@@ -176,9 +201,9 @@ const orderPreloadRaw = sum([...order.preloadFonts], fileSize)
 // Since PR 6 /megrendeles/ is a page of the shared layer (like the legal pages): one entry of its own (src/site/megrendeles.ts, built as csomagok-*.js) and
 // shared modules only, judged by the built files' identity: every other JS file it loads must be one that the home page or a legal page (/aszf/) loads too.
 // No home chunk. Its stylesheet is one page sheet named csomagok-*.css (it carries the shared sheets it imports).
-const legalHtmlPath = path.join(dist, 'aszf/index.html')
+const legalHtmlPath = path.join(dist, legalRel)
 if (!fs.existsSync(legalHtmlPath)) {
-  console.error('dist/aszf/index.html missing. Run npm run build first.')
+  console.error(`dist/${legalRel} missing. Run npm run build first.`)
   process.exit(1)
 }
 const legal = collectFromHtml(fs.readFileSync(legalHtmlPath, 'utf8'), legalHtmlPath)
@@ -187,27 +212,27 @@ function attrsOfScripts(html) {
   return [...html.matchAll(/<script\b[^>]*>/gi)].map((m) => attrs(m[0]).src).filter(Boolean)
 }
 const sharedJs = new Set([...main.entryJs, ...legal.entryJs])
-const extraJs = [...order.entryJs].filter((file) => !sharedJs.has(file) && !(ownEntries.has(file) && path.basename(file).startsWith('csomagok-')))
+const extraJs = [...order.entryJs].filter((file) => !sharedJs.has(file) && !(ownEntries.has(file) && path.basename(file).startsWith(orderEntry)))
 const extraCss = [...order.cssFiles].filter((file) => !main.cssFiles.has(file))
 
 let failed = false
 
-// The world: exactly one JS file under dist/vilag/, measured on its own; no page loads it with a tag, and the home page's entry script fetches it by URL (a tag would be a new head tag).
+// The world: exactly one JS file of its own per language under dist/vilag/ (the two passes each write one), measured on its own; no page loads it with a tag, and the home page's entry script
+// fetches it by URL (a tag would be a new head tag).
 const worldFiles = walk(worldDir, () => true)
-const worldJs = worldFiles.filter((file) => /^vilag-[\w-]{8}\.js$/.test(path.basename(file)))
+const allWorldJs = worldFiles.filter((file) => /^vilag-[\w-]{8}\.js$/.test(path.basename(file)))
+const worldJs = allWorldJs.filter((file) => nyelvFajlok.world.has(path.normalize(file)))
+if (allWorldJs.length !== NYELVEK.length) {
+  failed = true
+  console.error(`dist/vilag: expected exactly one vilag-<hash>.js per language (${NYELVEK.length}), found ${allWorldJs.length}`)
+}
 if (worldJs.length !== 1) {
   failed = true
-  console.error(`dist/vilag: expected exactly one vilag-<hash>.js, found ${worldJs.length}`)
-} else {
-  const worldBase = path.basename(worldJs[0])
-  if (!allMainJsFiles.some((file) => fs.readFileSync(file, 'utf8').includes(`/vilag/${worldBase}`))) {
-    failed = true
-    console.error(`no built script under dist/assets names /vilag/${worldBase} (the home page's entry should)`)
-  }
+  console.error(`${EN ? 'English' : 'Hungarian'} pages: expected exactly one vilag-<hash>.js named by their scripts, found ${worldJs.length}`)
 }
 const worldJsGzip = sum(worldJs, gzipSize)
-const worldAssetsRaw = sum(worldFiles.filter((file) => !worldJs.includes(file)), fileSize)
-for (const page of walk(dist, (file) => file.endsWith('.html'))) {
+const worldAssetsRaw = sum(worldFiles.filter((file) => !allWorldJs.includes(file)), fileSize)
+for (const page of nyelviOldalak(dist, NYELV)) {
   if (/<(?:script|link)\b[^>]*\/vilag\//i.test(fs.readFileSync(page, 'utf8'))) {
     failed = true
     console.error(`${path.relative(dist, page)}: loads the world with a tag; it must be fetched and started by a script, never linked from the head`)
@@ -217,15 +242,15 @@ for (const page of walk(dist, (file) => file.endsWith('.html'))) {
 if (extraJs.length > 0) {
   failed = true
   console.error(
-    `/megrendeles/ loads JS that is neither its own entry (csomagok-*.js) nor loaded by the home page or a legal page too: ${extraJs.map((file) => path.relative(dist, file)).join(', ')}`,
+    `${orderName} loads JS that is neither its own entry (${orderEntry}*.js) nor loaded by the home page or a legal page too: ${extraJs.map((file) => path.relative(dist, file)).join(', ')}`,
   )
 }
 
-const pageCssOk = extraCss.length === 1 && path.basename(extraCss[0]).startsWith('csomagok-')
+const pageCssOk = extraCss.length === 1 && path.basename(extraCss[0]).startsWith(orderEntry)
 if (!pageCssOk) {
   failed = true
   console.error(
-    `/megrendeles/ must add exactly one page stylesheet named csomagok-*.css to the main CSS, found: ${
+    `${orderName} must add exactly one page stylesheet named ${orderEntry}*.css to the main CSS, found: ${
       extraCss.map((file) => path.relative(dist, file)).join(', ') || '(none)'
     }`,
   )
@@ -233,21 +258,21 @@ if (!pageCssOk) {
 const pageCssGzip = sum(pageCssOk ? extraCss : [], gzipSize)
 
 const checks = [
-  ['Main entry JS (gzip)', mainJsGzip.total, MAIN_BUDGETS.entryJs],
-  ['Main all JS (gzip)', mainAllJsGzip.total, MAIN_BUDGETS.allJs],
-  ['Main CSS (gzip)', mainCssGzip.total, MAIN_BUDGETS.css],
-  ['Other CSS (gzip)', otherCssGzip.total, MAIN_BUDGETS.otherCss],
-  ['Fonts total (raw)', fontsRaw.total, MAIN_BUDGETS.fonts],
-  ['Main preload fonts (raw)', mainPreloadRaw.total, MAIN_BUDGETS.preloadFonts],
-  ['/megrendeles/ JS (gzip)', orderJsGzip.total, ORDER_BUDGETS.js],
-  ['/megrendeles/ page stylesheet csomagok-*.css (gzip)', pageCssGzip.total, ORDER_BUDGETS.pageCss],
-  ['/megrendeles/ CSS (gzip)', orderCssGzip.total, ORDER_BUDGETS.css],
-  ['/megrendeles/ preload fonts (raw)', orderPreloadRaw.total, ORDER_BUDGETS.preloadFonts],
-  ['World JS vilag/vilag-*.js (gzip, outside allJs)', worldJsGzip.total, WORLD_BUDGETS.js],
-  ['World other files vilag/ (raw)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
+  [elotag + 'Main entry JS (gzip)', mainJsGzip.total, MAIN_BUDGETS.entryJs],
+  [elotag + 'Main all JS (gzip)', mainAllJsGzip.total, MAIN_BUDGETS.allJs],
+  [elotag + 'Main CSS (gzip)', mainCssGzip.total, MAIN_BUDGETS.css],
+  [elotag + 'Other CSS (gzip)', otherCssGzip.total, MAIN_BUDGETS.otherCss],
+  [elotag + 'Fonts total (raw)', fontsRaw.total, MAIN_BUDGETS.fonts],
+  [elotag + 'Main preload fonts (raw)', mainPreloadRaw.total, MAIN_BUDGETS.preloadFonts],
+  [elotag + orderName + ' JS (gzip)', orderJsGzip.total, ORDER_BUDGETS.js],
+  [elotag + `${orderName} page stylesheet ${orderEntry}*.css (gzip)`, pageCssGzip.total, ORDER_BUDGETS.pageCss],
+  [elotag + orderName + ' CSS (gzip)', orderCssGzip.total, ORDER_BUDGETS.css],
+  [elotag + orderName + ' preload fonts (raw)', orderPreloadRaw.total, ORDER_BUDGETS.preloadFonts],
+  [elotag + 'World JS vilag/vilag-*.js (gzip, outside allJs)', worldJsGzip.total, WORLD_BUDGETS.js],
+  [elotag + 'World other files vilag/ (raw)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
 ]
 
-console.log('\nBudget check (gzip level 9 for JS/CSS, raw bytes for fonts)\n')
+console.log(`\nBudget check, ${EN ? 'English' : 'Hungarian'} pages (gzip level 9 for JS/CSS, raw bytes for fonts)\n`)
 console.log('| Asset | Size | Budget | Status |')
 console.log('| --- | ---: | ---: | --- |')
 
@@ -264,16 +289,16 @@ printRows('Main all JS files', mainAllJsGzip.rows)
 printRows('Main CSS files', mainCssGzip.rows)
 printRows('Other CSS files (everything except the main page CSS)', otherCssGzip.rows)
 printRows('Main preload fonts', mainPreloadRaw.rows, 'raw')
-printRows('/megrendeles/ JS files', orderJsGzip.rows)
-printRows('/megrendeles/ CSS files', orderCssGzip.rows)
-printRows('/megrendeles/ preload fonts', orderPreloadRaw.rows, 'raw')
+printRows(`${orderName} JS files`, orderJsGzip.rows)
+printRows(`${orderName} CSS files`, orderCssGzip.rows)
+printRows(`${orderName} preload fonts`, orderPreloadRaw.rows, 'raw')
 printRows('World JS (outside allJs)', worldJsGzip.rows)
 printRows('World other files', worldAssetsRaw.rows, 'raw')
 printRows('Font files', fontsRaw.rows, 'raw')
 
 if (![...order.preloadFonts].some((file) => file.endsWith('archivo-latin.woff2'))) {
   failed = true
-  console.error('\n/megrendeles/ must preload archivo-latin.woff2.')
+  console.error(`\n${orderName} must preload archivo-latin.woff2.`)
 }
 
 for (const label of tulLepett) console.warn(`\nWARNING: over budget: ${label}. Not a failure; say in the PR why the growth is worth it.`)
@@ -283,4 +308,4 @@ if (failed) {
   process.exit(1)
 }
 
-console.log('\nBudget check passed.')
+console.log('\nBudget check passed (' + (EN ? 'English' : 'Hungarian') + ' pages).')

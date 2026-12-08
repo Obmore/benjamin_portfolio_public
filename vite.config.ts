@@ -11,7 +11,10 @@ import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
 import { OLDALAK, STATIKUS_OLDALAK } from './src/content/oldalak.ts'
+import { OLDALAK as OLDALAK_EN, STATIKUS_OLDALAK as STATIKUS_EN } from './src/content/en/oldalak.ts'
+import { PAROK, angolElo } from './src/content/en/nyelvek.ts'
 import { elesBuild, helyorzok, kapuUzenet } from './scripts/lib/helyorzo-kapu.mjs'
+import { nyelvCsere } from './scripts/lib/nyelv-csere.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const SITE = 'https://ottbenjamin.hu'
@@ -47,7 +50,7 @@ function pricePlaceholders(): Plugin {
 const LAPCSERE_DEMOK = Object.keys(DEMO_SAV)
 
 /** The page-turn opt-in, inline in the head of every built HTML page (source: src/site/lapcsere-fej.ts). */
-function lapcsere(): Plugin {
+function lapcsere(angol: boolean): Plugin {
   let outDir = ''
   let buildFailed = false
   return {
@@ -58,7 +61,8 @@ function lapcsere(): Plugin {
     },
     configResolved(config) {
       // Only a real build: the dev server also calls closeBundle when it stops.
-      outDir = config.command === 'build' ? path.resolve(config.root, config.build.outDir) : ''
+      // The English pass writes pages only: the demos were finished by the Hungarian pass.
+      outDir = config.command === 'build' && !angol ? path.resolve(config.root, config.build.outDir) : ''
     },
     // closeBundle runs after the bundle is written, and public/ is copied into outDir by then. This is for one-shot builds
     // (`vite build`), not `build --watch`. Vite also calls closeBundle after a failed build: then do nothing, so that a
@@ -88,13 +92,13 @@ function bemutatok(): string[] {
 
 interface RenderModul {
   renderOldal(id: string, epites: { eles: boolean; demok: string[]; ev: number }): { fej: string; test: string }
-  renderKeret(jel: string): string
+  renderKeret(jel: string, beallitas?: { eles: boolean; oldal: string }): string
 }
 
 // Az oldalak HTML-je build közben készül React-komponensekből (src/site/render.tsx); a böngészőbe
 // csak a src/site/main.ts kerül. Fejlesztéskor a dev szerver tölti be a renderelőt, buildkor egy
 // rövid életű, beágyazott Vite-szerver.
-function oldalak(): Plugin {
+function oldalak(kiegeszito: Plugin[]): Plugin {
   // A szerver ígéretét tároljuk, nem a szervert: a HTML-bemenetek párhuzamosan renderelődnek, és
   // `??= await createServer()` esetén mind külön szervert indított (2026-11-04: 4 db). Ezek
   // dependencia-optimalizálói ugyanabba a node_modules/.vite/deps mappába neveztek át (Windows:
@@ -107,7 +111,8 @@ function oldalak(): Plugin {
       root,
       logLevel: 'warn',
       appType: 'custom',
-      plugins: [react()],
+      plugins: [...kiegeszito, react()],
+      define: { __ELES__: JSON.stringify(ELES) },
       resolve: { alias: { '@': path.resolve(root, 'src') } },
       // watch: null – különben a beágyazott szerver fájlfigyelői nyitva tartják a build folyamatát.
       server: { middlewareMode: true, hmr: false, ws: false, watch: null },
@@ -129,7 +134,7 @@ function oldalak(): Plugin {
         const jel = ki.match(/<!--oldal:(\w+)-->/)
         if (!jel && keretek.length === 0) return ki
         const modul = await renderelo(ctx.server)
-        for (const [jelolo, mit] of keretek) ki = insertAt(ki, jelolo, modul.renderKeret(mit))
+        for (const [jelolo, mit] of keretek) ki = insertAt(ki, jelolo, modul.renderKeret(mit, { eles: ELES, oldal: ctx.path.replace(/index\.html$/, '') }))
         if (!jel) return ki
         const { fej, test } = modul.renderOldal(jel[1], { eles: ELES, demok: bemutatok(), ev: new Date().getFullYear() })
         return insertAt(insertAt(ki, '<!--oldal-fej-->', fej), jel[0], test)
@@ -172,7 +177,7 @@ function jelModul(): Plugin {
  * The module has no top-level side effect: fetching it into the HTTP cache creates nothing, and `keszit()` / `elokeszit()` are the two stages that start it.
  */
 let vilagFajl: string | null = null
-function vilag(): Plugin {
+function vilag(kiegeszito: Plugin[]): Plugin {
   let kimenet: { fileName: string; code: string } | null = null
   return {
     name: 'vilag-csomag',
@@ -182,6 +187,8 @@ function vilag(): Plugin {
         configFile: false,
         root,
         logLevel: 'warn',
+        plugins: kiegeszito,
+        define: { __ELES__: JSON.stringify(ELES) },
         resolve: { alias: { '@': path.resolve(root, 'src') } },
         build: {
           write: false,
@@ -225,20 +232,26 @@ function vilagUrl(): Plugin {
   }
 }
 
+/** One sitemap row; a page that exists in both languages lists both addresses (and x-default, the Hungarian one) as alternates, on each of the two rows. */
+function sitemapSor(utvonal: string): string {
+  const par = PAROK.find((p) => p.hu === utvonal || p.en === utvonal)
+  const alt = par && angolElo(par.id, ELES)
+    ? [['hu', par.hu], ['en', par.en], ['x-default', par.hu]].map(([lang, href]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${href}" />`).join('')
+    : ''
+  return `  <url>\n    <loc>${SITE}${utvonal}</loc>${alt}\n  </url>`
+}
+
 function sitemap(): string {
   const sorok: string[] = []
-  for (const oldal of OLDALAK) {
-    sorok.push(`  <url>\n    <loc>${SITE}${oldal.utvonal}</loc>\n  </url>`)
-  }
+  for (const oldal of OLDALAK) sorok.push(sitemapSor(oldal.utvonal))
   for (const oldal of STATIKUS_OLDALAK) {
     if ('sitemap' in oldal && oldal.sitemap === false) continue
-    const alt =
-      'hreflang' in oldal
-        ? Object.entries(oldal.hreflang)
-            .map(([lang, href]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${href}" />`)
-            .join('')
-        : ''
-    sorok.push(`  <url>\n    <loc>${SITE}${oldal.utvonal}</loc>${alt}\n  </url>`)
+    sorok.push(sitemapSor(oldal.utvonal))
+  }
+  // The English pages of this build (the live build lists only the approved ones).
+  for (const oldal of [...OLDALAK_EN, ...STATIKUS_EN]) {
+    const par = PAROK.find((p) => p.en === oldal.utvonal)
+    if (par && angolElo(par.id, ELES)) sorok.push(sitemapSor(oldal.utvonal))
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sorok.join('\n')}\n</urlset>\n`
 }
@@ -254,34 +267,39 @@ function walkHtml(dir: string): string[] {
 
 // A kimenet utómunkája: sitemap az épülő oldalakból, az átirányító oldalak és az éles helyőrző-kapu. (A /cv/ mappa 2026-11-05 óta nincs a repóban;
 // a régi címe átirányító oldal a /munkaim/#evek felé, src/content/atiranyitasok.ts.) Az átirányító oldalak csak buildkor készülnek: a dev szervernek nincs.
-function kimenet(): Plugin {
+function kimenet(angol: boolean): Plugin {
   return {
     name: 'kimenet',
     apply: 'build',
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
-        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
-        // One static redirect stub per entry of src/content/atiranyitasok.ts.
-        const hibak = atiranyitasHibak(ATIRANYITASOK)
-        // Compared the way the 404 fallback compares: NFC and case-insensitive.
-        const egyseges = (s: string) => s.normalize('NFC').toLowerCase().replaceAll('\\', '/')
-        const foglalt = new Set(Object.keys(bundle).map(egyseges))
-        const publikus = fs.existsSync(path.join(root, 'public')) ? fs.readdirSync(path.join(root, 'public'), { recursive: true, encoding: 'utf8' }).map(egyseges) : []
-        for (const a of ATIRANYITASOK) {
-          const fajl = egyseges(`${a.from.slice(1)}index.html`)
-          // A stub must not replace a real page, an HTML entry or a file the public/ folder would copy to the same place.
-          if (foglalt.has(fajl) || publikus.includes(fajl) || publikus.includes(egyseges(a.from.slice(1, -1)))) hibak.push(`from ${a.from} collides with a page, an HTML entry or a file under public/`)
+        // The English pass has no sitemap, redirect stubs or demos of its own (the Hungarian pass wrote them, and the sitemap lists the English pages too): it only runs the gate below on its pages.
+        if (!angol) {
+          this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
+          // One static redirect stub per entry of src/content/atiranyitasok.ts.
+          const hibak = atiranyitasHibak(ATIRANYITASOK)
+          // Compared the way the 404 fallback compares: NFC and case-insensitive.
+          const egyseges = (s: string) => s.normalize('NFC').toLowerCase().replaceAll('\\', '/')
+          const foglalt = new Set(Object.keys(bundle).map(egyseges))
+          const publikus = fs.existsSync(path.join(root, 'public')) ? fs.readdirSync(path.join(root, 'public'), { recursive: true, encoding: 'utf8' }).map(egyseges) : []
+          for (const a of ATIRANYITASOK) {
+            const fajl = egyseges(`${a.from.slice(1)}index.html`)
+            // A stub must not replace a real page, an HTML entry or a file the public/ folder would copy to the same place.
+            if (foglalt.has(fajl) || publikus.includes(fajl) || publikus.includes(egyseges(a.from.slice(1, -1)))) hibak.push(`from ${a.from} collides with a page, an HTML entry or a file under public/`)
+          }
+          if (hibak.length) this.error(`src/content/atiranyitasok.ts:\n- ${hibak.join('\n- ')}`)
+          const ertekek = temaErtekekFajlbol(root)
+          for (const a of ATIRANYITASOK) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
         }
-        if (hibak.length) this.error(`src/content/atiranyitasok.ts:\n- ${hibak.join('\n- ')}`)
-        const ertekek = temaErtekekFajlbol(root)
-        for (const a of ATIRANYITASOK) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
         if (!ELES) return
         const fajlok = Object.values(bundle)
           .filter((chunk) => chunk.type === 'asset' && chunk.fileName.endsWith('.html'))
           .map((chunk) => ({ utvonal: chunk.fileName, szoveg: String(chunk.type === 'asset' ? chunk.source : '') }))
-        for (const file of walkHtml(path.join(root, 'public'))) {
-          fajlok.push({ utvonal: path.relative(path.join(root, 'public'), file), szoveg: fs.readFileSync(file, 'utf8') })
+        if (!angol) {
+          for (const file of walkHtml(path.join(root, 'public'))) {
+            fajlok.push({ utvonal: path.relative(path.join(root, 'public'), file), szoveg: fs.readFileSync(file, 'utf8') })
+          }
         }
         const talalat = helyorzok(fajlok)
         if (talalat.length) this.error(kapuUzenet(talalat))
@@ -358,33 +376,54 @@ function githubPagesPreview(): Plugin {
   }
 }
 
-const bemenetek: Record<string, string> = {}
-for (const oldal of OLDALAK) {
-  bemenetek[oldal.id] = path.resolve(root, oldal.sablon)
+/** The page entries of one pass: the Hungarian pass builds every page, the English pass (`--mode en`) only the pages of src/content/en/oldalak.ts. */
+function bemenetek(angol: boolean): Record<string, string> {
+  const be: Record<string, string> = {}
+  if (angol) {
+    // The live build skips an English page the owner has not approved (src/content/beallitasok.ts, ANGOL_ELES).
+    for (const oldal of OLDALAK_EN) if (angolElo(oldal.id, ELES)) be[`en-${oldal.id}`] = path.resolve(root, oldal.sablon)
+    for (const oldal of STATIKUS_EN) {
+      const par = PAROK.find((p) => p.en === oldal.utvonal)
+      if (par && angolElo(par.id, ELES)) be[`en-${par.id}`] = path.resolve(root, oldal.sablon)
+    }
+    return be
+  }
+  for (const oldal of OLDALAK) {
+    be[oldal.id] = path.resolve(root, oldal.sablon)
+  }
+  be.adatkezeles = path.resolve(root, 'adatkezeles/index.html')
+  be.impresszum = path.resolve(root, 'impresszum/index.html')
+  be.aszf = path.resolve(root, 'aszf/index.html')
+  // The 404 page is a page of the new system too: built from the root template, written to dist/404.html (every asset by absolute URL).
+  be['404'] = path.resolve(root, '404.html')
+  return be
 }
-bemenetek.adatkezeles = path.resolve(root, 'adatkezeles/index.html')
-bemenetek.impresszum = path.resolve(root, 'impresszum/index.html')
-bemenetek.imprint = path.resolve(root, 'en/imprint/index.html')
-bemenetek.aszf = path.resolve(root, 'aszf/index.html')
-// The 404 page is a page of the new system too: built from the root template, written to dist/404.html (every asset by absolute URL).
-bemenetek['404'] = path.resolve(root, '404.html')
 
-export default defineConfig({
-  base: '/',
-  appType: 'mpa',
-  plugins: [react(), oldalak(), jelModul(), lapcsere(), pricePlaceholders(), kimenet(), vilag(), vilagUrl(), githubPagesPreview()],
-  worker: { plugins: () => [vilagUrl()] },
-  resolve: {
-    alias: {
-      '@': path.resolve(root, './src'),
+export default defineConfig(({ mode }) => {
+  // The English pass: `vite build --mode en` runs after the Hungarian one into the same dist/ (npm run build). It builds the English pages from the English twins of the content modules
+  // (scripts/lib/nyelv-csere.mjs) and writes nothing else: no public/ copy, no sitemap, no redirect stubs, no demo files.
+  const angol = mode === 'en'
+  const csere = angol ? [nyelvCsere(root)] : []
+  return {
+    base: '/',
+    appType: 'mpa',
+    plugins: [...csere, react(), oldalak(csere), jelModul(), lapcsere(angol), pricePlaceholders(), kimenet(angol), vilag(csere), vilagUrl(), githubPagesPreview()],
+    worker: { plugins: () => [...csere, vilagUrl()] },
+    ...(angol ? { publicDir: false as const } : {}),
+    define: { __ELES__: JSON.stringify(ELES) },
+    resolve: {
+      alias: {
+        '@': path.resolve(root, './src'),
+      },
     },
-  },
-  build: {
-    // Several page entries (home, /megrendeles/, /munkaim/, legal pages, 404) would share the preload polyfill as a chunk of its own, which every page then
-    // loads as a second script; every browser that runs the pages' modules preloads without it.
-    modulePreload: { polyfill: false },
-    rollupOptions: {
-      input: bemenetek,
+    build: {
+      ...(angol ? { emptyOutDir: false } : {}),
+      // Several page entries (home, /megrendeles/, /munkaim/, legal pages, 404) would share the preload polyfill as a chunk of its own, which every page then
+      // loads as a second script; every browser that runs the pages' modules preloads without it.
+      modulePreload: { polyfill: false },
+      rollupOptions: {
+        input: bemenetek(angol),
+      },
     },
-  },
+  }
 })

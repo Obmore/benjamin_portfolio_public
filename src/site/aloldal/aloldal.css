@@ -95,16 +95,23 @@
 .jel-oldal .al-sav .tkey:focus-visible { border-radius: 999px; }
 .al .al-sav .tmenu-sw { width: 24px; height: 9.6px; margin-inline-end: 9.6px; border: 1px solid var(--tinta-halk); border-radius: 999px; }
 .al .al-sav .tk-l { display: inline; }
+.al-sav .nyelv { flex: none; margin-inline-start: 12px; height: 44px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--papir) 58%, transparent); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: .14em; }
+.al-sav .nyelv::after { border: 1px solid var(--oldal); }
+.al-sav .nyelv-most, .al-sav .nyelv-masik { min-width: 44px; padding: 0 12px; color: var(--tinta); }
+.al-sav .nyelv-most { background: var(--tinta); color: var(--papir); }
+.al-sav .nyelv-masik:hover { background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
+.jel-oldal .al-sav .nyelv-masik:focus-visible { border-radius: 999px; }
 .al-sav .tmenu { top: calc(100% + 8px); padding: 9.6px 9.6px 12.8px; border: 1px solid var(--oldal); border-radius: 16px; background: var(--papir); font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 100%; font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: .14em; text-transform: uppercase; }
 .al-sav .tmenu-cs legend { font-size: 10px; letter-spacing: .14em; }
 .al-sav .tmenu-o { font-weight: 500; border-radius: 999px; }
 .al-sav .tmenu-o input { border-radius: 50%; }
 .al-sav .tmenu-o input:checked { background: var(--be); border-color: var(--be); transform: none; }
 .al-sav .tmenu-o .tmenu-sw { margin: 0; }
-/* a phone: the name and the key on the first row, the three links spread on a second one over a hairline */
+/* a phone: the name, the key and the language pair on the first row (the pair wraps to a row of its own where they do not fit), the three links spread on the last one over a hairline */
 @media (max-width: 726px) {
   .al .fejlec.al-sav { flex-wrap: wrap; row-gap: 0; padding-top: 6px; }
-  .al-sav .tmenu-wrap { margin-inline-start: auto; }
+  .al-sav .tmenu-wrap { margin-inline-start: auto; position: static; }
+  .al-sav .tmenu { right: max(16px, 3vw); }   /* the menu hangs from the bar's right edge, not from the key: with the pair "HU | EN" beside it the key can stand anywhere on its row, and the panel (288 px) must stay on the screen */
   .al-nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 0; margin: 2px 0 0; padding-block: 2px 6px; border-bottom: 1px solid var(--oldal); }
   .al-nav .lnk { padding-inline: 4px; letter-spacing: .12em; }
   .al-nav .lnk::after { left: 4px; right: 4px; }

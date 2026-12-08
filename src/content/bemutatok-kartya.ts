@@ -1,4 +1,5 @@
 import { VAT_LABEL, formatHuf } from '../data/pricing'
+import { NYELV } from './nyelv'
 import { JEL } from './fooldal'
 import { KARTYAK, KARTYA_SZOVEG, UJ_KEP, ertekMegjelenik, kartyaErtekek, type KartyaId } from './bemutatok'
 import { teny, type MunkaId } from './munkak'
@@ -34,13 +35,13 @@ const NBSP = ' '
 function kartyaAr(id: KartyaId): string | null {
   const ar = kartyaErtekek(id, SZEGMENS_IDO[id]).ar
   const m = ertekMegjelenik(ar, true)
-  return m.fajta === 'ertek' ? `${formatHuf(m.ertek.osszeg, 'hu', NBSP)}${m.ertek.utotag}` : null
+  return m.fajta === 'ertek' ? `${formatHuf(m.ertek.osszeg, NYELV, NBSP)}${m.ertek.utotag}` : null
 }
 
 /** Every string the cards of these demos render (the fixed wording, each card's own words, its price and its time): the panel test's list of approved texts. */
 export function kartyaSzovegek(demok: readonly KartyaId[]): string[] {
   const T = KARTYA_SZOVEG
-  const ki: string[] = [T.cim, T.bevezeto, T.fajta, T.ido, T.ar, T.proba, T.gomb, T.arNelkul.felirat, VAT_LABEL.hu]
+  const ki: string[] = [T.cim, T.bevezeto, T.fajta, T.ido, T.ar, T.proba, T.gomb, T.arNelkul.felirat, VAT_LABEL[NYELV]]
   for (const id of demok) {
     const k = kartyaAdat(id)
     ki.push(k.nev, k.mireJo)

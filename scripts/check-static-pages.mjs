@@ -3,7 +3,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATIRANYITASOK } from '../src/content/atiranyitasok.ts'
 import { atiranyitasHtml, atiranyitasVisszaesesiSzkript, csereKifejezes } from '../src/site/atiranyitas.ts'
-import { ellenorizChunkok, ellenorizModulSzkriptek } from './lib/modul-szkriptek.mjs'
+import { VART_MODULOK, ellenorizChunkok, ellenorizModulSzkriptek, ellenorizNyelviModulok } from './lib/modul-szkriptek.mjs'
+import { PAROK, angolElo } from '../src/content/en/nyelvek.ts'
 import { walk } from './lib/walk.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -101,7 +102,7 @@ if (notFound) {
 }
 
 // Every page and every demo carries the shared head snippet (theme before first paint): a template that lost its marker would silently go without it.
-for (const page of ['index.html', 'megrendeles/index.html', 'impresszum/index.html', 'aszf/index.html', 'adatkezeles/index.html', 'en/imprint/index.html', '404.html', 'demos/adatgyujto/index.html', 'demos/kezikonyv/index.html', 'demos/lapszabaszat/index.html', 'demos/tudaslap/index.html', 'demos/termekoldal-ellenorzo/index.html']) {
+for (const page of ['index.html', 'megrendeles/index.html', 'impresszum/index.html', 'aszf/index.html', 'adatkezeles/index.html', ...PAROK.filter((p) => angolElo(p.id, process.env.ELES_BUILD === '1')).map((p) => `${p.en.slice(1)}index.html`), '404.html', 'demos/adatgyujto/index.html', 'demos/kezikonyv/index.html', 'demos/lapszabaszat/index.html', 'demos/tudaslap/index.html', 'demos/termekoldal-ellenorzo/index.html']) {
   const html = read(path.join(dist, page))
   if (html) mustInclude(page, html, 'data-jel-fej')
 }
@@ -142,7 +143,15 @@ if (mainHtml) {
 }
 
 // The module scripts of every built page equal the expected set (scripts/lib/modul-szkriptek.mjs), and no standalone module became a shared chunk.
-if (fs.existsSync(dist)) errors.push(...ellenorizModulSzkriptek(dist), ...ellenorizChunkok(dist))
+// The live build (ELES_BUILD=1) leaves out the English pages the owner has not approved (ANGOL_ELES): those pages are not expected, and the English pages count as a language of their own
+// (one copy of each standalone script) only when the three app pages are all in, since the standalone scripts are spread over them.
+if (fs.existsSync(dist)) {
+  const ELES = process.env.ELES_BUILD === '1'
+  const nincs = new Set(PAROK.filter((p) => !angolElo(p.id, ELES)).map((p) => `${p.en.slice(1)}index.html`))
+  const vart = new Map([...VART_MODULOK].filter(([rel]) => !nincs.has(rel)))
+  const teljesAngol = ['fooldal', 'munkaim', 'csomagok'].every((id) => angolElo(id, ELES))
+  errors.push(...ellenorizModulSzkriptek(dist, vart), ...ellenorizChunkok(dist, undefined, teljesAngol ? 2 : 1 + (PAROK.some((p) => angolElo(p.id, ELES)) ? 1 : 0)), ...ellenorizNyelviModulok(dist, undefined, teljesAngol ? ['hu', 'en'] : ['hu']))
+}
 
 if (errors.length > 0) {
   console.error('Static pages check failed:\n')

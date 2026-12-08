@@ -1,6 +1,6 @@
-import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Beallitas, BezarOk, Vilag } from '../src/vilag/tipusok'
+import { vilagFajl } from './vilag-fajl'
 
 // Keyboard focus inside the 3D world dialog while it loads and after loading finishes (src/vilag/index.ts, src/vilag/hud.ts).
 //
@@ -30,11 +30,7 @@ const NYITO = '.al-marka' // the bar's name link (the subpages wear the world's 
 const nyito = (page: Page) => page.locator(NYITO)
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Térbeli nézet' })
 
-function vilagUrl(): string {
-  const fajlok = fs.readdirSync('dist/vilag').filter((f) => /^vilag-[\w-]+\.js$/.test(f))
-  expect(fajlok, 'exactly one world file in dist/vilag').toHaveLength(1)
-  return `/vilag/${fajlok[0]}`
-}
+const vilagUrl = (): string => vilagFajl()
 
 /** Opens the built page and makes (does not open) the world over it, with the CI hook. */
 async function keszit(page: Page): Promise<void> {
