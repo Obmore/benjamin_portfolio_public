@@ -154,13 +154,14 @@ test('panels: the simulated-data notice of the Bemutatók ribbon is the approved
   assert.ok(!PANEL_UJ_SZOVEGEK.includes(KALAND.gepadat.szimulalt))
 })
 
-test('panels: every Ú string a panel renders is on the approval list, and no string is on both lists', () => {
+test('panels: the Ú fields of the world chapters that a panel shows are on one of the two lists, and no string is on both', () => {
   const uj = new Set(PANEL_UJ_SZOVEGEK)
+  const jovahagyott = new Set(PANEL_JOVAHAGYOTT)
   for (const s of PANEL_JOVAHAGYOTT) assert.ok(!uj.has(s), `approved and unapproved at once: ${s}`)
-  // the Ú fields of the world chapters that a panel shows: each must be on the list
+  // the strings typed for the world that a panel shows: each has a status, so a new one cannot slip in unlisted
   const k = KALAND
   for (const s of [KARTYA_SZOVEG.megallo, KARTYA_SZOVEG.bevezetoVilag, k.gepadat.mondat, k.honlap.minta, k.honlap.meretek, k.jatek.honlap.gomb, k.jatek.honlap.kep, k.jatek.honlap.sablon]) {
-    assert.ok(uj.has(s), `missing from PANEL_UJ_SZOVEGEK: ${s}`)
+    assert.ok(uj.has(s) || jovahagyott.has(s), `on neither list: ${s}`)
   }
 })
 

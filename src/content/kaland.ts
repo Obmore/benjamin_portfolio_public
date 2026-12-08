@@ -2,8 +2,8 @@
 //
 // Two kinds of string live here, marked as follows:
 //   J  approved wording of the live site: IMPORTED from where it lives, never retyped, so the world and the page cannot drift apart.
-//   Ú  a proposal, [copy: owner]: the owner has not approved it. The world's bundle: the home page links it; the Ú strings are proposals the owner approves
-//      before the site's production switch.
+//   Ú  wording typed here for the world (a proposal when it is written). Whether the owner has approved it is the list PANEL_UJ_SZOVEGEK in panelek.ts: empty since 2026-12-08, when he approved the
+//      strings that were on it word for word. New or changed Ú wording goes on that list first and waits there for his approval. The world's bundle: the home page links it.
 // A number that is data is never typed in a sentence: the readouts, the shift's clock times and the twin's range sentence are functions of src/content/mintak.ts.
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
 import { JEL } from './fooldal.ts'

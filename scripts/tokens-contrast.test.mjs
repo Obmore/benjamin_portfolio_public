@@ -58,6 +58,9 @@ const JEL_PAIRS = [
   ['link blue as text on paper', 'kezel', 'papir', 4.5],
   ['link blue as text on the light sheet', 'kezel', 'lap', 4.5],
   ['the signal button: its text on the signal pen', 'jel-tinta', 'jel', 4.5],
+  ['signal pen as small text on paper (the kicker, the stops\' numbers)', 'jel-szoveg', 'papir', 4.5],
+  ['signal pen as small text on the second paper', 'jel-szoveg', 'papir-2', 4.5],
+  ['signal pen as small text on the light sheet', 'jel-szoveg', 'lap', 4.5],
   ['signal pen on paper', 'jel', 'papir', 3],
   ['signal pen on the light sheet', 'jel', 'lap', 3],
   ['blue pen on paper', 'kezel', 'papir', 3],
@@ -100,28 +103,28 @@ forPalettes((palette) => {
   }
 })
 
-// ---- The palettes: exactly these eleven values per theme, in the stored-choice rule. Cianotípia is the owner's
+// ---- The palettes: exactly these twelve values per theme, in the stored-choice rule. Cianotípia is the owner's
 // choice of 2026-11-30 (replacing Grafit) and keeps its values; Aranypor (the default) and Smaragd are the 2026-12-02 additions. The dark --lap of Cianotípia is #16253B so the
 // separation test below keeps its bound. ----
 const PALETTE_ERTEKEK = {
   aranypor: {
-    light: { papir: '#f5f0e5', 'papir-2': '#ece5d6', lap: '#fbf8f0', oldal: '#dcd2bc', tinta: '#1d170e', 'tinta-halk': '#5a5140', jel: '#a06a00', 'jel-forro': '#b5790a', 'jel-tinta': '#ffffff', kezel: '#1d4fa8', be: '#0b7a5a' },
-    dark: { papir: '#0c0a08', 'papir-2': '#15110c', lap: '#282015', oldal: '#3e301e', tinta: '#f4ecdd', 'tinta-halk': '#bbaf99', jel: '#f2b84b', 'jel-forro': '#ffd98a', 'jel-tinta': '#1e1405', kezel: '#9cc4f5', be: '#7bd8b0' },
+    light: { papir: '#f5f0e5', 'papir-2': '#ece5d6', lap: '#fbf8f0', oldal: '#dcd2bc', tinta: '#1d170e', 'tinta-halk': '#5a5140', jel: '#a06a00', 'jel-forro': '#b5790a', 'jel-szoveg': '#865903', 'jel-tinta': '#ffffff', kezel: '#1d4fa8', be: '#0b7a5a' },
+    dark: { papir: '#0c0a08', 'papir-2': '#15110c', lap: '#282015', oldal: '#3e301e', tinta: '#f4ecdd', 'tinta-halk': '#bbaf99', jel: '#f2b84b', 'jel-forro': '#ffd98a', 'jel-szoveg': '#f2b84b', 'jel-tinta': '#1e1405', kezel: '#9cc4f5', be: '#7bd8b0' },
   },
   cianotipia: {
-    light: { papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#cfd8da', tinta: '#0a1a33', 'tinta-halk': '#425268', jel: '#d2430f', 'jel-forro': '#b7580a', 'jel-tinta': '#ffffff', kezel: '#1d46b8', be: '#0b7466' },
-    dark: { papir: '#07111f', 'papir-2': '#0d1a2c', lap: '#16253b', oldal: '#22354f', tinta: '#e5eef8', 'tinta-halk': '#a8b9cf', jel: '#ff7a45', 'jel-forro': '#ffb55e', 'jel-tinta': '#1b0c06', kezel: '#86b8ff', be: '#4ed2b4' },
+    light: { papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#cfd8da', tinta: '#0a1a33', 'tinta-halk': '#425268', jel: '#d2430f', 'jel-forro': '#b7580a', 'jel-szoveg': '#aa3b16', 'jel-tinta': '#ffffff', kezel: '#1d46b8', be: '#0b7466' },
+    dark: { papir: '#07111f', 'papir-2': '#0d1a2c', lap: '#16253b', oldal: '#22354f', tinta: '#e5eef8', 'tinta-halk': '#a8b9cf', jel: '#ff7a45', 'jel-forro': '#ffb55e', 'jel-szoveg': '#ff7a45', 'jel-tinta': '#1b0c06', kezel: '#86b8ff', be: '#4ed2b4' },
   },
   smaragd: {
-    light: { papir: '#edf3ee', 'papir-2': '#e0eae3', lap: '#f8fbf9', oldal: '#cbd8cf', tinta: '#0a2018', 'tinta-halk': '#425a4e', jel: '#0b7a4a', 'jel-forro': '#0f9d6b', 'jel-tinta': '#ffffff', kezel: '#1b4fb5', be: '#0b6e80' },
-    dark: { papir: '#06100d', 'papir-2': '#0c1a15', lap: '#142921', oldal: '#22443a', tinta: '#e3f1ea', 'tinta-halk': '#9fb8ac', jel: '#3ee0a0', 'jel-forro': '#9bf5cf', 'jel-tinta': '#03150e', kezel: '#7cc4ff', be: '#b6f26b' },
+    light: { papir: '#edf3ee', 'papir-2': '#e0eae3', lap: '#f8fbf9', oldal: '#cbd8cf', tinta: '#0a2018', 'tinta-halk': '#425a4e', jel: '#0b7a4a', 'jel-forro': '#0f9d6b', 'jel-szoveg': '#0b6840', 'jel-tinta': '#ffffff', kezel: '#1b4fb5', be: '#0b6e80' },
+    dark: { papir: '#06100d', 'papir-2': '#0c1a15', lap: '#142921', oldal: '#22443a', tinta: '#e3f1ea', 'tinta-halk': '#9fb8ac', jel: '#3ee0a0', 'jel-forro': '#9bf5cf', 'jel-szoveg': '#3ee0a0', 'jel-tinta': '#03150e', kezel: '#7cc4ff', be: '#b6f26b' },
   },
 }
 forPalettes((palette) => {
   for (const theme of ['light', 'dark']) {
     test(`B1: the ${theme} block of ${palette} in jel-tokens.css holds exactly its palette`, () => {
       for (const [name, hex] of Object.entries(PALETTE_ERTEKEK[palette][theme])) assert.equal(jelToken(theme, name, palette), hex, `--${name}`)
-      assert.equal(Object.keys(PALETTE_ERTEKEK[palette][theme]).length, 11)
+      assert.equal(Object.keys(PALETTE_ERTEKEK[palette][theme]).length, 12)
     })
   }
   test(`B1: ${palette}'s dark rule carries no grain tile (a display has no fibre) and its light rule carries the tile`, () => {
@@ -263,6 +266,24 @@ forPalettes((palette) => {
 test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pair as link blue on the sheet), in both themes of every palette', () => {
   forPalettes((palette) => { for (const theme of ['light', 'dark']) assert.ok(contrast(jelToken(theme, 'lap', palette), jelToken(theme, 'kezel', palette)) >= 4.5, `${palette} ${theme}`) })
   assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
+})
+
+test('the signal pen as small text: the opening\'s kicker, the stops\' numbers and the bar\'s menu hover use --jel-szoveg (--jel is held at 3:1, for pens and large type), and in a dark theme the two are the same colour', () => {
+  const css = (file) => fs.readFileSync(path.join(root, file), 'utf8')
+  const rule = (file, selector) => {
+    const text = css(file)
+    const start = text.indexOf(selector)
+    assert.ok(start >= 0, `${selector} is in ${file}`)
+    return text.slice(start, text.indexOf('}', start))
+  }
+  assert.match(rule('src/site/fooldal/vilag-elrendezes.css', ':root.vilag-var #nyitas .kick {'), /color: var\(--jel-szoveg\);/)
+  assert.match(rule('src/site/fooldal/megallok.css', "content: '0' counter(terulet) / '';"), /color: var\(--jel-szoveg\);/)
+  assert.match(rule('src/site/vilag-fooldal/vilag-fooldal.css', "content: '0' counter(bemutato) / '';"), /color: var\(--jel-szoveg\);/)
+  assert.match(css('src/site/vilag-sav/sav.css'), /\.vsav-menu nav a:hover, \.vsav-menu nav a:focus-visible \{ color: var\(--jel-szoveg\); \}/)
+  forPalettes((palette) => {
+    assert.equal(jelToken('dark', 'jel-szoveg', palette), jelToken('dark', 'jel', palette), `${palette} dark`)
+    assert.notEqual(jelToken('light', 'jel-szoveg', palette), jelToken('light', 'jel', palette), `${palette} light: a further step than the pen`)
+  })
 })
 
 test('the demo card\'s call to action is the signal pen with its own ink (--jel-tinta on --jel, in the contrast pairs above) and keeps the blue pill rule for a link to a page of this site', () => {

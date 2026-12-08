@@ -39,7 +39,7 @@ jobs:
 
       # PREVIEW ONLY. Until the site is switched over from the private repository, this repository's Pages site is a preview on its own
       # address, not ottbenjamin.hu: it must not claim the production domain (no CNAME) and must stay out of search engines.
-      # At the switch: the owner approves the strings marked Ú in src/content/kaland.ts (the world home page shows them),
+      # At the switch: the list of wording still waiting for the owner's approval, PANEL_UJ_SZOVEGEK in src/content/panelek.ts, must be empty (the world home page shows the strings marked Ú),
       # delete this step, then set the custom domain in Settings -> Pages. (Umami needs no change: src/site/meres.ts sends measurements from
       # ottbenjamin.hu and www.ottbenjamin.hu only.)
       - name: Preview only - no CNAME, no sitemap, robots.txt disallows everything

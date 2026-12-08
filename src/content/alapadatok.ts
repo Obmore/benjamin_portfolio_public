@@ -18,7 +18,7 @@ export const VALLALKOZO = {
   /** Impresszum: adószám. */
   adoszam: '90312599-1-40',
   email: 'ott.benjamin.ev@ottbenjamin.hu',
-  /** Csak a strukturált adat sameAs mezőjében; az oldalon nem jelenik meg (Benjámin, 2026-11-04). */
+  /** Csak a strukturált adat sameAs mezőjében (src/site/render.tsx); az oldalon nincs link és szöveg sem, ahogy a tapasztalat.ts is írja (Benjámin, 2026-11-04). */
   linkedin: 'https://www.linkedin.com/in/benjaminottee',
   /** Székhely az impresszum szerint. */
   szekhely: { utca: 'Kossuth utca 32.', iranyitoszam: '8944', telepules: 'Sárhida' },
