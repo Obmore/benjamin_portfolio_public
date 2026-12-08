@@ -55,7 +55,7 @@ export const KALAND = {
   fooldal: {
     gorgess: 'Görgess',
     vissza: 'Vissza a világba',
-    megallok: { nyitas: 'Nyitás' },
+    megallok: { nyitas: 'Kezdőlap' },
     /** Ú: the opening's picture (src/vilag/jelfutas.ts): the three stations' captions under it and what the probe says over each (a visual aid, aria-hidden; the H1 and the subline carry the words). */
     jelfutas: {
       cimkek: ['01 \u{b7} JEL', '02 \u{b7} ADAT', '03 \u{b7} OLDAL'] as const,
@@ -66,7 +66,7 @@ export const KALAND = {
   jatek: {
     /** The Honlap panel's sample button, original picture disclosure and block sentence. All Ú. */
     honlap: {
-      gomb: 'Mutass egy mintát',
+      gomb: 'Kérek egy mintát',
       kep: 'Az eredeti kép',
       sablon: HONLAP_BLOKK_SABLON,
       /** The block sentence: `sablon` filled with sor + 1, oszlop + 1 (rows and columns count from 1), t.x0, t.x1 - 1, t.y0, t.y1 - 1 (the first and last pixel). */

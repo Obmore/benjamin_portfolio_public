@@ -37,7 +37,7 @@ if (!LELEK?.feladat || !LELEK.amitCsinaltam || !LELEK.amitKap) throw new Error('
  */
 export const ESET = {
   /** Ú: the stop's short name in the rail and the label's lead word. */
-  megallo: 'Eset',
+  megallo: 'Példa',
   /** J: the kind of the work ("Ügyfélmunka"), the client's name as the work's facts hold it. */
   fajta: LELEK.fajta,
   cim: LELEK.nev,
@@ -95,9 +95,9 @@ export interface Terulet {
  */
 export const BIZONYITEK = {
   /** Ú: the stop's short name in the rail, its heading, and the two words over each area's lists. */
-  megallo: 'Bizonyíték',
+  megallo: 'Munkák',
   cim: 'Két terület, egy kéz.',
-  bizonyitekCimke: 'Bizonyíték',
+  bizonyitekCimke: 'Munkáim',
   jelentesCimke: 'Mit jelent Önnek',
   teruletek: TERULETEK.map((t): Terulet => {
     const [mit, jelentes] = mondatok(t.reszlet, 2)

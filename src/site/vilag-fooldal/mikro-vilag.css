@@ -216,4 +216,50 @@
       opacity: 1;
     }
   }
+
+  /* E, the Kapcsolat plate (owner 2026-12-08, "pár animáció még"; the plate itself is vilag-fooldal.css, the contact end). E1: the plate arrives in the label's own language (vilag-elrendezes.css): the pen line is drawn
+     across its top (the label's ::before, 12 steps), the heading, the reply promise and the form summary fade in one after another, 60 ms apart, and then the three keys, left to right, 160 ms linear each. The
+     promise and the keys sit inside wrappers that take no box (display: contents), which the label's own `> *` stagger cannot reach, so they are named here; the arrival runs when the label becomes the pinned one,
+     not again on a resize, and no fill is left behind. */
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-lemez][data-cimke='be'] .cmz-mondat {
+    animation: vf-cimke-blokk 0.16s linear 0.14s backwards;
+  }
+
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-lemez][data-cimke='be'] .cmz-sor {
+    animation: vf-cimke-blokk 0.16s linear 0.26s backwards;
+  }
+
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-lemez][data-cimke='be'] .cmz-linkek .lnk:nth-of-type(1) {
+    animation: vf-cimke-blokk 0.16s linear 0.32s backwards;
+  }
+
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-lemez][data-cimke='be'] .cmz-linkek .lnk:nth-of-type(2) {
+    animation: vf-cimke-blokk 0.16s linear 0.38s backwards;
+  }
+
+  /* E2, a key of the plate gives under the finger: it drops 2 px while it is pressed and comes back in two clicks (80 ms; the link keys keep the page's own 120 ms colour change, which this transition list repeats). E3, "Az elejére": its arrow steps up 3 px (two clicks, 120 ms) while the link is
+     pointed at or in focus, and back. Both are state changes of the page's own controls: nothing runs by itself. */
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-lemez][data-cimke='be'] :is(.cmz-gomb, .cmz-linkek .lnk) {
+    transition:
+      translate 0.08s steps(2, end),
+      color 0.12s linear;
+  }
+
+  :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-lemez][data-cimke='be'] :is(.cmz-gomb, .cmz-linkek .lnk):active {
+    translate: 0 2px;
+  }
+
+  .vf-fel > span {
+    transition: translate 0.12s steps(2, end);
+  }
+
+  .vf-fel:focus-visible > span {
+    translate: 0 -3px;
+  }
+
+  @media (hover: hover) {
+    .vf-fel:hover > span {
+      translate: 0 -3px;
+    }
+  }
 }
