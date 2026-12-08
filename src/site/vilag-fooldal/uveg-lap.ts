@@ -1,0 +1,27 @@
+// The label that leaves (owner pick 2026-12-08, "B Rugó"): when the pinned label gives way to the next stop's, the old one goes back into the page's flow at once (cimkek-lap.ts lerak), which on the
+// screen is a jump. Here a copy of it is kept where it stood and shrinks away in 170 ms (uveg.css `[data-szellem]`) while the new one rises. The copy is not a label of the page: it is inert and hidden
+// from assistive technology, has no ids, takes no click, and is gone when its animation ends (or after a short fallback timer). It keeps `data-cimke="be"` so that the docked label's own rules
+// give it the same face and the same inner type, and carries `data-szellem` so that code and tests that look for THE pinned label can leave it out (`:not([data-szellem])`).
+/** If `animationend` never comes (a hidden tab, an interrupted animation) the copy is removed after this long; the exit itself is 0.17 s (uveg.css). */
+const BIZTONSAGI_MS = 600
+
+export function szellem(el: HTMLElement | null): void {
+  if (!el || !el.isConnected || el.hasAttribute('data-szellem')) return
+  if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+  const doboz = el.getBoundingClientRect()
+  if (doboz.width === 0 || doboz.height === 0) return
+  const masolat = el.cloneNode(true) as HTMLElement
+  masolat.setAttribute('data-szellem', '')
+  masolat.setAttribute('aria-hidden', 'true')
+  masolat.inert = true
+  masolat.removeAttribute('id')
+  for (const x of masolat.querySelectorAll('[id]')) x.removeAttribute('id')
+  for (const x of masolat.querySelectorAll('a, button, input, select, textarea, summary, [tabindex]')) x.setAttribute('tabindex', '-1')
+  document.body.append(masolat)
+  masolat.scrollTop = el.scrollTop
+  const eltuntet = (): void => {
+    masolat.remove()
+  }
+  masolat.addEventListener('animationend', (e) => { if (e.target === masolat) eltuntet() })
+  window.setTimeout(eltuntet, BIZTONSAGI_MS)
+}

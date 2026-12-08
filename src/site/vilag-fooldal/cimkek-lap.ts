@@ -3,6 +3,7 @@
 // src/vilag/cimkek.ts `szabadTer`); the camera director (Vilag.keret) gets the rest of the screen, so the world frames the stop's object there, beside the label and never under it. While the
 // world shows the object (Beallitas.targyak hands over its screen box) the label stands level with it and a thin leader line runs to it. Every other label stays in the flow, faded out but
 // focusable (focusing one scrolls the page to its stop, and the stop becomes the current one). A stop without a label (the opening) gives the world the whole screen.
+import { szellem } from './uveg-lap.ts'
 import { SZABAD_MIN, elonyOldal, szabadTer, zonaHely, type CimkeHely, type Doboz, type Keret } from '../../vilag/cimkek.ts'
 import type { TargyHely } from '../../vilag/tipusok.ts'
 
@@ -226,6 +227,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       return
     }
     if (emelt !== el) {
+      szellem(emelt) // the label that leaves keeps a copy of itself where it stood and shrinks away while the new one rises (uveg-lap.ts)
       lerak()
       emelt = el
       ro?.observe(el)

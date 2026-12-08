@@ -1619,10 +1619,11 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     hiba = hiba ?? 'destroyed'
   }
 
-  function szinFrissit(): void {
+  /** The tokens changed: the scenes ease to them, or with `azonnal` (a view transition that turns the theme as a circle, tema-atmenet.ts, shows the new picture as it grows) stand in them at once. */
+  function szinFrissit(azonnal = false): void {
     if (megsemmisitve || !gl) return // before the context exists the first read (at preparing) already sees the current tokens
     const uj = szinekOlvas(root)
-    if (rm.matches) {
+    if (rm.matches || azonnal) {
       szinek = uj
       szinCel = null
     } else {

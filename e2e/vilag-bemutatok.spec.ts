@@ -8,7 +8,7 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 // e2e/vilag-eset.spec.ts. Chromium on SwiftShader, the world admitted through the CI hook. Geometry is tested with numbers, never with pixels.
 test.describe.configure({ timeout: 600_000 })
 
-const CIMKE = '.vf-cimke[data-cimke="be"]'
+const CIMKE = '.vf-cimke[data-cimke="be"]:not([data-szellem])'
 const GOMBOK = '#vilag-bemutatok .vf-szakasz-gomb'
 
 async function vilagNyit(page: Page): Promise<void> {

@@ -39,7 +39,7 @@ const nyitasEsSav = (page: Page) =>
       for (const r of rg.getClientRects()) if (r.width > 1 && r.height > 1) sorok.push(dob(r))
     }
     const sav = [...document.querySelectorAll<HTMLElement>('.vsav-marka, .vsav-sima, .vsav-kulcs, .vsav-menu nav a')].map((e) => dob(e.getBoundingClientRect()))
-    const label = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]')
+    const label = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]:not([data-szellem])')
     return {
       lathato: parseFloat(getComputedStyle(be).opacity),
       sorok,
@@ -101,7 +101,7 @@ test('opening words: whole at the top, gone before the bar and before the Bemuta
     // the column's closing sentence has even lines (the "Csomagok és árak" link is a 44 px inline box: it used to stretch the line it stood on and leave a gap in the middle of the paragraph);
     // the link has its own row under the last line and keeps its touch height
     const zaro = await page.evaluate(() => {
-      const bek = [...document.querySelectorAll<HTMLElement>('.vf-cimke[data-cimke="be"] .vf-jegyzet')].find((e) => e.querySelector(':scope > .tlnk'))
+      const bek = [...document.querySelectorAll<HTMLElement>('.vf-cimke[data-cimke="be"]:not([data-szellem]) .vf-jegyzet')].find((e) => e.querySelector(':scope > .tlnk'))
       if (!bek) return null
       const felsok: number[] = []
       let utolsoAlja = 0
@@ -149,7 +149,7 @@ const jeloloAllapot = (page: Page) =>
         oldal: e.dataset.oldal ?? '',
         tav: e.style.getPropertyValue('--vf-tavolsag'),
       }))
-    const label = document.querySelector('.vf-cimke[data-cimke="be"]')
+    const label = document.querySelector('.vf-cimke[data-cimke="be"]:not([data-szellem])')
     const lr = label ? dob(label) : null
     const utk: string[] = []
     for (let i = 0; i < m.length; i++) {

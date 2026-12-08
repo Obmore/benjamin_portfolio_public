@@ -1,6 +1,6 @@
 /* Page turn: cross-document View Transitions. Verified in Chromium; Safari 18.2+ supports them but is not tested here;
    Firefox navigates without the effect. The old sheet fades out while sliding left, then the new one fades in from the
-   right (strictly sequential, no double exposure). The 28 px offset is just enough to read as a turn and stays well
+   right (nearly sequential: the new one starts when the old is a fifth visible; the first rule pair is the version without spring easing, the @supports block at the end the one that is used). The 28 px offset is just enough to read as a turn and stays well
    inside the narrowest viewport (320 px), so no edge strip opens. The page colour sits behind the snapshots so the
    empty mid-moment shows paper, not the bare canvas (keret.css sets that colour and the named header, which keeps its place).
    Imported by src/site/keret.css, the shared layer of every page. The opt-in itself (`@view-transition { navigation: auto }`) is NOT here: it is inline in the <head>
@@ -17,4 +17,13 @@
      320 ms as the page turn. The rule lives here because the pseudo-elements of a cross-document transition belong to the new page. */
   ::view-transition-old(vilag) { animation: vilag-ki 320ms cubic-bezier(0.65, 0, 0.35, 1) both; }
   @keyframes vilag-ki { to { opacity: 0; transform: scale(1.08); } }
+  /* The new sheet arrives on a spring (owner pick 2026-12-08, "B Rugó"): the old one is out in 200 ms, the new one starts at 140 ms (the old is a fifth visible by then) and rises from the same 28 px
+     offset in 520 ms on a damped spring of ratio .74 that overshoots by 3 % (--rugo, shared with the world's label, src/site/vilag-fooldal/uveg.css). Where linear() is not known the sequential turn above stays. */
+  @supports (animation-timing-function: linear(0, 1)) {
+    :root { --rugo: linear(0, .093, .288, .501, .688, .83, .928, .987, 1.018, 1.03, 1.031, 1.026, 1.02, 1.013, 1.008, 1.004, 1.001, 1, .999, .999, .999, .999, .999, 1, 1, 1, 1, 1, 1); }
+    ::view-transition-old(root) { animation: lap-ki-rugo 200ms cubic-bezier(0.4, 0, 1, 1) both; }
+    ::view-transition-new(root) { animation: lap-be-rugo 520ms var(--rugo) 140ms both; }
+    @keyframes lap-ki-rugo { to { opacity: 0; transform: translateX(-18px); } }
+    @keyframes lap-be-rugo { from { opacity: 0; transform: translateX(28px); } }
+  }
 }

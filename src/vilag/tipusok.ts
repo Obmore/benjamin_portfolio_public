@@ -169,9 +169,9 @@ export interface Vilag {
   keret(d: { x0: number; y0: number; x1: number; y1: number } | null, mod?: { azonnal?: boolean; kilog?: boolean }): void
   /**
    * The page's palette or theme changed: reads the token colours again (--jel, --jel-forro, --papir, --tinta-halk of the world's root) and eases the scenes to them in about
-   * half a second (at once under reduced motion). Cheap and safe to call at any time, also before the world is prepared.
+   * half a second (at once under reduced motion, and with `azonnal`: the theme's circle reveal shows the new picture as it grows). Cheap and safe to call at any time, also before the world is prepared.
    */
-  szinFrissit(): void
+  szinFrissit(azonnal?: boolean): void
   /** A copy of the current state (the CI reads it; nothing is global). */
   allapot(): Allapot
   /** The "Mérés" key: the median synchronous GPU cost of one frame for eight fixed configurations, as printed lines. A few seconds; the review build calls it, the visitor never does. */
