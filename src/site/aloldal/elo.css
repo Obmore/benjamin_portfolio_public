@@ -6,9 +6,12 @@
 /* the page stands over the world (its canvas is a fixed layer under the page, src/vilag background mode) */
 .al-vilag-var .page.al { position: relative; z-index: 1; }
 
-/* the bar stays at the top, so the world's pause is always at hand; an anchor lands under it */
-html.al-vilag-var { scroll-padding-top: 88px; }
-.al-vilag-var .al .fejlec.al-sav { position: sticky; top: 0; background: var(--papir); box-shadow: 0 1px 0 var(--oldal); }
+/* from 727 px the bar stays at the top, so the world's pause is always at hand, and an anchor lands under it; on a phone it scrolls away with the page (the reading room is worth more there,
+   and the pause is one swipe up) */
+@media (min-width: 727px) {
+  html.al-vilag-var { scroll-padding-top: 88px; }
+  .al-vilag-var .al .fejlec.al-sav { position: sticky; top: 0; background: var(--papir); box-shadow: 0 1px 0 var(--oldal); }
+}
 
 /* the "Mozgás" key (WCAG 2.2.2): the "Téma" key's pill (src/site/aloldal/aloldal.css) with the home bar's state dot (src/site/vilag-sav/sav.css), only in the world's layout. Its own class, not
    .tkey: the theme menu wires the first .tkey of the page. */
@@ -19,9 +22,19 @@ html.al-vilag-var { scroll-padding-top: 88px; }
 .al .al-sav .alv-mozgas:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--kezel) 14%, var(--papir)); }
 .jel-oldal .al-sav .alv-mozgas:focus-visible { z-index: 3; border-radius: 999px; }
 @media (prefers-reduced-motion: no-preference) { .al .al-sav .alv-mozgas:active { transform: translateY(2px); } }
-.alv-mozgas::before { content: ""; flex: none; width: 6.4px; height: 6.4px; margin-inline-end: 8.8px; border-radius: 50%; background: var(--tinta-halk); }
-.alv-mozgas[aria-checked="true"]::before { background: var(--be); }
+/* the state is the dot's shape as well as its colour (filled: on, a ring: off), so the key still says it where the be/ki word gives way on a phone */
+.alv-mozgas::before { content: ""; flex: none; box-sizing: border-box; width: 6.4px; height: 6.4px; margin-inline-end: 8.8px; border: 1.2px solid var(--tinta-halk); border-radius: 50%; }
+.alv-mozgas[aria-checked="true"]::before { border-color: var(--be); background: var(--be); }
 .alv-szo { margin-inline-start: .4em; color: var(--tinta-halk); }
+/* a phone: the name and both keys share the bar's first row (the links are the second one): the "Téma" key is its swatch alone (its accessible name is its aria-label, as on the plain pages
+   below 390 px), and the pause key keeps its word and dot without be/ki (its accessible state is aria-checked) */
+@media (max-width: 429px) {
+  .al-vilag-var .al .al-sav .tkey { width: 44px; padding: 0; justify-content: center; }
+  .al-vilag-var .al .al-sav .tk-l, .al-vilag-var .alv-szo { display: none; }
+  .al-vilag-var .al .al-sav .tmenu-sw { margin-inline-end: 0; }
+  .al-vilag-var .al .al-sav .alv-mozgas { padding-inline: 10px 12px; }
+}
+@media (max-width: 359px) { .al-vilag-var .al .al-sav .alv-mozgas { letter-spacing: .06em; } }
 
 /* below 1100 px each stop that lights a node has a window onto the world above it: its top margin, where no block of the page is painted (the page sheet paints its blocks) */
 @media (max-width: 1099px) {

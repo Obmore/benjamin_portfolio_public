@@ -201,9 +201,14 @@ test.describe('a phone (390 x 844, touch)', () => {
     await page.goto(OLDAL)
     await vilagNyitva(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    // the bar's row holds the name and both keys
-    const sav = await page.locator('.al-sav').evaluate((el) => Array.from(el.querySelectorAll<HTMLElement>('.al-marka, [data-alv-mozgas], .tkey')).map((k) => k.getBoundingClientRect().right))
-    for (const r of sav) expect(r).toBeLessThanOrEqual(390)
+    // the bar's first row holds the name and both keys (the "Téma" key as its swatch, the pause key without be/ki), and the bar scrolls away with the page
+    const sav = await page.locator('.al-sav').evaluate((el) => Array.from(el.querySelectorAll<HTMLElement>('.al-marka, [data-alv-mozgas], .tkey')).map((k) => k.getBoundingClientRect()))
+    for (const r of sav) {
+      expect(r.right).toBeLessThanOrEqual(390)
+      expect(r.top).toBe(sav[0].top)
+    }
+    await expect(page.locator('[data-alv-mozgas] .alv-szo')).toBeHidden()
+    await expect(page.locator('.al-sav')).toHaveCSS('position', 'relative')
 
     const elso = page.locator('[data-al-megallo="2"]')
     const ablak = await elso.evaluate((el) => parseFloat(getComputedStyle(el).marginTop))

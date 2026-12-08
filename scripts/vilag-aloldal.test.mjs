@@ -71,7 +71,7 @@ test('the world\'s layout never reaches the still page: every rule of the shared
   const szelektorok = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((s) => s && !s.startsWith('@'))
   assert.ok(szelektorok.length > 5)
   for (const s of szelektorok) for (const egy of lista(s)) assert.ok(/al-vilag-var|alv-mozgas|alv-szo/.test(egy), egy)
-  assert.ok(css.includes('.al .al-sav .alv-mozgas { display: none; }'), 'the key is hidden on the still page')
+  assert.match(css, /(?:^|\n)\.al \.al-sav \.alv-mozgas \{[^}]*\bdisplay: none;/, 'the key is hidden on the still page')
   // the page sheet's own world rules
   const lap = (await olvas('src/site/csomagok.css')).replace(/\/\*[\s\S]*?\*\//g, '')
   const vilagResz = lap.slice(lap.indexOf('@media (min-width: 1100px)'))
