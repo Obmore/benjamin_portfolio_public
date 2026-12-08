@@ -1,0 +1,81 @@
+/* The hidden micro-animations the pages share (owner pick 2026-12-07 "Mind a 12, az A3 nélkül"). Imported by elemek/adatlap.css, so the home page, /megrendeles/ and /munkaim/ carry it.
+   Motion only where it is allowed: every rule is inside no-preference, and under reduced motion the page stays as it is drawn. Colours only through the tokens. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A1, the meter-drum roll of a price. src/site/elemek/porgo.ts wraps each digit of a `data-porog` amount in a `.porgo-dob` for the roll and puts the text back after it: the digit is painted
+     transparent, its drum is the span's ::before (a strip 0..9, 0..d, one digit per line; the alternative text after the slash keeps the strip from assistive technology), which moves up one line per
+     step and stops on the digit. The rightmost drum starts first, each one to its left 40 ms later (--d), 300 ms each, 10 + d steps (--k). The drum is the digit's own line box, so nothing around it moves. */
+  [data-porog='fut'] {
+    white-space: nowrap;
+  }
+
+  .porgo-dob {
+    position: relative;
+    display: inline-block;
+    clip-path: inset(0);
+    -webkit-text-fill-color: transparent;
+  }
+
+  .porgo-dob::before {
+    content: attr(data-szalag);
+    content: attr(data-szalag) / '';
+    position: absolute;
+    inset-inline: -0.5em;
+    inset-block-start: 0;
+    white-space: pre;
+    text-align: center;
+    line-height: var(--porgo-sor);
+    -webkit-text-fill-color: currentColor;
+    animation: porgo-dob 0.3s steps(var(--k), end) calc(var(--d) * 40ms) both;
+  }
+
+  @keyframes porgo-dob {
+    to {
+      translate: 0 calc(var(--k) * var(--porgo-sor) * -1);
+    }
+  }
+
+  /* C1, the amber pill's knob: while the pill is pressed, its arrow disc turns 45 degrees in three clicks (120 ms), like a rotary switch, and turns back when it is let go. The home page's pills:
+     the opening's main key (world mode) and the stops' pills (both modes). */
+  #nyitas .acts-gomb .jp-nyil,
+  .vf-cta .vf-cta-nyil {
+    transition: rotate 0.12s steps(3, end);
+  }
+
+  #nyitas .acts-gomb:active .jp-nyil,
+  .vf-cta:active .vf-cta-nyil {
+    rotate: 45deg;
+  }
+
+  /* C3, the copy sign (Cimmezo.tsx, two squares): on a successful copy the front square slides onto the back one (160 ms), so the sign is one sheet while the answer holds, and slides back when the
+     answer is taken back. The error answer leaves the sign as it is. */
+  .cmz-jel i:last-child {
+    transition: translate 0.16s linear;
+  }
+
+  .cmz[data-st='kesz'] .cmz-jel i:last-child {
+    translate: -4px -4px;
+  }
+
+  /* C4, a form field takes the pen (Urlap.tsx): on focus a 3 px line in the signal colour draws along the inside of the field's bottom edge from the left (160 ms, eight steps); it goes at once with the
+     focus. The label is the field's box (the field is its last child), so the line stands on the field's own bottom border. */
+  .urlap-mezo {
+    position: relative;
+  }
+
+  .urlap-mezo::after {
+    content: '';
+    position: absolute;
+    inset-inline: 1.5px;
+    inset-block-end: 1.5px;
+    height: 3px;
+    background: var(--jel);
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .urlap-mezo:focus-within::after {
+    clip-path: inset(0);
+    transition: clip-path 0.16s steps(8, end);
+  }
+}

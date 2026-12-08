@@ -53,7 +53,7 @@ export function BemutatoKartyak() {
                       <span className="bk-cimke">{T.ar}</span>
                       {ar.fajta === 'ertek' ? (
                         <span>
-                          {huf(ar.ertek.osszeg)}
+                          <span data-porog="">{huf(ar.ertek.osszeg)}</span>
                           {ar.ertek.utotag} <span className="bk-afa">{AFA}</span>
                         </span>
                       ) : ar.fajta === 'helyorzo' ? (

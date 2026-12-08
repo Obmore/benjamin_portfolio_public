@@ -15,6 +15,7 @@ import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMega
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
+import mikroVilagCss from './mikro-vilag.css?inline'
 
 interface VilagModul {
   keszit: (beallitas: Beallitas) => Vilag
@@ -405,7 +406,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     }
     stilus = document.createElement('style')
     stilus.setAttribute('data-vilag-fooldal-stilus', '')
-    stilus.textContent = vilagFooldalCss
+    // the world's own paint, then its hidden micro-animations (mikro-vilag.css: motion only, all of it under no-preference)
+    stilus.textContent = vilagFooldalCss + mikroVilagCss
     document.body.append(stilus)
 
     root.classList.add('vilag-fooldal')
