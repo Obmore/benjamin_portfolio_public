@@ -190,6 +190,9 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
    * the frame as it is now in fractions of the canvas, eased toward it; and the framing and the aspect the last frame was drawn with.
    */
   let keretPx: Doboz | null = null
+  /** The area may run past the canvas edges (Vilag.keret `mod.kilog`), and the next frame takes it at once (`mod.azonnal`). */
+  let keretKilog = false
+  let keretAzonnal = false
   const keretMost: Doboz = { x0: 0, y0: 0, x1: 1, y1: 1 }
   let keretKi: Keretezes = TELJES_KERET
   let aspKi = 1
@@ -409,7 +412,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     // Bizalom's line has one node per step of the label's "Hogyan megy" row (scripts/vilag-bizalom.test.mjs keeps the two equal)
     const munkaK = new Kepzes(g, munkaD, kp)
     munkaK.csoportSuly = munkaSuly
-    bizalomD = bizalomAdat(BIZALOM_LEPESEK)
+    bizalomD = bizalomAdat(beallitas.csomopontok ?? BIZALOM_LEPESEK)
     const bizalomK = new Kepzes(g, bizalomD, kp)
     // the same eased brightness per group serves both marker stops (only one of the two scenes is the current one, and the page clears its pointing when the stop changes); the Bizalom line's own group keeps full light
     bizalomK.csoportSuly = bizalomSuly
@@ -986,22 +989,32 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     return mozog
   }
 
-  /** The frame the page's free area asks for, in fractions of the canvas as it is now; the whole canvas when there is none, before the canvas has a size, or when the area is under a tenth of it. */
+  /**
+   * The frame the page's free area asks for, in fractions of the canvas as it is now; the whole canvas when there is none, before the canvas has a size, or when the area is under a tenth of it.
+   * Cut to the canvas, unless the page let it run past the edges (`keretKilog`): then kept as it is, within two canvases of the screen, even wholly off the screen (a window of the page that has
+   * scrolled away keeps its picture with it, instead of the picture jumping to the whole canvas).
+   */
   function keretCel(): Doboz {
     const sw = root.clientWidth
     const sh = root.clientHeight
     const d = keretPx
-    if (!d || sw < 1 || sh < 1) return { x0: 0, y0: 0, x1: 1, y1: 1 }
-    const f = { x0: korl(d.x0 / sw, 0, 1), y0: korl(d.y0 / sh, 0, 1), x1: korl(d.x1 / sw, 0, 1), y1: korl(d.y1 / sh, 0, 1) }
-    return f.x1 - f.x0 >= 0.1 && f.y1 - f.y0 >= 0.1 ? f : { x0: 0, y0: 0, x1: 1, y1: 1 }
+    const teljes = { x0: 0, y0: 0, x1: 1, y1: 1 }
+    if (!d || sw < 1 || sh < 1) return teljes
+    const f = keretKilog
+      ? { x0: korl(d.x0 / sw, -2, 3), y0: korl(d.y0 / sh, -2, 3), x1: korl(d.x1 / sw, -2, 3), y1: korl(d.y1 / sh, -2, 3) }
+      : { x0: korl(d.x0 / sw, 0, 1), y0: korl(d.y0 / sh, 0, 1), x1: korl(d.x1 / sw, 0, 1), y1: korl(d.y1 / sh, 0, 1) }
+    return f.x1 - f.x0 >= 0.1 && f.y1 - f.y0 >= 0.1 ? f : teljes
   }
 
-  /** The page's free area (CSS px of the viewport), or null for the whole canvas. */
-  function keretAllit(d: Doboz | null): void {
+  /** The page's free area (CSS px of the viewport), or null for the whole canvas; `mod` as Vilag.keret says. */
+  function keretAllit(d: Doboz | null, mod?: { azonnal?: boolean; kilog?: boolean }): void {
     const uj = d ? { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 } : null
     const regi = keretPx
-    if (uj === regi || (uj && regi && uj.x0 === regi.x0 && uj.y0 === regi.y0 && uj.x1 === regi.x1 && uj.y1 === regi.y1)) return
+    const kilog = mod?.kilog === true
+    if (kilog === keretKilog && (uj === regi || (uj && regi && uj.x0 === regi.x0 && uj.y0 === regi.y0 && uj.x1 === regi.x1 && uj.y1 === regi.y1))) return
     keretPx = uj
+    keretKilog = kilog
+    if (mod?.azonnal === true) keretAzonnal = true
     keres()
   }
 
@@ -1019,7 +1032,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     giris = still ? 1 : Math.min(1, giris + dt / 0.9)
     const mozog = halado.lep(dt, still) || giris < 1
     // the camera director's frame eases toward the area the page keeps free, at once while the world is still
-    const keretMozog = keretLep(still ? Infinity : dt)
+    const keretMozog = keretLep(still || keretAzonnal ? Infinity : dt)
+    keretAzonnal = false
     const munkaMozog = munkaSulyLep(still ? Infinity : dt)
     if (burstT0 !== null) {
       burst = still ? 0 : burstErtek((now - burstT0) / 1000)

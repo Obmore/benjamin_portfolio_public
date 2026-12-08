@@ -1,8 +1,7 @@
 // Controller for the home page's 3D world mode: injects the world-mode styles, reveals the world-only chapter stops,
 // loads the world engine as a fixed backdrop (`hatter: true`), drives the camera from native page scroll, and falls back
 // cleanly to the plain home page when asked or when the world cannot run.
-import vilagUrl from 'virtual:vilag-url'
-import type { Beallitas, Vilag } from '../../vilag/tipusok.ts'
+import type { Vilag } from '../../vilag/tipusok.ts'
 import { kovesdARendszert, temaValtott, type Tema } from '../tema-tar.ts'
 import { savEpit } from '../vilag-sav/sav.ts'
 import type { Sav } from '../vilag-sav/tipusok.ts'
@@ -14,12 +13,9 @@ import type { Doboz } from '../../vilag/cimkek.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
+import { modulBetolt } from './modul-betolt.ts'
 import vilagFooldalCss from './vilag-fooldal.css?inline'
 import mikroVilagCss from './mikro-vilag.css?inline'
-
-interface VilagModul {
-  keszit: (beallitas: Beallitas) => Vilag
-}
 
 export interface VilagFooldal {
   megallok(): readonly { id: MegalloId; cim: string; fejezet?: string }[]
@@ -60,22 +56,6 @@ function csendben(fn: () => void): void {
     fn()
   } catch {
     /* the page carries on */
-  }
-}
-
-async function modulBetolt(signal: AbortSignal): Promise<VilagModul> {
-  if (import.meta.env.DEV) {
-    return (await import(/* @vite-ignore */ vilagUrl)) as VilagModul
-  }
-  // the signal aborts the download when the page goes plain (the deadline, the visitor's key, an error), so a stuck request does not linger
-  const res = await fetch(vilagUrl, { signal })
-  if (!res.ok) throw new Error(`vilag: ${res.status}`)
-  const szoveg = await res.text()
-  const blobUrl = URL.createObjectURL(new Blob([szoveg], { type: 'text/javascript' }))
-  try {
-    return (await import(/* @vite-ignore */ blobUrl)) as VilagModul
-  } finally {
-    URL.revokeObjectURL(blobUrl)
   }
 }
 

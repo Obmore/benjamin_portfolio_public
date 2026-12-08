@@ -17,7 +17,7 @@ export const VART_MODULOK = new Map([
 
 // Standalone modules (src/site/<name>-futtat.ts, started by a loader as a script of their own): each is bundled once, as `<name>-futtat-<hash>.js`, and never as a shared chunk named after the module.
 // A module shared by page entries would become a chunk with a script tag in every page that uses it; the pages' script lists above are fixed.
-export const ONALLO_MODULOK = ['horgony', 'masolo', 'meres', 'rollin', 'retegek', 'mikro']
+export const ONALLO_MODULOK = ['horgony', 'masolo', 'meres', 'rollin', 'retegek', 'mikro', 'vilag-aloldal']
 // Chunks that only exist when a module is shared or dynamically imported across entries.
 const TILOS_CHUNKOK = [/^preload-helper(?:-|\.)/, /^rolldown-runtime(?:-|\.)/]
 

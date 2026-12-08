@@ -19,6 +19,8 @@ import { AFA, ErtekJel, arakkal, huf, mailto, useEpites } from '../util'
 // The offer page (/megrendeles/) on the shared layer of the new system: the page header in the legal form, four record panels (src/site/elemek/Adatlap.tsx), each beside
 // what the plate does not state, the price table with its foot, and the shared contact end. The four offer pages that used to stand beside it are merged into the panels
 // (their old addresses are redirect stubs, src/content/atiranyitasok.ts). The page takes the world's look (src/site/aloldal/aloldal.css): its head holds the Bizalom stop's rail, whose markers are the page's jump links.
+// The live world behind it (owner pick 2026-12-08, concept B "Olvasó út", src/site/vilag-aloldal/): `data-al-vilag` names the page's world, and each `data-al-megallo` is a stop of the reading route
+// with the number of the line's node it lights (the rail's order: the four packages, "További szolgáltatások", "Kapcsolat"; empty: the page's head, where the rail itself stands over the line).
 
 /** Which row link a package carries: the segment's second link, or its demo (a local demo only when its folder is in the build). */
 const BELEPOK: { adat: Szegmens; link: 'masodlagos' | 'demo' }[] = [
@@ -53,7 +55,7 @@ function Lista({ elemek }: { elemek: (string | { kerdes: string } | null)[] }) {
   )
 }
 
-function Csomag({ adat, link }: { adat: Szegmens; link: 'masodlagos' | 'demo' }) {
+function Csomag({ adat, link, resz }: { adat: Szegmens; link: 'masodlagos' | 'demo'; resz: number }) {
   const { demok } = useEpites()
   const id: SzegmensId = adat.id
   const { belepo, hos, lepcsok, demo } = adat
@@ -76,7 +78,7 @@ function Csomag({ adat, link }: { adat: Szegmens; link: 'masodlagos' | 'demo' })
   // The long accessible name only where the visible text differs from the demo's own title: the segment's second link that points at the demo's own address.
   const hosszuNev = link === 'masodlagos' && sorLink !== null && sorLink.demo && demo && sorLink.felirat !== demo.cim ? `${sorLink.felirat} – ${demo.cim}` : undefined
   return (
-    <div className="in cs-sor">
+    <div className="in cs-sor" data-al-megallo={resz}>
       <div className="cs-par">
         <Adatlap
           id={`szolgaltatas-${id}`}
@@ -261,10 +263,10 @@ export function Csomagok() {
     { felirat: JEL.nav.kapcsolat, cel: 'kapcsolat' },
   ]
   return (
-    <div className="page al" id="top">
-      <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'csomagok', sajatKapcsolat: true }} />
+    <div className="page al" id="top" data-al-vilag="csomagok">
+      <JelFejlec keret={{ oldal: 'aloldal', nyelv: 'hu', aktualis: 'csomagok', sajatKapcsolat: true, vilag: true }} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
-        <section className="ph" aria-labelledby="h1">
+        <section className="ph" aria-labelledby="h1" data-al-megallo="">
           <div className="in">
             <h1 className="ph-h1" id="h1">
               {CSOMAGOK_OLDAL.cim}
@@ -281,12 +283,12 @@ export function Csomagok() {
             </h2>
             <p className="cs-mondat">{CSOMAGOK_OLDAL.belepokMondat}</p>
           </div>
-          {BELEPOK.map(({ adat, link }) => (
-            <Csomag key={adat.id} adat={adat} link={link} />
+          {BELEPOK.map(({ adat, link }, i) => (
+            <Csomag key={adat.id} adat={adat} link={link} resz={i} />
           ))}
         </section>
 
-        <section className="cs-sec" id="egyeb-szolgaltatasok" aria-labelledby="tovabbi-cim">
+        <section className="cs-sec" id="egyeb-szolgaltatasok" aria-labelledby="tovabbi-cim" data-al-megallo={BELEPOK.length}>
           <div className="in">
             <h2 className="h2" id="tovabbi-cim">
               {CSOMAGOK_OLDAL.tovabbiCim}
@@ -306,7 +308,7 @@ export function Csomagok() {
           </div>
         </section>
 
-        <section className="cs-sec cs-kapcs" id="kapcsolat" aria-labelledby="h-kapcsolat">
+        <section className="cs-sec cs-kapcs" id="kapcsolat" aria-labelledby="h-kapcsolat" data-al-megallo={BELEPOK.length + 1}>
           <div className="in">
             <h2 className="h2" id="h-kapcsolat">
               {K.cim}

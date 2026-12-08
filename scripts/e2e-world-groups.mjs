@@ -35,7 +35,7 @@ export const WORLD_GROUPS = {
     'e2e/vilag-telefon.spec.ts',
   ],
   3: ['e2e/vilag-jelolok-bizalom.spec.ts', 'e2e/vilag-sav.spec.ts', 'e2e/vilag-kapcsolat.spec.ts', 'e2e/vilag-apro.spec.ts', 'e2e/vilag-mikro.spec.ts'],
-  4: ['e2e/vilag-jelolok.spec.ts', 'e2e/vilag.spec.ts', 'e2e/vilag-folyam.spec.ts'],
+  4: ['e2e/vilag-jelolok.spec.ts', 'e2e/vilag.spec.ts', 'e2e/vilag-folyam.spec.ts', 'e2e/vilag-aloldal.spec.ts'],
   5: [
     'e2e/vilag-bemutatok.spec.ts',
     'e2e/vilag-eset.spec.ts',
