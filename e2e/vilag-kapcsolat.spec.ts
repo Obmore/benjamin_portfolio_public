@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
-// Concept B "Jelölők a világban" (owner pick 2026-12-07), fifth step: the Kapcsolat stop. Its label stays in the band under the address the world draws (`data-cimke-alul`, no docked column and no markers:
-// the address is already the world's own object), but it is no longer a fixed 640 px box with 18 px type: the width and the type follow the screen as at the other stops, the heading takes one line when the window is wide (two at
-// 1280 px) and nothing scrolls inside. One world load; the geometry is read at two sizes (1280 x 720 is the tightest), as in e2e/vilag-jelolok.spec.ts. Chromium on SwiftShader, the world admitted through the CI hook.
-// The address field, the copy key and the form are tested in the plain-page and contact specs. Geometry is tested with numbers, never with pixels.
+// The Kapcsolat stop (concept B, step 5, then the owner's pick "Egy lemez" of 2026-12-07 after "the end is still not good"). Its label is the contact end's GROUND PLATE: full width, flush with the bottom of the window (so
+// the world frames the address above it), the same ground and the same text column as the footer, which it goes on into at the end of the page. The address field is out of sight (the drawn address and the footer's imprint
+// line are the two places the address stands), the copy key and the two mail links are one row of keys at the right, the heading, the reply promise and the form summary at the left. The open form is the card as before
+// ("Űrlap-mód"). One world load; the geometry is read at two sizes (1280 x 720 is the tightest), as in e2e/vilag-jelolok.spec.ts. Chromium on SwiftShader, the world admitted through the CI hook.
+// The copy key's behaviour and the form are tested in the plain-page and contact specs. Geometry is tested with numbers, never with pixels.
 test.describe.configure({ timeout: 600_000 })
 
 const CIMKE = '.vf-cimke[data-cimke="be"]'
@@ -35,12 +36,12 @@ async function kapcsolathoz(page: Page, ugras = true): Promise<void> {
     .toBe(true)
 }
 
-test('Kapcsolat label: in the band under the address, fluid width and type, the heading on one line when wide (two at 1280 px), nothing scrolls inside', async ({ page }) => {
+test('Kapcsolat plate: full width, flush with the window bottom under the address, the footer\'s ground and text column, the keys at the right, nothing scrolls inside', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await vilagNyit(page)
   await kapcsolathoz(page)
 
-  const mert: Array<{ w: number; box: number; betu: number }> = []
+  const mert: Array<{ w: number; betu: number }> = []
   for (const [w, h] of [
     [1280, 720],
     [1920, 1080],
@@ -50,84 +51,110 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
     await expect(page.locator(CIMKE)).toHaveAttribute('data-cimke-alul', '')
     const d = await page.locator(CIMKE).evaluate((e) => {
       const r = e.getBoundingClientRect()
-      const fs = parseFloat(getComputedStyle(e).fontSize)
-      const cim = e.querySelector('h2')!
-      return { x: r.x, y: r.y, w: r.width, right: r.right, bottom: r.bottom, gorget: e.scrollHeight - e.clientHeight, fs, cimMagas: cim.getBoundingClientRect().height, cimSor: parseFloat(getComputedStyle(cim).lineHeight) }
+      const cs = getComputedStyle(e)
+      const box = (sel: string): { x: number; y: number; right: number; bottom: number; w: number; h: number } => {
+        const b = e.querySelector(sel)!.getBoundingClientRect()
+        return { x: b.x, y: b.y, right: b.right, bottom: b.bottom, w: b.width, h: b.height }
+      }
+      const fdata = document.querySelector('footer.tsec .fdata')!.getBoundingClientRect()
+      const lablec = getComputedStyle(document.querySelector('footer.tsec')!)
+      return {
+        x: r.x,
+        y: r.y,
+        w: r.width,
+        bottom: r.bottom,
+        gorget: e.scrollHeight - e.clientHeight,
+        fs: parseFloat(cs.fontSize),
+        bg: cs.backgroundColor,
+        lablecBg: lablec.backgroundColor,
+        fdataX: fdata.x,
+        szel: innerWidth - document.documentElement.clientWidth,
+        cim: box('h2'),
+        mondat: box('.cmz-mondat'),
+        gomb: box('.cmz-gomb'),
+        link1: box('.cmz-linkek .lnk:nth-of-type(1)'),
+        link2: box('.cmz-linkek .lnk:nth-of-type(2)'),
+        urlap: box('summary'),
+        vezeto: getComputedStyle(document.querySelector('svg.vf-vezeto')!).display,
+      }
     })
-    // fluid, not the old fixed 640 px: about a third of the window, a little over 30 % of it at the widest
-    expect(d.w / w).toBeGreaterThan(0.28)
-    expect(d.w / w).toBeLessThan(0.42)
-    // still in the band: its left edge on the left edge of the address the world draws (not centred in the window: measured 92 px left of centre at 1920), its foot at the bottom edge of the window (16 px clear of it was
-    // measured), wholly in the picture
+    const ablak = w - d.szel
+    // a full-width plate, flush with the bottom of the window (not lifted: the lift is for the end of the page only)
+    expect(Math.abs(d.x), 'plate left edge').toBeLessThanOrEqual(1)
+    expect(Math.abs(d.w - ablak), `plate ${d.w} px wide in a ${ablak} px window`).toBeLessThanOrEqual(1)
+    expect(Math.abs(d.bottom - h), 'plate foot at the window bottom').toBeLessThanOrEqual(1)
+    expect(d.gorget, 'no scroll inside the plate').toBeLessThanOrEqual(1)
+    // the footer's ground (one plate with it) and its text column (the heading's left edge is the legal lines' left edge)
+    expect(d.bg, 'the plate has the footer\'s ground').toBe(d.lablecBg)
+    expect(Math.abs(d.cim.x - d.fdataX), `heading left ${d.cim.x} against the footer text ${d.fdataX}`).toBeLessThanOrEqual(2)
+    // the world's address stands wholly above the plate (the plate has no leader line: it stands right under the address)
     const targy = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().targyak.find((t) => t.id === 'kapcsolat')?.doboz ?? null)
     expect(targy).not.toBeNull()
-    expect(Math.abs(d.x - targy!.x0), `label left ${d.x} against the address box left ${targy!.x0}`).toBeLessThanOrEqual(12)
-    expect(d.bottom).toBeLessThanOrEqual(h - 8)
-    expect(d.bottom).toBeGreaterThan(h - 48)
-    expect(d.gorget, 'no scroll inside the label').toBeLessThanOrEqual(1)
-    // the heading is one line from 1920 px on (as measured) and at most two at 1280 px, where the label is narrowest
-    expect(d.cimMagas).toBeLessThanOrEqual(d.cimSor * (w >= 1920 ? 1.1 : 2.1))
-    // the whole contact end is in the picture: the address field, the answer-time line, the two links and the form summary
-    for (const sel of ['.cmz-mondat', '.cmz-linkek', 'summary']) {
-      const b = await page.locator(`${CIMKE} ${sel}`).first().boundingBox()
-      expect(b, sel).not.toBeNull()
-      expect(b!.y + b!.height, sel).toBeLessThanOrEqual(d.bottom)
-    }
-    // the contact line (src/site/elemek/masolo.ts) is a short stub before the address field, not a line from the window's left edge: the world hides the header, whose lane had read as x 0 and drew the line
-    // from the edge of the window as soon as the window was resized
-    await expect
-      .poll(async () => (await page.locator(`${CIMKE} .cmz-nod`).first().boundingBox())?.x ?? -9999, { message: 'the contact line starts near the label', timeout: 30_000 })
-      .toBeGreaterThan(d.x - 60)
-    mert.push({ w, box: d.w, betu: d.fs })
+    expect(d.y, 'not into the address the world draws').toBeGreaterThanOrEqual(targy!.y1 + 23)
+    expect(d.vezeto, 'no leader line').toBe('none')
+    // the heading, the reply promise and the form summary at the left; the copy key and the two mail links one row of 44 px keys at the right, in the same text column on both sides
+    expect(d.cim.right).toBeLessThanOrEqual(d.gomb.x)
+    expect(d.mondat.right).toBeLessThanOrEqual(d.gomb.x)
+    expect(Math.abs(d.gomb.y - d.link1.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(d.link1.y - d.link2.y)).toBeLessThanOrEqual(1)
+    expect(d.gomb.h).toBeGreaterThanOrEqual(44)
+    expect(d.link1.h).toBeGreaterThanOrEqual(44)
+    expect(d.gomb.right).toBeLessThanOrEqual(d.link1.x)
+    expect(d.link1.right).toBeLessThanOrEqual(d.link2.x)
+    expect(Math.abs(ablak - d.link2.right - d.cim.x), 'the keys end where the text column ends (the same distance from the right)').toBeLessThanOrEqual(2)
+    for (const b of [d.cim, d.mondat, d.gomb, d.link1, d.link2, d.urlap]) expect(b.bottom).toBeLessThanOrEqual(d.bottom)
+    // the address field is out of sight: the drawn address and the footer are where it stands; the copy key stays, described by it
+    await expect(page.locator(`${CIMKE} .cmz-cim`)).toBeHidden()
+    await expect(page.locator(`${CIMKE} .cmz-gomb`)).toBeVisible()
+    await expect(page.locator(`${CIMKE} .cmz-svg`)).toBeHidden()
+    mert.push({ w, betu: d.fs })
   }
 
-  // the type and the box grow with the screen (13.4 px / 15.4 px), not the old fixed 18 px
+  // the type grows with the screen (13.4 px / 15.4 px)
   expect(mert[0].betu).toBeGreaterThanOrEqual(13)
   expect(mert[0].betu).toBeLessThan(15)
   expect(mert[1].betu).toBeGreaterThan(14.5)
   expect(mert[1].betu).toBeLessThan(17)
-  expect(mert[1].box).toBeGreaterThan(mert[0].box + 150)
 
-  // at the stop itself the label is not lifted (the lift is for the end of the page only)
+  // at the stop itself the plate is not lifted (the lift is for the end of the page only)
   await expect(page.locator(CIMKE)).toHaveCSS('translate', 'none')
 
-  // where the page ends the footer (206 px tall, opaque) rises into the window under the pinned label. The label is lifted by the overlap, with 16 px of air under it, so its field, its copy key, its two
-  // links and the form row stay whole; it never goes higher than 24 px under the address the world draws. At 1920 x 1080 the room is enough (nothing is cut); at 1280 x 720 it is not: the field, the key and
-  // the two links stay whole, only the form row is cut at the footer's top edge, so the footer's legal links can still be reached. Last, as it moves the page.
+  // where the page ends the footer (about 160 px tall, opaque) rises into the window and the plate goes up with it, flush: no air and no cut at either size (the card it replaced was cut at 1280 x 720), the plate still
+  // under the address the world draws, the footer's legal links reachable and the "Az elejére" link at the end that takes the visitor back to the opening. Last, as it moves the page.
   const lablecAllapot = (): Promise<{
     footerTop: number
     top: number
     bottom: number
     targyAlja: number
     clip: string
-    mezoBottom: number
     gombBottom: number
     linkekBottom: number
     urlapBottom: number
-    vonalY1: number | null
     impresszumLathato: boolean
+    felLathato: boolean
   }> =>
     page.evaluate(() => {
       const c = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]')!
       const r = c.getBoundingClientRect()
       const bottomOf = (sel: string): number => c.querySelector(sel)!.getBoundingClientRect().bottom
-      const vonal = document.querySelector<SVGLineElement>('svg.vf-vezeto line')
-      const sv = document.querySelector<SVGElement>('svg.vf-vezeto')
-      const a = document.querySelector<HTMLElement>('footer.tsec a[href="/impresszum/"]')!
-      const ar = a.getBoundingClientRect()
-      const fent = document.elementFromPoint(ar.x + ar.width / 2, ar.y + ar.height / 2)
+      const eleres = (a: HTMLElement | null): boolean => {
+        if (!a) return false
+        const ar = a.getBoundingClientRect()
+        if (ar.width === 0 || ar.height === 0) return false
+        const fent = document.elementFromPoint(ar.x + ar.width / 2, ar.y + ar.height / 2)
+        return !!fent && a.contains(fent)
+      }
       return {
         footerTop: document.querySelector('footer.tsec')!.getBoundingClientRect().top,
         top: r.top,
         bottom: r.bottom,
         targyAlja: window.__vilagFooldal!.vilag()!.allapot().targyak.find((t) => t.id === 'kapcsolat')!.doboz.y1,
         clip: getComputedStyle(c).clipPath,
-        mezoBottom: bottomOf('.cmz-mezo'),
         gombBottom: bottomOf('.cmz-gomb'),
         linkekBottom: bottomOf('.cmz-linkek'),
         urlapBottom: bottomOf('summary'),
-        vonalY1: vonal && sv && sv.style.display !== 'none' ? Number(vonal.getAttribute('y1')) : null,
-        impresszumLathato: !!fent && a.contains(fent),
+        impresszumLathato: eleres(document.querySelector<HTMLElement>('footer.tsec a[href="/impresszum/"]')),
+        felLathato: eleres(document.querySelector<HTMLElement>('footer.tsec a.vf-fel')),
       }
     })
   const vegeLap = async (): Promise<void> => {
@@ -135,55 +162,63 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
     await expect.poll(() => page.evaluate(() => Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 1), { timeout: 30_000 }).toBe(true)
   }
 
-  // 1920 x 1080 (the loop's last size): lifted whole, nothing cut
-  await vegeLap()
-  await expect
-    .poll(async () => {
-      const a = await lablecAllapot()
-      return a.bottom <= a.footerTop - 15 && a.clip === 'none'
-    }, { message: 'at 1920 x 1080 the label stands whole above the footer', timeout: 60_000 })
-    .toBe(true)
-  const nagy = await lablecAllapot()
-  expect(nagy.urlapBottom, 'the form row is whole').toBeLessThanOrEqual(nagy.footerTop)
-  expect(nagy.top, 'not into the address the world draws').toBeGreaterThanOrEqual(nagy.targyAlja + 23)
-  expect(nagy.impresszumLathato, 'the footer link is reachable').toBe(true)
-  if (nagy.vonalY1 !== null) expect(Math.abs(nagy.vonalY1 - nagy.top), 'the leader line leaves the lifted label').toBeLessThanOrEqual(2)
+  for (const [w, h] of [
+    [1920, 1080],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h })
+    await kapcsolathoz(page)
+    await vegeLap()
+    // flush on the footer: the plate's foot is the footer's top edge (to a px), and nothing of the plate is cut (a clip of at most the px it runs under the footer)
+    await expect
+      .poll(
+        async () => {
+          const a = await lablecAllapot()
+          return Math.abs(a.bottom - a.footerTop) <= 1.5 && (a.clip === 'none' || /^inset\(-40px -40px [0-2]px( -40px)?\)$/.test(a.clip))
+        },
+        { message: `${w} x ${h}: the plate stands flush on the footer, whole`, timeout: 60_000 },
+      )
+      .toBe(true)
+    const a = await lablecAllapot()
+    expect(a.urlapBottom, 'the form row is whole').toBeLessThanOrEqual(a.footerTop + 1)
+    expect(a.linkekBottom).toBeLessThanOrEqual(a.footerTop + 1)
+    expect(a.gombBottom).toBeLessThanOrEqual(a.footerTop + 1)
+    expect(a.top, 'not into the address the world draws').toBeGreaterThanOrEqual(a.targyAlja + 23)
+    expect(a.impresszumLathato, 'the footer link is reachable').toBe(true)
+    expect(a.felLathato, 'the "Az elejére" link is reachable').toBe(true)
+  }
 
-  // 1280 x 720: the field, the key and the two links whole, the form row cut at the footer's edge
-  await page.setViewportSize({ width: 1280, height: 720 })
+  // "Az elejére" takes the visitor back to the opening
+  await page.locator('footer.tsec a.vf-fel').click()
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { message: 'the link goes back to the opening', timeout: 60_000 }).toBe('nyitas')
+
+  // a keyboard visitor coming back from the footer (Shift+Tab) lands on the form summary, the last control of the plate, and it is whole above the footer (the 2026-12-07 review, H-01/A-02)
   await kapcsolathoz(page)
   await vegeLap()
-  await expect
-    .poll(async () => (await lablecAllapot()).clip, { message: 'at 1280 x 720 the form row is still cut at the footer', timeout: 60_000 })
-    .toMatch(/inset/)
-  await expect
-    .poll(async () => {
-      const a = await lablecAllapot()
-      return a.linkekBottom <= a.footerTop
-    }, { message: 'at 1280 x 720 the two links stand whole above the footer', timeout: 60_000 })
-    .toBe(true)
-  const kicsi = await lablecAllapot()
-  expect(kicsi.mezoBottom).toBeLessThanOrEqual(kicsi.footerTop)
-  expect(kicsi.gombBottom).toBeLessThanOrEqual(kicsi.footerTop)
-  expect(kicsi.top, 'not into the address the world draws').toBeGreaterThanOrEqual(kicsi.targyAlja + 23)
-  expect(kicsi.impresszumLathato, 'the footer link is reachable').toBe(true)
-  if (kicsi.vonalY1 !== null) expect(Math.abs(kicsi.vonalY1 - kicsi.top), 'the leader line leaves the lifted label').toBeLessThanOrEqual(2)
-
-  // a keyboard visitor coming back from the footer (Shift+Tab) lands on the cut form row: the page goes back up until it is whole above the footer, and the stop stays Kapcsolat (the 2026-12-07
-  // review, H-01/A-02: the focused summary was 15 % visible, the fields under it 0 %)
   await page.locator('footer.tsec a').first().focus()
   await page.keyboard.press('Shift+Tab')
   await expect(page.locator(`${CIMKE} summary`)).toBeFocused()
   await expect
     .poll(async () => {
       const a = await lablecAllapot()
-      return a.urlapBottom <= a.footerTop - 1 && a.clip === 'none'
+      return a.urlapBottom <= a.footerTop + 1
     }, { message: 'the focused form row stands whole above the footer', timeout: 30_000 })
     .toBe(true)
   expect(await page.evaluate(() => window.__vilagFooldal!.aktualis())).toBe('kapcsolat')
 
-  // form mode: at the stop, the open form folds the address rows away and the label rises under the control bar, so every field and the send key are in sight with nothing scrolling inside
-  // (the 2026-12-07 review, V-01: at 1280 x 720 the band held 403 px of the 821 px label and only "Név" showed). Closing it brings the rows and the band back.
+  // a window under 700 px wide has no room for the plate (three keys and a heading): the label stays the card, 16 px clear of the bottom, as at the other stops
+  await page.setViewportSize({ width: 640, height: 900 })
+  await kapcsolathoz(page)
+  await expect(page.locator(CIMKE)).not.toHaveAttribute('data-cimke-lemez', '')
+  const szuk = await page.locator(CIMKE).evaluate((e) => {
+    const r = e.getBoundingClientRect()
+    return { w: r.width, bottom: r.bottom }
+  })
+  expect(szuk.w).toBeLessThan(640)
+  expect(Math.abs(szuk.bottom - (900 - 16)), 'the card stands 16 px above the window bottom').toBeLessThanOrEqual(2)
+
+  // form mode: at the stop, the open form folds the address rows away and the label is the card again, risen under the control bar, so every field and the send key are in sight with nothing scrolling inside
+  // (the 2026-12-07 review, V-01: at 1280 x 720 the band held 403 px of the 821 px label and only "Név" showed). Closing it brings the plate back.
   for (const [w, h] of [
     [1280, 720],
     [1920, 1080],
@@ -204,7 +239,9 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
         { message: `${w} x ${h}: the open form stands whole under the control bar`, timeout: 30_000 },
       )
       .toBe(true)
-    await expect(page.locator(`${CIMKE} .cmz-mezo`)).toBeHidden()
+    await expect(page.locator(`${CIMKE} .cmz-gomb`)).toBeHidden()
+    // the card, not the plate: it is narrower than the window
+    expect(await page.locator(CIMKE).evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(w * 0.6)
     // where the room under the form is a third of the screen or more (1920 x 1080), the world draws the address there, under the form; at 1280 x 720 it stays under the label
     if (w >= 1920) {
       await expect
@@ -220,6 +257,6 @@ test('Kapcsolat label: in the band under the address, fluid width and type, the 
     }
     await page.locator(`${CIMKE} summary`).click()
     await expect(page.locator(CIMKE)).not.toHaveAttribute('data-cimke-urlap', '')
-    await expect(page.locator(`${CIMKE} .cmz-mezo`)).toBeVisible()
+    await expect(page.locator(`${CIMKE} .cmz-gomb`)).toBeVisible()
   }
 })
