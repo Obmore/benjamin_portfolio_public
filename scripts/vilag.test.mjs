@@ -1,4 +1,4 @@
-// The pure parts of the adventure world (src/vilag/): the quality ladder, the gate, the chapter timeline, the route geometry, the sound's scale and the loader's counter.
+// The pure parts of the adventure world (src/vilag/): the quality ladder, the gate, the chapter timeline, the route geometry, the sound's noise and the loader's counter.
 // They import no DOM and no GL, so the ladder's behaviour is tested here with synthetic frame streams (the e2e spec only has to prove the wiring).
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -9,7 +9,7 @@ import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMa
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
 import { ablakStat, ABLAK, GPU_IKER, GPU_MAX, Letra, ORT_MAX, SKALA_MIN } from '../src/vilag/letra.ts'
 import { ELSO_SZAKASZ, FEJEZETEK, fejezetAt, Halado } from '../src/vilag/idovonal.ts'
-import { FELSO, kovetkezoValtas, szemitonHz } from '../src/vilag/hang.ts'
+import { ZAJ_MP, rozsaszin } from '../src/vilag/hang.ts'
 import { korl, mul, nez, persp, sm } from '../src/vilag/matek.ts'
 import { KAMERA_NYITAS, KULCSKOCKAK, NEZETEK, NEZET_SZAMOK, hatasos, kameraAt, nezetAt, nezetKever, nezetNev } from '../src/vilag/nezet.ts'
 import { AMPY, GX, KAMERA_ELOL, LZ, PADLO, PIC_SHIFT, PICW, REPULES_VEGE, ZP, cx, palya } from '../src/vilag/palya.ts'
@@ -401,57 +401,63 @@ test('route: the picture fits the view at the end for a tall phone and a wide sc
 })
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// the sound's chord, the loader's counter, the matrix helpers
-/** A seeded random source for the tests (the same shape as the sound's own). */
-function mag(m) {
-  let a = m >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+// the sound's noise, the loader's counter, the matrix helpers
+const SR = 44100
+const VARR = Math.floor(SR * 0.25)
+/** Mean, rms of the samples, rms of the step between neighbours, and the lag-1 correlation of a noise. */
+function zajMeres(d) {
+  let sq = 0
+  let dd = 0
+  let lag = 0
+  let atl = 0
+  let max = 0
+  for (let i = 0; i < d.length; i++) {
+    sq += d[i] * d[i]
+    atl += d[i]
+    max = Math.max(max, Math.abs(d[i]))
+    if (i) {
+      dd += (d[i] - d[i - 1]) ** 2
+      lag += d[i] * d[i - 1]
+    }
   }
+  return { atlag: atl / d.length, rms: Math.sqrt(sq / d.length), lepes: Math.sqrt(dd / (d.length - 1)), lag1: lag / sq, max }
 }
 
-test('sound: the root is D3 and a note is its semitones above it', () => {
-  assert.ok(Math.abs(szemitonHz(0) - 146.83) < 1e-9)
-  assert.ok(Math.abs(szemitonHz(12) / szemitonHz(0) - 2) < 1e-12, 'twelve semitones are an octave')
-  assert.ok(Math.abs(szemitonHz(19) / szemitonHz(12) - 1.5) < 0.002, 'seven semitones are a fifth')
+test('sound: the noise is seeded, finite and soft, and each channel and each loop is its own noise', () => {
+  const n = SR * 2
+  const a = rozsaszin(n, VARR, 101)
+  const b = rozsaszin(n, VARR, 101)
+  assert.equal(a.length, n)
+  assert.deepEqual(a, b, 'the same seed gives the same noise (the bed is the same on every visit)')
+  assert.notDeepEqual(a, rozsaszin(n, VARR, 102), 'another seed gives another noise')
+  assert.ok(a.every(Number.isFinite), 'finite samples only')
+  const m = zajMeres(a)
+  assert.ok(m.max < 1, `no clipping before the master level, peak ${m.max}`)
+  assert.ok(m.rms > 0.05 && m.rms < 0.5, `a usable level, rms ${m.rms}`)
+  assert.ok(Math.abs(m.atlag) < 0.05, `no offset, mean ${m.atlag}`)
 })
 
-test('sound: the drifting voices only ever move among the scale notes, never onto their own note and never a semitone from another voice', () => {
-  // the pentatonic scale on D has no semitone steps, so the candidates are never empty
-  for (let a = 0; a < FELSO.length; a++) for (let b = a + 1; b < FELSO.length; b++) assert.notEqual(Math.abs(FELSO[a] - FELSO[b]), 1)
-  const r = mag(4242)
-  const felso = [26, 31, 28]
-  const hasznalt = new Set()
-  for (let n = 0; n < 2000; n++) {
-    const v = kovetkezoValtas(r, felso)
-    assert.ok(v.i >= 0 && v.i < felso.length, 'one of the drifting voices')
-    assert.ok(FELSO.includes(v.s), `${v.s} is a note of the upper scale`)
-    assert.notEqual(v.s, felso[v.i], 'the voice really moves')
-    assert.ok(felso.every((o, j) => j === v.i || Math.abs(o - v.s) !== 1), 'no semitone against another voice')
-    assert.ok(v.mulva >= 13 && v.mulva <= 26, `the next glide is 13 to 26 s away, got ${v.mulva}`)
-    felso[v.i] = v.s
-    hasznalt.add(v.s)
-  }
-  assert.equal(hasznalt.size, FELSO.length, 'over time every upper note is used')
+test('sound: the noise is pink, not white (neighbouring samples are strongly correlated)', () => {
+  const m = zajMeres(rozsaszin(SR * 4, VARR, 7))
+  assert.ok(m.lag1 > 0.6, `pink noise has most of its energy low: lag-1 correlation ${m.lag1}`)
+  assert.ok(m.lepes < m.rms, 'a white noise would step by about 1.4 times its rms')
 })
 
-test('sound: the same seed gives the same glides (the bed is the same on every visit)', () => {
-  const kor = () => {
-    const r = mag(11 * 977)
-    const felso = [26, 31, 28]
-    const ki = []
-    for (let n = 0; n < 20; n++) {
-      const v = kovetkezoValtas(r, felso)
-      felso[v.i] = v.s
-      ki.push(v)
-    }
-    return ki
+test('sound: a loop has no step at its seam (the sample after the last continues the sequence)', () => {
+  for (const mp of ZAJ_MP) {
+    const n = SR * mp
+    const d = rozsaszin(n, VARR, mp * 31)
+    const m = zajMeres(d)
+    const sav = Math.abs(d[0] - d[n - 1])
+    assert.ok(sav < 1.2 * m.lepes, `the seam steps ${sav}, a typical neighbour step is ${m.lepes}`)
   }
-  assert.deepEqual(kor(), kor())
+})
+
+test('sound: the two loops have coprime lengths, so the pattern repeats only after two minutes', () => {
+  const [x, y] = ZAJ_MP
+  const nsk = (a, b) => (b ? nsk(b, a % b) : a)
+  assert.equal(nsk(x, y), 1)
+  assert.ok(x * y >= 120, `the combined loop is ${x * y} s`)
 })
 
 test('loader: stages are declared up front, count once, and only declared ones count', () => {

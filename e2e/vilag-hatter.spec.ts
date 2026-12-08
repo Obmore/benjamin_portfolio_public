@@ -135,14 +135,14 @@ test('nyugodt and hang through the API', async ({ page }) => {
   expect((await allapot(page)).hang).toBe(false)
 })
 
-// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` shows that the whole bed is built once.
+// What the ear gets, measured at the output: a tap before the destination (an analyser) reads the real signal; a counter on `createOscillator` shows that the bed has no tone at all (nothing that can beat or glide).
 // The audio clock is real time, so this proves wiring and silence, not taste: the sound itself was judged by the owner on the listening page.
 interface HangFigyelo {
   oszcillatorok: number
   elemzo: AnalyserNode | null
 }
 
-test('the sound is one constant bed: nothing before the key, audible whether or not the camera moves, silent and stopped when the key goes off', async ({ page }) => {
+test('the sound is one constant soft bed: nothing before the key, audible whether or not the camera moves, silent and stopped when the key goes off', async ({ page }) => {
   await page.addInitScript(() => {
     const f: HangFigyelo = { oszcillatorok: 0, elemzo: null }
     ;(window as unknown as { __hangFigyelo: HangFigyelo }).__hangFigyelo = f
@@ -186,17 +186,16 @@ test('the sound is one constant bed: nothing before the key, audible whether or 
   expect(await oszcillatorok()).toBe(0)
 
   expect(await page.evaluate(() => window.__v.hang(true)), 'the browser makes an audio context').toBe(true)
-  const epitve = await oszcillatorok()
-  expect(epitve, 'the whole bed is built at the press').toBeGreaterThan(0)
+  expect(await oszcillatorok(), 'a noise bed: no oscillator, so no tone, no beating, no glide').toBe(0)
   await expect.poll(() => csucs(500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
   const allo = await csucs(3000)
   expect(allo, 'the camera stands still and the bed is heard').toBeGreaterThan(2e-3)
-  expect(allo, 'and stays soft (the master level is matched to the old sound)').toBeLessThan(0.35)
+  expect(allo, 'and stays soft (about -36 LUFS: a peak of 0.06 at full level)').toBeLessThan(0.15)
   await page.evaluate(() => window.__v.allit(0.3))
   const mozog = await csucs(3000)
   expect(mozog, 'a moving camera hears the same bed').toBeGreaterThan(2e-3)
-  expect(mozog).toBeLessThan(0.35)
-  expect(await oszcillatorok(), 'nothing is made per note or per frame while it plays').toBe(epitve)
+  expect(mozog).toBeLessThan(0.15)
+  expect(await oszcillatorok(), 'nothing is made per note or per frame while it plays').toBe(0)
 
   // the key off: the output fades to silence and the audio clock stops, moving or not
   expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
@@ -205,11 +204,11 @@ test('the sound is one constant bed: nothing before the key, audible whether or 
   await page.evaluate(() => window.__v.allit(0))
   expect(await csucs(2000), 'key off: silence while moving').toBeLessThan(5e-4)
 
-  // the key on again: the same bed wakes, no second graph is built
+  // the key on again: the same bed wakes
   expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
   await expect.poll(() => csucs(500), { timeout: 10_000, intervals: [250] }).toBeGreaterThan(2e-3)
   expect(await orak()).toBe('running')
-  expect(await oszcillatorok(), 'the key reuses the bed it built').toBe(epitve)
+  expect(await oszcillatorok(), 'still no oscillator').toBe(0)
 })
 
 test('a switch to reduced motion closes the background world with reason mozgas', async ({ page }) => {
