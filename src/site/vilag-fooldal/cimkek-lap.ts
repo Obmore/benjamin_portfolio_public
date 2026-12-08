@@ -17,6 +17,8 @@ const TOMOR_ALATT = 600
 const ALACSONY_ALATT = 900
 /** How long after a keyboard focus arrives in a label (ms) the layer keeps that control in sight while the label is pinned and placed (a software-rendered frame can take 0.2 s). */
 const FOKUSZ_IDO = 3000
+/** From this window width (CSS px) the Kapcsolat label is the contact end's ground plate; a narrower window keeps the card (a plate with three keys and a heading does not fit there). */
+const LEMEZ_MIN = 700
 /** What can take a keyboard focus in a label. */
 const FOKUSZALHATO = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 /** The keys that scroll the page: pressed while a focused control is being kept in sight, they hand the scroll back to the visitor. */
@@ -73,6 +75,9 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
    * placement, one frame later, so what is measured is what is laid out. The lift is the scroll's own position, not an animation (no transition on it). (A z-index over the label did the same
    * as the clip, but it made the compositor draw a black band over the top of the world in the software renderer; the clip needs no stacking change.)
    */
+  /** The label under its object as the contact end's ground plate (a full-width plate flush with the bottom of the screen); the open form (form mode) and a narrow window keep the card. */
+  const lemezE = (el: HTMLElement): boolean => el.hasAttribute('data-cimke-lemez')
+
   let vagRaf: number | null = null
   /** The lift in px (0: none) and the leader line's y1 before it (null: no line). */
   let emeles = 0
@@ -88,11 +93,15 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     // where the label stands unlifted: the box includes the lift
     const alja = r.bottom + emeles
     const foTeteje = lablec ? lablec.getBoundingClientRect().top : Infinity
+    // the ground plate goes on into the footer (same ground, no air between them): it is lifted flush, rounded down so it runs under the footer's edge by a part of a px (never a hair of the world between the two); a card keeps SZEL clear
+    const lemez = lemezE(emelt)
+    const leg = lemez ? 0 : SZEL
     let uj = 0
-    if (alja > foTeteje - SZEL) {
+    if (alja > foTeteje - leg) {
       const t = dobozok.get(aktualisId)
       const padlo = t ? t.doboz.y1 + RES : Math.max(0, fent()) + SZEL
-      uj = Math.max(0, Math.round(Math.min(alja - (foTeteje - SZEL), r.top + emeles - padlo)))
+      const fel = Math.min(alja - (foTeteje - leg), r.top + emeles - padlo)
+      uj = Math.max(0, lemez ? Math.floor(fel) : Math.round(fel))
     }
     if (uj !== emeles) {
       emeles = uj
@@ -190,6 +199,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
       ro?.unobserve(emelt)
       emelt.removeAttribute('data-cimke')
       emelt.removeAttribute('data-cimke-urlap')
+      emelt.removeAttribute('data-cimke-lemez')
       emelt.style.removeProperty('left')
       emelt.style.removeProperty('top')
       emelt.style.removeProperty('max-height')
@@ -233,6 +243,10 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     // under the control bar, over the object, so the whole form and its send key are in sight without a scroll inside the label (1280 x 720: the band under the address had 403 px for 821 px)
     const urlapMod = alul && el.querySelector('details[open] form') !== null
     el.toggleAttribute('data-cimke-urlap', urlapMod)
+    // the contact end's ground plate (owner pick 2026-12-07, "Egy lemez"): the label is a full-width plate flush with the bottom of the screen (vilag-fooldal.css), the world gets the screen above it; the open form
+    // and a window under LEMEZ_MIN wide keep the card. The attribute is set before the label is measured, so the CSS and the placement agree.
+    const lemez = alul && !urlapMod && k.sw >= LEMEZ_MIN
+    el.toggleAttribute('data-cimke-lemez', lemez)
     // the side the label will take, on the root before it is measured: the column's own width (a label with data-cimke-dokk, vilag-fooldal.css) applies at the side only, in this layout's own terms
     root.setAttribute('data-cimke-oldal', oldal)
     el.setAttribute('data-cimke', 'be')
@@ -240,14 +254,14 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const gorgetve = el.scrollTop
     el.style.removeProperty('max-height')
     el.style.removeProperty('overflow-y')
-    el.style.maxWidth = `${Math.max(10 * SZEL, k.sw - sav - 2 * SZEL)}px`
+    el.style.maxWidth = lemez ? `${k.sw}px` : `${Math.max(10 * SZEL, k.sw - sav - 2 * SZEL)}px`
     const w = el.offsetWidth
     const h = el.offsetHeight
-    const szabad = szabadTer(k, w, h, sav, alul)
+    const szabad = szabadTer(lemez ? { ...k, szel: 0 } : k, w, h, sav, alul)
     keretKuld(szabad)
     // the label's own room: the column's height, or the band under the free area. A taller label (a short screen, a large zoom) is held to it and scrolls in itself, so it never covers its
     // object, never goes under the control bar and is never cut off below the screen
-    const hMax = Math.floor(oldal === 'bal' || urlapMod ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - SZEL - szabad.y1 - RES)
+    const hMax = Math.floor(oldal === 'bal' || urlapMod ? k.sh - k.lent - k.fent - 2 * SZEL : k.sh - k.lent - (lemez ? 0 : SZEL) - szabad.y1 - RES)
     const hFer = Math.max(3 * SZEL, Math.min(h, hMax))
     if (hFer < h) {
       el.style.maxHeight = `${hFer}px`
@@ -267,9 +281,12 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const hely: Pick<CimkeHely, 'x' | 'y' | 'oldal' | 'vonal'> =
       oldal === 'bal' && el.hasAttribute('data-cimke-dokk')
         ? { x: k.szel, y: Math.round(k.fent + k.szel), oldal: 'bal', vonal: null }
-        : urlapMod
-          ? { x: zona().x, y: Math.round(k.fent + k.szel), oldal, vonal: null }
-          : zona()
+        : lemez
+          ? // the plate has no leader line: it stands right under the address, edge to edge
+            { x: 0, y: Math.round(k.sh - k.lent - hFer), oldal: 'alatt', vonal: null }
+          : urlapMod
+            ? { x: zona().x, y: Math.round(k.fent + k.szel), oldal, vonal: null }
+            : zona()
     // in form mode the room under the risen label takes the world's object when it is a third of the screen or more (1920 x 1080: the address stands under the form); on a shorter screen
     // the object stays in the band's free area, under the label, until the form is closed
     if (urlapMod) {
