@@ -40,34 +40,15 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 /* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
 :root:has(.jel-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
 
-/* The scrollbars (owner pick 2026-12-09, "B Jelvonal"): a hairline rail with the soft ink as a short pen-stroke on it, the signal pen once it is held, so the bar is the same measure line as the chapter rail and takes the palette and theme with
-   the tokens (the thumb is --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs; --jel on --papir is a pen, 3:1). Chrome and Safari draw the ::-webkit-scrollbar parts; Firefox, which has not got them, gets the thin standard
-   bar in the same two colours. The parts take 12 px of the page's width wherever the browser draws them as a classic bar, and the page's breakpoints (430, 727, 1180 px) are tight: so the whole bar is drawn from 1280 px, and below that the
-   window keeps the browser's own bar (its size, overlay or classic) in the same colours (`scrollbar-color` alone changes no size). The standard properties are left out where the parts are drawn: set, they would switch the parts off.
+/* The scrollbars (owner pick 2026-12-09, "B Jelvonal"; built as the browser's own bar in the palette's colours, see below): the soft ink as the stroke on a clear rail, so the bar takes the palette and the theme with the tokens (the thumb is
+   --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs). Only `scrollbar-color` is set, in Chrome, Safari and Firefox alike, and it is inherited, so a scrolling card has it too: it changes the colours and not the size,
+   not whether a bar is an overlay (macOS) or a classic one, so no breakpoint of the page moves. Left out: `scrollbar-width: thin` (it changes the width of a classic bar, and so the page's width) and the ::-webkit-scrollbar parts (a hairline
+   rail, the signal pen on a held thumb), which were built first and taken out: they make every bar a classic 12 px bar and so move the breakpoints (the WebKit specs at 430, 727 and 1180 px failed), and gating them by `min-width` feeds back
+   (the bar takes 12 px, the measured width drops below the gate, the bar goes, and so on: the WebKit job did not end).
    The 404 page, the one page shorter than a window, always shows its track (a short page stood 7 px further right than the others, which scroll; `scrollbar-gutter: stable` would do it for every page, but a browser that hides its bars still
-   keeps the 12 px of a custom bar, which moved every page in the tests). */
+   keeps the width of a custom bar, which moved every page in the tests). */
+:root:has(.jel-oldal) { scrollbar-color: var(--tinta-halk) transparent; }
 :root:has(.hiba) { overflow-y: scroll; }
-@media (max-width: 1279px) {
-  :root:has(.jel-oldal) { scrollbar-color: var(--tinta-halk) transparent; }
-}
-@media (min-width: 1280px) {
-  @supports selector(::-webkit-scrollbar) {
-    :root:has(.jel-oldal)::-webkit-scrollbar, .jel-oldal *::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
-    .jel-oldal *::-webkit-scrollbar { width: 10px; height: 10px; }
-    :root:has(.jel-oldal)::-webkit-scrollbar-track { background: linear-gradient(to right, transparent 5.5px, color-mix(in srgb, var(--tinta-halk) 40%, transparent) 5.5px 6.5px, transparent 6.5px); }
-    .jel-oldal *::-webkit-scrollbar-track { background: transparent; }
-    :root:has(.jel-oldal)::-webkit-scrollbar-thumb, .jel-oldal *::-webkit-scrollbar-thumb { background-color: var(--tinta-halk); border: 4px solid transparent; background-clip: padding-box; border-radius: 8px; min-height: 48px; min-width: 48px; transition: background-color 120ms linear; }
-    .jel-oldal *::-webkit-scrollbar-thumb { border-width: 3px; min-height: 40px; min-width: 40px; }
-    :root:has(.jel-oldal)::-webkit-scrollbar-thumb:hover, :root:has(.jel-oldal)::-webkit-scrollbar-thumb:active,
-    .jel-oldal *::-webkit-scrollbar-thumb:hover, .jel-oldal *::-webkit-scrollbar-thumb:active { background-color: var(--jel); border-width: 3px; }
-    .jel-oldal *::-webkit-scrollbar-thumb:hover, .jel-oldal *::-webkit-scrollbar-thumb:active { border-width: 2px; }
-    :root:has(.jel-oldal)::-webkit-scrollbar-button, .jel-oldal *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-    :root:has(.jel-oldal)::-webkit-scrollbar-corner, .jel-oldal *::-webkit-scrollbar-corner { background: transparent; }
-  }
-  @supports not selector(::-webkit-scrollbar) {
-    :root:has(.jel-oldal) { scrollbar-width: thin; scrollbar-color: var(--tinta-halk) transparent; }
-  }
-}
 
 /* One hand for the controls that switch on hover or press (audit 2026-12-09: they changed in one frame, the links in 120 ms and the rail in 200 ms): their colours settle in 120 ms, linear, like the links'. Where motion is allowed the keyboard
    ring snaps in too, from 9 px out to its 3 px in the same 120 ms (a transparent ring would show in forced colours, so not there). Colour only, nothing moves. */

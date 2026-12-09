@@ -1,7 +1,7 @@
 import { chromium, expect, test, type Page } from '@playwright/test'
 
 // Small touches of 2026-12-07 on the plain pages (the world's own are in e2e/vilag-apro.spec.ts): the link of a row stands as wide as its words, and the selection and the page scrollbar take the palette's tokens;
-// and of 2026-12-09 ("B Jelvonal" and the one hand for hover): the scrollbar parts, the room of the bar on every page, the controls' colours that settle in 120 ms, the keyboard ring that snaps in, the demo card's pen rule.
+// and of 2026-12-09 ("B Jelvonal" and the one hand for hover): the scrollbar colours, the room of the bar on every page, the controls' colours that settle in 120 ms, the keyboard ring that snaps in, the demo card's pen rule.
 // Observed on computed styles and boxes, never on screenshots.
 
 async function home(page: Page, viewport: { width: number; height: number }): Promise<void> {
@@ -35,7 +35,7 @@ for (const viewport of [
   })
 }
 
-test('the selection is the signal pen at 40 % under the ink, and the page scrollbar is the soft ink as a pen-stroke on a hairline rail (Firefox: the thin standard bar in the same colours)', async ({ page }) => {
+test('the selection is the signal pen at 40 % under the ink', async ({ page }) => {
   await home(page, { width: 1280, height: 900 })
   const mert = await page.evaluate(() => {
     const szin = (token: string, tulajdonsag: 'color' | 'backgroundColor'): string => {
@@ -53,11 +53,6 @@ test('the selection is the signal pen at 40 % under the ink, and the page scroll
       szoveg: sel.color,
       tinta: szin('tinta', 'color'),
       jel: szin('jel', 'backgroundColor'),
-      scrollbar: getComputedStyle(document.documentElement).scrollbarColor,
-      scrollbarSzelesseg: getComputedStyle(document.documentElement).scrollbarWidth,
-      reszek: CSS.supports('selector(::-webkit-scrollbar)'),
-      tintaHalk: szin('tinta-halk', 'color'),
-      papir: szin('papir', 'backgroundColor'),
     }
   })
   expect(mert.szoveg, 'the selected text keeps the ink').toBe(mert.tinta)
@@ -70,63 +65,28 @@ test('the selection is the signal pen at 40 % under the ink, and the page scroll
   // computed colours are 0-255 for rgb() and 0-1 for color(srgb ...)
   const skala = mert.hatter.startsWith('color(') ? 255 : 1
   expect(eltes(sr * skala, r) + eltes(sg * skala, g) + eltes(sb * skala, b), `selection background ${mert.hatter} against --jel ${mert.jel}`).toBeLessThanOrEqual(3)
-  if (mert.reszek) {
-    // Chrome and Safari draw the parts: the standard properties stay at auto (set, they would switch the parts off); the parts' own rules are read in the next test (a headless browser draws no bar to ask)
-    expect(mert.scrollbar).toBe('auto')
-  } else {
-    expect(mert.scrollbarSzelesseg).toBe('thin')
-    expect(mert.scrollbar).toMatch(new RegExp(`^${mert.tintaHalk.replace(/[()]/g, '\\$&')}`))
+})
+
+test('the page scrollbar is the soft ink on a clear track, and keeps the size of the browser\'s own bar (the colours only: a size or a part would move the page\'s breakpoints)', async ({ page }) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 800 },
+    { width: 430, height: 800 },
+  ]) {
+    await home(page, viewport)
+    const m = await page.evaluate(() => {
+      const e = document.createElement('i')
+      e.style.color = 'var(--tinta-halk)'
+      document.body.append(e)
+      const tintaHalk = getComputedStyle(e).color
+      e.remove()
+      const cs = getComputedStyle(document.documentElement)
+      return { szin: cs.scrollbarColor, szelesseg: cs.scrollbarWidth, tintaHalk, kozotte: document.documentElement.clientWidth === innerWidth }
+    })
+    expect(m.szin, `the thumb is the soft ink (${viewport.width} px)`).toMatch(new RegExp(`^${m.tintaHalk.replace(/[()]/g, '\\$&')}`))
+    expect(m.szelesseg, `the size is the browser's own (${viewport.width} px)`).toBe('auto')
+    expect(m.kozotte, `the page width is the window width, no reserved gutter (${viewport.width} px)`).toBe(true)
   }
-})
-
-test('below 1280 px the browser keeps the size of its own bar, in the soft ink (the full bar takes 12 px of width, and the breakpoints below are tight)', async ({ page }) => {
-  await home(page, { width: 1024, height: 800 })
-  const m = await page.evaluate(() => {
-    const e = document.createElement('i')
-    e.style.color = 'var(--tinta-halk)'
-    document.body.append(e)
-    const tintaHalk = getComputedStyle(e).color
-    e.remove()
-    const cs = getComputedStyle(document.documentElement)
-    return { szin: cs.scrollbarColor, szelesseg: cs.scrollbarWidth, tintaHalk, kozotte: document.documentElement.clientWidth === innerWidth }
-  })
-  expect(m.szin, 'the thumb is the soft ink').toMatch(new RegExp(`^${m.tintaHalk.replace(/[()]/g, '\\$&')}`))
-  expect(m.szelesseg, 'the size is the browser\'s own').toBe('auto')
-  expect(m.kozotte, 'the page width is the window width (no reserved gutter)').toBe(true)
-})
-
-test('the thumb is held in the signal pen: the page bar and the scrolling cards (parts: Chrome and Safari)', async ({ page }) => {
-  await home(page, { width: 1280, height: 900 })
-  const reszek = await page.evaluate(() => CSS.supports('selector(::-webkit-scrollbar)'))
-  test.skip(!reszek, 'this browser draws the standard bar, which has no hold state')
-  // the headless browser draws no bar to point at, so the rules themselves are read: the held states of both bars say the signal pen, the resting ones the soft ink
-  const szabalyok = await page.evaluate(() => {
-    const talalt: { sel: string; szoveg: string }[] = []
-    const keres = (rules: CSSRuleList): void => {
-      for (const r of Array.from(rules)) {
-        // (a style rule is a grouping rule too, since nesting: it is read first)
-        if (r instanceof CSSStyleRule) {
-          if (/scrollbar-(thumb|track)/.test(r.selectorText)) talalt.push({ sel: r.selectorText, szoveg: r.cssText })
-        } else if (r instanceof CSSGroupingRule) keres(r.cssRules)
-      }
-    }
-    for (const sheet of Array.from(document.styleSheets)) keres(sheet.cssRules)
-    return talalt
-  })
-  const sinSzabaly = szabalyok.filter((r) => /scrollbar-track/.test(r.sel) && /linear-gradient/.test(r.szoveg) && /:root/.test(r.sel))
-  expect(sinSzabaly.length, 'the page bar runs on a hairline rail (a gradient with the soft ink at 40 %)').toBeGreaterThan(0)
-  expect(sinSzabaly[0]!.szoveg).toContain('var(--tinta-halk)')
-  // (the rules that only change the thumb's size say no colour)
-  // (the browser writes `.jel-oldal *::part` as `.jel-oldal ::part`)
-  const szinesek = szabalyok.filter((r) => /scrollbar-thumb/.test(r.sel) && /background-color: var\(/.test(r.szoveg))
-  const tart = szinesek.filter((r) => /:hover|:active/.test(r.sel))
-  const nyugalmi = szinesek.filter((r) => !/:hover|:active/.test(r.sel))
-  expect(tart.length, 'held-thumb rules exist').toBeGreaterThan(0)
-  for (const r of tart) expect(r.szoveg, `held: ${r.sel}`).toContain('var(--jel)')
-  expect(tart.some((r) => /^:root/.test(r.sel)), 'the page bar has one').toBe(true)
-  expect(tart.some((r) => /^\.jel-oldal /.test(r.sel)), 'the scrolling cards have one').toBe(true)
-  expect(nyugalmi.length).toBeGreaterThan(0)
-  for (const r of nyugalmi) expect(r.szoveg, `resting: ${r.sel}`).toContain('var(--tinta-halk)')
 })
 
 test('a short page keeps the room of its bar: the 404 page stands where the other pages stand', async ({}, testInfo) => {
@@ -143,7 +103,8 @@ test('a short page keeps the room of its bar: the 404 page stands where the othe
     const nincs = await x('/404.html')
     const tallPage = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)
     expect(tallPage, 'the 404 page is shorter than the window (that is what is tested)').toBe(false)
-    expect(nincs, '404 h1 and the imprint h1 start at the same x').toBe(imprint)
+    // (a bar-less 404 stood 7.5 px further right, half of the 15 px bar; the two pages' own layouts differ by under a pixel)
+    expect(Math.abs(nincs - imprint), `404 h1 (${nincs}) and the imprint h1 (${imprint}) start at the same x`).toBeLessThanOrEqual(2)
   } finally {
     await bongeszo.close()
   }
