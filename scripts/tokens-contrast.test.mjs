@@ -310,3 +310,22 @@ forPalettes((palette) => {
     })
   }
 })
+
+// The scrollbars (src/site/keret.css, owner pick 2026-12-09): the thumb is the soft ink (--tinta-halk, a UI part: read at 4.5 against the page and the sheet), the track clear. Only the standard `scrollbar-color` is set (it changes no size);
+// the rule is read here, so the colour cannot move to a token this file does not hold to that ratio, and no size property or ::-webkit-scrollbar part creeps back in (they move the page's width, and the WebKit specs at 430, 727 and 1180 px).
+test('scrollbars: the thumb is --tinta-halk on a clear track, from tokens only, and the bar keeps its size', () => {
+  assert.match(keretCss, /:root:has\(\.jel-oldal\) \{ scrollbar-color: var\(--tinta-halk\) transparent; \}/)
+  const rules = keretCss.replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.ok(!/::-webkit-scrollbar/.test(rules), 'no ::-webkit-scrollbar part (every bar would become a classic 12 px bar)')
+  assert.ok(!/scrollbar-(width|gutter)/.test(rules), 'no scrollbar-width or scrollbar-gutter (the bar\'s size, and so the page\'s width, stays the browser\'s)')
+})
+forPalettes((palette) => {
+  for (const theme of ['light', 'dark']) {
+    test(`scrollbars (${palette}, ${theme}): the thumb (--tinta-halk) is at least 4.5 against the page and the sheet`, () => {
+      for (const under of ['papir', 'lap']) {
+        const ratio = contrast(jelToken(theme, 'tinta-halk', palette), jelToken(theme, under, palette))
+        assert.ok(ratio >= 4.5, `--tinta-halk on --${under}: ${ratio.toFixed(2)}`)
+      }
+    })
+  }
+})

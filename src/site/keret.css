@@ -37,9 +37,26 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 :root { --ks: 1; --lw: 4px; --w-s: 2.5px; --w-e: 1.5px; --w-d: 1px; --lane-c: 37px; --cx: 98px; --th: 112px; --td: 160ms; --rc: linear(0, 0.632 25%, 0.865 50%, 0.95 75%, 1); }
 @media (max-width: 726px) { :root { --lw: 3px; --w-s: 2px; --w-e: 1.25px; --lane-c: 24px; --cx: 44px; --th: 96px; } }
 :root:has(.jel-oldal) { background: var(--papir); overflow-x: clip; }
-/* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here); the page scrollbar takes the soft ink on the paper. Tokens only. */
+/* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
 :root:has(.jel-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
-:root:has(.jel-oldal) { scrollbar-color: var(--tinta-halk) var(--papir); }
+
+/* The scrollbars (owner pick 2026-12-09, "B Jelvonal"; built as the browser's own bar in the palette's colours, see below): the soft ink as the stroke on a clear rail, so the bar takes the palette and the theme with the tokens (the thumb is
+   --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs). Only `scrollbar-color` is set, in Chrome, Safari and Firefox alike, and it is inherited, so a scrolling card has it too: it changes the colours and not the size,
+   not whether a bar is an overlay (macOS) or a classic one, so no breakpoint of the page moves. Left out: `scrollbar-width: thin` (it changes the width of a classic bar, and so the page's width) and the ::-webkit-scrollbar parts (a hairline
+   rail, the signal pen on a held thumb), which were built first and taken out: they make every bar a classic 12 px bar and so move the breakpoints (the WebKit specs at 430, 727 and 1180 px failed), and gating them by `min-width` feeds back
+   (the bar takes 12 px, the measured width drops below the gate, the bar goes, and so on: the WebKit job did not end).
+   The 404 page, the one page shorter than a window, always shows its track (a short page stood 7 px further right than the others, which scroll; `scrollbar-gutter: stable` would do it for every page, but a browser that hides its bars still
+   keeps the width of a custom bar, which moved every page in the tests). */
+:root:has(.jel-oldal) { scrollbar-color: var(--tinta-halk) transparent; }
+:root:has(.hiba) { overflow-y: scroll; }
+
+/* One hand for the controls that switch on hover or press (audit 2026-12-09: they changed in one frame, the links in 120 ms and the rail in 200 ms): their colours settle in 120 ms, linear, like the links'. Where motion is allowed the keyboard
+   ring snaps in too, from 9 px out to its 3 px in the same 120 ms (a transparent ring would show in forced colours, so not there). Colour only, nothing moves. */
+.jel-oldal :is(.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas) { transition: background-color 120ms linear, border-color 120ms linear; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .jel-oldal :is(.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas) { outline: 3px solid transparent; outline-offset: 9px; transition: background-color 120ms linear, border-color 120ms linear, outline-color 120ms linear, outline-offset 120ms linear; }
+  .jel-oldal :is(.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas):focus-visible { outline-color: var(--kezel); outline-offset: 3px; }
+}
 
 .jel-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-stretch: 100%; font-weight: 400; font-size: 18px; line-height: 28px; overflow-x: clip; overflow-wrap: normal; }
 @media (max-width: 726px) { .jel-oldal { font-size: 16px; line-height: 25px; } }
