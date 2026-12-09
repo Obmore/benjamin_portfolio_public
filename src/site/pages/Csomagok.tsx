@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ASZF_ELSO_RESZ, CSOMAGOK_KAPCSOLAT, CSOMAGOK_LAB, CSOMAGOK_OLDAL, TOVABBI_SZOLGALTATASOK, szolgaltatasLevel, type Blokk, type Szolgaltatas } from '@/content/csomagok'
+import { CRA_LINKEK } from '@/content/cra-elozures'
 import { JEL } from '@/content/fooldal'
 import { GEPRENDELET } from '@/content/jogszabalyok'
 import { isKerdes } from '@/content/kerdes'
@@ -15,7 +16,7 @@ import { Cimmezo } from '../elemek/Cimmezo'
 import { JelFejlec } from '../fooldal/Fejlec'
 import { JelLablec } from '../fooldal/Lablec'
 import { utvonal } from '../utvonal'
-import { AFA, ErtekJel, arakkal, huf, mailto, useEpites } from '../util'
+import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
 
 // The offer page (/megrendeles/) on the shared layer of the new system: the page header in the legal form, four record panels (src/site/elemek/Adatlap.tsx), each beside
 // what the plate does not state, the price table with its foot, and the shared contact end. The four offer pages that used to stand beside it are merged into the panels
@@ -258,6 +259,7 @@ function Lab() {
 
 export function Csomagok() {
   const K = CSOMAGOK_KAPCSOLAT
+  const { eles } = useEpites()
   // The jump links (the rail's markers, src/site/aloldal/Vilagkep.tsx): the four entry packages by their names (each leads to its panel), "További szolgáltatások" and "Kapcsolat" by the page's own words, in the page's order.
   const ugrasok = [
     ...BELEPOK.map(({ adat }) => ({ felirat: adat.belepo.nev, cel: `szolgaltatas-${adat.id}` })),
@@ -307,6 +309,14 @@ export function Csomagok() {
               ))}
             </table>
             <Lab />
+            {/* The entry to the Hungarian-only CRA pre-screening page: only where this build has the page (craOldalVan); marked data-csak-hu for the language check. */}
+            {craOldalVan(eles) && (
+              <p className="cs-sorlink" data-csak-hu="">
+                <a className="lnk tlnk" href={utvonal('craElozures')}>
+                  <ErtekJel ertek={CRA_LINKEK.csomagok} />
+                </a>
+              </p>
+            )}
           </div>
         </section>
 

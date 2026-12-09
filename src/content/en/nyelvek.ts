@@ -12,8 +12,13 @@ export interface Par {
   en: string
 }
 
+// Only the pages that have an English counterpart form a pair: a Hungarian-only page (the CRA pre-screening) has none, and links to the other language's home page from its language switch.
+const angolId = (id: string): id is AngolOldalId => Object.hasOwn(ANGOL_ELES, id)
 export const PAROK: readonly Par[] = [
-  ...HU.map((o) => ({ id: o.id, hu: o.utvonal, en: EN.find((e) => e.id === o.id)!.utvonal })),
+  ...HU.flatMap((o) => {
+    const en = EN.find((e) => e.id === o.id)
+    return en && angolId(o.id) ? [{ id: o.id, hu: o.utvonal, en: en.utvonal }] : []
+  }),
   { id: 'imprint', hu: HU_STATIKUS.find((o) => o.utvonal === '/impresszum/')!.utvonal, en: EN_STATIKUS[0].utvonal },
 ]
 

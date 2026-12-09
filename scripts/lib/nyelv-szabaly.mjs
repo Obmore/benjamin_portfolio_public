@@ -149,12 +149,21 @@ export function jsMagyarLiteralok(js, engedely = JS_ENGEDELY, szavak = ENGEDELYE
 
 // ---- Two pages of one pair ----------------------------------------------------------------------------------------------------------------------------------------------------
 
-/** The tag sequence of a page's body, each tag with its id when it has one, without the language pair (div.nyelv) and without <span>s: the markup that has to line up between the languages. */
+/** An entry of a page that exists in the Hungarian build only (a link to a Hungarian-only page): an `li` or a `p` marked `data-csak-hu`. */
+const HU_CSAK = /<(li|p)\b[^>]*\bdata-csak-hu\b[^>]*>[\s\S]*?<\/\1>/g
+
+/** The entries marked `data-csak-hu` in a page: an English page must have none (the marker belongs to links that exist in the Hungarian build only). */
+export function huCsakElemek(html) {
+  return [...html.matchAll(HU_CSAK)].map((m) => m[0])
+}
+
+/** The tag sequence of a page's body, each tag with its id when it has one, without the language pair (div.nyelv), without <span>s and without the `data-csak-hu` entries: the markup that has to line up between the languages. */
 export function vazSorozat(html) {
   let h = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '')
   const i = h.search(/<body\b/i)
   h = i < 0 ? h : h.slice(i)
   h = h.replace(/<div class="nyelv"[\s\S]*?<\/div>/g, '')
+  h = h.replace(HU_CSAK, '')
   return [...h.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)]
     .filter((m) => m[1].toLowerCase() !== 'span')
     .map((m) => {

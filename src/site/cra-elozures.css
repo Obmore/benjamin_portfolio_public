@@ -1,0 +1,39 @@
+/* /cra-elozures/ (CRA-előszűrés) on the shared layer: the page header, the prose and the footer come from jogi.css (which carries keret.css and the world's look). This sheet holds only what the
+   page adds: the introduction, the highlighted sample with its table, and the preview marker of an open question. Colours only through the tokens, no theme selector, strokes only 1 and 1.5 px
+   (var(--w-d), var(--w-e)). No rule of a shared component is overridden here. Markup: src/site/pages/CraElozures.tsx. */
+
+@import "./jogi.css";
+
+/* the heading is long: a little smaller than the other subpages' and wider, so it stays within four lines */
+.al .ph-h1.cra-h1 { max-width: 18ch; font-size: clamp(32px, 14px + 3.6vw, 60px); }
+@media (max-width: 726px) { .al .ph-h1.cra-h1 { font-size: min(32px, calc(9vw - 3px)); } }
+
+.nb { white-space: nowrap; }   /* the compounds of headings (src/site/kotojeles.ts) and the mail address never break */
+.cra-bev { font-weight: 500; color: var(--tinta); }
+.cra-ar { white-space: nowrap; }
+
+/* the sample: one highlighted box on the second paper, labelled as an invented product, then the table */
+.cra-minta { margin: 24px 0 0; padding: 20px; background: var(--papir-2); border: var(--w-d) solid var(--tinta-halk); }
+.pr-szoveg .cra-minta p { margin: 0; }
+.pr-szoveg .cra-minta p.cra-jelzes { display: inline-block; margin-bottom: 12px; padding: 2px 8px; border: var(--w-e) solid var(--tinta); font-size: 14px; line-height: 19px; font-weight: 700; font-stretch: 68%; text-transform: uppercase; letter-spacing: .02em; color: var(--tinta); }
+.cra-minta-bev { color: var(--tinta); }
+
+.cra-tabla { width: 100%; margin: 16px 0 0; border-collapse: collapse; table-layout: fixed; font-size: 16px; line-height: 23px; }
+.cra-tabla caption { caption-side: top; padding-bottom: 8px; text-align: left; font-weight: 700; color: var(--tinta); }
+.cra-tabla :is(th, td) { padding: 12px 16px 12px 0; text-align: left; vertical-align: top; font-weight: 400; color: var(--tinta); border-top: var(--w-d) solid var(--tinta-halk); hyphens: manual; overflow-wrap: break-word; }
+.cra-tabla :is(th, td):last-child { padding-right: 0; }
+.cra-tabla thead th { padding-top: 8px; font-size: 14px; line-height: 19px; font-weight: 700; font-stretch: 68%; text-transform: uppercase; letter-spacing: .02em; border-top: 0; border-bottom: var(--w-d) solid var(--tinta); }
+.cra-tabla tbody th { font-weight: 700; }
+.cra-tabla col.cra-c1 { width: 24%; }
+@media (max-width: 726px) {
+  /* a phone: each row is a block of its own, each cell carries its column's name (the table keeps its roles, so a screen reader still reads a table) */
+  .cra-minta { padding: 16px 12px; }
+  .cra-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cra-tabla, .cra-tabla :is(caption, tbody, tr, th, td) { display: block; }   /* the table itself stops being one: else the fixed layout keeps the first column's 24% for every row */
+  .cra-tabla colgroup { display: none; }
+  .cra-tabla tr { padding: 12px 0; border-top: var(--w-d) solid var(--tinta-halk); }
+  .cra-tabla tbody :is(th, td) { padding: 0; border: 0; }
+  .cra-tabla tbody td { margin-top: 4px; }
+  .cra-tabla tbody td::before { content: attr(data-cimke) ": "; font-weight: 700; }
+}
+

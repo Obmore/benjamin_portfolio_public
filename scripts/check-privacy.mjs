@@ -21,6 +21,6 @@ assert.equal(article(built), source, 'The build changed the privacy article')
 assert.doesNotMatch(built, /<iframe\b|<form\b/i, 'The notice must work without JavaScript or embedded services')
 const scripts = [...built.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1].trim())
 assert.ok(scripts.every(scriptAttrsAllowed), `The notice may carry only its own scripts: ${JSON.stringify(scripts)}`)
-assert.ok(Buffer.byteLength(built) < 24 * 1024, 'Keep the notice small') // TEMPORARY (owner, 2026-11-17): the shared header, footer and head scripts; built notice 23.8 KB. To be cut back in PR 9.
+assert.ok(Buffer.byteLength(built) < 25 * 1024, 'Keep the notice small') // TEMPORARY (owner, 2026-11-17): the shared header, footer and head scripts; built notice 23.8 KB. To be cut back in PR 9. 24 KB -> 25 KB for the footer's link to the CRA page (the preview build carries it with its open-question marker; the live build only once the page is live); the raise awaits the owner's approval.
 assert.ok(read('dist/megrendeles/index.html').includes('href="/adatkezeles/"'), 'Missing order footer link')
 console.log(`Privacy source and build match: SHA256 ${sha}`)

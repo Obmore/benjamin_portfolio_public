@@ -14,6 +14,8 @@ export const VART_MODULOK = new Map([
   ['megrendeles/index.html', ['csomagok']],
   // /munkaim/ (with the former /tapasztalat/ as its "Évek" section): the entry appends the same three standalone scripts and the Rollin scene as a fourth one, appended near the block (`?worker&url&munk`).
   ['munkaim/index.html', ['munkaim']],
+  // /cra-elozures/ (Hungarian only, built where its gate is open: src/content/oldalak.ts): the entry appends the theme key and the analytics as scripts of their own (`?worker&url&cra`).
+  ['cra-elozures/index.html', ['craElozures']],
   // The English pages (the second build pass, `vite build --mode en`): the same entries, named `en-<page>` after the pass's entry keys. The English imprint is a legal page: its head carries the entry
   // only, and the theme module is a modulepreload there (the English pass shares it between its own entries, the Hungarian legal pages list it as a tag).
   ['en/index.html', ['en-fooldal']],

@@ -8,7 +8,8 @@
 //   6. the English scripts (everything the English pages load, the world included) have no Hungarian string literal but the allowed ones (scripts/lib/nyelv-szabaly.mjs, each with its reason);
 //   7. the sitemap lists both pages of a pair, each with its alternates;
 //   8. no page links to an address of the site that is not built (in the live build an English page the owner has not approved does not exist: links to it must lead to the Hungarian page);
-//   9. in the live build, an English page's link to the Hungarian page of a pair whose English page is not approved says so: hreflang="hu" (its word is Hungarian, with lang="hu", where it is a nav link).
+//   9. in the live build, an English page's link to the Hungarian page of a pair whose English page is not approved says so: hreflang="hu" (its word is Hungarian, with lang="hu", where it is a nav link);
+//  10. no English page carries an entry marked `data-csak-hu` (the Hungarian build's links to a Hungarian-only page are left out of the pair comparison in 4, and must not exist in English).
 // The rules are in scripts/lib/nyelv-szabaly.mjs (unit-tested); what the pages look like to a visitor in the world is checked by e2e/vilag-nyelv.spec.ts.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { PAROK, angolElo } from '../src/content/en/nyelvek.ts'
 import { foundAmounts } from './lib/megrendeles-szabaly.mjs'
 import { nyelviFajlok, nyelviOldalak } from './lib/nyelv-nezet.mjs'
-import { angolOsszegek, elsoElteres, fejHibak, jsMagyarLiteralok, magyarSzavak, olvashatoSzoveg, osszegDarabok, penzHibak, vazSorozat } from './lib/nyelv-szabaly.mjs'
+import { angolOsszegek, elsoElteres, fejHibak, huCsakElemek, jsMagyarLiteralok, magyarSzavak, olvashatoSzoveg, osszegDarabok, penzHibak, vazSorozat } from './lib/nyelv-szabaly.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -122,10 +123,10 @@ for (const par of PAROK) {
   }
 }
 
-// 5b. the pages that have no counterpart (terms, privacy notice, 404): their language pair leads to the other language's home page and is marked
+// 5b. the pages that have no counterpart (terms, privacy notice, the Hungarian-only CRA page where it is built, 404): their language pair leads to the other language's home page and is marked
 const fooldalPar = PAROK.find((p) => p.id === 'fooldal')
 if (angolElo('fooldal', ELES)) {
-  for (const ut of ['/aszf/', '/adatkezeles/']) {
+  for (const ut of ['/aszf/', '/adatkezeles/', '/cra-elozures/']) {
     const html = olvas(pageFile(ut))
     if (!html) continue
     const a = linkek(html.match(/<div class="nyelv"[\s\S]*?<\/div>/)?.[0] ?? '').filter((l) => /data-nyelv-masik/.test(l.tag))
@@ -171,6 +172,12 @@ for (const f of htmlFajlok(path.join(dist, 'en'))) {
     if (!par || angolElo(par.id, ELES)) continue
     if (!/\bhreflang="hu"/i.test(tag)) hibaz(rel(f), `its link to ${href} leaves the language (the English page is not approved) but has no hreflang="hu": ${tag}`)
   }
+}
+
+// 10. an English page carries no entry that exists in the Hungarian build only (`data-csak-hu`: the links to the Hungarian-only CRA page)
+for (const f of htmlFajlok(path.join(dist, 'en'))) {
+  const elemek = huCsakElemek(fs.readFileSync(f, 'utf8'))
+  if (elemek.length > 0) hibaz(rel(f), `an English page must not carry a Hungarian-only entry (data-csak-hu): ${elemek[0]}`)
 }
 
 if (errors.length > 0) {

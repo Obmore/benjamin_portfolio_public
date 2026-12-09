@@ -12,6 +12,12 @@ declare module '*?worker&url&megr' {
   export default src
 }
 
+// /cra-elozures/ (src/site/cra-elozures.ts): its own bundle of each standalone script (the theme key, the analytics), so that no chunk is shared with another page.
+declare module '*?worker&url&cra' {
+  const src: string
+  export default src
+}
+
 // /munkaim/ (src/site/munkaim.ts): its own bundle of each standalone script (the theme key, the contact end, the analytics), so that no chunk is shared with another page.
 declare module '*?worker&url&munk' {
   const src: string

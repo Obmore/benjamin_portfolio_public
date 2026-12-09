@@ -286,10 +286,13 @@ for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/impresszum/')
     const f = await page.evaluate(() => {
-      const links = [...document.querySelectorAll('.fdata nav a, .fdata nav span')].map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), h: r.height } })
+      // The Hungarian-only entry (data-csak-hu: the CRA page's link) is measured apart below; the rows rule is that of the three legal entries.
+      const links = [...document.querySelectorAll('.fdata nav li:not([data-csak-hu]) :is(a, span)')].map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), h: r.height } })
       const pairs = [...document.querySelectorAll('.fadat > div')].map((d) => { const t = d.querySelector('dt')!.getBoundingClientRect(), v = d.querySelector('dd')!.getBoundingClientRect(); return { dtBottom: t.bottom, ddTop: v.top } })
-      return { links, pairs }
+      const cra = [...document.querySelectorAll('.fdata nav li[data-csak-hu] a')].map((e) => e.getBoundingClientRect().height)
+      return { links, pairs, cra }
     })
+    for (const h of f.cra) if (width < 727) expect(h, 'the CRA entry is a 44 px target too').toBeGreaterThanOrEqual(44)
     const rows = new Set(f.links.map((l) => l.y)).size
     if (width < 727) {
       expect(rows, 'one link per row (Impresszum, ÁSZF, Adatkezelési tájékoztató: the Tapasztalat entry left with the page, PR 7)').toBe(3)

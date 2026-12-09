@@ -61,7 +61,7 @@ if (Object.keys(AMOUNTS).length === 0) errors.push('pricing.ts: could not read A
 if (!('depositFrom' in THRESHOLDS)) errors.push('pricing.ts: could not read THRESHOLDS.depositFrom')
 
 // Each package price in its places (spec 19 P1): the price key and how many times the page shows it. The threshold is not here: it is told by its place.
-const PLACES = { productDescriptionsTrial: 1, machineManualEntry: 1, orderForm: 1, orderFormSheet: 2, introSite: 1, hosting: 2, hostingWithEdits: 1 }
+const PLACES = { productDescriptionsTrial: 1, machineManualEntry: 1, orderForm: 1, orderFormSheet: 2, introSite: 1, hosting: 2, hostingWithEdits: 1, craPrescreen: 0 } // craPrescreen: shown on /cra-elozures/ only, never here
 const ANCHORS = [
   'belepo-csomagok',
   'szolgaltatas-termekleiras',

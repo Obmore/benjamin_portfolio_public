@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { VAT_LABEL, formatHuf, isAmountKey, isPriceKey, type AmountKey } from '@/data/pricing'
 import { levelCim } from '@/content/alapadatok'
 import { NYELV } from '@/content/nyelv'
+import { OLDALAK, oldalElo } from '@/content/oldalak'
 import { isKerdes, type Ertek } from '@/content/kerdes'
 import type { Level } from '@/content/kozos'
 
@@ -24,6 +25,15 @@ export function huf(key: AmountKey): string {
 }
 
 export const AFA = VAT_LABEL[NYELV]
+
+/**
+ * Whether this build carries the CRA pre-screening page and so the links to it (the footer's and the packages page's): the Hungarian build only (the page has no English twin), and
+ * only where the page is part of the build: the preview build always, the live build once its gate is open (CRA_ELOZURES_ELES, src/content/beallitasok.ts). The English pass has no such page.
+ */
+export function craOldalVan(eles: boolean): boolean {
+  const oldal = OLDALAK.find((o) => o.id === 'craElozures')
+  return NYELV === 'hu' && oldal !== undefined && oldalElo(oldal, eles)
+}
 
 /** A helyőrző előnézetben látható jelölése. Az éles build ezt a szöveget keresi (helyorzoKapu). */
 export function Kerdes({ szoveg }: { szoveg: string }) {

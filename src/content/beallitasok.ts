@@ -26,3 +26,7 @@ export const ANGOL_ELES = {
   imprint: true,
 } as const satisfies Record<string, boolean>
 export type AngolOldalId = keyof typeof ANGOL_ELES
+
+// A /cra-elozures/ oldal éles kapuja (Benjámin jóváhagyásáig `false`). Az előnézeti build (ág, PR, `npm run build`) az oldalt és a rá mutató linkeket is tartalmazza; az éles build
+// (ELES_BUILD=1) csak akkor építi, linkeli és sorolja fel a sitemapban, ha ez `true`. Az átállítás Benjámin döntése: ne állítsd át a jóváhagyása nélkül.
+export const CRA_ELOZURES_ELES = false
