@@ -4,9 +4,9 @@ import { MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 // The markers stand still (owner 2026-12-09, four screenshots of the Munkák stop: "a munkák részen a zászlók bugosak még mindig, össze vissza jelennek meg!", and "Menetrend is kicsit flashelnek a
 // kártyák"). The layer used to place every marker in every frame of the camera's way: the rings slid with the screens, the tags chose their sides afresh, the edge markers stacked at the picture's
 // edge, a filled ring beside a hollow one. Now the layout is worked out once for each rest of the camera at the stop, and stays until the camera moves again; while it moves the layer is out of sight.
-// One world load: the visitor scrolls with the wheel from Eset to Bizonyíték, nudges the wheel a little at the stop, goes on to Menetrend, nudges again, and back up, at the owner's window size and at
+// One world load: the visitor scrolls with the wheel from Eset to Bizonyíték, moves the mouse over the world (it sways with the pointer), nudges the wheel a little at the stop, goes on to Menetrend, nudges again, and back up, at the owner's window size and at
 // 1650 px. Every frame of the page is logged (the camera's place, the stop, the layer, every marker's place, side, ring and tag, the docked label), and checked: one marker per work, never two of one;
-// a ring that is seen stands on its screen in that very frame (the camera has stopped); while the layer is seen nothing in it moves or changes sides; no ring on a ring, no lit tag on a lit tag or on the docked label;
+// a ring that is seen stands on its screen in that very frame (it rides on it as the world sways); while the layer is seen no tag changes sides and no edge marker moves; no ring on a ring, no lit tag on a lit tag or on the docked label;
 // Menetrend's steps light up once per visit. Chromium on SwiftShader, the world admitted through the CI hook; numbers, never pixels.
 test.describe.configure({ timeout: 900_000 })
 
@@ -186,12 +186,13 @@ function ellenoriz(k: Kocka[]): { hibak: string[]; latasok: Record<string, numbe
       if (!h) hibak.push(`${hol}: the ring of ${j.id} is seen, its screen is not in the picture`)
       else if (Math.hypot(cx - h.x, cy - h.y) > 3) hibak.push(`${hol}: the ring of ${j.id} stands ${Math.hypot(cx - h.x, cy - h.y).toFixed(1)} px off its screen (camera ${elozo ? `${elozo.p.toFixed(4)} -> ` : ''}${f.p.toFixed(4)})`)
     }
-    const kulcs = JSON.stringify(f.jelek.map((j) => [j.id, j.t, j.o, j.rejtett]))
+    // (a ring rides on its screen as the world sways with the pointer: its place is the check above; an edge marker does not move at all)
+    const kulcs = JSON.stringify(f.jelek.map((j) => [j.id, j.o, j.rejtett, j.szelen ? j.t : '']))
     if (futas === null) {
       latasok[f.megallo] = (latasok[f.megallo] ?? 0) + 1
       futasTol = f.ido
     }
-    // while the layer is seen, nothing in it moves, changes sides, comes or goes
+    // while the layer is seen, no tag changes sides, no marker comes or goes, no edge marker moves
     else if (futas !== kulcs) hibak.push(`${hol}: the markers changed while seen: ${futas} -> ${kulcs}`)
     futas = kulcs
     const lathato = f.jelek.filter((j) => !j.rejtett)
@@ -221,19 +222,39 @@ function ellenoriz(k: Kocka[]): { hibak: string[]; latasok: Record<string, numbe
 }
 
 /** The way the visitor goes: wheel to Bizonyíték, rest, nudge, on to Menetrend, rest, nudge, and back up to Bizonyíték and Eset. */
-async function ut(page: Page, y: Record<'honlap' | 'bizonyitek' | 'bizalom', number>): Promise<void> {
+async function ut(page: Page, y: Record<'honlap' | 'bizonyitek' | 'bizalom', number>, meret: { width: number; height: number }): Promise<void> {
   const pihen = async (): Promise<void> => {
     await nyugszik(page)
     await page.waitForTimeout(800)
   }
+  // the mouse goes over the world, clear of the label, the screens and the markers: the world sways with it (for 1.2 s after each move), the screens with their rings
+  const ingat = async (): Promise<void> => {
+    const { width: w, height: h } = meret
+    const tol = await page.evaluate(() => performance.now())
+    for (const [x, yy] of [
+      [0.92 * w, h - 24],
+      [0.92 * w, 0.16 * h],
+      [0.55 * w, 0.16 * h],
+      [0.92 * w, h - 24],
+      [0.55 * w, h - 24],
+    ]) {
+      await page.mouse.move(Math.round(x), Math.round(yy), { steps: 6 })
+      await page.waitForTimeout(250)
+    }
+    await page.waitForTimeout(1600)
+    const ig = await page.evaluate(() => performance.now())
+    await page.evaluate((s) => ((window as unknown as { __ingasok: number[][] }).__ingasok ??= []).push(s), [tol, ig])
+  }
   await gorget(page, y.bizonyitek)
   await pihen()
+  await ingat()
   for (const d of [100, 100, -200]) {
     await page.mouse.wheel(0, d)
     await pihen()
   }
   await gorget(page, y.bizalom)
   await pihen()
+  await ingat()
   for (const d of [-100, 100]) {
     await page.mouse.wheel(0, d)
     await pihen()
@@ -257,13 +278,23 @@ for (const meret of [
     // the wheel turns over the floor of the world, clear of the label, the markers and the screens
     await page.mouse.move(Math.round(meret.width * 0.55), meret.height - 24)
     await naploIndit(page)
-    await ut(page, y)
+    await ut(page, y, meret)
     const k = await naplo(page)
     expect(k.length, 'the log has frames').toBeGreaterThan(100)
+    // while the mouse moved over the world at a rest (Bizonyíték, Menetrend), the layer was seen in every frame: the sway is not the camera's way
+    const ingasok = await page.evaluate(() => (window as unknown as { __ingasok: number[][] }).__ingasok)
+    expect(ingasok).toHaveLength(2)
+    for (const [tol, ig] of ingasok) {
+      const kockak = k.filter((f) => f.ido >= tol! && f.ido <= ig!)
+      expect(kockak.length).toBeGreaterThan(5)
+      const ki = kockak.filter((f) => !f.latszik)
+      expect(ki.length, `the layer was out of sight in ${ki.length} of ${kockak.length} frames while the mouse moved at ${kockak[0]!.megallo}`).toBe(0)
+    }
     const { hibak, latasok } = ellenoriz(k)
     expect(hibak, hibak.slice(0, 12).join('\n')).toEqual([])
-    // the markers did show at the rests: at Bizonyíték on the way down, after the nudges and on the way back up, at Menetrend (where its line may stand still through a nudge, one showing)
-    expect(latasok.bizonyitek ?? 0, `the layer was seen ${latasok.bizonyitek ?? 0} times at Bizonyíték`).toBeGreaterThanOrEqual(4)
+    // the markers did show at the rests: at Bizonyíték on the way down and on the way back up (a nudge that moves the screens a little keeps the showing), at Menetrend (where its line may stand
+    // still through a nudge, one showing)
+    expect(latasok.bizonyitek ?? 0, `the layer was seen ${latasok.bizonyitek ?? 0} times at Bizonyíték`).toBeGreaterThanOrEqual(2)
     expect(latasok.bizalom ?? 0, `the layer was seen ${latasok.bizalom ?? 0} times at Menetrend`).toBeGreaterThanOrEqual(1)
     // and the camera was seen moving through both stops with the layer out of sight
     expect(k.some((f) => f.megallo === 'bizonyitek' && !f.latszik && f.elemek > 0)).toBe(true)

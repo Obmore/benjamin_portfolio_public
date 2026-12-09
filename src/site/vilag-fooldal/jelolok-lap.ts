@@ -54,8 +54,13 @@ const sajat = (el: Element): boolean => el.closest('[data-szellem]') === null
 const BELUL = 12
 /** The least gap (CSS px) between two tags, and between a tag and another marker's ring. */
 const RES = 6
-/** How far (CSS px) a screen may drift after the layout was placed (the camera's easing ends in sub-pixel steps) before the layout counts as moved. */
-const HELYBEN = 2
+/**
+ * How far (CSS px) a screen may drift from where it was when the layout was placed and still carry its marker with it: the layout (every tag's side, every edge marker's place) stays, the rings ride
+ * on their screens. The world sways with the pointer for 1.2 s after every move (`src/vilag/index.ts`, the eye follows the mouse): measured at the Bizonyíték stop from corner to corner, a screen that
+ * shows moves up to 10 px (the front screen, under the label, up to 32 px) at 1246 to 1920, the Menetrend steps 3 px, and the camera's easing ends in sub-pixel steps. A drift past this is the camera
+ * on its way: the layer goes out and is placed again at the next rest. Before (2 px), a mouse that went to a marker to click it took every marker away for a second and a half.
+ */
+const KOVET = 24
 /** A change of the camera's place (route share) smaller than this is the world's rounding (it hands its place over to 1e-4), not motion. */
 const KAMERA_NYUGSZIK = 5e-5
 
@@ -274,15 +279,28 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   }
 
   const reszekSig = (): string => reszek.map((r) => `${r.id}${r.fokusz ? '*' : ''}${r.horgony ? `${Math.round(r.horgony.x)},${Math.round(r.horgony.y)}` : '-'}`).join(';')
-  /** Every part of the stop is where it was when the layout was placed (within `HELYBEN` px, the same one at the camera): the layout still stands on the screens. */
-  const helybenMarad = (): boolean =>
-    reszek.length === rogzitettHely.size &&
-    reszek.every((r) => {
+  /**
+   * The parts of the stop are the ones the layout was placed for (the same one at the camera), each within `KOVET` px of where it was: the layout stays, and every marker on its screen rides with
+   * it (its ring is moved by its own screen's drift, its tag goes with it on the side it has); an edge marker stays where it is. False: the layout no longer fits, nothing is moved.
+   */
+  const kovet = (): boolean => {
+    if (reszek.length !== rogzitettHely.size) return false
+    for (const r of reszek) {
       const v = rogzitettHely.get(r.id)
       if (!v || v.fokusz !== r.fokusz) return false
-      if (!r.horgony) return Number.isNaN(v.x)
-      return Math.abs(r.horgony.x - v.x) <= HELYBEN && Math.abs(r.horgony.y - v.y) <= HELYBEN
-    })
+      // a screen out of the free area (under the label, past the edge) carries no ring: its marker waits at the edge, wherever the screen sways to (the front screen moves the most, 32 px at 1246)
+      if (!jelolok.find((j) => j.id === r.id)?.lathato) continue
+      if (!r.horgony || Math.abs(r.horgony.x - v.x) > KOVET || Math.abs(r.horgony.y - v.y) > KOVET) return false
+    }
+    for (const j of jelolok) {
+      if (!j.lathato) continue
+      const r = reszek.find((x) => x.id === j.id)
+      const v = rogzitettHely.get(j.id)
+      if (!r?.horgony || !v) continue
+      j.el.style.transform = `translate(${Math.round(j.x + r.horgony.x - v.x)}px, ${Math.round(j.y + r.horgony.y - v.y)}px)`
+    }
+    return true
+  }
 
   /** Which markers show of the fixed layout: every marker on its screen, and an edge marker (its screen is out of the picture) while its work is pointed at or of the open block. Never moves one. */
   const lathatosag = (): void => {
@@ -525,8 +543,8 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
         gyoker.hidden = true
       }
       reszekFrissit()
-      // a screen (a node) of the stop moved: the layer goes out in the same frame, and is placed again once the camera rests. The world also hands over when only the camera's place changed (the
-      // last sub-pixel steps of its easing): that moves no ring, and a layout that has been placed stays (it went out and came back, a blink, when the easing's tail took a step).
+      // a screen (a node) of the stop moved: a little (the world's sway with the pointer, the tail of the camera's easing), its marker rides with it and the layout stays; further, the layer goes out
+      // in the same frame, and is placed again once the camera rests. The world also hands over when only the camera's place changed: that moves no ring, and a layout that has been placed stays.
       // Before a layout is placed, the camera's place counts too: on the works station the wall stands still while the camera passes the screen it rests at (a stretch of the scroll), and a
       // layout placed there blinked out again as the visitor scrolled on.
       const sig = reszekSig()
@@ -534,7 +552,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       utolsoP = p
       const reszMozdult = sig !== utolsoSig
       utolsoSig = sig
-      if ((reszMozdult && !(rogzitett !== null && helybenMarad())) || (rogzitett === null && kameraMozdult)) {
+      if ((reszMozdult && !(rogzitett !== null && kovet())) || (rogzitett === null && kameraMozdult)) {
         if (!gyoker.hidden) gyoker.toggleAttribute('data-mozog', true)
         rogzitett = null
         nyugalomFigyel()
