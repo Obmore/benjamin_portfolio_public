@@ -351,9 +351,11 @@ test.describe('/megrendeles/', () => {
     await gotoOrder(page)
     await expect(page.locator('.adl-gomb')).toHaveCount(4)
     await expect(page.locator('#egyeb-szolgaltatasok .adl-gomb, #egyeb-szolgaltatasok button, #egyeb-szolgaltatasok .gomb')).toHaveCount(0)
-    const heights = await page.locator('.adl-gomb, .adl-link, .cs-sorlink a, .cs-link a').evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height))
+    // The entry to the Hungarian-only CRA page (data-csak-hu) is counted apart: it exists only in the builds that have that page.
+    const heights = await page.locator('.adl-gomb, .adl-link, .cs-sorlink:not([data-csak-hu]) a, .cs-link a').evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height))
     expect(heights.length).toBe(4 + 4 + 4 + 5)
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44 - 0.5)
+    for (const h of await page.locator('.cs-sorlink[data-csak-hu] a').evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44 - 0.5)
     await page.locator('#szolgaltatas-termekleiras .adl-gomb').focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')

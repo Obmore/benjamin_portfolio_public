@@ -13,6 +13,8 @@ export const AMOUNTS = {
   // Gépkönyv belépő: „Egy gép, egy útmutató” – 1 géptípus, 1 nyelv, legfeljebb 40 oldal, egy javítási kör
   // (owner's decision, 2026-11-05).
   machineManualEntry: 149_000,
+  // CRA-előszűrés: one product, one fixed fee (owner's decision, 2026-12-09). Shown on /cra-elozures/ only.
+  craPrescreen: 149_000,
 } as const
 
 // Thresholds of the general terms (ÁSZF). Not package prices: they appear in no price place, no JSON-LD and no meta text. The ÁSZF shows

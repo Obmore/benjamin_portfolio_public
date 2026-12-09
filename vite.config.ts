@@ -10,7 +10,7 @@ import { jelFejResz, palettaErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
-import { OLDALAK, STATIKUS_OLDALAK } from './src/content/oldalak.ts'
+import { OLDALAK, STATIKUS_OLDALAK, oldalElo } from './src/content/oldalak.ts'
 import { OLDALAK as OLDALAK_EN, STATIKUS_OLDALAK as STATIKUS_EN } from './src/content/en/oldalak.ts'
 import { PAROK, angolElo } from './src/content/en/nyelvek.ts'
 import { elesBuild, helyorzok, kapuUzenet } from './scripts/lib/helyorzo-kapu.mjs'
@@ -243,7 +243,8 @@ function sitemapSor(utvonal: string): string {
 
 function sitemap(): string {
   const sorok: string[] = []
-  for (const oldal of OLDALAK) sorok.push(sitemapSor(oldal.utvonal))
+  // The live build lists only the pages that are in it (a page with a closed gate, `eles: false` in src/content/oldalak.ts, is not built).
+  for (const oldal of OLDALAK) if (oldalElo(oldal, ELES)) sorok.push(sitemapSor(oldal.utvonal))
   for (const oldal of STATIKUS_OLDALAK) {
     if ('sitemap' in oldal && oldal.sitemap === false) continue
     sorok.push(sitemapSor(oldal.utvonal))
@@ -389,7 +390,7 @@ function bemenetek(angol: boolean): Record<string, string> {
     return be
   }
   for (const oldal of OLDALAK) {
-    be[oldal.id] = path.resolve(root, oldal.sablon)
+    if (oldalElo(oldal, ELES)) be[oldal.id] = path.resolve(root, oldal.sablon)
   }
   be.adatkezeles = path.resolve(root, 'adatkezeles/index.html')
   be.impresszum = path.resolve(root, 'impresszum/index.html')

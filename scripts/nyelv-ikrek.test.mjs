@@ -24,8 +24,12 @@ test('the legal facts of the English twin are the Hungarian module\'s own (the E
   assert.equal(EN.levelCim({ targy: 'Hi', torzs: 'a b' }), HU.levelCim({ targy: 'Hi', torzs: 'a b' }))
 })
 
-test('the English registry has the same page ids, in the same order, as the Hungarian one, under /en/', () => {
-  assert.deepEqual(EN_OLDALAK.map((o) => o.id), HU_OLDALAK.map((o) => o.id))
+// A Hungarian page has an English twin when the live gate (ANGOL_ELES) names it; a Hungarian-only page (the CRA pre-screening) is in neither the English registry nor that gate.
+const vanAngol = (o) => Object.hasOwn(ANGOL_ELES, o.id)
+
+test('the English registry has the same page ids, in the same order, as the Hungarian pages that have an English twin, under /en/', () => {
+  assert.deepEqual(EN_OLDALAK.map((o) => o.id), HU_OLDALAK.filter(vanAngol).map((o) => o.id))
+  assert.deepEqual(HU_OLDALAK.filter((o) => !vanAngol(o)).map((o) => o.id), ['craElozures'], 'the one Hungarian-only page is the CRA pre-screening')
   for (const o of EN_OLDALAK) assert.ok(o.utvonal.startsWith('/en/'), o.utvonal)
   for (const o of EN_STATIKUS) assert.ok(o.utvonal.startsWith('/en/'), o.utvonal)
   assert.equal(new Set([...HU_OLDALAK, ...EN_OLDALAK].map((o) => o.utvonal)).size, HU_OLDALAK.length + EN_OLDALAK.length)
@@ -33,14 +37,14 @@ test('the English registry has the same page ids, in the same order, as the Hung
 })
 
 test('every English template is the Hungarian one with lang="en" (the words come from the twins, never from the template)', () => {
-  for (const o of HU_OLDALAK) {
+  for (const o of HU_OLDALAK.filter(vanAngol)) {
     const en = EN_OLDALAK.find((e) => e.id === o.id)
     assert.equal(olvas(en.sablon), olvas(o.sablon).replace('lang="hu"', 'lang="en"'), `${en.sablon} must equal ${o.sablon} but for lang`)
   }
 })
 
 test('the pairs cover every Hungarian page that has an English one, and the live gate names each of them', () => {
-  assert.deepEqual(PAROK.map((p) => p.id), [...HU_OLDALAK.map((o) => o.id), 'imprint'])
+  assert.deepEqual(PAROK.map((p) => p.id), [...HU_OLDALAK.filter(vanAngol).map((o) => o.id), 'imprint'])
   assert.deepEqual(Object.keys(ANGOL_ELES).sort(), PAROK.map((p) => p.id).sort())
   for (const p of PAROK) {
     assert.equal(angolElo(p.id, false), true, 'a preview build has every English page')
@@ -59,6 +63,9 @@ test('the language pair leads to the counterpart, to the other home page when th
   }
   assert.deepEqual(masikNyelv('/impresszum/', 'hu', true), { href: '/en/imprint/', azonos: true }, 'the imprint is approved')
   assert.deepEqual(masikNyelv('/aszf/', 'hu', true), ANGOL_ELES.fooldal ? { href: '/en/', azonos: false } : null, 'a page with no counterpart leads to the English home page, when that is approved; else nowhere')
+  // The Hungarian-only CRA page has no counterpart either: its language switch leads to the English home page (when approved), never to an English CRA page.
+  assert.deepEqual(masikNyelv('/cra-elozures/', 'hu', false), { href: '/en/', azonos: false })
+  assert.deepEqual(masikNyelv('/cra-elozures/', 'hu', true), ANGOL_ELES.fooldal ? { href: '/en/', azonos: false } : null)
 })
 
 test('the English packages foot ends with one sentence on the language of the quote and the terms; the Hungarian foot is unchanged', () => {

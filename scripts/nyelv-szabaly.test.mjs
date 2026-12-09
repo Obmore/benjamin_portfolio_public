@@ -6,6 +6,7 @@ import {
   elsoElteres,
   fejAdatok,
   fejHibak,
+  huCsakElemek,
   jsMagyarLiteralok,
   magyarSzavak,
   olvashatoSzoveg,
@@ -100,6 +101,16 @@ test('the tag sequence leaves out the language pair and spans, and keeps ids', (
   assert.equal(drift.index, 3)
   assert.match(drift.hu, /^h1/)
   assert.equal(elsoElteres(['a', 'b'], ['a']).index, 1)
+})
+
+test('an entry marked data-csak-hu is left out of the tag sequence and found for the English pages', () => {
+  const hu = '<body><footer><ul><li><a href="/impresszum/">Impresszum</a></li><li data-csak-hu=""><a href="/cra-elozures/"><span>x</span></a></li></ul><p data-csak-hu="">egy <a href="/cra-elozures/">link</a></p></footer></body>'
+  const en = '<body><footer><ul><li><a href="/en/imprint/">Imprint</a></li></ul></footer></body>'
+  assert.equal(elsoElteres(vazSorozat(hu), vazSorozat(en)), null)
+  assert.equal(huCsakElemek(hu).length, 2)
+  assert.deepEqual(huCsakElemek(en), [])
+  // an unmarked extra entry still differs
+  assert.notEqual(elsoElteres(vazSorozat(hu.replace(' data-csak-hu=""', '')), vazSorozat(en)), null)
 })
 
 test('English amounts are read with a no-break space and commas, and "Ft" or a euro sign is a problem', () => {

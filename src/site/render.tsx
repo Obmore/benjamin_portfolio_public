@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SITE_URL, TELEFON, VALLALKOZO } from '@/content/alapadatok'
+import { CRA_META } from '@/content/cra-elozures'
 import { CSOMAGOK_META } from '@/content/csomagok'
 import { JEL, META } from '@/content/fooldal'
 import { isKerdes } from '@/content/kerdes'
@@ -14,6 +15,7 @@ import { JelFejlec } from './fooldal/Fejlec'
 import { JelLablec, type LablecAktualis } from './fooldal/Lablec'
 import { Hiba404 } from './retegek/Hiba'
 import { Csomagok } from './pages/Csomagok'
+import { CraElozures } from './pages/CraElozures'
 import { Fooldal } from './pages/Fooldal'
 import { Munkaim } from './pages/Munkaim'
 import { kotojelesekEgyben } from './kotojeles'
@@ -37,6 +39,7 @@ const TARTALMAK: Record<OldalId, OldalTartalom> = {
   fooldal: { cim: META.cim, leiras: META.leiras, elem: <Fooldal /> },
   munkaim: { cim: MUNKAIM_META.cim, leiras: MUNKAIM_META.leiras, elem: <Munkaim /> },
   csomagok: { cim: CSOMAGOK_META.cim, leiras: CSOMAGOK_META.leiras, elem: <Csomagok /> },
+  craElozures: { cim: CRA_META.cim, leiras: CRA_META.leiras, elem: <CraElozures /> },
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

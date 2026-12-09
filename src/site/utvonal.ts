@@ -1,5 +1,5 @@
 import { NYELV } from '../content/nyelv'
-import { ANGOL_ELES } from '../content/beallitasok'
+import { ANGOL_ELES, type AngolOldalId } from '../content/beallitasok'
 import { OLDALAK, type OldalId } from '../content/oldalak'
 import { PAROK, masikNyelv as masik } from '../content/en/nyelvek'
 
@@ -15,7 +15,7 @@ const ELES = typeof __ELES__ !== 'undefined' && __ELES__
 export function cel(id: OldalId, horgony = ''): { href: string; hu: boolean } {
   const oldal = OLDALAK.find((o) => o.id === id)
   if (!oldal) throw new Error(`utvonal: no page "${id}" in this build`)
-  if (NYELV === 'en' && ELES && !ANGOL_ELES[id]) return { href: `${PAROK.find((p) => p.id === id)!.hu}${horgony}`, hu: true }
+  if (NYELV === 'en' && ELES && Object.hasOwn(ANGOL_ELES, id) && !ANGOL_ELES[id as AngolOldalId]) return { href: `${PAROK.find((p) => p.id === id)!.hu}${horgony}`, hu: true }
   return { href: `${oldal.utvonal}${horgony}`, hu: false }
 }
 

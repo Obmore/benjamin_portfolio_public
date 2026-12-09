@@ -290,9 +290,13 @@ for (const width of [360, 768, 1280]) {
       const pairs = [...document.querySelectorAll('.fadat > div')].map((d) => { const t = d.querySelector('dt')!.getBoundingClientRect(), v = d.querySelector('dd')!.getBoundingClientRect(); return { dtBottom: t.bottom, ddTop: v.top } })
       return { links, pairs }
     })
+    // Impresszum, ÁSZF, Adatkezelési tájékoztató (the Tapasztalat entry left with the page, PR 7), and in the Hungarian build that has the page the CRA entry (data-csak-hu) as a fourth.
+    const n = await page.locator('.fdata nav li').count()
+    expect([3, 4]).toContain(n)
+    expect(f.links.length, 'one link or plain text per entry').toBe(n)
     const rows = new Set(f.links.map((l) => l.y)).size
     if (width < 727) {
-      expect(rows, 'one link per row (Impresszum, ÁSZF, Adatkezelési tájékoztató: the Tapasztalat entry left with the page, PR 7)').toBe(3)
+      expect(rows, 'one link per row').toBe(n)
       for (const l of f.links) expect(l.h).toBeGreaterThanOrEqual(44)
     } else if (width < 1024) {
       expect(rows, 'two rows').toBe(2)
