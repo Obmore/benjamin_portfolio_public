@@ -2,7 +2,7 @@
 // a piece of our own made in code (see docs/THIRD_PARTY.md): soft string-like chords in D minor, a new one every 8 seconds, a faint high line above them, a long dark reverb; 96 seconds, built so that it loops
 // without a seam. Why this and not a noise bed: the owner asked for music (2026-12-08), and slow tempo, soft dynamics and the minor mode are the cues the research note he was given lists for music that sounds
 // sad yet calm; it is also kept as quiet and as dull as the bed before it (about 1.5 sone, sharpness 0.49 acum, almost nothing above 2 kHz, roughness 0.28 asper). The file is fetched only after the first key press (never before,
-// 1.5 MB), and if it cannot be fetched or decoded nothing plays and the next key press asks again. The music does not follow the scroll or the data: it is the same whether the visitor moves or not. Nothing
+// 1.5 MB), and if it cannot be fetched or decoded nothing plays, the key falls back to off (the page is told through `hibaban`) and the next key press asks again. The music does not follow the scroll or the data: it is the same whether the visitor moves or not. Nothing
 // about it is scheduled by script: no timer, no per-frame code, no oscillator; the loop runs on the browser's own audio thread. The slow fades keep the start and the stop soft. While the key is off, or the tab
 // is hidden, the audio clock is suspended, so the sound costs the page nothing.
 /** The master level: the file (normalised to a peak of -3 dBFS) is matched in loudness to 1.5 sone, as loud as the room tone the owner chose earlier (2026-12-08), measured by rendering this class offline (the make-up gain of the safety compressor included). */
@@ -41,6 +41,12 @@ export class Hang {
   private leall: ReturnType<typeof setTimeout> | null = null
   private zene: ZeneAllapot = 'nincs'
   private megszakit: AbortController | null = null
+
+  /** `hibaban`: called once when the music has failed (it could not be fetched or decoded) and the key has fallen back to off, so that whoever shows the key can show it off, instead of "on" over silence. */
+  private readonly hibaban: (() => void) | undefined
+  constructor(hibaban?: () => void) {
+    this.hibaban = hibaban
+  }
 
   /** Builds the graph: a master level and the gentle safety limiter; one graph, made on the first press and kept (the source runs only while the audio clock does). */
   private epit(ctx: AudioContext): Lanc {
@@ -87,7 +93,12 @@ export class Hang {
       g.gain.setTargetAtTime(1, ctx.currentTime, BE_TAU)
       this.zene = 'kesz'
     } catch {
-      if (this.lanc === lanc) this.zene = 'hiba'
+      if (this.lanc === lanc) {
+        this.zene = 'hiba'
+        // nothing will play: the key must not stay "on" over silence. It fades out and stops the clock as a press of the key would, and the next press asks again.
+        this.ki()
+        this.hibaban?.()
+      }
     }
   }
 

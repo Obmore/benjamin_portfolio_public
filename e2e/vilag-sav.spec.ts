@@ -176,10 +176,27 @@ test('K7: the pause and sound switches drive the world controller and reflect it
   await expect(hang).toHaveAttribute('aria-checked', 'false')
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.hangBe())).toBe(false)
 
+  // The music file is gone at the first press: nothing plays, so the switch falls back to off (it must not stay "on" over silence) ...
+  const zene = /\/vilag\/zene-[0-9a-f]{8}\.mp3$/
+  const kerelmek: string[] = []
+  page.on('request', (r) => {
+    if (zene.test(new URL(r.url()).pathname)) kerelmek.push(r.url())
+  })
+  await page.route(zene, (r) => r.fulfill({ status: 404, body: 'gone' }))
   await hang.click()
   await expect(hang).not.toHaveAttribute('aria-busy', 'true')
+  await expect.poll(() => kerelmek.length, { timeout: 15_000 }).toBe(1)
+  await expect(hang).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 })
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.hangBe())).toBe(false)
+
+  // ... and the next press, with the file back, asks again and stays on.
+  await page.unroute(zene)
+  await hang.click()
+  await expect(hang).not.toHaveAttribute('aria-busy', 'true')
+  await expect.poll(() => kerelmek.length, { timeout: 15_000 }).toBe(2)
   const hangAllapot = await page.evaluate(() => String(window.__vilagFooldal!.hangBe()))
   await expect(hang).toHaveAttribute('aria-checked', hangAllapot)
+  expect(hangAllapot, 'the music arrived and the key stays on').toBe('true')
 })
 
 test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does not scroll back', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { resizeTo, scheme, test } from './sweep'
+import { resizeTo, scheme, settled, test } from './sweep'
 import AxeBuilder from '@axe-core/playwright'
 import { JEL } from '../src/content/fooldal'
 import { VALLALKOZO } from '../src/content/alapadatok'
@@ -102,13 +102,17 @@ for (const width of [320, 360, 768, 1024, 1280]) {
   test(`nothing is past the viewport and no headline text is clipped at ${width} px`, async ({ homeFull: page }) => {
     await resizeTo(page, width, 800)
     await scheme(page, 'light')   // the shared page: no scheme left over from another test
-    const r = await page.evaluate(() => {
+    // `settled`: the same two reads in a row. Right after a resize and a scheme change the page may still be on its way to its layout, and a read in the middle of that is not the layout the visitor ends on
+    // (this test failed on the private Firefox runs of 2026-12-07 and 2026-12-08, at 768 and then at 1024 px, and never on the public ones; a width that stays wrong still fails, as it is read twice).
+    const r = await settled(page, () => page.evaluate(() => {
       const vw = document.documentElement.clientWidth
       const lines = [...document.querySelectorAll('h1 .l')].map((el) => { const g = document.createRange(); g.selectNodeContents(el); return Math.max(...[...g.getClientRects()].filter((q) => q.width > 0).map((q) => q.right)) })
       const past = [...document.querySelectorAll('header *, main *, footer *')]
         // bleeding on purpose: svg (the spine, taps and the band run to the page edge) and the full-width band container itself (.sav);
         // everything else (readout, labels, text) is measured like the rest of the page
         .filter((e) => !e.closest('svg') && !e.matches('.sav') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
+        // what a closed <details> holds (the contact form) is not on the page until it is opened: only its summary is
+        .filter((e) => { const d = e.parentElement?.closest('details:not([open])'); return !d || !!e.closest('summary') })
         .filter((e) => e.getBoundingClientRect().right > vw + 0.5)
         .map((e) => `${e.tagName.toLowerCase()}.${(e as HTMLElement).className}`)
       const textPast: string[] = []
@@ -121,7 +125,7 @@ for (const width of [320, 360, 768, 1024, 1280]) {
         }
       }
       return { vw, lines, past, textPast }
-    })
+    }))
     expect(r.lines.length).toBe(3)
     for (const right of r.lines) expect(Number.isFinite(right) && right <= r.vw - 8, `headline line ends at ${right} in ${r.vw} px`).toBe(true)
     expect(r.past).toEqual([])

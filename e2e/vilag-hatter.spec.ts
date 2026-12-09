@@ -269,7 +269,7 @@ test('the sound is one constant soft loop: nothing before the key, the file aske
   expect(sauma.kivul, 'outside the overlap the file is untouched').toBe(0)
 })
 
-test('a music file that cannot be fetched leaves the sound silent and raises no error, and the next key press asks again', async ({ page }) => {
+test('a music file that cannot be fetched leaves the sound silent, puts the key back to off and raises no error, and the next key press asks again', async ({ page }) => {
   await figyeloBeszur(page)
   const hibak: string[] = []
   page.on('pageerror', (e) => hibak.push(e.message))
@@ -283,9 +283,11 @@ test('a music file that cannot be fetched leaves the sound silent and raises no 
   expect(await csucs(page, 3000), 'nothing plays').toBeLessThan(5e-4)
   expect(await forrasok(page), 'and no source was made').toBe(0)
 
-  expect(await page.evaluate(() => window.__v.hang(false))).toBe(false)
+  // the key does not stay "on" over silence: it falls back to off by itself, and the next press (not a press that turns it off first) asks again
+  await expect.poll(async () => (await allapot(page)).hang, { timeout: 10_000, intervals: [250] }).toBe(false)
   expect(await page.evaluate(() => window.__v.hang(true))).toBe(true)
   await expect.poll(() => kerelmek.length, { timeout: 10_000, intervals: [250] }).toBe(2)
+  await expect.poll(async () => (await allapot(page)).hang, { timeout: 10_000, intervals: [250] }).toBe(false)
   expect(await forrasok(page), 'still silent').toBe(0)
   expect(hibak, 'a failed file raises no page error').toEqual([])
 })

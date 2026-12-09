@@ -41,6 +41,8 @@ export interface Beallitas {
   nyito?: HTMLElement | null
   /** Called once each time the world closes, whoever closed it. */
   bezarva?: (ok: BezarOk) => void
+  /** Called when the music has failed (it could not be fetched or decoded) and the Hang key has fallen back to off: whoever shows the key shows it off again, not "on" over silence. The next press asks for the file again. */
+  hangHiba?: () => void
   /** Show the diagnostic line (renderer, compile time, frame times, ladder steps) and the "Mérés" and "Minőség" keys. Off for visitors; the review build turns it on. */
   diagnosztika?: boolean
   proba?: Proba

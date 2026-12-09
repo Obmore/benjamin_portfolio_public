@@ -44,6 +44,26 @@ const doboz = (page: Page) =>
     return { x: r.x, y: r.y, w: r.width, right: r.right, bottom: r.bottom, gorget: e.scrollHeight - e.clientHeight }
   })
 
+/**
+ * The label's box once it has stopped moving: the same on two reads with at least five drawn world frames between them. After a resize or a click the label grows, shrinks and docks over a number of
+ * frames, and a software frame takes a good fraction of a second, so a read in the middle of that is not the settled geometry (the scroll check once read 65 px that way, while the settled label has none).
+ * Time is not the measure (two reads 150 ms apart can sit inside one frame): frames are.
+ */
+async function dobozMegallt(page: Page) {
+  const kocka = () => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().kepkockak)
+  const kerek = (d: Awaited<ReturnType<typeof doboz>>) => JSON.stringify(Object.values(d).map((v) => Math.round(v * 100)))
+  let elozo = await doboz(page)
+  let kockaElozo = await kocka()
+  for (let i = 0; i < 80; i++) {
+    await expect.poll(kocka, { timeout: 30_000, intervals: [100] }).toBeGreaterThanOrEqual(kockaElozo + 5)
+    kockaElozo = await kocka()
+    const most = await doboz(page)
+    if (kerek(most) === kerek(elozo)) return most
+    elozo = most
+  }
+  throw new Error(`the label does not settle: ${JSON.stringify(elozo)}`)
+}
+
 /** Which demo rows are open, by the demo's id. */
 const nyitottak = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#vilag-bemutatok .vf-kartya')].filter((li) => !li.querySelector('.vf-kartya-szov')!.hasAttribute('data-zarva')).map((li) => li.id.replace('vilag-bemutato-', '')))
@@ -61,7 +81,7 @@ test('Bemutatók label: a short docked column with the demos as an accordion, th
     await bemutatokhoz(page, false)
     await expect(page.locator(CIMKE)).toHaveAttribute('data-cimke-dokk', '')
     await expect(page.locator('html')).toHaveAttribute('data-cimke-oldal', 'bal')
-    const d = await doboz(page)
+    const d = await dobozMegallt(page)
     expect(Math.abs(d.x - 16)).toBeLessThanOrEqual(1)
     expect(d.y).toBeGreaterThanOrEqual(56)
     expect(d.bottom).toBeLessThanOrEqual(h - 15)
@@ -110,7 +130,7 @@ test('Bemutatók label: a short docked column with the demos as an accordion, th
     await page.locator(`#vilag-bemutato-${id} .vf-szakasz-gomb`).click()
     await expect(page.locator(`#vilag-bemutato-${id} .vf-szakasz-gomb`)).toHaveAttribute('aria-expanded', 'true')
     expect(await nyitottak(page)).toEqual([id])
-    const d = await doboz(page)
+    const d = await dobozMegallt(page)
     expect(d.gorget, `no scroll inside the label with ${id} open`).toBeLessThanOrEqual(1)
     expect(d.bottom).toBeLessThanOrEqual(720 - 15)
     for (const sel of ['.vf-cta', '.vf-kartya-akciok .lnk']) {
@@ -123,7 +143,7 @@ test('Bemutatók label: a short docked column with the demos as an accordion, th
   // the open row's own heading shuts it again, and the label stays docked at the same place
   await page.locator('#vilag-bemutato-adatgyujto .vf-szakasz-gomb').click()
   expect(await nyitottak(page)).toEqual([])
-  const zart = await doboz(page)
+  const zart = await dobozMegallt(page)
   expect(Math.abs(zart.x - 16)).toBeLessThanOrEqual(1)
   expect(zart.gorget).toBeLessThanOrEqual(1)
   // the two notes under the rows stay: the ribbon's own sentence and the simulated-data notice

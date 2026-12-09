@@ -1,7 +1,7 @@
 // Stage 6 hardening check over dist/ (run after `npm run build`): `node scripts/check-hardening.mjs`, part of `npm run check` (`check:hardening`) since stage 6.
 // check-budgets.mjs owns the per-file budgets (entry JS, CSS, fonts, world JS 250 KB gzip, world assets 2 MB). This one adds what it does not look at:
 //   1. the FIRST LOAD of the home page as a whole (HTML + entry scripts + stylesheets + preloaded fonts, all gzip level 9 except fonts raw) and its estimated time on slow-network models;
-//   2. what a visitor downloads when the world opens (first load + world JS + world assets);
+//   2. what a visitor downloads when the world opens (first load + world JS + world assets), the music apart: it comes only after the Hang key;
 //   3. the world is not in the first load (no tag under /vilag/ in any built page, and the entry script names the connection rules it must keep).
 // The limits below are guide marks just above the values measured in stage 6 (see HARDENING_LIMITS). A row over its mark WARNS, it does not fail (owner, 2026-11-30: a spectacular site
 // is the goal, sizes are weighed, not obeyed). What fails is functional: the world must not be in the first load, and the connection rules (saveData, effectiveType) must stay in the code.
@@ -102,8 +102,12 @@ function ellenoriz() {
   const osszesVilagJs = vilagFajlok.filter((f) => /^vilag-[\w-]{8}\.js$/.test(path.basename(f)))
   const vilagJs = osszesVilagJs.filter((f) => nyelvFajlok.world.has(path.normalize(f)))
   const vilagJsGz = vilagJs.reduce((n, f) => n + gz(f), 0)
-  const vilagEgyeb = vilagFajlok.filter((f) => !osszesVilagJs.includes(f)).reduce((n, f) => n + raw(f), 0)
-  const vilagNyitva = elsoBetoltes + vilagJsGz + vilagEgyeb
+  // The music (src/vilag/hang.ts) is fetched only after the Hang key, never when the world opens: it has its own rows, and the world's own download and its time model leave it out. The total keeps it, as the worst case (the key pressed).
+  const vilagEgyebFajlok = vilagFajlok.filter((f) => !osszesVilagJs.includes(f))
+  const zeneFajlok = vilagEgyebFajlok.filter((f) => /^zene-[0-9a-f]{8}\.mp3$/.test(path.basename(f)))
+  const zeneRaw = zeneFajlok.reduce((n, f) => n + raw(f), 0)
+  const vilagEgyeb = vilagEgyebFajlok.filter((f) => !zeneFajlok.includes(f)).reduce((n, f) => n + raw(f), 0)
+  const vilagNyitva = elsoBetoltes + vilagJsGz + vilagEgyeb + zeneRaw
 
   const sorok = [
     sor(elotag + 'Home page HTML (gzip)', htmlGz, null, 'B'),
@@ -113,14 +117,17 @@ function ellenoriz() {
     sor(elotag + 'FIRST LOAD of / (sum of the four above)', elsoBetoltes, HARDENING_LIMITS.firstLoadGzip, 'B'),
     sor(elotag + `Home page preloaded images (raw, ${kepek.size} file${kepek.size === 1 ? '' : 's'}; not in the sum, they share the pipe)`, kepRaw, null, 'B'),
     sor(elotag + 'World JS (gzip, lazy)', vilagJsGz, null, 'B'),
-    sor(elotag + 'World other files (raw, lazy)', vilagEgyeb, null, 'B'),
-    sor(elotag + 'Everything a visitor downloads once the world is open', vilagNyitva, HARDENING_LIMITS.worldOpenTotal, 'B'),
+    sor(elotag + 'World other files (raw, lazy; the music has its own row)', vilagEgyeb, null, 'B'),
+    sor(elotag + 'Music (raw, fetched only after the Hang key)', zeneRaw, null, 'B'),
+    sor(elotag + 'Everything a visitor downloads once the world is open, with the music if the Hang key is pressed', vilagNyitva, HARDENING_LIMITS.worldOpenTotal, 'B'),
   ]
   for (const [nev, profil] of Object.entries(HALOZAT_PROFILOK)) {
     sorok.push(sor(elotag + `Estimated first load on ${nev} (model, 2 rounds)`, becsultIdo(elsoBetoltes, profil, 2), nev === 'slow-3g' ? HARDENING_LIMITS.slow3gFirstLoadSeconds : null, 's'))
   }
   sorok.push(sor(elotag + 'Estimated world download on slow-3g (model, after the click)', becsultIdo(vilagJsGz + vilagEgyeb, HALOZAT_PROFILOK['slow-3g'], 1), null, 's'))
   sorok.push(sor(elotag + 'Estimated world download on 2g (model, after the click)', becsultIdo(vilagJsGz + vilagEgyeb, HALOZAT_PROFILOK['2g'], 1), null, 's'))
+  sorok.push(sor(elotag + 'Estimated music download on slow-3g (model, after the Hang key)', becsultIdo(zeneRaw, HALOZAT_PROFILOK['slow-3g'], 1), null, 's'))
+  sorok.push(sor(elotag + 'Estimated music download on 2g (model, after the Hang key)', becsultIdo(zeneRaw, HALOZAT_PROFILOK['2g'], 1), null, 's'))
 
   const problemak = []
   const elsoUrlek = [...scripts, ...styles, ...fonts].map((f) => '/' + path.relative(dist, f).split(path.sep).join('/'))
