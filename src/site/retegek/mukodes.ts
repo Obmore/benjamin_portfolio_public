@@ -257,6 +257,9 @@ function alkalmaz(v: Verem, o: { azonnal?: boolean } = {}) {
     }
     const a = $('.rt-lab a', e)
     if (a && k === 'adat') (a as HTMLElement).tabIndex = v.nyitva ? 0 : -1
+    // the 404's stack is always open: a sheet behind the front one shows only its head (its name is the way to bring it forward), so its body's links must not take the focus where the front
+    // sheet covers them (WCAG 2.4.11; subpage review 2026-12-09: Munkák, Csomagok, Kapcsolat on Szabály)
+    if (v.fajta === '404') $('.rt-test', e)?.toggleAttribute('inert', k !== v.elol)
   }
   if (v.csik) {
     v.csik.setAttribute('aria-expanded', String(v.nyitva))

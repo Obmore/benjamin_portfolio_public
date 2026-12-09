@@ -10,7 +10,7 @@ import { honlapRGBA, MINTAK } from '../content/mintak.ts'
 import { MUNKA_KEPEK, munkaRGB } from '../content/munka-mintak.ts'
 import { KALAND } from '../content/kaland.ts'
 import { metszet, targyDoboz, type Doboz } from './cimkek.ts'
-import { feliratHelyzet, feliratUtkozes, type Felirat, type Helyzet } from './feliratok.ts'
+import { FELIRAT_RES_HATTER, feliratHelyzet, feliratUtkozes, type Felirat, type Helyzet } from './feliratok.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo, type HatasNev, type RetegNev } from './hatasok.ts'
 import { hudEpit } from './hud.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
@@ -102,6 +102,11 @@ const BIZALOM_LEPESEK = 5
 const SZIN_ATMENET_MS = 450
 /** The brightness the works station's other screens dim to while the page points at some of them (a marker or a proof row of the Bizonyíték stop). */
 const MUNKA_HALVANY = 0.4
+/** Background mode in a light theme (hatterFelho, hatterBloom): the frame area at which the cloud keeps its full light and the floor it is turned down to; the frame height at which the bloom does. */
+const FELHO_REF = 0.5
+const FELHO_MIN = 0.3
+const BLOOM_REF = 0.6
+const BLOOM_MIN = 0.2
 const keverV3 = (a: V3, b: V3, x: number): V3 => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x]
 const keverSzinek = (a: Szinek, b: Szinek, x: number): Szinek => ({
   toll: keverV3(a.toll, b.toll, x),
@@ -539,7 +544,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         l.jelenet === 'reszecskek' && burst > 0
           ? { x: (burstPont.x - kr.tx) / kr.sx, y: (burstPont.y - kr.ty) / kr.sy, er: burstErosseg(mutato.er, burst) }
           : { x: (mutato.x - kr.tx) / kr.sx, y: (mutato.y - kr.ty) / kr.sy, er: mutato.er }
-      const keret: Kocka = { gl, w: W, h: H, k, t, kocka, asp, p: l.pl, gain: suly, mutato: keretMutato, szinek, szint: letra.szint, db, dbRef: DB.teljes, nezet: nz, maxPont, giris }
+      const keret: Kocka = { gl, w: W, h: H, k, t, kocka, asp, p: l.pl, gain: suly, mutato: keretMutato, szinek, szint: letra.szint, db, dbRef: DB.teljes, nezet: nz, maxPont, giris, felho: hatterFelho(kr) }
       ki.push({ id: l.jelenet, v: jelenet.rajz(keret, { eye, tgt: poz.tgt, fov: poz.fov, shift: poz.shift, keret: kr }), gain: suly, pl: l.pl })
     }
     vetitesek = ki
@@ -551,7 +556,22 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       forma += w.gain * w.v.forma
     }
     const eloter = ki.reduce((a, b) => (b.gain > a.gain ? b : a))
-    post.rajzol(letra.szint, szinek, { tiszta: szovegTiszta(), nezet: nz, forma: forma / (sg || 1), mozdulatlan: mozdulatlan(), kocka, feny: eloter.v.feny, kep: eloter.v.kep, giris })
+    post.rajzol(letra.szint, szinek, { bloomKeret: hatterBloom(kr), tiszta: szovegTiszta(), nezet: nz, forma: forma / (sg || 1), mozdulatlan: mozdulatlan(), kocka, feny: eloter.v.feny, kep: eloter.v.kep, giris })
+  }
+
+  /**
+   * Background mode (a subpage's head picture) in a light theme: the picture is framed into a small box of the canvas, but the particles keep their smallest sizes and the bloom keeps its reach,
+   * both in canvas pixels, so the dense part of the cloud printed as one black blot where the night picture has a bright glow (subpage review 2026-12-09). The cloud's light (the strands, the dust,
+   * the thread's halo; never the thread itself or the markers) is turned down by how much of the canvas the frame takes (area against FELHO_REF, at least FELHO_MIN), the bloom by its height
+   * (against BLOOM_REF, at least BLOOM_MIN). The dark theme and the home page's world are drawn as before (1).
+   */
+  function hatterFelho(kr: Keretezes): number {
+    if (!hatter) return 1
+    return 1 - szinek.suly * (1 - korl(Math.sqrt((kr.sx * kr.sy) / FELHO_REF), FELHO_MIN, 1))
+  }
+  function hatterBloom(kr: Keretezes): number {
+    if (!hatter) return 1
+    return 1 - szinek.suly * (1 - korl(kr.sy / BLOOM_REF, BLOOM_MIN, 1))
   }
 
   /** The box of the opening's text in uv (left, bottom, right, top), or null where there is none to clear (a dark theme, the dialog world, the text scrolled away or the page without it). */
@@ -628,7 +648,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   /** Places the labels with the matrices of the frame that was just drawn (never inside `rajz`: the cost measurements draw many frames and must not write the DOM). Every scene on screen places its own labels, weighted by its gain. */
   function feliratFrissit(): void {
     if (vetitesek.length === 0) return
-    const lb = nzKi.lb
+    // a subpage's small head picture (background mode) has no room for the value at every hour: the hours and the two extremes only, with a wider clear space (subpage review 2026-12-09)
+    const lb = hatter ? Math.min(nzKi.lb, 1) : nzKi.lb
     const sw = Math.max(1, root.clientWidth)
     const sh = Math.max(1, root.clientHeight)
     const mind: Helyzet[] = osszesFelirat.map(() => ({ o: 0, x: 0, y: 0, s: 1 }))
@@ -644,7 +665,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         mind[off + i] = { ...h, o: h.o * w.gain * giris }
       })
     }
-    helyzetek = feliratUtkozes(osszesFelirat, mind)
+    helyzetek = feliratUtkozes(osszesFelirat, mind, hatter ? FELIRAT_RES_HATTER : undefined)
     hud.feliratok.ir(helyzetek)
     jelfutasRetegFrissit(sw, sh)
     // the probe belongs to the first scene (the thread of true samples), and only while that scene is the one on screen.

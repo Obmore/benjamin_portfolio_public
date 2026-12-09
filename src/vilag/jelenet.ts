@@ -86,6 +86,8 @@ export interface Kocka {
   maxPont: number
   /** 0..1: the atmosphere (strands, dust, the thread's halo) coming in after the world opens; 1 once it is in and for a still world. */
   giris: number
+  /** 0..1: how much of its light the particle cloud (the strands, the dust, the thread's halo) adds; left out: 1. Below 1 only for a subpage's small framed picture in a light theme (index.ts `hatterFelho`). */
+  felho?: number
 }
 
 export interface Jelenet {

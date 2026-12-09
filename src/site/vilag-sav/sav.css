@@ -97,6 +97,8 @@
 @media (width < 700px) {
   .vsav .tmenu-wrap { display: flex; flex-direction: column; align-items: flex-start; }
   .vsav .tmenu { position: static; width: min(18rem, 100%); margin-top: 0.5rem; }
+  /* the open panel makes the "Téma" key's wrapper tall: the keys keep their row's top, so "Mozgás" beside it does not drop to the panel's middle (phone review 2026-12-09: 178 px) */
+  .vsav-kulcsok { align-items: flex-start; }
 }
 /* a narrow phone (360 px and under 380): the three things of the top row (the name, the plain-page key, the menu key) need about 360 px at their usual spacing, so the menu key touched the screen's edge at
    360 px and hung off it at 320 px. Tighter gaps and letter spacing bring the row to about 280 px, with its side space kept (the second rule, under 340 px, goes further). */

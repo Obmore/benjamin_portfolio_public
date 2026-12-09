@@ -117,6 +117,17 @@
   .al-nav .lnk::after { left: 4px; right: 4px; }
 }
 @media (max-width: 359px) { .al-nav .lnk { letter-spacing: .06em; } }
+/* a tablet (727-939 px) on the pages whose bar has the world's "Mozgás" key (src/site/aloldal/elo.css): one row needs about 865 px with it (847 in Hungarian with the fallback face, 846 in
+   English), so between the phone's breakpoint and that the links ran under the key and the key took their taps (phone review 2026-12-09: 105 px at 740). The bar takes the phone's two rows
+   there; the rule follows the key's markup, not the world's class, so a world that fails later does not change the bar's height. 940 leaves room for a renderer that sets the mono a few % wider. */
+@media (727px <= width < 940px) {
+  .al .fejlec.al-sav:has(.alv-mozgas) { flex-wrap: wrap; row-gap: 0; padding-top: 6px; }
+  .al-sav:has(.alv-mozgas) .tmenu-wrap { margin-inline-start: auto; position: static; }
+  .al-sav:has(.alv-mozgas) .tmenu { right: max(16px, 3vw); }
+  .al-sav:has(.alv-mozgas) .al-nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 0; margin: 2px 0 0; padding-block: 2px 6px; border-bottom: 1px solid var(--oldal); }
+  .al-sav:has(.alv-mozgas) .al-nav .lnk { padding-inline: 4px; }
+  .al-sav:has(.alv-mozgas) .al-nav .lnk::after { left: 4px; right: 4px; }
+}
 
 /* ---------- the page's head: the H1 in the size of the world's opening, the introduction softer ---------- */
 .al .ph .in, .al .hiba .in { padding-top: clamp(24px, 5vw, 72px); }
