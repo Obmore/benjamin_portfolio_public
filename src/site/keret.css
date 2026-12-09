@@ -37,9 +37,38 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 :root { --ks: 1; --lw: 4px; --w-s: 2.5px; --w-e: 1.5px; --w-d: 1px; --lane-c: 37px; --cx: 98px; --th: 112px; --td: 160ms; --rc: linear(0, 0.632 25%, 0.865 50%, 0.95 75%, 1); }
 @media (max-width: 726px) { :root { --lw: 3px; --w-s: 2px; --w-e: 1.25px; --lane-c: 24px; --cx: 44px; --th: 96px; } }
 :root:has(.jel-oldal) { background: var(--papir); overflow-x: clip; }
-/* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here); the page scrollbar takes the soft ink on the paper. Tokens only. */
+/* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
 :root:has(.jel-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
-:root:has(.jel-oldal) { scrollbar-color: var(--tinta-halk) var(--papir); }
+
+/* The scrollbars (owner pick 2026-12-09, "B Jelvonal"): a hairline rail with the soft ink as a short pen-stroke on it, the signal pen once it is held, so the bar is the same measure line as the chapter rail and takes the palette and theme with
+   the tokens (the thumb is --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs; --jel on --papir is a pen, 3:1). The page keeps the room of its bar on every page (a short page such as the 404 stood 7 px further right than the
+   others, which have one), and a scrolling card (the world's label on a short screen) wears the same bar and never scrolls sideways (cimkek-lap.ts). Chrome and Safari draw the ::-webkit-scrollbar parts; Firefox, which has not got them,
+   gets the thin standard bar in the same two colours. The standard properties are left out where the parts are drawn: set, they would switch the parts off. */
+:root:has(.jel-oldal) { scrollbar-gutter: stable; }
+@supports selector(::-webkit-scrollbar) {
+  :root:has(.jel-oldal)::-webkit-scrollbar, .jel-oldal *::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+  .jel-oldal *::-webkit-scrollbar { width: 10px; height: 10px; }
+  :root:has(.jel-oldal)::-webkit-scrollbar-track { background: linear-gradient(to right, transparent 5.5px, color-mix(in srgb, var(--tinta-halk) 40%, transparent) 5.5px 6.5px, transparent 6.5px); }
+  .jel-oldal *::-webkit-scrollbar-track { background: transparent; }
+  :root:has(.jel-oldal)::-webkit-scrollbar-thumb, .jel-oldal *::-webkit-scrollbar-thumb { background-color: var(--tinta-halk); border: 4px solid transparent; background-clip: padding-box; border-radius: 8px; min-height: 48px; min-width: 48px; transition: background-color 120ms linear; }
+  .jel-oldal *::-webkit-scrollbar-thumb { border-width: 3px; min-height: 40px; min-width: 40px; }
+  :root:has(.jel-oldal)::-webkit-scrollbar-thumb:hover, :root:has(.jel-oldal)::-webkit-scrollbar-thumb:active,
+  .jel-oldal *::-webkit-scrollbar-thumb:hover, .jel-oldal *::-webkit-scrollbar-thumb:active { background-color: var(--jel); border-width: 3px; }
+  .jel-oldal *::-webkit-scrollbar-thumb:hover, .jel-oldal *::-webkit-scrollbar-thumb:active { border-width: 2px; }
+  :root:has(.jel-oldal)::-webkit-scrollbar-button, .jel-oldal *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  :root:has(.jel-oldal)::-webkit-scrollbar-corner, .jel-oldal *::-webkit-scrollbar-corner { background: transparent; }
+}
+@supports not selector(::-webkit-scrollbar) {
+  :root:has(.jel-oldal) { scrollbar-width: thin; scrollbar-color: var(--tinta-halk) transparent; }
+}
+
+/* One hand for the controls that switch on hover or press (audit 2026-12-09: they changed in one frame, the links in 120 ms and the rail in 200 ms): their colours settle in 120 ms, linear, like the links'. Where motion is allowed the keyboard
+   ring snaps in too, from 9 px out to its 3 px in the same 120 ms (a transparent ring would show in forced colours, so not there). Colour only, nothing moves. */
+.jel-oldal :is(.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas) { transition: background-color 120ms linear, border-color 120ms linear; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .jel-oldal :is(.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas) { outline: 3px solid transparent; outline-offset: 9px; transition: background-color 120ms linear, border-color 120ms linear, outline-color 120ms linear, outline-offset 120ms linear; }
+  .jel-oldal :is(.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas):focus-visible { outline-color: var(--kezel); outline-offset: 3px; }
+}
 
 .jel-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-stretch: 100%; font-weight: 400; font-size: 18px; line-height: 28px; overflow-x: clip; overflow-wrap: normal; }
 @media (max-width: 726px) { .jel-oldal { font-size: 16px; line-height: 25px; } }

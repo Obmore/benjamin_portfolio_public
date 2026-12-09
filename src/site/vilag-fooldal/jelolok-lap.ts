@@ -67,6 +67,9 @@ interface Jelolo {
   /** How far (CSS px) the tag stands beyond its usual distance from the ring, along the stem: only when no side of the ring has a free place for it (see `helyez`). */
   dy: number
   szelen: boolean
+  /** The side and the distance the lit tag stood on last time (null: the tag is not lit, or just arrived). A tag keeps its side while that side is still free (see `helyez`): the camera moves the rings all the time, and picking the best side afresh in every frame made two tags swap places four to six times in half a second. */
+  elozo: string | null
+  elozoDy: number
 }
 
 /** A box in viewport CSS px. */
@@ -85,6 +88,8 @@ const metszi = (a: Dob, b: Dob): boolean => a.x0 < b.x1 + RES && b.x0 < a.x1 + R
 export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): JeloloReteg {
   const ac = new AbortController()
   const { signal } = ac
+  // the gliding of a tag that changes sides is motion: it runs where motion is allowed, and under reduced motion the tag simply stands on its new side
+  const mozoghat = window.matchMedia('(prefers-reduced-motion: no-preference)')
   const gyoker = document.createElement('div')
   gyoker.className = 'vf-jelolok'
   gyoker.setAttribute('aria-hidden', 'true')
@@ -178,7 +183,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         }, { signal })
       }
       gyoker.append(el)
-      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', dy: 0, szelen: false })
+      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', dy: 0, szelen: false, elozo: null, elozoDy: 0 })
     })
     nyitottFrissit()
   }
@@ -268,7 +273,8 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       for (let i = 0; i < 3 && sajatok.some((o) => Math.abs(o.x - j.x) < 2 * gyuru + RES && Math.abs(o.y - j.y) < 2 * gyuru + RES) && j.y - lepes >= felso + BELUL + em; i++) j.y -= lepes
     }
     for (const kant of ['b', 'j']) {
-      const sor = jelolok.filter((j) => !j.el.hidden && j.szelen && j.el.dataset.szelen === kant).sort((p, q) => p.y - q.y)
+      // markers within one step of each other (their rings would touch) keep the object's own order, not the pixel's: two screens on one horizon line differ by a pixel or two, and sorting by that swapped them in every other frame
+      const sor = jelolok.filter((j) => !j.el.hidden && j.szelen && j.el.dataset.szelen === kant).sort((p, q) => (Math.abs(p.y - q.y) < lepes ? sorrendben(p.id) - sorrendben(q.id) : p.y - q.y))
       for (let i = 1; i < sor.length; i++) sor[i]!.y = Math.min(Math.round(sz.y1 - BELUL - em), Math.max(sor[i]!.y, sor[i - 1]!.y + lepes))
     }
     // The tags: every ring is in the way of every tag, and the tags that are lit keep clear of each other. A tag takes its side if it is free and inside the free area, else the opposite one above/below,
@@ -290,8 +296,13 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     const rendben = (d: Dob): boolean => d.x0 >= sz.x0 && d.x1 <= sz.x1 && d.y0 >= felso + BELUL && d.y1 <= sz.y1 - BELUL
     const szabad2 = (d: Dob, szal: Dob): boolean => rendben(d) && !foglalt.some((f) => metszi(d, f)) && !foglalt.some((f) => metszi(szal, f))
     const takar = (d: Dob): number => foglalt.reduce((o, f) => o + Math.max(0, Math.min(d.x1, f.x1) - Math.max(d.x0, f.x0)) * Math.max(0, Math.min(d.y1, f.y1) - Math.max(d.y0, f.y0)), 0)
-    for (const j of [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))) {
-      const jeloltek = j.szelen ? [j.pref, forditV(j.pref)] : [j.pref, forditV(j.pref), forditH(j.pref), forditH(forditV(j.pref))]
+    const vilagitok = new Set(lathatok.filter(cimkeLatszik))
+    for (const j of jelolok) if (!vilagitok.has(j)) j.elozo = null
+    const csuszasok = new Map<Jelolo, { dx: number; dy: number }>()
+    for (const j of [...vilagitok].sort((p, q) => fontos(p) - fontos(q))) {
+      const alap = j.szelen ? [j.pref, forditV(j.pref)] : [j.pref, forditV(j.pref), forditH(j.pref), forditH(forditV(j.pref))]
+      // the side the tag stood on last time goes first: it stays while it is free and inside, and only a blocked tag moves (and, among the sides that cover equally, keeps its own)
+      const jeloltek = j.elozo !== null && alap.includes(j.elozo) ? [j.elozo, ...alap.filter((c) => c !== j.elozo)] : alap
       let jo: { o: string; dy: number } | null = null
       for (let k = 0; k <= 3 && !jo; k++) {
         const dy = k * (j.h + RES)
@@ -311,8 +322,16 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         }
         jo = { o: legjobb, dy: 0 }
       }
+      // a tag that has to change sides (or step out along its stem) glides from where it stood to where it goes in 120 ms, so the one change that cannot be avoided is not a jump
+      if (j.elozo !== null) {
+        const regi = dobozOldal(j, j.elozo, j.elozoDy)
+        const uj = dobozOldal(j, jo.o, jo.dy)
+        if (Math.abs(regi.x0 - uj.x0) > 0.5 || Math.abs(regi.y0 - uj.y0) > 0.5) csuszasok.set(j, { dx: regi.x0 - uj.x0, dy: regi.y0 - uj.y0 })
+      }
       j.pref = jo.o
       j.dy = jo.dy
+      j.elozo = jo.o
+      j.elozoDy = jo.dy
       foglalt.push(dobozOldal(j, j.pref, j.dy))
     }
     for (const j of lathatok) {
@@ -320,6 +339,12 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       j.el.dataset.oldal = j.pref
       if (j.dy > 0) j.el.style.setProperty('--vf-tavolsag', `${j.dy}px`)
       else j.el.style.removeProperty('--vf-tavolsag')
+      const cs = csuszasok.get(j)
+      const cimke = cs ? j.el.querySelector('.vf-jelolo-cimke') : null
+      if (cs && cimke?.animate && mozoghat.matches) {
+        for (const a of cimke.getAnimations()) if (a.id === 'vf-oldalvaltas') a.cancel()
+        cimke.animate([{ translate: `${Math.round(cs.dx)}px ${Math.round(cs.dy)}px` }, { translate: '0px 0px' }], { duration: 120, easing: 'linear', id: 'vf-oldalvaltas' })
+      }
     }
   }
 

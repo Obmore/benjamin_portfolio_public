@@ -256,6 +256,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const gorgetve = el.scrollTop
     el.style.removeProperty('max-height')
     el.style.removeProperty('overflow-y')
+    el.style.removeProperty('overflow-x')
     el.style.maxWidth = lemez ? `${k.sw}px` : `${Math.max(10 * SZEL, k.sw - sav - 2 * SZEL)}px`
     const w = el.offsetWidth
     const h = el.offsetHeight
@@ -268,6 +269,8 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     if (hFer < h) {
       el.style.maxHeight = `${hFer}px`
       el.style.overflowY = 'auto'
+      // a scrolling card never scrolls sideways: its words wrap to its width, and a fraction of a pixel of overflow (the content box minus the bar) must not bring a second bar
+      el.style.overflowX = 'hidden'
       if (gorgetve > 0) el.scrollTop = gorgetve
     }
     // a details whose summary this layout hides (the Eset column shows its picture with no "Az eredeti kép" key) cannot be opened by the visitor: it stands open

@@ -106,4 +106,43 @@
       opacity: 1;
     }
   }
+
+  /* M2 "Tollvonás" (owner pick 2026-12-09), /munkaim/: a demo card stays where it is, and a 3 px signal rule draws down its left edge when the pointer is on it or the keyboard is in it (240 ms, twelve clicks, the way the plotter
+     lines draw), and fades out in 120 ms when it leaves. The rule is a pseudo-element over the card's own 1 px frame (inset -1 px), so nothing in the card moves and no layout is touched; it never takes a click. */
+  .al .bk-k {
+    position: relative;
+  }
+
+  .al .bk-k::before {
+    content: '';
+    position: absolute;
+    inset: -1px auto -1px -1px;
+    width: 3px;
+    background: var(--jel);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms linear;
+  }
+
+  .al .bk-k:focus-within::before {
+    opacity: 1;
+    animation: al-toll 0.24s steps(12, jump-end) backwards;
+  }
+
+  @media (hover: hover) {
+    .al .bk-k:hover::before {
+      opacity: 1;
+      animation: al-toll 0.24s steps(12, jump-end) backwards;
+    }
+  }
+
+  @keyframes al-toll {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
 }
