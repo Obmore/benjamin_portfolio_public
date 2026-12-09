@@ -106,7 +106,7 @@ test('panels: the Bizonyíték stop has two areas, each with two proofs that ope
   assert.ok(!/önéletrajz|CV|munkáltató/i.test(sz.join(' ')))
 })
 
-test('panels: the Bizalom stop says who it is for and who it is not for and shows the five steps; it has no portrait or placeholder while there is no real file, and no telephone, CV or capacity', () => {
+test('panels: the Menetrend stop (it was Bizalom) shows the five steps, then the exit\'s two ways, then who it is for and who it is not for; it has no portrait or placeholder while there is no real file, and no telephone, CV or capacity', () => {
   const blokk = megallo('bizalom')
   const sz = szovegek(blokk)
   assert.ok(blokk.includes('vf-cimke') && blokk.includes('data-cimke-dokk') && !blokk.includes('data-cimke-szeles'), 'the box is the label the layer pins, as the docked column')
@@ -115,10 +115,19 @@ test('panels: the Bizalom stop says who it is for and who it is not for and show
   assert.equal(BIZALOM.kinekValo.length, 4)
   assert.equal(BIZALOM.kinekNem.length, 3)
   assert.equal(BIZALOM.lepesek.length, 5)
-  for (const t of [BIZALOM.cim, BIZALOM.kinekValoCimke, BIZALOM.kinekNemCimke, BIZALOM.folyamatCimke, ...BIZALOM.kinekNem, ...BIZALOM.kinekValo.flatMap((k) => [k.kinek, k.mit]), ...BIZALOM.lepesek.flatMap((l) => [l.mikor, l.cim, ...(l.szoveg ? [l.szoveg] : [])])]) {
+  for (const t of [BIZALOM.cim, BIZALOM.kijarat.tovabb, BIZALOM.kijarat.megall, BIZALOM.kijarat.jegyzet, BIZALOM.kinekValoCimke, BIZALOM.kinekNemCimke, BIZALOM.folyamatCimke, ...BIZALOM.kinekNem, ...BIZALOM.kinekValo.flatMap((k) => [k.kinek, k.mit]), ...BIZALOM.lepesek.flatMap((l) => [l.mikor, l.cim, ...(l.szoveg ? [l.szoveg] : [])])]) {
     assert.ok(sz.includes(t), `Bizalom: ${t}`)
   }
   assert.deepEqual([...blokk.matchAll(/<li data-munka="(lepes-\d)"><span class="vf-cimke-szo">/g)].map((m) => m[1]), ['lepes-0', 'lepes-1', 'lepes-2', 'lepes-3', 'lepes-4'], 'one list item per step, each carrying the id of its node in the world')
+  // the exit: the way on and the way out, each carrying the id of its part in the world and the word the marker draws (`data-vege`); the way out has the approved sentence of the last step as its note
+  assert.deepEqual([...blokk.matchAll(/<li data-munka="(kijarat-\d)" data-vege="(\w+)">/g)].map((m) => `${m[1]}:${m[2]}`), ['kijarat-0:tovabb', 'kijarat-1:megall'])
+  assert.ok(blokk.includes(`<strong>${BIZALOM.kijarat.tovabb}</strong>`) && blokk.includes(`<strong>${BIZALOM.kijarat.megall}</strong><span class="vf-jegyzet">${BIZALOM.kijarat.jegyzet}</span>`))
+  assert.equal(BIZALOM.kijarat.jegyzet, BIZALOM.lepesek[4].szoveg, 'the way out\'s note is the last step\'s approved sentence, word for word')
+  // the order in the page's flow: heading, the steps with the exit, then the two lists; the steps are not an accordion block (the world draws them on its line, the docked column only the lists)
+  const hely = (x) => blokk.indexOf(x)
+  assert.ok(hely('<h2') < hely('class="vf-folyamat"') && hely('class="vf-folyamat"') < hely('class="vf-lepesek"') && hely('class="vf-lepesek"') < hely('class="vf-kijarat"') && hely('class="vf-kijarat"') < hely('class="vf-bizalom-listak"'))
+  assert.equal([...blokk.matchAll(/data-szakasz=""/g)].length, 2, 'two accordion blocks: who it is for and who it is not for; the steps are none')
+  assert.ok(!/<div class="vf-folyamat"[^>]*data-szakasz/.test(blokk))
   assert.ok(!/telefon|önéletrajz|\bCV\b|kapacitás|szabad hely/i.test(sz.join(' ')), 'no telephone, CV or capacity')
   // the steps' sentences that exist in the approved copy are cut from it word for word (the fee before the work, the eight working days after the first part)
   assert.ok(BIZALOM.lepesek[3].szoveg.startsWith('A díjat a munka előtt írásban rögzítem'))

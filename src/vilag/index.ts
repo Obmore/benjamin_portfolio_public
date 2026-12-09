@@ -410,7 +410,8 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     // Bizalom's line has one node per step of the label's "Hogyan megy" row (scripts/vilag-bizalom.test.mjs keeps the two equal)
     const munkaK = new Kepzes(g, munkaD, kp)
     munkaK.csoportSuly = munkaSuly
-    bizalomD = bizalomAdat(beallitas.csomopontok ?? BIZALOM_LEPESEK)
+    // the home page's line (no node count given) forks after the last step; a subpage's own line (`csomopontok`) does not
+    bizalomD = bizalomAdat(beallitas.csomopontok ?? BIZALOM_LEPESEK, beallitas.csomopontok === undefined)
     const bizalomK = new Kepzes(g, bizalomD, kp)
     // the same eased brightness per group serves both marker stops (only one of the two scenes is the current one, and the page clears its pointing when the stop changes); the Bizalom line's own group keeps full light
     bizalomK.csoportSuly = bizalomSuly
@@ -722,9 +723,11 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       if (w.id === 'bizalom' && bizalomD) {
         const B = bizalomD
         reszek = []
-        for (let k = 0; k < B.csomopontok; k++) {
+        // after the nodes the exit's two parts (the way on, the way out) when the line forks
+        for (let k = 0; k < B.reszek; k++) {
           const dk = targyDoboz(B.csomoSarkok(k), w.v.vp, sw, sh)
-          if (dk) reszek.push({ i: k, id: `lepes-${k}`, doboz: dk, horgony: kepre(w.v.vp, B.csomoHorgony(k), sw, sh), fokusz: k === 0 })
+          const id = k < B.csomopontok ? `lepes-${k}` : `kijarat-${k - B.csomopontok}`
+          if (dk) reszek.push({ i: k, id, doboz: dk, horgony: kepre(w.v.vp, B.csomoHorgony(k), sw, sh), fokusz: k === 0 })
         }
       }
       if (c && d) targyak.push({ id: w.id, doboz: c, horgony: null, teljes: d, ...(reszek ? { reszek } : {}) })
@@ -752,7 +755,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   /** Takes the screens the page points at (indices of the works station; unknown ones are ignored, none: every screen back to full light). */
   function munkaKijelol(lista: readonly number[]): void {
     // the parts of the current marker stop: the works station's screens, or the Bizalom line's nodes (one group each)
-    const n = Math.max(munkaD?.kepernyok.length ?? 0, bizalomD?.csomopontok ?? 0)
+    const n = Math.max(munkaD?.kepernyok.length ?? 0, bizalomD?.reszek ?? 0)
     const jo = lista.filter((i) => Number.isInteger(i) && i >= 0 && i < n)
     munkaEmel = jo.length > 0 ? jo : null
     keres()
@@ -1653,7 +1656,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         db,
         vaszon: { w: W, h: H },
         jatek: { id: jatek.id, i: jatek.i, burst, replay: ujragepelesAllas(replayKezdet, performance.now() / 1000), cim: cimEkran() },
-        munkak: { emel: munkaEmel ? [...munkaEmel] : null, suly: Array.from(munkaSuly.subarray(0, Math.max(munkaD?.kepernyok.length ?? 0, bizalomD?.csomopontok ?? 0))) },
+        munkak: { emel: munkaEmel ? [...munkaEmel] : null, suly: Array.from(munkaSuly.subarray(0, Math.max(munkaD?.kepernyok.length ?? 0, bizalomD?.reszek ?? 0))) },
         targyak: targyakUtolso.map((t) => ({ id: t.id, doboz: { ...t.doboz }, horgony: t.horgony ? { ...t.horgony } : null, ...(t.teljes ? { teljes: { ...t.teljes } } : {}), ...(t.reszek ? { reszek: t.reszek.map((r) => ({ ...r, doboz: { ...r.doboz }, horgony: r.horgony ? { ...r.horgony } : null })) } : {}) })),
         keret:
           keretMost.x0 === 0 && keretMost.y0 === 0 && keretMost.x1 === 1 && keretMost.y1 === 1

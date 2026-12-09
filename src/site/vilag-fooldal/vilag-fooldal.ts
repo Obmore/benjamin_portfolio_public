@@ -8,6 +8,7 @@ import type { Sav } from '../vilag-sav/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
 import { cimkeRetegEpit, type CimkeReteg } from './cimkek-lap.ts'
 import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
+import { sorszamokEpit, type SorszamReteg } from './sorszam-lap.ts'
 import { harmonikakEpit, type HarmonikaReteg } from './harmonika-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
 import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
@@ -80,6 +81,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let cimkek: CimkeReteg | null = null
   /** The markers on the world's objects (jelolok-lap.ts): built with the label layer, on a pointer-and-hover screen only. */
   let jelolok: JeloloReteg | null = null
+  /** The step numbers over the Menetrend line's nodes (sorszam-lap.ts): the touch layout's stand-in for the markers, which a touch screen does not get. */
+  let sorszamok: SorszamReteg | null = null
   /** The docked labels' sections as accordions (harmonika-lap.ts): built with the label layer, on a pointer-and-hover screen only. */
   let harmonikak: HarmonikaReteg | null = null
   /** The free area the label layer asked for last (the world may not exist yet when it asks; it gets it when it is made). */
@@ -160,6 +163,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       cimkek = null
       jelolok?.megsemmisit()
       jelolok = null
+      sorszamok?.megsemmisit()
+      sorszamok = null
       harmonikak?.megsemmisit()
       harmonikak = null
       root.style.removeProperty('--vf-sav-magassag')
@@ -318,6 +323,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       jelenlegiMegallo = ujMegallo
       cimkek?.aktualis(ujMegallo)
       jelolok?.aktualis(ujMegallo)
+      sorszamok?.aktualis(ujMegallo)
       folyamKeret()
       ertesit()
     }
@@ -338,6 +344,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     frissitPozicio()
     cimkek?.frissit()
     jelolok?.frissit()
+    sorszamok?.frissit()
     folyamKeret()
   }
 
@@ -415,6 +422,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit)
       jelolok = jelolokEpit(() => keretUtolso, savAlja)
       harmonikak = harmonikakEpit()
+    } else {
+      sorszamok = sorszamokEpit(() => keretUtolso, savAlja)
     }
 
     merHorgonyok()
@@ -441,6 +450,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     jelenlegiMegallo = megalloItt(window.scrollY)
     cimkek?.aktualis(jelenlegiMegallo)
     jelolok?.aktualis(jelenlegiMegallo)
+    sorszamok?.aktualis(jelenlegiMegallo)
     folyamKeret()
     ertesit()
     // a click on a work's screen in the world: the page scrolls to the Bizonyíték stop, the one stop of the wall (the page owns the scroll; the route, and with it the camera, follows)
@@ -506,6 +516,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           targyak: (lista) => {
             cimkek?.targyak(lista)
             jelolok?.targyak(lista)
+            sorszamok?.targyak(lista)
           },
           bezarva: () => {
             queueMicrotask(() => kilep('hiba'))
