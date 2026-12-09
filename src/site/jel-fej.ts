@@ -96,6 +96,11 @@ export function palettaErtekek(css: string): PalettaErtekek {
  * browser's colour (every theme-color meta that has a media query) is set to the paper colour of the palette whenever the page is not in the default
  * palette with the system's theme: a stored theme sets both metas, a stored palette alone sets each meta in its own theme. Without script the pages
  * show the default palette and follow the system through prefers-color-scheme in jel-tokens.css.
+ * On the site's pages (`metak`), in a browser that has the ::-webkit-scrollbar parts (Chrome, Edge, Brave, Safari; not Firefox), it also measures the
+ * width of the browser's own classic bar on a hidden box and, when there is one (Windows, Linux, a Mac set to always show bars; not an overlay bar),
+ * puts `data-sav` and `--sav` (that width) on <html>: src/site/keret.css then draws the bar's parts at exactly that width, so no page gets narrower or
+ * wider. The box is not under the parts' rules, so the measure is the browser's own bar again after a zoom (the resolution changes, it is re-measured).
+ * Written on one line: the snippet is copied into every page as it is, and the privacy notice has a size check (scripts/check-privacy.mjs).
  */
 function temaSzkript(ertekek: PalettaErtekek, metak: boolean): string {
   const papir = JSON.stringify(Object.fromEntries(PALETTAK.map((p) => [p, { sotet: ertekek[p].sotet.papir, vilagos: ertekek[p].vilagos.papir }])))
@@ -117,7 +122,8 @@ function temaSzkript(ertekek: PalettaErtekek, metak: boolean): string {
           ;[].forEach.call(document.querySelectorAll('meta[name="theme-color"][media]'), function (m) {
             m.setAttribute('content', c[tarolt ? t : /dark/.test(m.getAttribute('media')) ? 'sotet' : 'vilagos'])
           })
-        }`
+        }
+        try{if(CSS.supports('selector(::-webkit-scrollbar)')){var s=function(){var d=document.createElement('div');d.style.cssText='position:absolute;width:99px;height:9px;overflow:scroll;visibility:hidden';r.appendChild(d);var w=d.offsetWidth-d.clientWidth;r.removeChild(d);w>0?r.style.setProperty('--sav',w+'px'):r.style.removeProperty('--sav');r.toggleAttribute('data-sav',w>0)},z=function(){matchMedia('(resolution:'+devicePixelRatio+'dppx)').addEventListener('change',function(){s();z()},{once:true})};s();z()}}catch(e){}`
             : ''
         }
       })()
