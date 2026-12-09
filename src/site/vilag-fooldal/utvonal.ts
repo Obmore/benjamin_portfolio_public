@@ -123,6 +123,27 @@ export function aktualisMegallo(y: number, h: readonly Horgony[]): MegalloId {
 }
 
 /**
+ * How near the camera has to be to a stop for the stop's markers to show (jelolok-lap.ts), as a share of the way to the neighbouring stop on that side: they come at `be` and go again only past `ki`,
+ * so a camera resting at the edge never makes them blink. The stop itself changes half way between two anchors (`aktualisMegallo`), where the camera is still on its way: at Bizonyíték the works
+ * station is still forming and the screens of the open area are off the picture, so its markers stood at the picture's edge, over the wall the visitor had not reached (owner 2026-12-09: "elő se
+ * kellene még jönnie"). A share of the way is the same share of the scroll between the two anchors, at any window size: at 1280 x 800, 0.15 is about 215 px, two turns of a mouse wheel.
+ */
+export const ERKEZES = { be: 0.15, ki: 0.2 } as const
+
+/**
+ * Whether the camera at route position `p` (the world's eased camera, not the scroll's target: the camera trails a fast scroll and a jump by up to a second) is at stop `id`: within `ERKEZES` of
+ * the way to the previous stop before it, of the way to the next one after it. `eddig`: it was there a moment ago (the wider `ki` applies). A stop with no neighbour on a side has no room on that side.
+ */
+export function megerkezett(id: MegalloId, p: number, h: readonly Horgony[], eddig = false): boolean {
+  const i = h.findIndex((x) => x.id === id)
+  if (i < 0 || !Number.isFinite(p)) return false
+  const sajat = h[i]!.p
+  const ar = eddig ? ERKEZES.ki : ERKEZES.be
+  const szomszed = p < sajat ? (h[i - 1]?.p ?? sajat) : (h[i + 1]?.p ?? sajat)
+  return Math.abs(p - sajat) <= ar * Math.abs(szomszed - sajat) + 1e-9
+}
+
+/**
  * The stop the page is at in the touch layout (felulrol anchors): the last stop whose anchor is at or before the scroll offset plus `elore`. Between two anchors the screen shows the end of one stop's
  * card and then the next stop's window; the stop changes when the card's bottom edge (the next section's top) passes the middle of the screen: `elore` = half the screen minus the control bar.
  * The nearest-anchor rule of `aktualisMegallo` would keep naming the next stop while the visitor is still reading the last lines of a long card, or the one before while the next window is up.

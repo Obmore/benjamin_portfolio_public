@@ -139,8 +139,9 @@ const jeloloAllapot = (page: Page) =>
       return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }
     }
     const metsz = (a: ReturnType<typeof dob>, b: ReturnType<typeof dob>) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1
+    // a marker shows when neither it nor the layer is hidden (the layer hides as a whole while the camera is away from the stop; a hidden layer keeps its markers' own state)
     const m = [...document.querySelectorAll<HTMLElement>('.vf-jelolo')]
-      .filter((e) => !e.hidden)
+      .filter((e) => !e.hidden && !e.closest('[hidden]'))
       .map((e) => ({
         nev: e.querySelector('.vf-jelolo-nev')?.textContent ?? '',
         lit: parseFloat(getComputedStyle(e.querySelector('.vf-jelolo-cimke')!).opacity) > 0.5,
@@ -163,30 +164,48 @@ const jeloloAllapot = (page: Page) =>
     return { lit: m.filter((x) => x.lit).map((x) => `${x.nev}:${x.oldal}${x.tav ? '+' + x.tav : ''}`), utk, tegla: m.filter((x) => x.lit).map((x) => x.tag) }
   })
 
-test('Bizonyíték markers: no tag lies on another tag, on a ring or under the label where the camera arrives (1280 x 720, the places that overlapped)', async ({ page }) => {
+test('Bizonyíték markers: none on the camera\'s way at the places that overlapped, and at the stop no tag lies on another tag, on a ring or under the label (1280 x 720)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await vilagNyit(page)
   const top = await page.evaluate(() => Math.round(document.querySelector('[data-vilag-megallo="bizonyitek"]')!.getBoundingClientRect().top + window.scrollY))
-  // offsets of the Bizonyíték section's top, in screens: before it (the camera is on its way in), and after it (the camera walks on along the wall)
+  // offsets of the Bizonyíték section's top, in screens, where the tags overlapped (2026-12-08): before it (the camera on its way in) and after it (the camera walking on along the wall). Since 2026-12-09 the
+  // markers wait for the camera to come to the stop and go once it has left (utvonal.ts `megerkezett`, e2e/vilag-jelolok-erkezes.spec.ts follows every frame of the way): there is no marker at either place.
   for (const nap of [-0.46, 0.31]) {
     const y = Math.round(top + nap * 720)
     await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y)
-    // wait for the world to place the markers: two lit tags at least, the same boxes on two reads 400 ms apart
-    let elozo = ''
-    let all = await jeloloAllapot(page)
+    // the camera rests: three reads 400 ms apart agree
+    const p: number[] = []
     await expect
       .poll(
         async () => {
-          all = await jeloloAllapot(page)
-          const kulcs = JSON.stringify(all.tegla.map((t) => [Math.round(t.x0), Math.round(t.y0)]))
-          const stabil = kulcs === elozo && all.lit.length >= 2
-          elozo = kulcs
-          if (!stabil) await page.waitForTimeout(400)
-          return stabil
+          p.push(await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().p))
+          const s = p.slice(-3)
+          return s.length === 3 && Math.max(...s) - Math.min(...s) < 1e-5
         },
-        { message: `markers placed at ${nap} screens from the stop`, timeout: 120_000, intervals: [100] },
+        { message: `the camera rests at ${nap} screens from the stop`, timeout: 120_000, intervals: [400] },
       )
       .toBe(true)
-    expect(all.utk, `at ${nap} screens from the stop (lit: ${all.lit.join(', ')})`).toEqual([])
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => window.__vilagFooldal!.aktualis()), `${nap} screens from the stop is still the stop`).toBe('bizonyitek')
+    expect((await jeloloAllapot(page)).lit, `no marker at ${nap} screens from the stop (camera ${p.map((x) => x.toFixed(4)).join(' ')})`).toEqual([])
+    await expect(page.locator('body > .vf-jelolok')).toBeHidden()
   }
+  // at the stop: the open area's two works, no tag on a tag, on a ring or under the label
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('bizonyitek'))
+  let elozo = ''
+  let all = await jeloloAllapot(page)
+  await expect
+    .poll(
+      async () => {
+        all = await jeloloAllapot(page)
+        const kulcs = JSON.stringify(all.tegla.map((t) => [Math.round(t.x0), Math.round(t.y0)]))
+        const stabil = kulcs === elozo && all.lit.length >= 2
+        elozo = kulcs
+        if (!stabil) await page.waitForTimeout(400)
+        return stabil
+      },
+      { message: 'markers placed at the stop', timeout: 120_000, intervals: [100] },
+    )
+    .toBe(true)
+  expect(all.utk, `at the stop (lit: ${all.lit.join(', ')})`).toEqual([])
 })

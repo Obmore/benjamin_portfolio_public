@@ -58,8 +58,10 @@ export interface Beallitas {
   /**
    * Background mode: called after a drawn frame whenever the screen boxes of the objects the page's labels name have changed (the label layer, src/vilag/cimkek.ts): each object with the page stop
    * its label belongs to, its box and the point the label's leader line ends at, in CSS px of the viewport. An empty list: none of them is on screen (the page then lays its panels out as before).
+   * `p` is the camera's place on the route (0..1) in that frame: the page shows a stop's markers only once the camera has come to the stop (src/site/vilag-fooldal/utvonal.ts `megerkezett`).
+   * While an object with parts is on screen a move of the camera alone also calls it, so the page never decides on a stale place.
    */
-  targyak?: (lista: readonly TargyHely[]) => void
+  targyak?: (lista: readonly TargyHely[], p: number) => void
 }
 
 /** An object of the scene a page label names (src/site/vilag-fooldal/): the stop id, its screen box and its anchor, CSS px of the viewport. */

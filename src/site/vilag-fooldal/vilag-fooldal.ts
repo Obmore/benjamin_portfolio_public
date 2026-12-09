@@ -11,7 +11,7 @@ import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
 import { sorszamokEpit, type SorszamReteg } from './sorszam-lap.ts'
 import { harmonikakEpit, type HarmonikaReteg } from './harmonika-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, megerkezett, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import { modulBetolt } from './modul-betolt.ts'
@@ -420,7 +420,8 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     window.addEventListener('jel-tema', () => { aktivVilag()?.szinFrissit(temaAtmenetFut()) }, { signal })
     if (!folyam) {
       cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit)
-      jelolok = jelolokEpit(() => keretUtolso, savAlja)
+      // the markers wait for the camera: the stop changes half way between two anchors, the markers come only once the camera is near the stop (utvonal.ts `megerkezett`, read against the anchors of the moment)
+      jelolok = jelolokEpit(() => keretUtolso, savAlja, (id, p, eddig) => megalloIdE(id) && megerkezett(id, p, aktualisHorgonyok, eddig))
       harmonikak = harmonikakEpit()
     } else {
       sorszamok = sorszamokEpit(() => keretUtolso, savAlja)
@@ -513,9 +514,9 @@ export function vilagFooldalIndit(): VilagFooldal | null {
         const v = m.keszit({
           hatter: true,
           proba: window.__vilagProba,
-          targyak: (lista) => {
+          targyak: (lista, p) => {
             cimkek?.targyak(lista)
-            jelolok?.targyak(lista)
+            jelolok?.targyak(lista, p)
             sorszamok?.targyak(lista)
           },
           bezarva: () => {
