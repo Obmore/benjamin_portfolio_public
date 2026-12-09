@@ -526,11 +526,6 @@ export function vilagFooldalIndit(): VilagFooldal | null {
           bezarva: () => {
             queueMicrotask(() => kilep('hiba'))
           },
-          hangHiba: () => {
-            // the music failed: the key (the control bar's Hang switch) reads off again
-            hangAllapot = false
-            ertesit()
-          },
         })
         if (lezart) {
           csendben(() => v.megsemmisit())

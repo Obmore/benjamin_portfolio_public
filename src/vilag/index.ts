@@ -249,11 +249,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let nyomas: { id: number; tipus: string; x: number; y: number; t: number } | null = null
   /** A tap or click waiting for the next frame hit test, CSS px from the top left of the root. */
   let koppintas: { x: number; y: number } | null = null
-  const hangObj = new Hang(() => {
-    // the music failed and the sound has fallen back to off: the world's own key follows, and so does whoever shows the key
-    hud.hang.setAttribute('aria-pressed', 'false')
-    beallitas.hangHiba?.()
-  })
+  const hangObj = new Hang()
   let nyugodt = false
   let kocka = 0
   let t = 0
