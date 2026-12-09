@@ -49,8 +49,9 @@ test('the docked label is glass, and solid where the visitor asks for contrast',
   const uveg = await festes(page)
   expect(uveg.szuro).toContain('blur(26px)')
   expect(uveg.sugar).toBe('20px')
-  expect(uveg.alfa, 'a translucent fill').toBeLessThan(0.9)
-  expect(uveg.alfa, 'but one the text can stand on').toBeGreaterThan(0.7)
+  expect(uveg.szuro, 'the glass shifts the tone of what it blurs (uveg-kontraszt.test.mjs holds the contrast for it)').toMatch(/brightness\((0\.72|1\.06)\)/)
+  expect(uveg.alfa, 'a translucent fill').toBeLessThan(0.8)
+  expect(uveg.alfa, 'but one the text can stand on').toBeGreaterThan(0.5)
   const tag = await page.evaluate(() => {
     const t = document.querySelector('.vf-jelolo-cimke')
     return t ? getComputedStyle(t).backdropFilter : 'nincs'
