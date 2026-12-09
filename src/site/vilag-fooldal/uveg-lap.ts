@@ -2,6 +2,9 @@
 // screen is a jump. Here a copy of it is kept where it stood and shrinks away in 170 ms (uveg.css `[data-szellem]`) while the new one rises. The copy is not a label of the page: it is inert and hidden
 // from assistive technology, has no ids, takes no click, and is gone when its animation ends (or after a short fallback timer). It keeps `data-cimke="be"` so that the docked label's own rules
 // give it the same face and the same inner type, and carries `data-szellem` so that code and tests that look for THE pinned label can leave it out (`:not([data-szellem])`).
+// It is put right after the label it copies, in the label's own stop: the rules for the label's inner parts (the cards, the key, the small caps) are written under the stop, so a copy
+// appended to <body> would shed them and show a plainer, shorter card for its 170 ms (measured 2026-12-09: 31 to 66 parts differ, 44 to 163 px lower). Next to the label, in the label's place in the
+// document, none differs; the copy is fixed like the label, so it takes no room in the flow.
 /** If `animationend` never comes (a hidden tab, an interrupted animation) the copy is removed after this long; the exit itself is 0.17 s (uveg.css). */
 const BIZTONSAGI_MS = 600
 
@@ -17,7 +20,7 @@ export function szellem(el: HTMLElement | null): void {
   masolat.removeAttribute('id')
   for (const x of masolat.querySelectorAll('[id]')) x.removeAttribute('id')
   for (const x of masolat.querySelectorAll('a, button, input, select, textarea, summary, [tabindex]')) x.setAttribute('tabindex', '-1')
-  document.body.append(masolat)
+  el.after(masolat)
   masolat.scrollTop = el.scrollTop
   const eltuntet = (): void => {
     masolat.remove()

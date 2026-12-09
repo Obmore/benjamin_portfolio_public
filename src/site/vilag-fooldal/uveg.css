@@ -113,6 +113,16 @@
   }
 }
 
+/* The open Téma menu stays above the markers' tags (glass or solid, so outside every media query). The bar, and with it the menu, lives inside .page (z-index 1), and the tag layer (.vf-jelolok,
+   fixed, also z-index 1) comes later in the document, so at the same level the tags painted over the open menu and took its clicks (measured 2026-12-09 at the Munkák stop). Lifting .page one level
+   while the menu is open puts the bar over the tags; the tag layer must NOT drop to 0 instead, because the canvas (z-index 0) is later in the document and would then cover the tags. Where :has()
+   is unknown the rule does not apply, and the old order stays. */
+@supports selector(:has(*)) {
+  :root.vilag-var:not(.vf-folyam):has(.vsav .tmenu:not([hidden])) .page {
+    z-index: 2;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timing-function: linear(0, 1)) {
     :root.vilag-var {
@@ -165,7 +175,8 @@
     }
 
     :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) *,
-    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) *::before {
+    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) *::before,
+    :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) *::after {
       animation: none;
     }
 
