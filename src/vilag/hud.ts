@@ -48,7 +48,6 @@ interface Kulcsok {
 export interface Hud {
   gyoker: HTMLElement
   vaszon: HTMLCanvasElement
-  hang: HTMLButtonElement
   nyugodt: HTMLButtonElement
   kilep: HTMLButtonElement
   /** The exit key inside the error box when the world fails to start. */
@@ -213,16 +212,6 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   }
   ut.append(lista)
   const kulcsok = el('div', 'vilag-kulcsok')
-  const hang = gomb(KALAND.vezerlok.hang, undefined, true)
-  // The visible state word is aria-hidden so the button's accessible name stays KALAND.vezerlok.hang; CSS shows the word matching aria-pressed.
-  const hangAllapot = el('span', 'vilag-allapot')
-  hangAllapot.setAttribute('aria-hidden', 'true')
-  const hangKi = el('span', undefined, KALAND.vezerlok.hangAllapot.ki)
-  hangKi.dataset.allapot = 'ki'
-  const hangBe = el('span', undefined, KALAND.vezerlok.hangAllapot.be)
-  hangBe.dataset.allapot = 'be'
-  hangAllapot.append(hangKi, hangBe)
-  hang.append(hangAllapot)
   const nyugodt = gomb(KALAND.vezerlok.nyugodt.felirat, KALAND.vezerlok.nyugodt.nev, true)
   const kilep = gomb(KALAND.vezerlok.kilepes.felirat, KALAND.vezerlok.kilepes.nev)
   kilep.setAttribute('aria-keyshortcuts', 'Escape')
@@ -233,7 +222,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
   const merj = gomb('Mérés')
   const letra = gomb('Minőség: auto', undefined, true)
   merj.hidden = letra.hidden = !diagnosztika
-  kulcsok.append(merj, letra, hang, nyugodt, kilep)
+  kulcsok.append(merj, letra, nyugodt, kilep)
   fej.append(ut, kulcsok)
 
   // review build: the diagnostic line and the keys of the looks, the costly effects and the layers (the owner decides which stay)
@@ -374,7 +363,7 @@ export function hudEpit(diagnosztika: boolean, hatter = false): Hud {
     }
   }
   return {
-    gyoker, vaszon, hang, nyugodt, kilep, hibaKilep, csuszka, olvasat, utGombok, merj, letra, diag, merjKi, iker, feliratok,
+    gyoker, vaszon, nyugodt, kilep, hibaKilep, csuszka, olvasat, utGombok, merj, letra, diag, merjKi, iker, feliratok,
     kulcsok: { nezet: nezetG, hatas: hatasG, reteg: retegG, tolt: toltG },
     kulcsokFrissit(h, r, rogzitett) {
       for (const [k, g] of hatasG) g.setAttribute('aria-pressed', String(h[k].be))

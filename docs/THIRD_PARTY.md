@@ -17,12 +17,6 @@ What the site ships or copies from elsewhere, with its source and licence. The t
 | --- | --- | --- | --- |
 | Zdog | 1.1.3 | MIT | the Rollin dock scene (`src/rollin/scene.ts`, started by `src/rollin/rollin-futtat.ts`) on /munkaim/ |
 
-## Sound
-
-| Item | Source | Licence | Where |
-| --- | --- | --- | --- |
-| The "Hang" key's constant music: "Lassú húrok" (slow strings), a 96 s loop | none: composed and rendered by a script (string-like pad chords in D minor, a bass tone, a faint high line, a convolution reverb; the loop is cut so that its tail wraps onto its start), no sample, no recording and no third-party material | own work, no third-party licence (the legal status of computer-made music was not assessed; it does not affect our use) | `public/vilag/zene-<hash>.mp3` (stereo MP3, 128 kbit/s, 99 s: the 96 s loop and 3 s of its continuation), loaded by `src/vilag/hang.ts` only after the Hang key is pressed. The script is not part of this repository. Owner's choice of 2026-12-08 (a listening page and a decision card) among four melodic or ambient candidates, after the earlier sounds were rejected: the scroll-driven kalimba, the breathing chord, the room-tone noise, the room tone with a stream recording (CC0, Sclolex) and the room tone with a clean D3 carrier |
-
 ## Pictures of other people's work
 
 | Item | Source | Terms | Where |

@@ -43,8 +43,6 @@ html.vilag-nyitva { overflow: hidden; }
 .vilag-kulcsok { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .vilag-gomb { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font: 500 0.8125rem/1 var(--vilag-mono); text-transform: uppercase; letter-spacing: 0.04em; min-height: 44px; min-width: 44px; padding: 0 0.9rem; background: color-mix(in srgb, var(--papir) 70%, transparent); color: var(--tinta); border: 1.5px solid var(--tinta); border-radius: 0; cursor: pointer; backdrop-filter: blur(6px); }
 .vilag-gomb[aria-pressed="true"], .vilag-gomb[aria-current="step"] { background: var(--tinta); color: var(--papir); }
-.vilag-allapot { padding-left: 0.5rem; border-left: 1px solid currentColor; }
-.vilag-gomb[aria-pressed="true"] [data-allapot="ki"], .vilag-gomb:not([aria-pressed="true"]) [data-allapot="be"] { display: none; }
 .vilag-kbd { display: none; font: 500 0.6875rem/1 var(--vilag-mono); text-transform: none; letter-spacing: 0.02em; padding: 0.2rem 0.35rem; border: 1px solid currentColor; }
 /* The sign is a hint, not part of the key's label; aria-keyshortcuts carries it for assistive technology. */
 .vilag-kbd::before { content: attr(data-billentyu); }

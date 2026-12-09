@@ -2,7 +2,6 @@ import type * as HU from '../vilag-sav'
 import type { Iker } from '../iker'
 import { VALLALKOZO } from './alapadatok'
 import { JEL } from './fooldal'
-import { HANG } from './hang'
 import { MOZGAS } from './mozgas'
 import { TEMA } from './tema'
 import { utvonal } from '../../site/utvonal'
@@ -21,7 +20,6 @@ export const VILAG_SAV: Iker<typeof HU.VILAG_SAV> = {
   kulcsokNev: 'View settings',
   fejezetekNev: 'Chapters',
   mozgas: MOZGAS.felirat,
-  hang: HANG.felirat,
   tema: TEMA,
-  allapot: HANG.allapot,
+  allapot: MOZGAS.allapot,
 }

@@ -184,7 +184,7 @@
     }
   }
 
-  /* B5, the lamps of the bar power on like an LED (200 ms: on, off, on, dim, on): the dot before the site's name when the bar is built, and the lamp of the Mozgás or Hang key each time it is
+  /* B5, the lamps of the bar power on like an LED (200 ms: on, off, on, dim, on): the dot before the site's name when the bar is built, and the lamp of the Mozgás key each time it is
      switched on (Mozgás is on when the bar is built, so it lights with the name). */
   .vsav-marka::before,
   .vsav-kulcs[aria-checked='true']::before {

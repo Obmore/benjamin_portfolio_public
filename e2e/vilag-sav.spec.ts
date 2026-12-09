@@ -158,7 +158,7 @@ test('K6: the chapter rail lists the six stops in order, one key each, jumps on 
   await expect(page.locator('[data-vilag-sav] .vsav-fejezetek button.vsav-fejezet[aria-current="step"]')).toHaveCount(1)
 })
 
-test('K7: the pause and sound switches drive the world controller and reflect its state', async ({ page }) => {
+test('K7: the pause switch drives the world controller and reflects its state, and the bar has no sound key', async ({ page }) => {
   await vilagNyit(page)
   const mozgas = page.locator('[data-vilag-sav] [data-vsav="mozgas"]')
   await expect(mozgas).toHaveAttribute('aria-checked', 'true')
@@ -172,14 +172,7 @@ test('K7: the pause and sound switches drive the world controller and reflect it
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.szunetel())).toBe(false)
   await expect(mozgas).toHaveAttribute('aria-checked', 'true')
 
-  const hang = page.locator('[data-vilag-sav] [data-vsav="hang"]')
-  await expect(hang).toHaveAttribute('aria-checked', 'false')
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.hangBe())).toBe(false)
-
-  await hang.click()
-  await expect(hang).not.toHaveAttribute('aria-busy', 'true')
-  const hangAllapot = await page.evaluate(() => String(window.__vilagFooldal!.hangBe()))
-  await expect(hang).toHaveAttribute('aria-checked', hangAllapot)
+  await expect(page.locator('[data-vilag-sav] [data-vsav="hang"]'), 'the bar has no sound key').toHaveCount(0)
 })
 
 test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does not scroll back', async ({ page }) => {

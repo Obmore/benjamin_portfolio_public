@@ -154,8 +154,6 @@ export class Halado {
   sima: number
   /** Current velocity of `sima` along the route (route units per second) for the SmoothDamp spring. */
   seb = 0
-  /** How fast the camera is moving, smoothed (route units per second): the sound's loudness follows it. */
-  mozgas = 0
 
   constructor(kezdet = 0) {
     this.cel = this.sima = korl(kezdet, 0, 1)
@@ -169,12 +167,10 @@ export class Halado {
   ugrik(v: number): void {
     this.cel = this.sima = korl(v, 0, 1)
     this.seb = 0
-    this.mozgas = 0
   }
 
   /** One step of `dt` seconds using a critically damped SmoothDamp spring. `mozdulatlan`: no easing, the camera is where the visitor put it (reduced motion, the calm key). Returns true while the camera is still moving. */
   lep(dt: number, mozdulatlan: boolean): boolean {
-    const elozo = this.sima
     if (mozdulatlan) {
       this.sima = this.cel
       this.seb = 0
@@ -199,7 +195,6 @@ export class Halado {
         this.seb = 0
       }
     }
-    this.mozgas += (Math.abs(this.sima - elozo) / Math.max(dt, 1e-3) - this.mozgas) * Math.min(1, dt * 8)
     return this.sima !== this.cel || this.seb !== 0
   }
 }

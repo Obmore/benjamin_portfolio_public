@@ -1,4 +1,4 @@
-// E2E spec for the 3D world's DOM controls (HUD): sound state label, Esc key badge, error recovery, and pointer hover.
+// E2E spec for the 3D world's DOM controls (HUD): Esc key badge, error recovery, and pointer hover.
 // Runs on the software renderer through the CI hook (proba), except T4 which exercises the visitor's own gate.
 
 import AxeBuilder from '@axe-core/playwright'
@@ -42,33 +42,6 @@ const keretSzin = (gomb: Locator): Promise<string> => gomb.evaluate((el) => getC
 test.use({ viewport: { width: 800, height: 500 } })
 test.describe.configure({ timeout: 240_000 })
 
-test('the sound key shows its state in a word, and its name stays the same', async ({ page }) => {
-  await nyit(page, { proba: SZOFTVERES, nyugodt: true })
-  await expect(page.locator('.vilag')).toHaveAttribute('role', 'dialog')
-
-  const hang = page.getByRole('button', { name: KALAND.vezerlok.hang, exact: true })
-  const allapotSpan = hang.locator('span.vilag-allapot')
-  const ki = allapotSpan.locator('span[data-allapot="ki"]')
-  const be = allapotSpan.locator('span[data-allapot="be"]')
-
-  await expect(hang).toHaveAttribute('aria-pressed', 'false')
-  await expect(allapotSpan).toHaveAttribute('aria-hidden', 'true')
-  await expect(ki).toHaveText(KALAND.vezerlok.hangAllapot.ki)
-  await expect(be).toHaveText(KALAND.vezerlok.hangAllapot.be)
-  await expect(ki).toBeVisible()
-  await expect(be).toBeHidden()
-
-  await hang.click()
-  await expect(hang).toHaveAttribute('aria-pressed', 'true')
-  await expect(be).toBeVisible()
-  await expect(ki).toBeHidden()
-
-  await hang.click()
-  await expect(hang).toHaveAttribute('aria-pressed', 'false')
-  await expect(ki).toBeVisible()
-  await expect(be).toBeHidden()
-})
-
 test('the exit key carries the Esc sign on a mouse-and-keyboard device', async ({ page }) => {
   await nyit(page)
 
@@ -106,22 +79,18 @@ test.describe('on a touch screen', () => {
     await expect(kilepes.locator('kbd.vilag-kbd')).toBeHidden()
   })
 
-  test('the three keys on the right share one row on a 360 px phone', async ({ page }) => {
+  test('the two keys on the right share one row on a 360 px phone', async ({ page }) => {
     await nyit(page)
 
-    const hang = await page.getByRole('button', { name: KALAND.vezerlok.hang, exact: true }).boundingBox()
     const nyugodt = await page.getByRole('button', { name: KALAND.vezerlok.nyugodt.nev, exact: true }).boundingBox()
     const kilepes = await page.getByRole('button', { name: KALAND.vezerlok.kilepes.nev, exact: true }).boundingBox()
 
-    expect(hang).not.toBeNull()
     expect(nyugodt).not.toBeNull()
     expect(kilepes).not.toBeNull()
-    expect(Math.round(nyugodt!.y)).toBe(Math.round(hang!.y))
-    expect(Math.round(kilepes!.y)).toBe(Math.round(hang!.y))
-    expect(hang!.height).toBeGreaterThanOrEqual(44)
+    expect(Math.round(kilepes!.y)).toBe(Math.round(nyugodt!.y))
     expect(nyugodt!.height).toBeGreaterThanOrEqual(44)
     expect(kilepes!.height).toBeGreaterThanOrEqual(44)
-    for (const d of [hang!, nyugodt!, kilepes!]) {
+    for (const d of [nyugodt!, kilepes!]) {
       expect(d.x).toBeGreaterThanOrEqual(0)
       expect(d.x + d.width).toBeLessThanOrEqual(360)
     }
@@ -199,9 +168,9 @@ test('the keys answer a hovering pointer, pressed or not', async ({ page }) => {
   await page.mouse.move(400, 250)
 
   const kilepes = page.getByRole('button', { name: KALAND.vezerlok.kilepes.nev, exact: true })
-  const hang = page.getByRole('button', { name: KALAND.vezerlok.hang, exact: true })
+  const nyugodt = page.getByRole('button', { name: KALAND.vezerlok.nyugodt.nev, exact: true })
   await expect(kilepes).toHaveClass(/\bvilag-gomb\b/)
-  await expect(hang).toHaveClass(/\bvilag-gomb\b/)
+  await expect(nyugodt).toHaveClass(/\bvilag-gomb\b/)
 
   const kilepesAlap = await hatterSzin(kilepes)
   const kilepesKeretAlap = await keretSzin(kilepes)
@@ -210,14 +179,14 @@ test('the keys answer a hovering pointer, pressed or not', async ({ page }) => {
   await expect.poll(() => keretSzin(kilepes)).not.toBe(kilepesKeretAlap)
 
   await page.mouse.move(400, 250)
-  await hang.click()
-  await expect(hang).toHaveAttribute('aria-pressed', 'true')
+  if ((await nyugodt.getAttribute('aria-pressed')) !== 'true') await nyugodt.click()
+  await expect(nyugodt).toHaveAttribute('aria-pressed', 'true')
   await page.mouse.move(400, 250)
-  await expect.poll(() => hang.evaluate((el) => el.matches(':hover'))).toBe(false)
+  await expect.poll(() => nyugodt.evaluate((el) => el.matches(':hover'))).toBe(false)
 
-  const hangBenyomva = await hatterSzin(hang)
-  await hang.hover()
-  await expect.poll(() => hatterSzin(hang)).not.toBe(hangBenyomva)
+  const nyugodtBenyomva = await hatterSzin(nyugodt)
+  await nyugodt.hover()
+  await expect.poll(() => hatterSzin(nyugodt)).not.toBe(nyugodtBenyomva)
 })
 
 test('the open world has no axe violation', async ({ page }) => {
@@ -248,21 +217,17 @@ test('closing the world while it prepares keeps the error box shut and the focus
   expect(await page.evaluate(() => window.__bezarva)).toEqual(['api'])
 })
 
-test('a narrow mouse window drops the Esc sign, and the three keys keep one row', async ({ page }) => {
+test('a narrow mouse window drops the Esc sign, and the two keys keep one row', async ({ page }) => {
   const egySorban = async (w: number): Promise<void> => {
-    const hang = await page.getByRole('button', { name: KALAND.vezerlok.hang, exact: true }).boundingBox()
     const nyugodt = await page.getByRole('button', { name: KALAND.vezerlok.nyugodt.nev, exact: true }).boundingBox()
     const kilepes = await page.getByRole('button', { name: KALAND.vezerlok.kilepes.nev, exact: true }).boundingBox()
 
-    expect(hang).not.toBeNull()
     expect(nyugodt).not.toBeNull()
     expect(kilepes).not.toBeNull()
-    expect(Math.round(nyugodt!.y)).toBe(Math.round(hang!.y))
-    expect(Math.round(kilepes!.y)).toBe(Math.round(hang!.y))
-    expect(hang!.height).toBeGreaterThanOrEqual(44)
+    expect(Math.round(kilepes!.y)).toBe(Math.round(nyugodt!.y))
     expect(nyugodt!.height).toBeGreaterThanOrEqual(44)
     expect(kilepes!.height).toBeGreaterThanOrEqual(44)
-    for (const d of [hang!, nyugodt!, kilepes!]) {
+    for (const d of [nyugodt!, kilepes!]) {
       expect(d.x).toBeGreaterThanOrEqual(0)
       expect(d.x + d.width).toBeLessThanOrEqual(w)
     }

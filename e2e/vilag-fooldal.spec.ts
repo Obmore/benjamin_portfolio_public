@@ -29,8 +29,6 @@ interface VilagFooldal {
   simaNezet(): void
   szunet(be: boolean): void
   szunetel(): boolean
-  hang(be: boolean): Promise<boolean>
-  hangBe(): boolean
   figyel(cb: () => void): () => void
   vilag(): Vilag | null
 }
@@ -559,13 +557,11 @@ test('a failure does not store the plain-view choice and leaves the back key hid
   })
 })
 
-test('world mode hides the plain-only parts and starts with the sound off', async ({ page }) => {
+test('world mode hides the plain-only parts', async ({ page }) => {
   await vilagNyit(page)
   await expect(page.locator('#munkak')).toBeHidden()
   await expect(page.locator('#retegek')).toBeHidden()
   await expect(page.locator('.hdr .szkey')).toBeHidden()
-  const hang = await page.evaluate(() => ({ fooldal: window.__vilagFooldal!.hangBe(), vilag: window.__vilagFooldal!.vilag()!.allapot().hang }))
-  expect(hang, 'the sound is off by default').toEqual({ fooldal: false, vilag: false })
 })
 
 test('in world mode a click on the Munkák link goes to /munkaim/ and a ctrl+click keeps the browser default', async ({ page }) => {

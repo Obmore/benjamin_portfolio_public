@@ -26,8 +26,6 @@ export interface VilagFooldal {
   simaNezet(): void
   szunet(be: boolean): void
   szunetel(): boolean
-  hang(be: boolean): Promise<boolean>
-  hangBe(): boolean
   figyel(cb: () => void): () => void
   vilag(): Vilag | null
   tema: {
@@ -96,7 +94,6 @@ export function vilagFooldalIndit(): VilagFooldal | null {
   let folyamElore = 0
   let jelenlegiMegallo: MegalloId = 'nyitas'
   let szuneteltetve = false
-  let hangAllapot = false
   let induloVilag: Vilag | null = null
   let vilagObj: Vilag | null = null
   let lezart = false
@@ -176,7 +173,6 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       const v = aktivVilag()
       vilagObj = null
       induloVilag = null
-      hangAllapot = false
       if (v) csendben(() => v.megsemmisit())
       stilus?.remove()
       stilus = null
@@ -371,18 +367,6 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     },
     szunetel() {
       return vilagObj ? vilagObj.allapot().nyugodt : szuneteltetve
-    },
-    async hang(be: boolean): Promise<boolean> {
-      if (!vilagObj || lezart) return false
-      const eredmeny = await vilagObj.hang(be)
-      if (hangAllapot !== eredmeny) {
-        hangAllapot = eredmeny
-        ertesit()
-      }
-      return eredmeny
-    },
-    hangBe() {
-      return vilagObj ? vilagObj.allapot().hang : hangAllapot
     },
     figyel(cb: () => void) {
       figyelok.add(cb)

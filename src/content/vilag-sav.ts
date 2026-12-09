@@ -1,6 +1,5 @@
 import { VALLALKOZO } from './alapadatok'
 import { JEL } from './fooldal'
-import { HANG } from './hang'
 import { MOZGAS } from './mozgas'
 import { TEMA } from './tema'
 
@@ -19,7 +18,6 @@ export const VILAG_SAV = {
   kulcsokNev: 'A nézet beállításai',
   fejezetekNev: 'Fejezetek',
   mozgas: MOZGAS.felirat,
-  hang: HANG.felirat,
   tema: TEMA,
-  allapot: HANG.allapot,
+  allapot: MOZGAS.allapot,
 } as const

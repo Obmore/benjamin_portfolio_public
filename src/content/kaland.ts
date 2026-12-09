@@ -8,7 +8,6 @@
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok.ts'
 import { JEL } from './fooldal.ts'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak.ts'
-import { HANG } from './hang.ts'
 import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat.ts'
 import { RETEG } from './retegek.ts'
 
@@ -40,9 +39,6 @@ export const KALAND = {
     nev: 'Térbeli nézet',
     /** The exit key; `billentyu` is its keyboard sign, and `nev` starts with the visible label so speech-input users can say what they see (WCAG 2.5.3). */
     kilepes: { felirat: 'Sima nézet', nev: 'Sima nézet: kilépés a térbeli nézetből', billentyu: 'Esc' },
-    hang: HANG.felirat,
-    /** The visible state word of the sound key. */
-    hangAllapot: HANG.allapot,
     nyugodt: { felirat: 'Nyugodt', nev: 'Nyugodt nézet' },
     ut: 'Az út',
     csuszka: 'Mélység (idő)',
