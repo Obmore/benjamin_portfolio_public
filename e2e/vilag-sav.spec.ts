@@ -247,6 +247,16 @@ test('K8: below 700 px the menu opens and closes with the Menü button and Escap
   await expect(menu).toHaveAttribute('aria-expanded', 'true')
   for (const l of await linkek.all()) await expect(l).toBeVisible()
 
+  // the Téma panel opening in the menu does not move the "Mozgás" key beside its key (UI review 2026-12-09: it dropped 178 px to the panel's middle)
+  const mozgas = page.locator('[data-vilag-sav] [data-vsav="mozgas"]')
+  const elotte = await mozgas.boundingBox()
+  await temaMenuNyit(page, SAV_KULCS)
+  const utana = await mozgas.boundingBox()
+  expect(Math.abs(utana!.y - elotte!.y), 'the Mozgás key stays on its row').toBeLessThan(2)
+  await page.locator(SAV_KULCS).click()
+  await expect(page.locator(SAV_KULCS)).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+
   await page.keyboard.press('Escape')
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
   for (const l of await linkek.all()) await expect(l).toBeHidden()
