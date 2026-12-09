@@ -52,7 +52,7 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 /* The Jelvonal itself where the browser draws a classic bar anyway (2026-12-09, "the scrollbar stayed stock in Brave and Edge": Chromium on Windows took the two colours, but kept its own bar, arrows and all, so it still read as the
    system's): the head snippet (src/site/jel-fej.ts) measures the browser's own bar and, only when it takes room (Windows, Linux, a Mac set to always show bars), puts `data-sav` and its width `--sav` on <html>. Here the parts draw the
    approved look at exactly that width, so no page, breakpoint or card moves (an overlay bar, a phone, a headless test browser: no attribute, the colours above stay): a hairline rail of the soft ink, the soft ink as a short
-   pen on it, the signal pen (--jel, 3:1 and more on the page and the sheet, scripts/tokens-contrast.test.mjs) wider once the thumb is hovered or held, no arrows (a card's rail stops one bar-width short of its ends, so the pen stays clear of the rounded corners). Chromium draws the parts only where `scrollbar-color` is `auto`, so
+   pen on it, the signal pen (--jel, 3:1 and more on the page and the sheet, scripts/tokens-contrast.test.mjs) wider once the thumb is hovered or held (3 and 9 px on a 15 px bar; on a bar that zoom has made narrower they shrink to it, never past it), no arrows (a card's rail stops one bar-width short of its ends, so the pen stays clear of the rounded corners). Chromium draws the parts only where `scrollbar-color` is `auto`, so
    it is reset here. Not in forced colours: the system's bar stays there. A browser setting that turns custom bars off (Edge) falls back to the system's bar of the same width. `html`, not `:root`: Chromium does not match a `:root` ancestor
    when it styles an element's bar by `:vertical` / `:horizontal` (the card's pen stayed the full width of the bar). One :where() for the page's bar and the boxes' bars: a list would be split into twice the rules by the minifier. */
 @supports selector(::-webkit-scrollbar) {
@@ -64,14 +64,14 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
     html[data-sav] .jel-oldal *::-webkit-scrollbar-track:vertical { margin-block: var(--sav); }
     html[data-sav] .jel-oldal *::-webkit-scrollbar-track:horizontal { margin-inline: var(--sav); }
     :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb { background: var(--tinta-halk) padding-box; border: 0 solid transparent; border-radius: var(--sav); min-height: 40px; min-width: 40px; }
-    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:vertical { border-width: 2px calc((var(--sav) - 3px) / 2); }
-    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:horizontal { border-width: calc((var(--sav) - 3px) / 2) 2px; }
+    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:vertical { border-width: 2px calc(max(0px, var(--sav) - 3px) / 2); }
+    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:horizontal { border-width: calc(max(0px, var(--sav) - 3px) / 2) 2px; }
     :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:hover { background-color: var(--jel); }
     :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:active { background-color: var(--jel); }
-    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:vertical:hover { border-width: 2px 3px; }
-    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:vertical:active { border-width: 2px 3px; }
-    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:horizontal:hover { border-width: 3px 2px; }
-    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:horizontal:active { border-width: 3px 2px; }
+    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:vertical:hover { border-width: 2px calc(max(0px, var(--sav) - 9px) / 2); }
+    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:vertical:active { border-width: 2px calc(max(0px, var(--sav) - 9px) / 2); }
+    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:horizontal:hover { border-width: calc(max(0px, var(--sav) - 9px) / 2) 2px; }
+    :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-thumb:horizontal:active { border-width: calc(max(0px, var(--sav) - 9px) / 2) 2px; }
     :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-button { display: none; }
     :where(html[data-sav], html[data-sav] .jel-oldal *)::-webkit-scrollbar-corner { background: transparent; }
   }
