@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, munkaHely, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
+import { ERKEZES, MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, megerkezett, munkaHely, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
 import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
@@ -248,4 +248,36 @@ test('nyitoVeg / nyitoLathato: the opening\'s words are gone before the bar and 
   assert.equal(nyitoLathato(100, 0), 1)
   // gone strictly before the stop changes (aktualisMegallo names the second stop from half way to its anchor on)
   assert.ok(nagy <= h[1].y / 2 && kicsi && nyitoVeg(338, 56, kicsi) <= kicsi[1].y / 2)
+})
+
+test('megerkezett: a stop\'s markers wait for the camera, not for the stop change half way, and go again once it leaves', () => {
+  // 1280 x 800: every stop one screen tall, the anchors 800 px apart
+  const h = horgonyok(MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 })), 800, (N - 1) * 800)
+  const P = (id) => MEGALLO_P[id]
+  for (const [id, elozo, kov] of [
+    ['bizonyitek', 'honlap', 'bizalom'],
+    ['bizalom', 'bizonyitek', 'kapcsolat'],
+  ]) {
+    const fel = (P(id) + P(elozo)) / 2
+    // half way (where aktualisMegallo already names the stop): the camera is not there yet, from either side
+    assert.equal(aktualisMegallo(utvonalY(fel + 1e-6, h), h), id)
+    assert.equal(megerkezett(id, fel + 1e-6, h), false, `${id}: not at the half way`)
+    assert.equal(megerkezett(id, (P(id) + P(kov)) / 2 - 1e-6, h), false, `${id}: not at the half way on the far side`)
+    // at the stop, and within ERKEZES.be of the way to either neighbour
+    assert.equal(megerkezett(id, P(id), h), true)
+    assert.equal(megerkezett(id, P(id) - ERKEZES.be * (P(id) - P(elozo)), h), true)
+    assert.equal(megerkezett(id, P(id) + ERKEZES.be * (P(kov) - P(id)), h), true)
+    // just past `be` it is not there for a camera that comes; one that was there stays until `ki`, and not past it
+    const ki = P(id) - ((ERKEZES.be + ERKEZES.ki) / 2) * (P(id) - P(elozo))
+    assert.equal(megerkezett(id, ki, h), false)
+    assert.equal(megerkezett(id, ki, h, true), true)
+    assert.equal(megerkezett(id, P(id) + (ERKEZES.ki + 0.01) * (P(kov) - P(id)), h, true), false)
+    // the share is of the way on each side: Bizonyíték's previous stop is nearer than its next one
+    if (id === 'bizonyitek') assert.equal(megerkezett(id, P(id) + 0.9 * ERKEZES.be * (P(id) - P(elozo)) * ((P(kov) - P(id)) / (P(id) - P(elozo))), h), true)
+  }
+  assert.ok(ERKEZES.be < ERKEZES.ki && ERKEZES.ki < 0.5, 'the markers go before the next stop is named')
+  // a stop that is not among the anchors, a missing place, the last stop at the end of the route
+  assert.equal(megerkezett('bizalom', P('bizalom'), []), false)
+  assert.equal(megerkezett('bizalom', Number.NaN, h), false)
+  assert.equal(megerkezett('kapcsolat', 1, h), true)
 })

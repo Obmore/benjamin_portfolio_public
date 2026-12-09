@@ -739,14 +739,18 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   function targyakKozol(lista: TargyHely[]): void {
     // the anchor too: a chapter's box can stay while its anchor moves (the pinned Gépadat minute, the chosen Honlap block), and the leader line follows the anchor
     const px = (d: { x0: number; y0: number; x1: number; y1: number } | undefined): string => (d ? [d.x0, d.y0, d.x1, d.y1].map(Math.round).join(',') : '-')
-    const kulcs = lista.map((t) => `${t.id}:${px(t.doboz)}:${t.horgony ? `${Math.round(t.horgony.x)},${Math.round(t.horgony.y)}` : '-'}:${px(t.teljes)}:${(t.reszek ?? []).map((r) => `${r.i}${r.fokusz ? '*' : ''}${px(r.doboz)}${r.horgony ? `${Math.round(r.horgony.x)},${Math.round(r.horgony.y)}` : '-'}`).join(';')}`).join('|')
+    // and the camera's place while an object with parts (a marker stop) is on screen: the page's markers wait for the camera to arrive, and a camera easing in the last sub-pixel steps moves no box
+    const p = halado.sima
+    const kulcs =
+      lista.map((t) => `${t.id}:${px(t.doboz)}:${t.horgony ? `${Math.round(t.horgony.x)},${Math.round(t.horgony.y)}` : '-'}:${px(t.teljes)}:${(t.reszek ?? []).map((r) => `${r.i}${r.fokusz ? '*' : ''}${px(r.doboz)}${r.horgony ? `${Math.round(r.horgony.x)},${Math.round(r.horgony.y)}` : '-'}`).join(';')}`).join('|') +
+      (lista.some((t) => t.reszek) ? `@${Math.round(p * 1e4)}` : '')
     if (kulcs === targyakKulcs) return
     targyakKulcs = kulcs
     targyakUtolso = lista
     const cb = beallitas.targyak
     if (!cb) return
     try {
-      cb(lista)
+      cb(lista, p)
     } catch {
       /* the page's own error never stops the world */
     }

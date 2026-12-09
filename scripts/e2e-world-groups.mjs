@@ -26,7 +26,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const WORLD_GROUPS = {
-  1: ['e2e/vilag-fooldal.spec.ts'],
+  1: ['e2e/vilag-fooldal.spec.ts', 'e2e/vilag-jelolok-erkezes.spec.ts'],
   2: [
     'e2e/vilag-jatek.spec.ts',
     'e2e/vilag-jelfutas.spec.ts',

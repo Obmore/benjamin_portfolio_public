@@ -6,6 +6,9 @@
 // picture waits at the picture's edge, and a row link in keyboard focus lights its marker with a focus ring. Pointing at either one (a marker, a proof row, or an area's whole block) points at the other and asks the world, with the `vilag:jatek` event (`munkak`,
 // `forras: 'lap'`), to let the other screens dim; a click on a marker is a click on its row's link. Positions come from the world's per-screen boxes (`TargyHely.reszek`); a screen outside the free
 // area (under the label, off the canvas) has no marker. The layer is one aria-hidden element over the canvas; the world's own words stay the world's.
+// The markers show only while the camera is at the stop (owner 2026-12-09, "elő se kellene még jönnie"): the page names the next stop half way between two anchors, where the camera is still on its
+// way (at Bizonyíték the wall is still forming and the open area's works stood at the picture's edge, over screens the visitor had not reached). The world hands over its camera's place with the
+// boxes, and the layer shows once that place is near the stop and hides once it has left (utvonal.ts `megerkezett`): the camera's place, not the scroll's, so a fast scroll or a jump never shows them early.
 import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
 import type { TargyHely, TargyReszlet } from '../../vilag/tipusok.ts'
@@ -52,8 +55,8 @@ const BELUL = 12
 const RES = 6
 
 export interface JeloloReteg {
-  /** The world's latest object boxes (the stop's screens are in `reszek`). */
-  targyak(lista: readonly TargyHely[]): void
+  /** The world's latest object boxes (the stop's screens are in `reszek`) and its camera's place on the route in the same frame. */
+  targyak(lista: readonly TargyHely[], p: number): void
   /** The stop the visitor is at. */
   aktualis(id: string): void
   /** Places the markers again (the free area or the control bar changed). */
@@ -95,10 +98,11 @@ interface Dob {
 const metszi = (a: Dob, b: Dob): boolean => a.x0 < b.x1 + RES && b.x0 < a.x1 + RES && a.y0 < b.y1 + RES && b.y0 < a.y1 + RES
 
 /**
- * Builds the layer. `szabad` gives the free area the world was asked to draw into (CSS px of the viewport, null: the whole screen), `fent` the height of the control bar. The markers are built from
- * the proof rows when the stop first needs them, so a page without the stop (or without the rows) gets none.
+ * Builds the layer. `szabad` gives the free area the world was asked to draw into (CSS px of the viewport, null: the whole screen), `fent` the height of the control bar, `ott` whether the camera at
+ * route position `p` is at stop `id` (`eddig`: it was a moment ago; utvonal.ts `megerkezett`). The markers are built from the proof rows when the stop first needs them, so a page without the stop
+ * (or without the rows) gets none.
  */
-export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): JeloloReteg {
+export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott: (id: string, p: number, eddig: boolean) => boolean): JeloloReteg {
   const ac = new AbortController()
   const { signal } = ac
   // the gliding of a tag that changes sides is motion: it runs where motion is allowed, and under reduced motion the tag simply stands on its new side
@@ -119,6 +123,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
   /** The layer's own font size in px (the markers' sizes are in em: the stem and the gap are read in it). */
   let em = 16
   let mert = false
+  /** The camera's place on the route the world handed over last (null: none yet), and whether it was at the stop then. */
+  let kamera: number | null = null
+  let erkezett = false
 
   /** Sends the screens the page points at to the world (none: every screen back to full light). */
   const kuld = (): void => {
@@ -242,7 +249,8 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
 
   const helyez = (): void => {
     raf = null
-    const aktiv = megallo !== null && reszek.length > 0
+    erkezett = megallo !== null && kamera !== null && ott(megallo.id, kamera, erkezett)
+    const aktiv = megallo !== null && reszek.length > 0 && erkezett
     gyoker.hidden = !aktiv
     if (!aktiv) return
     epit()
@@ -371,11 +379,13 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     const csuszasok = new Map<Jelolo, { dx: number; dy: number }>()
     for (const j of jelolok) if (!valasztott.hely.has(j)) j.elozo = null
     for (const [j, jo] of valasztott.hely) {
-      // a tag that has to change sides (or step out along its stem) glides from where it stood to where it goes in 120 ms, so the one change that cannot be avoided is not a jump
+      // a tag that has to change sides (or step out along its stem) glides from where it stood to where it goes in 120 ms, so the one change that cannot be avoided is not a jump; only from a place inside
+      // the free area: where the ring itself jumped (its screen left the picture and the marker went to the edge) the old side at the new ring is a place the tag never stood on, and at the left edge it
+      // lay over the docked label for the first frames of the glide
       if (tapad && j.elozo !== null) {
         const regi = dobozOldal(j, j.elozo, j.elozoDy)
         const uj = dobozOldal(j, jo.o, jo.dy)
-        if (Math.abs(regi.x0 - uj.x0) > 0.5 || Math.abs(regi.y0 - uj.y0) > 0.5) csuszasok.set(j, { dx: regi.x0 - uj.x0, dy: regi.y0 - uj.y0 })
+        if (rendben(regi) && (Math.abs(regi.x0 - uj.x0) > 0.5 || Math.abs(regi.y0 - uj.y0) > 0.5)) csuszasok.set(j, { dx: regi.x0 - uj.x0, dy: regi.y0 - uj.y0 })
       }
       j.pref = jo.o
       j.dy = jo.dy
@@ -443,19 +453,26 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
   }
 
   return {
-    targyak(uj) {
+    targyak(uj, p) {
       lista = uj
+      kamera = p
+      // a camera that has left the stop takes the markers away in the frame the world drew, not one frame later (the next placement would): they come only with a placement, they go at once
+      if (erkezett && megallo !== null && !ott(megallo.id, p, true)) {
+        erkezett = false
+        gyoker.hidden = true
+      }
       reszekFrissit()
       kerj()
     },
     aktualis(id) {
       const uj = MEGALLOK[id] ?? null
       if (uj === megallo) return
-      // another stop (or none): the pointing ends, the markers of the old stop go, and the new stop's are built when it first shows
+      // another stop (or none): the pointing ends, the markers of the old stop go, and the new stop's are built when it first shows (the camera has come to it)
       emel(null)
       for (const j of jelolok) j.el.remove()
       jelolok = []
       mert = false
+      erkezett = false
       megallo = uj
       reszekFrissit()
       kerj()
