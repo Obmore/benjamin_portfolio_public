@@ -11,7 +11,7 @@ export type { ParId } from '../fooldal'
 
 export const META: Iker<typeof HU.META> = {
   cim: 'Benjámin Ott – custom websites and technical software',
-  leiras: 'Electrical engineer and software developer: custom websites and technical software, from the signal to the browser. Work and demos you can try.',
+  leiras: 'Electrical engineer and embedded systems developer: custom websites and technical software, from the signal to the browser. Work and demos you can try.',
 }
 
 type MunkaJel = 'qr' | 'panel' | 'temp' | 'speech' | 'charge'

@@ -15,7 +15,7 @@ export const VALLALKOZO: Iker<typeof HU.VALLALKOZO> = {
   /** The legal name is Hungarian by law ("egyéni vállalkozó" = sole proprietor); the English imprint gives it with lang="hu". */
   jogiNev: 'Ott Benjámin egyéni vállalkozó',
   rovidNev: 'Ott Benjámin e.v.',
-  szakma: 'electrical engineer, software developer',
+  szakma: 'electrical engineer and embedded systems developer',
   helyszin: 'Hungary',
   helyszinOn: 'in Hungary',
   nyilvantartasiSzam: '59492319',
