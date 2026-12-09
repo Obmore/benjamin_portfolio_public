@@ -267,7 +267,8 @@ html.vilag-fooldal .foot {
   display: none;
 }
 
-/* The touch layout's numbers on the Menetrend line (sorszam-lap.ts): the same circle as the markers' and the page's steps, the first one filled. They carry no words; the layer lets every touch through to the picture. */
+/* The touch layout's numbers on the Menetrend line (sorszam-lap.ts): the same circle as the markers' and the page's steps, the first one filled. They carry no words; the layer lets every touch through to the picture.
+   They belong to the picture: the layer has the page's z-index (1, above the canvas at 0) and stands before the page in the document, so the page paints over it and the card scrolls over the numbers. */
 .vf-sorszamok {
   position: fixed;
   inset: 0;

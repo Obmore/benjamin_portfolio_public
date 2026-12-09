@@ -112,6 +112,34 @@
     padding-block: 1rem clamp(1.25rem, 5svh, 3.25rem);
   }
 
+  /* The opening's text keeps clear of the world's first picture on a pointer screen too (the touch layout has its own rule below). There the picture (src/vilag/jelfutas.ts `jelfutasElrendezes`) is framed
+     into the whole screen; on a landscape screen the signal's dust reaches 0.31 + 0.115 = 42.5 % of the screen's height from its top, the loose specks a little further. The text block is anchored to the
+     section's bottom, so a taller block climbed into the dust: the English headline took three lines where the Hungarian takes two, and from 1024 to 1366 px wide the kicker stood in the bright specks
+     (2026-12-09 review: 78 % of its pixels under 4.5:1 at 1024 x 640, 47 % at 1280 x 720). The section keeps the picture's room free (the top padding, 45 % of the screen from its top, the control bar
+     included): a block taller than the room under the picture makes the page longer instead of climbing over the picture. Where the block already stands lower, nothing changes. Only on a landscape
+     window from 700 px wide: a narrow, upright one puts the picture higher and its headline on many lines, and keeps its first screen as before (e2e/vilag-fooldal.spec.ts, the phone-sized opening). */
+  @media (min-width: 700px) and (orientation: landscape) {
+    :root.vilag-var:not(.vf-folyam) #nyitas {
+      padding-block-start: max(1rem, calc(45svh - var(--vf-sav-magassag, var(--vf-sav-alap))));
+    }
+  }
+
+  /* a short landscape window (1024 x 640): the spaces inside the block are tighter, so with the picture's room kept free the key buttons and the scroll cue still end on the first screen */
+  @media (min-width: 700px) and (orientation: landscape) and (max-height: 700px) {
+    :root.vilag-var:not(.vf-folyam) #nyitas .kick {
+      margin-block-end: 0.6rem;
+    }
+    :root.vilag-var:not(.vf-folyam) #nyitas .sub {
+      margin-block-start: 0.9rem;
+    }
+    :root.vilag-var:not(.vf-folyam) #nyitas .acts {
+      margin-block-start: 1.25rem;
+    }
+    :root.vilag-var:not(.vf-folyam) #nyitas .vf-gorgess {
+      margin-block-start: 0.75rem;
+    }
+  }
+
   /* The scrim reaches 8rem past the section's bottom edge and fades out there (the 86 % stop sits at the edge, as before): scrolled up into the picture, the section's end showed as a hard line across the world. */
   :root.vilag-var #nyitas::before {
     content: "";
@@ -148,6 +176,16 @@
     background: none;
     border: 0;
     color: var(--tinta);
+  }
+
+  /* On a pointer screen the headline may run past the block's 46rem toward the chapter rail at the right (vilag-sav/sav.css: from 700 px it stands max(12px, 2vw) from the edge, some 4.5rem wide in
+     English). The English headline's second line ("and technical software.", 12.1em) did not fit 46rem and broke into a third line, which lifted the block into the picture's dust; the Hungarian one
+     (10.4em) fits. With this room the English headline has two lines from about 1016 px wide, as the Hungarian. The other lines keep their own measure (the subline 41rem). e2e/vilag-jelfutas.spec.ts
+     J8 checks that no headline reaches the rail. */
+  @media (min-width: 700px) {
+    :root.vilag-var:not(.vf-folyam) #nyitas > .in {
+      max-width: max(46rem, calc(100% - max(1rem, 5vw) - max(12px, 2vw) - 5rem));
+    }
   }
 
   :root.vilag-var #nyitas .kick {

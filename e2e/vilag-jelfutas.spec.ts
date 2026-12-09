@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
+import { jelfutasElrendezes } from '../src/vilag/jelfutas'
 
 // The opening's picture "Jelfutás" (src/vilag/jelfutas.ts) and the opening that stands on it (owner-approved concept, 2026-12-02): the signal's dust is the world's first picture, the
 // H1, the subline and the two buttons stand on it with no panel, and the first scene's ribbon takes over as the visitor scrolls the first stretch of the route.
@@ -84,6 +85,58 @@ test('J4: the opening text clears the dust band: the picture is above the kicker
   expect(g.cimkek).toHaveLength(3)
   for (const c of g.cimkek) expect(c.b, 'a caption ends above the kicker (or is parked off screen)').toBeLessThanOrEqual(g.kickTop)
 })
+
+// The 2026-12-09 visual review: on the English page the headline broke into three lines ("and technical / software.") where the Hungarian takes two, the bottom-anchored text block climbed, and from
+// 1024 to 1366 px wide the kicker stood in the picture's bright dust (78 % of its pixels under 4.5:1 at 1024 x 640). Now the headline may run toward the chapter rail and the section keeps the
+// picture's room free (src/site/fooldal/vilag-elrendezes.css). The geometry here; the pixel contrast is measured in the PR.
+for (const [nyelv, ut] of [['hu', '/'], ['en', '/en/']] as const) {
+  test(`J8 (${nyelv}): on a laptop screen the opening text starts under the picture's dust, the headline keeps two lines clear of the chapter rail, the buttons and the cue end on the first screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.addInitScript(() => {
+      window.__vilagProba = { szoftveres: true }
+    })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto(ut)
+    await expect(html(page)).toHaveClass(osztaly('vilag-fooldal'), { timeout: 30_000 })
+    await expect.poll(async () => (await allapot(page))?.fazis, { timeout: 120_000 }).toBe('nyitva')
+    for (const [w, h] of [
+      [1024, 640],
+      [1280, 720],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.waitForTimeout(400)
+      const g = await page.evaluate(() => {
+        const r = (s: string) => document.querySelector<HTMLElement>(s)!.getBoundingClientRect()
+        const h1 = document.querySelector<HTMLElement>('#nyitas .h1')!
+        const szoveg = document.createRange()
+        szoveg.selectNodeContents(h1)
+        return {
+          kick: r('#nyitas .kick').top,
+          h1: h1.getBoundingClientRect().height,
+          sor: parseFloat(getComputedStyle(h1).lineHeight),
+          h1Jobb: szoveg.getBoundingClientRect().right,
+          sin: r('.vsav-fejezetek').left,
+          acts: r('#nyitas .acts').bottom,
+          gorgess: r('#nyitas .vf-gorgess').bottom,
+          ih: innerHeight,
+          iw: document.documentElement.clientWidth,
+        }
+      })
+      const e = jelfutasElrendezes(g.iw / g.ih)
+      // the dense dust reaches yAlap + amp (42.5 % of the height on a landscape screen), the loose specks about 2 % further
+      expect(g.kick, `${nyelv} ${w}x${h}: the kicker starts under the picture's dust`).toBeGreaterThanOrEqual((e.yAlap + e.amp + 0.02) * h - 1)
+      expect(Math.round(g.h1 / g.sor), `${nyelv} ${w}x${h}: the headline has two lines`).toBe(2)
+      expect(g.h1Jobb, `${nyelv} ${w}x${h}: the headline ends clear of the chapter rail`).toBeLessThanOrEqual(g.sin - 12)
+      expect(g.acts, `${nyelv} ${w}x${h}: the key buttons end on the first screen`).toBeLessThanOrEqual(h)
+      expect(g.gorgess, `${nyelv} ${w}x${h}: the scroll cue ends on the first screen`).toBeLessThanOrEqual(h)
+    }
+  })
+}
 
 test('J5: a mouse resting on the picture lights the dust and the probe names the station under it', async ({ page }) => {
   await vilagNyit(page)

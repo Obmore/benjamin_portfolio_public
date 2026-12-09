@@ -215,6 +215,71 @@ test.describe('a phone (390 x 844, touch): the flow layout', () => {
     await expect(page.locator('.vf-sorszam')).toHaveCount(0)
   })
 
+  // The 2026-12-09 visual review: as the Menetrend card scrolled up over the picture the five numbers stayed on top of it and printed on its heading ("Öt lépés a levéltől a döntésig.") and, at 320 px, on its
+  // text, for about a third of a swipe. The numbers are part of the picture: the card passes over them as it passes over the world.
+  test('F7: the Menetrend numbers stay in the picture: over the window they show, and the card covers them as it scrolls up over the picture', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto('/')
+    await vilagNyitva(page)
+    await megallohoz(page, 'bizalom')
+    await nyugszik(page)
+    await expect(page.locator('.vf-sorszam')).toHaveCount(5, { timeout: 30_000 })
+    // at the stop the numbers stand in the window, over the world: the filled one (the focus) paints its own colour where it stands
+    await page.waitForTimeout(400)
+    const fokusz = await page.locator('.vf-sorszam[data-fokusz]').evaluate((e) => {
+      const b = e.getBoundingClientRect()
+      return { x: Math.round(b.x + b.width / 2 - 7), y: Math.round(b.y + b.height / 2), szin: getComputedStyle(e).backgroundColor }
+    })
+    const kep = await page.screenshot({ clip: { x: fokusz.x, y: fokusz.y, width: 1, height: 1 } })
+    const rgb = await page.evaluate(async (b64) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = c.height = 1
+      const cx = c.getContext('2d')!
+      cx.drawImage(img, 0, 0)
+      return [...cx.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+    }, kep.toString('base64'))
+    const elvart = fokusz.szin.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number)
+    for (const [i, c] of rgb.entries()) expect(Math.abs(c - elvart[i]!), `the focus number shows over the picture (${rgb} vs ${fokusz.szin})`).toBeLessThanOrEqual(6)
+    // Hit testing follows the paint order: for this check only the numbers take the hit (the layer lets every touch through to the picture). Wherever a number's centre is inside the card's box,
+    // the card must be what is on top there.
+    await page.addStyleTag({ content: '.vf-sorszamok, .vf-sorszam { pointer-events: auto !important; }' })
+    // The five nodes stand on one level; the card's top passes that level some 200 px of scroll past the stop, a little before the route leaves the stop and the numbers go. Scroll it 24 and 64 px past.
+    const kezdet = await gorgetes(page)
+    const szint = await page.evaluate(() => {
+      const k = document.querySelector('[data-vilag-megallo="bizalom"] .vf-panel')!.getBoundingClientRect()
+      const ys = [...document.querySelectorAll('.vf-sorszam')].map((e) => { const b = e.getBoundingClientRect(); return b.y + b.height / 2 })
+      return { kartya: k.top, szam: Math.max(...ys) }
+    })
+    expect(szint.kartya, 'at the stop the card starts under the numbers').toBeGreaterThan(szint.szam + 12)
+    let fedett = 0
+    for (const tul of [24, 64]) {
+      const d = Math.round(szint.kartya - szint.szam + tul)
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), kezdet + d)
+      await nyugszik(page)
+      await page.waitForTimeout(300)
+      const szamok = await page.evaluate(() => {
+        const k = document.querySelector('[data-vilag-megallo="bizalom"] .vf-panel')!.getBoundingClientRect()
+        return [...document.querySelectorAll<HTMLElement>('.vf-sorszam')].map((e) => {
+          const b = e.getBoundingClientRect()
+          const x = b.x + b.width / 2
+          const y = b.y + b.height / 2
+          const cel = document.elementFromPoint(x, y)
+          return { szam: e.textContent, alatta: y > k.top + 2 && y < k.bottom && x > k.left && x < k.right, szamFent: !!cel?.closest('.vf-sorszamok'), kartyaFent: !!cel?.closest('.vf-panel') }
+        })
+      })
+      for (const s of szamok) {
+        if (!s.alatta) continue
+        fedett++
+        expect(s.szamFent, `scrolled ${d} px past the stop: number ${s.szam} is under the card, not on it`).toBe(false)
+        expect(s.kartyaFent, `scrolled ${d} px past the stop: the card is on top where number ${s.szam} stands`).toBe(true)
+      }
+    }
+    expect(fedett, 'the card did scroll over some of the numbers (else the check above proved nothing)').toBeGreaterThan(0)
+  })
+
   test('F2: when the world gives up the flow flag goes with it: the plain page and the poster come back', async ({ page }) => {
     await eszkoz(page)
     await page.goto('/')
