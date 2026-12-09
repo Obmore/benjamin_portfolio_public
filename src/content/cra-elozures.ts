@@ -1,7 +1,7 @@
 
 // A /cra-elozures/ oldal („CRA-előszűrés”) szövege, csak magyarul (nincs angol iker). Az oldal szövege a Benjámin által megadott szöveg szó szerint;
 // ami abban nem szerepel, az a kerdes-függvény (src/content/kerdes.ts) mögé kerül, és jóváhagyásra vár (most nincs nyitott; előnézetben „[KÉRDÉS: …]”, az éles build leáll rajta).
-// Az oldal éles kapuja: CRA_ELOZURES_ELES a src/content/beallitasok.ts-ben (alapértelmezett: zárva).
+// Az oldal éles kapuja: CRA_ELOZURES_ELES a src/content/beallitasok.ts-ben (Benjámin jóváhagyta a megnyitását).
 // Ár csak a src/data/pricing.ts-ből: „{ar:craPrescreen}” helyére a formázott összeg kerül (arakkal, src/site/util.tsx), mellette az „AAM (áfamentes)” jelölés.
 // A szóhasználat szabályait (elnevezés, tiltott kifejezések) a scripts/check-cra-elozures.mjs ellenőrzi a kész oldalon.
 

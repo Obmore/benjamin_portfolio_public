@@ -20,7 +20,7 @@ export const OLDALAK: readonly Oldal[] = [
   { id: 'munkaim', utvonal: '/munkaim/', sablon: 'munkaim/index.html' },
   // A csomagok és árak oldala (főmenü): a régi, kézzel írt /megrendeles/ helyett React-oldal az új oldalkeretben (Benjámin döntése, 2026-11-05).
   { id: 'csomagok', utvonal: '/megrendeles/', sablon: 'megrendeles/index.html' },
-  // CRA-előszűrés: csak magyarul (nincs angol iker), és az éles kapu (CRA_ELOZURES_ELES) zárva, amíg Benjámin jóvá nem hagyja.
+  // CRA-előszűrés: csak magyarul (nincs angol iker), és az éles kapu (CRA_ELOZURES_ELES) dönti el, hogy az éles build tartalmazza-e.
   { id: 'craElozures', utvonal: '/cra-elozures/', sablon: 'cra-elozures/index.html', eles: CRA_ELOZURES_ELES },
 ]
 

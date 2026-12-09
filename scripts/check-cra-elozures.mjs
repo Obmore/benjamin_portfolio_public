@@ -1,5 +1,5 @@
 // The check of the CRA pre-screening page (/cra-elozures/), run over dist/ after `npm run build` (part of `npm run check` as `check:cra`).
-// The page is Hungarian only and sits behind a gate (`eles: false` in src/content/oldalak.ts, the switch CRA_ELOZURES_ELES in src/content/beallitasok.ts):
+// The page is Hungarian only and sits behind a gate (the `eles` field in src/content/oldalak.ts, the switch CRA_ELOZURES_ELES in src/content/beallitasok.ts):
 //   - where the page is part of the build (the preview build always, the live build once the gate is open) it is held to the rules below;
 //   - in the live build with the gate closed it must not exist at all: no page, no link to it, no sitemap row.
 // Rules for the built page: the head (canonical, title, no noindex), one local module script (the page's own entry, which appends the theme key and the analytics, nothing else), one contact address and
