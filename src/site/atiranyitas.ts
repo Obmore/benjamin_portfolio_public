@@ -3,7 +3,7 @@
 import type { Atiranyitas } from '../content/atiranyitasok.ts'
 import { jelFejResz, type PalettaErtekek } from './jel-fej.ts'
 
-export const ATIRANYITAS_HELYE = 'https://ottbenjamin.hu'
+const ATIRANYITAS_HELYE = 'https://ottbenjamin.hu'
 
 /** Text for an HTML attribute value or an element's text. */
 export function atiranyitasHtml(s: string): string {
@@ -11,7 +11,7 @@ export function atiranyitasHtml(s: string): string {
 }
 
 /** A JSON string literal that is safe inside an inline script: no "</script>" and no "<!--" can come out of it. */
-export function atiranyitasSzoveg(s: string): string {
+function atiranyitasSzoveg(s: string): string {
   return JSON.stringify(s).replace(/</g, '\\u003c')
 }
 

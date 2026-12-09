@@ -25,7 +25,7 @@ export const VALLALKOZO: Iker<typeof HU.VALLALKOZO> = {
   szekhely: { utca: 'Kossuth utca 32.', iranyitoszam: '8944', telepules: 'Sárhida' },
 }
 
-export const TERULET = 'data collection, communication'
+const TERULET = 'data collection, communication'
 
 export const TIPUSTABLA = [
   ['Type', VALLALKOZO.szakma],

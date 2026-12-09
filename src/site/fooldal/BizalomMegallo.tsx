@@ -6,7 +6,7 @@ const Z = BIZALOM
  * The world's Menetrend stop (it was "Bizalom" until the owner's card pick of 2026-12-09, concept B "Menetrend kijárattal"; the ids and class names keep the old name): how a job goes, in five steps with
  * their times, and the exit after the last one; and who it is for and who it is not for. The picture behind the label is the small scene of five nodes on a line that forks after the last node (src/vilag/bizalom.ts;
  * it carries no data and no number). The portrait stands here only when a real file exists (`PORTRE`): there is none yet, so the stop shows none and no placeholder. Telephone, CV and capacity do not appear
- * (Benjámin's decisions). The sentences that exist in the approved copy are word for word; the heading, the steps' times and the composed lines, and the exit's two words, are Ú (src/content/panelek.ts).
+ * (Benjámin's decisions). The sentences that exist in the approved copy are word for word; the heading, the steps' times and the composed lines, and the exit's two words, are Ú that the owner approved (src/content/panelek.ts keeps the status of each).
  * The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts); `data-cimke-dokk` asks the layer for a short column docked at the left under the control bar, where the two lists marked `data-szakasz` are an
  * accordion, one open at a time (harmonika-lap.ts). The steps and the exit stand on the world's line as numbered markers with their tags always lit (`data-munka` is the part's id, jelolok-lap.ts), so
  * the docked column does not draw them (vilag-fooldal.css hides the block visually and leaves it in the page for the screen reader). In the page's flow (the plain page, a touch screen) the steps come first,

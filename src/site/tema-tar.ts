@@ -5,7 +5,7 @@
 
 import type { TemaSzoveg } from '../content/tema.ts'
 import { MODOK, PALETTA_ALAP, PALETTA_KULCS, PALETTAK, TEMA_ERTEKEK, TEMA_KULCS, type Mod, type Paletta, type Tema } from './tema-kulcs.ts'
-export type { Mod, Paletta, Tema }
+export type { Tema }
 
 // Set when the visitor chose a theme during this visit: from then on the page no longer follows the system (also with a blocked storage).
 let valasztott = false
@@ -21,17 +21,17 @@ function taroltTema(): Tema | null {
 }
 
 /** What the menu shows for light and dark: the stored theme, or "rendszer" when there is none. */
-export function taroltMod(): Mod {
+function taroltMod(): Mod {
   return taroltTema() ?? 'rendszer'
 }
 
 /** The theme the system asks for now. */
-export function rendszerTema(): Tema {
+function rendszerTema(): Tema {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'sotet' : 'vilagos'
 }
 
 /** Remembers the visitor's choice (and that it was made this visit); a blocked or full storage only means it is not kept. */
-export function tarolTema(t: Tema): void {
+function tarolTema(t: Tema): void {
   valasztott = true
   try {
     localStorage.setItem(TEMA_KULCS, t)
@@ -41,7 +41,7 @@ export function tarolTema(t: Tema): void {
 }
 
 /** The menu's choice: a theme is remembered; "rendszer" forgets the stored one, so the page follows the system again (also for the rest of this visit). */
-export function tarolMod(m: Mod): void {
+function tarolMod(m: Mod): void {
   if (m !== 'rendszer') return tarolTema(m)
   valasztott = false
   try {
@@ -52,13 +52,13 @@ export function tarolMod(m: Mod): void {
 }
 
 /** The palette the page shows (the head snippet put it on <html> before the first paint; the default one when it is missing or not valid). */
-export function aktualisPaletta(): Paletta {
+function aktualisPaletta(): Paletta {
   const p = document.documentElement.getAttribute('data-paletta')
   return PALETTAK.find((v) => v === p) ?? PALETTA_ALAP
 }
 
 /** Remembers the visitor's palette; a blocked or full storage only means it is not kept. */
-export function tarolPaletta(p: Paletta): void {
+function tarolPaletta(p: Paletta): void {
   try {
     localStorage.setItem(PALETTA_KULCS, p)
   } catch {
@@ -90,7 +90,7 @@ export function temaValtott(): void {
 }
 
 /** Puts the palette on <html> at once (the colours fade in the 160 ms of .tsec) and tells the page. */
-export function palettaAlkalmaz(p: Paletta): void {
+function palettaAlkalmaz(p: Paletta): void {
   document.documentElement.setAttribute('data-paletta', p)
   temaValtott()
 }

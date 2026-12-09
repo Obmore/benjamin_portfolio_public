@@ -36,7 +36,7 @@ function temaBlokk(t: TemaErtekek['vilagos']): string {
 }
 
 /** The head part: the strip's own font name, the host's colours per palette and theme, and its place in print (none). */
-export function savFej(ertekek: PalettaErtekek): string {
+function savFej(ertekek: PalettaErtekek): string {
   const alap: TemaErtekek = ertekek[PALETTA_ALAP]
   // A non-default palette overrides the base rules: light under html[data-paletta], dark under html[data-paletta][data-tema="sotet"] (one attribute more, so it wins over the default dark rule).
   const masok = PALETTAK.filter((p) => p !== PALETTA_ALAP)
@@ -75,7 +75,7 @@ a:focus-visible{outline:3px solid var(--kezel);outline-offset:3px;border-radius:
 const JEL_SVG = `<svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" focusable="false"><rect width="64" height="64" fill="var(--tinta)"/><path fill="var(--papir)" d="${OB_UT}"/></svg>`
 
 /** The strip: the first element of <body>. */
-export function savTest(demo: DemoSav, ugras = ''): string {
+function savTest(demo: DemoSav, ugras = ''): string {
   // The skip link is slotted by name; the fallback link (below) has no slot, so it is rendered only where the shadow root did not attach.
   const tartalom = demo.egy
     ? `<a class="vissza egy" href="${demo.cel}"><span class="m" aria-hidden="true">${JEL_SVG}</span><span class="t">${demo.felirat}</span></a>`

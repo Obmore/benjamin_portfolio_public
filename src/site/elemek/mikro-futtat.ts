@@ -7,8 +7,8 @@
 //   - in the desktop world (`vilag-var` without `vf-folyam` on the root) the labels stay in the page while they are not shown, so being in view says nothing: once the label layer is built
 //     (`vf-cimkek`, src/site/vilag-fooldal/cimkek-lap.ts) an amount turns when its stop's label arrives (`data-cimke="be"`, after the label's own pen line and fade) and when its accordion row opens (`data-zarva` goes, after the row's draw).
 //   The fonts are awaited first, because the drum's line is measured.
-// B2, Bizalom's steps light up in the label and in the world at the same moment (the motion is vilag-fooldal/mikro-vilag.css, keyed on `data-villan`): when the stop's markers first show (the marker
-//   layer, src/site/vilag-fooldal/jelolok-lap.ts, builds them once the world hands over the stop's parts, which can be a second after the label arrives), and when the steps' section opens again.
+// B2, Menetrend's steps (it was Bizalom) light up on the world's line (the motion is vilag-fooldal/mikro-vilag.css, keyed on `data-villan` on the marker layer): when the stop's markers first show (the marker
+//   layer, src/site/vilag-fooldal/jelolok-lap.ts, builds them once the world hands over the stop's parts, which can be a second after the label arrives). The label's own list has no such motion any more.
 // D4 and D5 on /munkaim/, the screens power on and the "Új" mark stamps (the motion is src/site/aloldal/mikro-aloldal.css, keyed on `data-mikro`): a part that is below the fold when the page
 //   starts is armed (`data-mikro="var"`: the screen dark, the mark away) and plays once (`"be"`) when it has come into view; a part in view at the start is already seen and stays as rendered,
 //   so the first screen (the LCP picture) never blinks. No fonts are awaited for this, so the parts are armed before the visitor scrolls.
@@ -88,21 +88,19 @@ function lathatoIndit(): void {
 }
 
 let villanIdo = 0
-/** Lights Bizalom's steps once more: takes `data-villan` off the label's steps and the marker layer, lets the styles see it gone, and puts it back for the length of the run. */
+/** Lights Menetrend's steps once more: takes `data-villan` off the marker layer, lets the styles see it gone, and puts it back for the length of the run. */
 function villant(): void {
-  const helyek = [document.querySelector('[data-vilag-megallo="bizalom"] .vf-lepesek'), document.querySelector('body > .vf-jelolok')].filter((e): e is Element => e !== null)
-  if (helyek.length === 0) return
-  for (const e of helyek) e.removeAttribute('data-villan')
+  const jelolok = document.querySelector('body > .vf-jelolok')
+  if (!jelolok) return
+  jelolok.removeAttribute('data-villan')
   // a style read between the two, so the animations start again rather than carry on
-  void getComputedStyle(helyek[0]).animationName
-  for (const e of helyek) e.setAttribute('data-villan', '')
+  void getComputedStyle(jelolok).animationName
+  jelolok.setAttribute('data-villan', '')
   clearTimeout(villanIdo)
-  villanIdo = window.setTimeout(() => {
-    for (const e of helyek) e.removeAttribute('data-villan')
-  }, VILLAN_MS)
+  villanIdo = window.setTimeout(() => jelolok.removeAttribute('data-villan'), VILLAN_MS)
 }
 
-/** Watches the marker layer (the world builds it later than this script runs): Bizalom's markers going from none shown to shown light the steps. */
+/** Watches the marker layer (the world builds it later than this script runs): Menetrend's markers going from none shown to shown light the steps. */
 function jelolokFigyel(): void {
   let lathato = false
   const megnez = (gyoker: HTMLElement): void => {
@@ -146,7 +144,6 @@ function vilagIndit(): void {
         window.setTimeout(() => {
           if (el.hasAttribute('data-zarva')) return
           if (porog) porgetMind(el)
-          if (el.querySelector('.vf-lepesek')) villant()
         }, SOR_MS)
       }
     }

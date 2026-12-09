@@ -39,7 +39,7 @@ function restoreBase() {
 }
 
 /** The one failure fallback: stop everything the chunk started (one abort), put the server-rendered page back, disable the chunk-only controls. */
-export function fail() {
+function fail() {
   JL.dead = true
   JL.ac.abort()
   document.documentElement.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege')

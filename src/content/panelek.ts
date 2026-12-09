@@ -27,13 +27,12 @@ const Z = BIZALOM
 const ESET_AR = `${formatHuf(E.csomag.ar.osszeg, NYELV, NBSP)}${E.csomag.ar.utotag}`
 
 /**
- * The Ú strings a panel renders: wording typed for the world that the owner has not approved yet. It was EMPTY from 2026-12-08, when the owner approved every string that had stood here word for word
- * (earlier approvals: the 2026-12-04 list, the Bemutatók column's lead on 2026-12-07, the five words of 2026-12-08; the rest on 2026-12-08 "Igen, mind jó szó szerint"). New or changed wording goes on this
- * list first, in the same commit, and moves to PANEL_JOVAHAGYOTT when the owner approves it. The preview may show what is on this list; a replay into the production repository waits until it is empty again.
- * scripts/vilag-panelek.test.mjs fails if a panel renders a string that is on neither list.
- * Since 2026-12-09 (the Menetrend stop, concept B): its heading and the two words of the exit. The stop's name "Menetrend" is the owner's own pick on a decision card and stays approved.
+ * The Ú strings a panel renders: wording typed for the world that the owner has not approved yet. It is EMPTY (since 2026-12-08, when the owner approved every string that had stood here word for word;
+ * earlier approvals: the 2026-12-04 list, the Bemutatók column's lead on 2026-12-07, the five words of 2026-12-08; the rest on 2026-12-08 "Igen, mind jó szó szerint"; and on 2026-12-09 15:52Z, "mehetnek",
+ * the Menetrend stop's heading and the two words of its exit, Hungarian and English). New or changed wording goes on this list first, in the same commit, and moves to PANEL_JOVAHAGYOTT when the owner approves it.
+ * The preview may show what is on this list; a replay into the production repository waits until it is empty again (the deploy.yml note). scripts/vilag-panelek.test.mjs fails if a panel renders a string that is on neither list.
  */
-export const PANEL_UJ_SZOVEGEK: readonly string[] = [Z.cim, Z.kijarat.tovabb, Z.kijarat.megall]
+export const PANEL_UJ_SZOVEGEK: readonly string[] = []
 
 /** The approved strings the world panels render: the J strings imported from the live page's content, then the wording typed for the world that the owner approved (2026-12-04 .. 2026-12-08). Listed so the test can tell every rendered string's status. */
 export const PANEL_JOVAHAGYOTT: readonly string[] = [
@@ -53,8 +52,11 @@ export const PANEL_JOVAHAGYOTT: readonly string[] = [
   B.cim,
   B.bizonyitekCimke,
   B.jelentesCimke,
-  // the Menetrend stop (it was Bizalom until 2026-12-09): its name (src/content/kaland.ts, the owner's pick), the three list headings, what each addressee gets, the composed "not for" line, and the steps' times, names and lines that are not approved sentences (its heading and the exit's two words are on PANEL_UJ_SZOVEGEK)
+  // the Menetrend stop (it was Bizalom until 2026-12-09): its name (src/content/kaland.ts, the owner's pick), its heading and the exit's two words (approved 2026-12-09), the three list headings, what each addressee gets, the composed "not for" line, and the steps' times, names and lines that are not approved sentences
   Z.megallo,
+  Z.cim,
+  Z.kijarat.tovabb,
+  Z.kijarat.megall,
   Z.kinekValoCimke,
   Z.kinekNemCimke,
   Z.folyamatCimke,

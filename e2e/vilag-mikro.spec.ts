@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
 // The hidden micro-animations of 2026-12-07 (owner pick "Mind a 12, az A3 nélkül") in world mode; the plain pages' are in e2e/mikroanimaciok.spec.ts. A1: the price in a stop's label turns when the
-// label arrives and when its accordion row opens; B1: a Bizonyíték marker pings as it arrives; B2: Bizalom's steps light in the label and on the world's markers from one moment; B3: the accordion's
+// label arrives and when its accordion row opens; B1: a Bizonyíték marker pings as it arrives; B2: Menetrend's steps light on the world's markers; B3: the accordion's
 // chevron clicks over and the opened row draws from the top; B4 and B5: the chapter rail's name pulls out of its dot, the bar's lamps power on. One world load, Chromium on SwiftShader, the world
 // admitted through the CI hook. Observed on the DOM and on computed styles, never on screenshots.
 test.describe.configure({ timeout: 600_000 })
@@ -17,7 +17,7 @@ interface Esemeny {
 async function vilagNyit(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.__vilagProba = { szoftveres: true }
-    // every start and end of a roll, and every lighting of Bizalom's steps, from the start of the page
+    // every start and end of a roll, and every lighting of Menetrend's steps, from the start of the page
     const naplo: unknown[] = []
     ;(window as unknown as { __mikro: unknown[] }).__mikro = naplo
     new MutationObserver((valtozasok) => {
@@ -110,11 +110,11 @@ test('world: the label\'s price turns on arrival and in an opened row, the marke
   await expect(page.locator('.vf-jelolo:not([data-pontos]):not([hidden])').first()).toBeAttached({ timeout: 90_000 })
   expect(await page.locator('.vf-jelolo:not([data-pontos]) .vf-jelolo-gyuru').first().evaluate((e) => [getComputedStyle(e, '::after').animationName, getComputedStyle(e, '::after').animationIterationCount])).toEqual(['vf-ping', '1'])
 
-  // B2: Bizalom's steps light in the label and on the markers from one moment: `data-villan` comes on the label's steps and on the marker layer together
+  // B2: Menetrend's steps light on the markers: `data-villan` comes on the marker layer, and on nothing else (the label's list has no such motion)
   await megallohoz(page, 'bizalom')
-  await expect.poll(async () => (await naplo(page)).filter((n) => n.mi === 'data-villan' && n.ertek === '').length, { timeout: 90_000 }).toBeGreaterThanOrEqual(2)
+  await expect.poll(async () => (await naplo(page)).filter((n) => n.mi === 'data-villan' && n.ertek === '').length, { timeout: 90_000 }).toBeGreaterThanOrEqual(1)
   const villan = (await naplo(page)).filter((n) => n.mi === 'data-villan' && n.ertek === '')
-  expect(villan.slice(0, 2).map((n) => n.hol).sort()).toEqual(['bizalom', 'jelolok'])
+  expect([...new Set(villan.map((n) => n.hol))]).toEqual(['jelolok'])
   // and it goes again, so the next arrival lights them again
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-villan]').length), { timeout: 5000 }).toBe(0)
 })

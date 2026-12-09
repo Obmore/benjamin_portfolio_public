@@ -8,7 +8,7 @@ import type { Ctrl, CtrlInfo, Run, RunOpt, Work } from './parts.ts'
 /* ---------- types: the prototype builds each part as an object, member by member (`T.layout = function ...`), so each object is typed as finished where it is
    created (`as unknown as Trace`); it numbers its styles and attributes (`el.style.opacity = 1`), which the DOM turns into strings, so its elements are `Loose` ---------- */
 /** An easing: elapsed fraction 0..1 to drawn fraction. */
-export type Ease = (t: number) => number
+type Ease = (t: number) => number
 /** The inline style as the prototype writes it: a number goes in as it is and the browser turns it into a string. */
 type LooseStyle = { [K in keyof CSSStyleDeclaration]: CSSStyleDeclaration[K] extends string ? string | number : CSSStyleDeclaration[K] }
 /** An element as the prototype handles it: numbers go into its inline style and its attributes as they are. */
@@ -23,8 +23,8 @@ export type HeatOv = Loose<SVGPathElement>[] & { k: number; key?: number | strin
 export type TraceKind = NyomFajta | 'charge' | 'terv'
 type Pt = [number, number]
 /** A trace's geometry in its box: the path pieces with their pen, the axis labels, the end tick, the start and end height, the x span, the knee of the charge curve. */
-export interface Geom { segs: { d: string; pen: string }[]; labels: { x: number; y: number; t: string; i: number }[]; tick: { x: number; y: number } | null; startY: number; endY?: number; x1: number; lane0: number; knee?: { x: number; y: number } | null }
-export interface TraceSpec { kind: TraceKind; nostub?: boolean; noDot?: boolean }
+interface Geom { segs: { d: string; pen: string }[]; labels: { x: number; y: number; t: string; i: number }[]; tick: { x: number; y: number } | null; startY: number; endY?: number; x1: number; lane0: number; knee?: { x: number; y: number } | null }
+interface TraceSpec { kind: TraceKind; nostub?: boolean; noDot?: boolean }
 /** One row's own curve (JL.trace). */
 export interface Trace {
   box: Element; p: number; G: Geom; startY: number
@@ -33,9 +33,9 @@ export interface Trace {
   layout(): void; placeDot(xs: number, show: boolean): void; setP(p: number): number; xs(): number; destroy(): void
 }
 /** The spine's geometry (page.ts layoutSpine): its x, its top, the stepped stretch, the taps' y and its end. */
-export interface SpineYs { x0: number; top: number; stepFrom?: number | null; stepTo: number; taps: number[]; end: number }
+interface SpineYs { x0: number; top: number; stepFrom?: number | null; stepTo: number; taps: number[]; end: number }
 /** The line down the whole page (JL.spine). */
-export interface Spine {
+interface Spine {
   head: number; loadK: number; tb: Table | null; ys: SpineYs | null
   path: Loose<SVGPathElement>; hot: HeatOv; nodes: { y: number; el: Loose<SVGCircleElement> }[]; headn: Loose<SVGCircleElement>
   build(ys: SpineYs): void; setHead(y: number): void; draw(): void; setLoad(k: number): void
@@ -43,24 +43,24 @@ export interface Spine {
 /** What every scroll-driven part has (the driver resets, enters or finishes it). */
 export interface Comp { override?: number | null; reset(): void; finish(): void; enter?(): void; setP?(p: number): unknown; playReduced?(): void }
 /** The partner bus (JL.bus): the master polls four stations. */
-export interface Bus extends Comp {
+interface Bus extends Comp {
   st: 'idle' | 'run' | 'done' | 'poll'; anims: Anim[]; tm: number[]; cool?: number[]; sig?: string
   vert: boolean; lane: number; taps: { pos: number; d: string; nx: number; ny: number }[]; nodes: Loose<SVGCircleElement>[]; span0: number; span1: number
   bus: Loose<SVGPathElement> | null; busTb: Table; busHot: HeatOv; drops: { el: Loose<SVGPathElement>; L: number }[]; frame: Loose<SVGPathElement>; frameW: number
   layout(): void; enter(): void; poll(i: number): void
 }
 /** The offers branch (JL.offers): one line ending in a terminal. */
-export interface Offers extends Comp {
+interface Offers extends Comp {
   a: Anim | null; p?: number; n?: number; ytap: number; path: Loose<SVGPathElement>; tb: Table; hot: HeatOv; node: Loose<SVGCircleElement>
   layout(): void; apply(p: number, n: number): void; enter(): void
 }
 /** The earth symbol at the page's end (JL.earth). */
-export interface Earth extends Comp {
+interface Earth extends Comp {
   a: Anim[]; k?: number; bars: { el: Loose<SVGPathElement>; tb: Table }[]; stemLen: number
   layout(): void; apply(k: number): void; enter(): void
 }
 /** A part the scroll driver follows: `scrub` maps the scroll to its progress between the viewport fractions a and b, `once` enters it when it passes a. */
-export interface Watch { comp: Comp; ref: Element; kind: 'scrub' | 'once'; a: number; b?: number; entered: boolean; lastP: number | null; gate?: () => boolean; len?: () => number }
+interface Watch { comp: Comp; ref: Element; kind: 'scrub' | 'once'; a: number; b?: number; entered: boolean; lastP: number | null; gate?: () => boolean; len?: () => number }
 /** The home chunk's one namespace: the helpers of this file, the parts of parts.ts and the hooks page.ts sets. */
 export interface JelNs {
   reduced(): boolean; clamp(x: number, a: number, b: number): number; E: { sweep: Ease; rc: Ease; ring: Ease }

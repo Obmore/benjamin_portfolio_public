@@ -55,7 +55,7 @@ const block = (open: string): string => {
   return css.slice(at, css.indexOf('}', at))
 }
 /** The declarations of a palette's light or dark rule. */
-export function tokenBlock(paletta: Paletta, tema: 'vilagos' | 'sotet'): string {
+function tokenBlock(paletta: Paletta, tema: 'vilagos' | 'sotet'): string {
   if (paletta === 'aranypor') return block(tema === 'vilagos' ? ':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{' : ':root[data-tema="sotet"],:root [data-tema="sotet"]{')
   const p = `:root[data-paletta="${paletta}"]`
   return block(tema === 'vilagos' ? `${p}:not([data-tema="sotet"]),${p} [data-tema="vilagos"]{` : `${p}[data-tema="sotet"],${p} [data-tema="sotet"]{`)
