@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 
 // Small touches of 2026-12-07 on the plain pages (the world's own are in e2e/vilag-apro.spec.ts): the link of a row stands as wide as its words, and the selection and the page scrollbar take the palette's tokens;
 // and of 2026-12-09 ("B Jelvonal" and the one hand for hover): the scrollbar parts, the room of the bar on every page, the controls' colours that settle in 120 ms, the keyboard ring that snaps in, the demo card's pen rule.
@@ -55,10 +55,7 @@ test('the selection is the signal pen at 40 % under the ink, and the page scroll
       jel: szin('jel', 'backgroundColor'),
       scrollbar: getComputedStyle(document.documentElement).scrollbarColor,
       scrollbarSzelesseg: getComputedStyle(document.documentElement).scrollbarWidth,
-      gutter: getComputedStyle(document.documentElement).scrollbarGutter,
       reszek: CSS.supports('selector(::-webkit-scrollbar)'),
-      gomb: getComputedStyle(document.documentElement, '::-webkit-scrollbar-thumb').backgroundColor,
-      sin: getComputedStyle(document.documentElement, '::-webkit-scrollbar-track').backgroundImage,
       tintaHalk: szin('tinta-halk', 'color'),
       papir: szin('papir', 'backgroundColor'),
     }
@@ -73,12 +70,9 @@ test('the selection is the signal pen at 40 % under the ink, and the page scroll
   // computed colours are 0-255 for rgb() and 0-1 for color(srgb ...)
   const skala = mert.hatter.startsWith('color(') ? 255 : 1
   expect(eltes(sr * skala, r) + eltes(sg * skala, g) + eltes(sb * skala, b), `selection background ${mert.hatter} against --jel ${mert.jel}`).toBeLessThanOrEqual(3)
-  expect(mert.gutter, 'the page keeps the room of its bar').toBe('stable')
   if (mert.reszek) {
-    // Chrome and Safari draw the parts: the standard properties stay at auto (set, they would switch the parts off)
+    // Chrome and Safari draw the parts: the standard properties stay at auto (set, they would switch the parts off); the parts' own rules are read in the next test (a headless browser draws no bar to ask)
     expect(mert.scrollbar).toBe('auto')
-    expect(mert.gomb, 'the thumb is the soft ink').toBe(mert.tintaHalk)
-    expect(mert.sin, 'the track is a hairline (a gradient with the soft ink at 40 %)').toContain('linear-gradient')
   } else {
     expect(mert.scrollbarSzelesseg).toBe('thin')
     expect(mert.scrollbar).toMatch(new RegExp(`^${mert.tintaHalk.replace(/[()]/g, '\\$&')}`))
@@ -96,16 +90,19 @@ test('the thumb is held in the signal pen: the page bar and the scrolling cards 
       for (const r of Array.from(rules)) {
         // (a style rule is a grouping rule too, since nesting: it is read first)
         if (r instanceof CSSStyleRule) {
-          if (/scrollbar-thumb/.test(r.selectorText)) talalt.push({ sel: r.selectorText, szoveg: r.cssText })
+          if (/scrollbar-(thumb|track)/.test(r.selectorText)) talalt.push({ sel: r.selectorText, szoveg: r.cssText })
         } else if (r instanceof CSSGroupingRule) keres(r.cssRules)
       }
     }
     for (const sheet of Array.from(document.styleSheets)) keres(sheet.cssRules)
     return talalt
   })
+  const sinSzabaly = szabalyok.filter((r) => /scrollbar-track/.test(r.sel) && /linear-gradient/.test(r.szoveg) && /:root/.test(r.sel))
+  expect(sinSzabaly.length, 'the page bar runs on a hairline rail (a gradient with the soft ink at 40 %)').toBeGreaterThan(0)
+  expect(sinSzabaly[0]!.szoveg).toContain('var(--tinta-halk)')
   // (the rules that only change the thumb's size say no colour)
   // (the browser writes `.jel-oldal *::part` as `.jel-oldal ::part`)
-  const szinesek = szabalyok.filter((r) => /background-color: var\(/.test(r.szoveg))
+  const szinesek = szabalyok.filter((r) => /scrollbar-thumb/.test(r.sel) && /background-color: var\(/.test(r.szoveg))
   const tart = szinesek.filter((r) => /:hover|:active/.test(r.sel))
   const nyugalmi = szinesek.filter((r) => !/:hover|:active/.test(r.sel))
   expect(tart.length, 'held-thumb rules exist').toBeGreaterThan(0)
@@ -116,18 +113,24 @@ test('the thumb is held in the signal pen: the page bar and the scrolling cards 
   for (const r of nyugalmi) expect(r.szoveg, `resting: ${r.sel}`).toContain('var(--tinta-halk)')
 })
 
-test('a short page keeps the room of its bar: the 404 page stands where the other pages stand', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1200 })
-  const x = async (url: string): Promise<number> => {
-    await page.goto(url)
-    await page.evaluate(() => document.fonts.ready)
-    return page.evaluate(() => Math.round(document.querySelector('h1')!.getBoundingClientRect().left))
+test('a short page keeps the room of its bar: the 404 page stands where the other pages stand', async ({}, testInfo) => {
+  // a headless browser hides the bars by default and so would show no difference: this browser draws them (the project's own launch options, with that one default taken off)
+  const bongeszo = await chromium.launch({ ...testInfo.project.use.launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] })
+  try {
+    const page = await (await bongeszo.newContext({ viewport: { width: 1440, height: 1200 }, baseURL: String(testInfo.project.use.baseURL) })).newPage()
+    const x = async (url: string): Promise<number> => {
+      await page.goto(url)
+      await page.evaluate(() => document.fonts.ready)
+      return page.evaluate(() => Math.round(document.querySelector('h1')!.getBoundingClientRect().left))
+    }
+    const imprint = await x('/impresszum/')
+    const nincs = await x('/404.html')
+    const tallPage = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)
+    expect(tallPage, 'the 404 page is shorter than the window (that is what is tested)').toBe(false)
+    expect(nincs, '404 h1 and the imprint h1 start at the same x').toBe(imprint)
+  } finally {
+    await bongeszo.close()
   }
-  const imprint = await x('/impresszum/')
-  const nincs = await x('/404.html')
-  const tallPage = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)
-  expect(tallPage, 'the 404 page is shorter than the window (that is what is tested)').toBe(false)
-  expect(nincs, '404 h1 and the imprint h1 start at the same x').toBe(imprint)
 })
 
 const KEZEK = '.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas'

@@ -41,10 +41,10 @@ main:focus, section[tabindex="-1"]:focus { outline: none; }
 :root:has(.jel-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
 
 /* The scrollbars (owner pick 2026-12-09, "B Jelvonal"): a hairline rail with the soft ink as a short pen-stroke on it, the signal pen once it is held, so the bar is the same measure line as the chapter rail and takes the palette and theme with
-   the tokens (the thumb is --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs; --jel on --papir is a pen, 3:1). The page keeps the room of its bar on every page (a short page such as the 404 stood 7 px further right than the
-   others, which have one), and a scrolling card (the world's label on a short screen) wears the same bar and never scrolls sideways (cimkek-lap.ts). Chrome and Safari draw the ::-webkit-scrollbar parts; Firefox, which has not got them,
+   the tokens (the thumb is --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs; --jel on --papir is a pen, 3:1). The 404 page, the one page shorter than a window, always shows its bar's track (a short page stood 7 px further right
+   than the others, which scroll; `scrollbar-gutter: stable` would do it for every page, but a browser that hides its bars still keeps the 12 px of a custom bar, which moved every page in the tests), and a scrolling card (the world's label on a short screen) wears the same bar and never scrolls sideways (cimkek-lap.ts). Chrome and Safari draw the ::-webkit-scrollbar parts; Firefox, which has not got them,
    gets the thin standard bar in the same two colours. The standard properties are left out where the parts are drawn: set, they would switch the parts off. */
-:root:has(.jel-oldal) { scrollbar-gutter: stable; }
+:root:has(.hiba) { overflow-y: scroll; }
 @supports selector(::-webkit-scrollbar) {
   :root:has(.jel-oldal)::-webkit-scrollbar, .jel-oldal *::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
   .jel-oldal *::-webkit-scrollbar { width: 10px; height: 10px; }
