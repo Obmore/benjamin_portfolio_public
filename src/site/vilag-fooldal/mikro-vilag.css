@@ -49,7 +49,7 @@
   }
 
   /* B2, Menetrend (it was Bizalom): the steps light up one after the other, 80 ms apart, on the world's line (the step's marker; the exit's two markers follow, as the sixth and seventh). src/site/elemek/mikro-futtat.ts sets `data-villan`
-     on the marker layer (and on the label's list, which the docked column does not draw) when the stop's markers first show (they come with the world's parts, up to a second after the label). A step lights for 260 ms:
+     on the marker layer when the stop's markers first show (they come with the world's parts, up to a second after the label). A step lights for 260 ms:
      the marker's ring fills and sends out a smaller ring. */
   .vf-jelolok[data-villan] .vf-jelolo[data-pontos] .vf-jelolo-gyuru {
     animation: vf-felgyul 0.26s linear var(--vf-lepes-kesik, 0.1s);

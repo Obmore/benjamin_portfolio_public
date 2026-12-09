@@ -27,7 +27,7 @@ export const CSOMAGOK_OLDAL: Iker<typeof HU.CSOMAGOK_OLDAL> = {
 export const ASZF_ELSO_RESZ = '/aszf/#elso-resz'
 
 // The last sentence of `fizetes` has no Hungarian counterpart (the Hungarian page is unchanged): it says in which language the quote and the correspondence can be and that the terms exist in
-// Hungarian only (Elker. tv. 5. § (2) d) asks for the possible languages of the contract before an order). DRAFT for the owner's approval, 2026-12-09: the first half is a commitment that is his to make.
+// Hungarian only (Elker. tv. 5. § (2) d) asks for the possible languages of the contract before an order). Approved by the owner on 2026-12-09 (his card, 13:44Z); the first half is a commitment that is his to make, so a change of it goes back to him.
 export const CSOMAGOK_LAB: Iker<typeof HU.CSOMAGOK_LAB> = {
   dij: 'I record the fee in writing before the work: for a package the fixed fee, for custom work the amount of the quote. The domain and any new feature, for example, are paid separately.',
   fizetes:
