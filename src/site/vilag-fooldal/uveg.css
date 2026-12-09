@@ -3,9 +3,13 @@
    PAINT ONLY on the existing surfaces: the docked label, the markers' tags, the Téma menu and the bar's keys get a background, a backdrop filter, a border, a radius and a shadow; no box moves
    and no size changes, so the layout rules of vilag-elrendezes.css and vilag-fooldal.css stay the only ones that place anything. Tokens only (the rim light and the shadow are tokens below).
 
-   Contrast. Text sits on a translucent --lap over the moving world, so the fill is as opaque as the worst case needs: 84 % in the dark themes, 74 % in the light ones (the blur of 26 px and the
-   saturation of 1.7 let the light themes go lower). scripts/uveg-kontraszt.test.mjs holds that: the four text tokens stay >= 4.5:1 over the brightest and the darkest backdrop measured under
-   the label (12-26 captures per palette and theme, 2026-12-08), at the alpha written here. The rim light is on the border only, never behind the text.
+   Contrast. Text sits on a translucent --lap over the moving world, so each glass is as opaque as the worst case under it needs, and the glass shifts the tone of what it blurs (--uveg-licht, a
+   brightness: .72 in the dark themes, where it darkens the world's brightest spot under the light text; 1.06 in the light ones, where a stronger lift whitens the glass instead of letting the
+   tint through) so that the fill can be more translucent: the docked label 63 % in the dark themes, 71 % in the light ones; the markers' tags 80 % and 69 %; the Téma menu 80 % and 88 % (it
+   opens over the busiest part of the world, the hero, where the dark themes' brightest and the light themes' darkest spots are, so the light themes' menu is the most opaque of all). The light
+   themes gain little: their worst spot is a dark stroke under dark text, which a brightness cannot lift. scripts/uveg-kontraszt.test.mjs holds the contrast: the four text tokens stay >= 4.5:1 over
+   the worst backdrops measured under each of the three (2026-12-08/09, every palette and theme), at the alphas and the brightness written here, and it fails if the blur or the saturation of the rules
+   below change (the measurement assumed them). The rim light is on the border only, never behind the text.
    Solid fallbacks: no support for backdrop-filter, prefers-contrast: more, prefers-reduced-transparency, forced colours. The label that is a plate (data-cimke-lemez) or a form (data-cimke-urlap)
    stays solid, as does the bar on the touch layout.
 
@@ -15,20 +19,29 @@
 :root.vilag-var {
   --uveg-fenyes: var(--lap);
   --uveg-arnyek: var(--tinta);
-  --uveg-alfa: 74%;
+  --uveg-alfa: 71%;
+  --uveg-alfa-cimke: 69%;
+  --uveg-alfa-menu: 88%;
+  --uveg-licht: 1.06;
 }
 
 :root.vilag-var[data-tema='sotet'] {
   --uveg-fenyes: var(--tinta);
   --uveg-arnyek: var(--papir);
-  --uveg-alfa: 84%;
+  --uveg-alfa: 63%;
+  --uveg-alfa-cimke: 80%;
+  --uveg-alfa-menu: 80%;
+  --uveg-licht: 0.72;
 }
 
 @media (prefers-color-scheme: dark) {
   :root.vilag-var:not([data-tema]) {
     --uveg-fenyes: var(--tinta);
     --uveg-arnyek: var(--papir);
-    --uveg-alfa: 84%;
+    --uveg-alfa: 63%;
+    --uveg-alfa-cimke: 80%;
+    --uveg-alfa-menu: 80%;
+    --uveg-licht: 0.72;
   }
 }
 
@@ -38,8 +51,8 @@
     border: 1px solid color-mix(in srgb, var(--uveg-fenyes) 24%, transparent);
     border-radius: 20px;
     background-color: color-mix(in srgb, var(--lap) var(--uveg-alfa), transparent);
-    -webkit-backdrop-filter: blur(26px) saturate(1.7) brightness(1.06);
-    backdrop-filter: blur(26px) saturate(1.7) brightness(1.06);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7) brightness(var(--uveg-licht));
+    backdrop-filter: blur(26px) saturate(1.7) brightness(var(--uveg-licht));
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 50%, transparent),
       inset 1px 0 0 color-mix(in srgb, var(--uveg-fenyes) 18%, transparent),
@@ -56,9 +69,9 @@
   :root.vilag-var .vf-jelolo-cimke {
     border-color: color-mix(in srgb, var(--uveg-fenyes) 24%, transparent);
     border-radius: 12px;
-    background-color: color-mix(in srgb, var(--lap) var(--uveg-alfa), transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(1.7);
-    backdrop-filter: blur(18px) saturate(1.7);
+    background-color: color-mix(in srgb, var(--lap) var(--uveg-alfa-cimke), transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7) brightness(var(--uveg-licht));
+    backdrop-filter: blur(18px) saturate(1.7) brightness(var(--uveg-licht));
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 46%, transparent),
       0 10px 24px -10px color-mix(in srgb, var(--uveg-arnyek) 55%, transparent);
@@ -68,9 +81,9 @@
   :root.vilag-var:not(.vf-folyam) .vsav .tmenu {
     border: 1px solid color-mix(in srgb, var(--uveg-fenyes) 24%, transparent);
     border-radius: 20px;
-    background: color-mix(in srgb, var(--lap) var(--uveg-alfa), transparent);
-    -webkit-backdrop-filter: blur(26px) saturate(1.7);
-    backdrop-filter: blur(26px) saturate(1.7);
+    background: color-mix(in srgb, var(--lap) var(--uveg-alfa-menu), transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7) brightness(var(--uveg-licht));
+    backdrop-filter: blur(26px) saturate(1.7) brightness(var(--uveg-licht));
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--uveg-fenyes) 50%, transparent),
       0 24px 48px -18px color-mix(in srgb, var(--uveg-arnyek) 55%, transparent);
