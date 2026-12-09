@@ -1,7 +1,6 @@
-import { kerdes, type Ertek, type Kerdes } from './kerdes'
 
 // A /cra-elozures/ oldal („CRA-előszűrés”) szövege, csak magyarul (nincs angol iker). Az oldal szövege a Benjámin által megadott szöveg szó szerint;
-// ami abban nem szerepel, az `kerdes('…')` mögött áll, és jóváhagyásra vár (előnézetben „[KÉRDÉS: …]”, az éles build leáll rajta).
+// ami abban nem szerepel, az a kerdes-függvény (src/content/kerdes.ts) mögé kerül, és jóváhagyásra vár (most nincs nyitott; előnézetben „[KÉRDÉS: …]”, az éles build leáll rajta).
 // Az oldal éles kapuja: CRA_ELOZURES_ELES a src/content/beallitasok.ts-ben (alapértelmezett: zárva).
 // Ár csak a src/data/pricing.ts-ből: „{ar:craPrescreen}” helyére a formázott összeg kerül (arakkal, src/site/util.tsx), mellette az „AAM (áfamentes)” jelölés.
 // A szóhasználat szabályait (elnevezés, tiltott kifejezések) a scripts/check-cra-elozures.mjs ellenőrzi a kész oldalon.
@@ -85,15 +84,15 @@ export const CRA_OLDAL = {
     cim: 'Kapcsolat',
     // Az e-mail-cím az alapadatok.ts-ből jön (VALLALKOZO.email); más elérhetőség nincs az oldalon.
     frissitesElo: 'Utolsó frissítés:',
-    frissites: kerdes('az oldal frissítési dátuma') as Ertek,
+    frissites: '2026. december 9.',
   },
 }
 
 /**
- * A belépési pontok linkjeinek szövege (a láblécben és a /megrendeles/ oldalon): jóváhagyásra vár. A linkek csak akkor jelennek meg, ha az oldal része a buildnek (oldalElo, src/content/oldalak.ts):
+ * A belépési pontok linkjeinek szövege (a láblécben és a /megrendeles/ oldalon), a megadott szöveg. A linkek csak akkor jelennek meg, ha az oldal része a buildnek (oldalElo, src/content/oldalak.ts):
  * az előnézeti buildben mindig, az élesben csak a kapu (CRA_ELOZURES_ELES) nyitása után.
  */
-export const CRA_LINKEK: { lablec: Kerdes; csomagok: Kerdes } = {
-  lablec: kerdes('lábléc-link szövege'),
-  csomagok: kerdes('link szövege a Csomagok oldalon'),
+export const CRA_LINKEK: { lablec: string; csomagok: string } = {
+  lablec: 'CRA-előszűrés',
+  csomagok: 'CRA-előszűrés',
 }
