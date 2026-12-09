@@ -201,6 +201,117 @@ html.vilag-fooldal .foot {
   background: var(--jel-tinta);
 }
 
+/* Menetrend (owner pick 2026-12-09): the steps' rings carry their number (`data-szam` on the ring, set by jelolok-lap.ts) in place of the dot, and the exit's two rings a glyph: → the way on, a square the way out
+   (dashed, as the line that leaves). A lit ring is the pen's colour with the ink on it (--jel-tinta, 4.5:1), an unlit one the signal as small text (--jel-szoveg) on the page. The tags of a stop whose markers
+   only point (`data-pontos`) wrap at about ten em, so a tag stays a small card whatever the step's words; the way out's tag, with the note under it, is wider. */
+.vf-jelolo-gyuru[data-szam]::before,
+.vf-jelolo[data-vege] .vf-jelolo-gyuru::before {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: none;
+  color: var(--jel-szoveg);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vf-jelolo-gyuru[data-szam]::before {
+  content: attr(data-szam);
+}
+
+.vf-jelolo[data-vege='tovabb'] .vf-jelolo-gyuru::before {
+  content: '→';
+}
+
+.vf-jelolo[data-vege='megall'] .vf-jelolo-gyuru::before {
+  content: '■';
+  font-size: 0.55em;
+}
+
+.vf-jelolo[data-vege='megall'] .vf-jelolo-gyuru {
+  border-style: dashed;
+}
+
+.vf-jelolo[data-emel] .vf-jelolo-gyuru[data-szam]::before,
+.vf-jelolo[data-nyitott] .vf-jelolo-gyuru[data-szam]::before,
+.vf-jelolo[data-emel][data-vege] .vf-jelolo-gyuru::before,
+.vf-jelolo[data-nyitott][data-vege] .vf-jelolo-gyuru::before {
+  background: none;
+  color: var(--jel-tinta);
+}
+
+.vf-jelolo[data-pontos] .vf-jelolo-cimke {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 10.4em;
+  white-space: normal;
+}
+
+.vf-jelolo[data-vege='megall'] .vf-jelolo-cimke {
+  max-width: 15em;
+}
+
+.vf-jelolo[data-vege='megall'] .vf-jelolo-jegyzet {
+  font-size: 0.85em;
+  line-height: 1.35;
+  color: var(--tinta);
+}
+
+.vf-jelolo-fajta:empty {
+  display: none;
+}
+
+/* The touch layout's numbers on the Menetrend line (sorszam-lap.ts): the same circle as the markers' and the page's steps, the first one filled. They carry no words; the layer lets every touch through to the picture. */
+.vf-sorszamok {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  font-size: 0.8125rem;
+}
+
+.vf-sorszamok[hidden] {
+  display: none;
+}
+
+.vf-sorszam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  border: 2px solid var(--jel);
+  border-radius: 50%;
+  background: var(--papir);
+  color: var(--jel-szoveg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vf-sorszam[data-fokusz] {
+  background: var(--jel);
+  color: var(--jel-tinta);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vf-sorszam {
+    animation: vf-sorszam-be 0.25s ease-out both;
+  }
+
+  @keyframes vf-sorszam-be {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+}
+
 /* a row link in keyboard focus (the row is not drawn in the label): its marker carries the focus ring, the page's own one */
 .vf-jelolo[data-billentyu] .vf-jelolo-gyuru {
   outline: 3px solid var(--kezel);
@@ -361,7 +472,7 @@ html.vilag-fooldal [data-zarva][data-emel] {
 
 /* The works stand on the world's cards only (owner decision 2026-12-08): the docked label does not draw the proof list or the word over it. They are hidden visually (as .sr; `clip` too, because the accordion's draw animates `clip-path`), not taken out: the rows stay in the
    page for the keyboard and the screen reader, and a row link in focus lights its marker with the focus ring (jelolok-lap.ts). The plain page and the touch layout never get the attributes: they keep the list. */
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-bizonyitekok, .vf-bizonyitekok-szo) {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-bizonyitekok, .vf-bizonyitekok-szo, .vf-folyamat) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -372,6 +483,12 @@ html.vilag-fooldal [data-zarva][data-emel] {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Menetrend's steps and exit (owner pick 2026-12-09) stand on the world's line as numbered markers, so the docked column does not draw them either: the block is `display: contents` in the page's flow, so it is a box here
+   (a box that is not drawn but is in the page, read by the screen reader and by the marker layer) */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-folyamat {
+  display: block;
 }
 
 /* (the `.vf-bizonyitekok .vf-jegyzet` member keeps this rule's specificity where the Bemutatók and Eset rows' kind words need it: an :is() counts its heaviest member) */
@@ -393,32 +510,14 @@ html.vilag-fooldal [data-zarva][data-emel] {
   line-height: 1.35;
 }
 
-/* Bizalom's lists and steps in the column: one under the other whatever the screen's width (the plain page's two columns and its 9.5 rem time column are for a wide label); the steps' dots and line stay */
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek li {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.1em;
-}
-
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek .vf-cimke-szo {
-  grid-row: auto;
-}
-
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek li > :not(.vf-cimke-szo) {
-  grid-column: auto;
-}
-
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-lista, .vf-lepesek) {
+/* Menetrend's two lists ("Kinek való", "Kinek nem") in the column: one under the other whatever the screen's width (the plain page's two columns are for a wide label) */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lista {
   gap: 0.5em;
 }
 
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) :is(.vf-lista li, .vf-lepesek li) {
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lista li {
   font-size: 1em;
   line-height: 1.45;
-}
-
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-lepesek .vf-cimke-szo:not(.vf-fejlec) {
-  font-size: 0.8em;
-  line-height: 1.4;
 }
 
 /* Eset's case in the column: the three rows, the package and the buttons in the label's own em, so they scale with the column; the game block is a section like the others (shut at first), its control and

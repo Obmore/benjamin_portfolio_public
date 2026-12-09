@@ -30,10 +30,15 @@ interface Megallo {
   jegyzet: string | null
   /** The markers of the block that is open (not `data-zarva`) keep their tags lit: the rows are not drawn in the label, so the markers are where the works are read. */
   mindig: boolean
+  /** The tags stand above and below the line in turn (a line of steps: the neighbours are too close for every tag to stand beside its own stem); the exit's way out stands below. */
+  valto: boolean
+  /** The rings carry the row's place in the list as a number (the steps; a row with `data-vege` is the exit and has a glyph of its own, drawn by the style). */
+  szamoz: boolean
 }
 const MEGALLOK: Readonly<Record<string, Megallo>> = {
-  bizonyitek: { id: 'bizonyitek', sorok: '.vf-bizonyitekok li[data-munka]', blokk: '.vf-terulet', fajta: '.vf-fajta', nev: 'a', link: true, sorrend: ALLOMAS_MUNKAK, jegyzet: '.vf-jegyzet', mindig: true },
-  bizalom: { id: 'bizalom', sorok: '.vf-lepesek li[data-munka]', blokk: '.vf-folyamat', fajta: '.vf-cimke-szo', nev: 'strong', link: false, sorrend: null, jegyzet: null, mindig: false },
+  bizonyitek: { id: 'bizonyitek', sorok: '.vf-bizonyitekok li[data-munka]', blokk: '.vf-terulet', fajta: '.vf-fajta', nev: 'a', link: true, sorrend: ALLOMAS_MUNKAK, jegyzet: '.vf-jegyzet', mindig: true, valto: false, szamoz: false },
+  // Menetrend (the stop's id is still `bizalom`): the five steps and the exit's two ways, all in the label's `.vf-folyamat` block that the docked column does not draw, so every tag stays lit
+  bizalom: { id: 'bizalom', sorok: '.vf-folyamat li[data-munka]', blokk: '.vf-folyamat', fajta: '.vf-cimke-szo', nev: 'strong', link: false, sorrend: null, jegyzet: '.vf-jegyzet', mindig: true, valto: true, szamoz: true },
 }
 const celSel = (m: Megallo, resz: string): string => `[data-vilag-megallo="${m.id}"] ${resz}`
 /** A marker stays this far (CSS px) inside the free area's edges. */
@@ -67,6 +72,9 @@ interface Jelolo {
   /** How far (CSS px) the tag stands beyond its usual distance from the ring, along the stem: only when no side of the ring has a free place for it (see `helyez`). */
   dy: number
   szelen: boolean
+  /** The tag stands below the ring (a stop whose tags alternate: `Megallo.valto`), and the least distance (CSS px) it keeps beyond its usual one, which clears the node's own tick under the ring. */
+  lent: boolean
+  dy0: number
 }
 
 /** A box in viewport CSS px. */
@@ -153,6 +161,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       el.className = 'vf-jelolo'
       el.tabIndex = -1
       el.dataset.munka = id
+      if (sor.dataset.vege) el.dataset.vege = sor.dataset.vege
       if (!link) el.dataset.pontos = ''
       // a link that opens in a new tab gets the arrow that leaves (↗), one that goes on in the tab the plain one (→)
       else if (link instanceof HTMLAnchorElement && link.target === '_blank') el.dataset.kulso = ''
@@ -160,6 +169,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span>' +
         (jegyzet ? '<span class="vf-jelolo-jegyzet"></span>' : '') +
         '</span>'
+      if (m.szamoz && !sor.dataset.vege) el.querySelector<HTMLElement>('.vf-jelolo-gyuru')!.dataset.szam = String(jelolok.length + 1)
       el.querySelector('.vf-jelolo-fajta')!.textContent = fajta
       el.querySelector('.vf-jelolo-nev')!.textContent = nev
       if (jegyzet) el.querySelector('.vf-jelolo-jegyzet')!.textContent = jegyzet
@@ -178,7 +188,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         }, { signal })
       }
       gyoker.append(el)
-      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', dy: 0, szelen: false })
+      // a stop whose tags alternate: the steps one up, one down in turn; the exit's way on stands up, its way out down
+      const lent = m.valto && (sor.dataset.vege ? sor.dataset.vege === 'megall' : jelolok.length % 2 === 1)
+      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', dy: 0, szelen: false, lent, dy0: 0 })
     })
     nyitottFrissit()
   }
@@ -250,6 +262,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         j.x = Math.round(balra ? sz.x0 + BELUL + em : sz.x1 - BELUL - em)
         j.y = Math.round(Math.min(sz.y1 - BELUL - em, Math.max(felso + BELUL + em, h?.y ?? fok?.horgony?.y ?? (felso + sz.y1) / 2)))
         j.pref = `${balra ? 'j' : 'b'}${j.y - j.h - tav >= felso + BELUL ? 'f' : 'l'}`
+        j.dy0 = 0
         j.el.dataset.szelen = balra ? 'b' : 'j'
       } else {
         delete j.el.dataset.szelen
@@ -257,7 +270,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
         // the tag stands up and to the right of its ring (the screen's top edge); where the right has no room it stands to the left, where the top has none it hangs below
         j.x = Math.round(h.x)
         j.y = Math.round(h.y)
-        j.pref = `${h.x + j.w + BELUL <= sz.x1 ? 'j' : 'b'}${h.y - j.h - tav >= felso + BELUL ? 'f' : 'l'}`
+        j.pref = `${h.x + j.w + BELUL <= sz.x1 ? 'j' : 'b'}${j.lent || h.y - j.h - tav < felso + BELUL ? 'l' : 'f'}`
+        // a tag below the ring starts under the node's own tick (the box's bottom), not on the line
+        j.dy0 = j.lent && r ? Math.max(0, Math.round(r.doboz.y1 - h.y + 0.6 * em - tav)) : 0
       }
     }
     // Edge markers keep clear of the rings that are at a screen's place (they stand at the picture's edge at the height of the screen they stand for, where its neighbour's ring may be) by going up, and they
@@ -293,23 +308,24 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     for (const j of [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))) {
       const jeloltek = j.szelen ? [j.pref, forditV(j.pref)] : [j.pref, forditV(j.pref), forditH(j.pref), forditH(forditV(j.pref))]
       let jo: { o: string; dy: number } | null = null
+      // the distance along the stem: a tag below the ring keeps its `dy0` (clear of the node's tick) on top of the steps outward
+      const dyKi = (c: string, k: number): number => (c[1] === 'l' ? j.dy0 : 0) + k * (j.h + RES)
       for (let k = 0; k <= 3 && !jo; k++) {
-        const dy = k * (j.h + RES)
-        const o = jeloltek.find((c) => szabad2(dobozOldal(j, c, dy), szalDoboz(j, c, dy)))
-        if (o) jo = { o, dy }
+        const o = jeloltek.find((c) => szabad2(dobozOldal(j, c, dyKi(c, k)), szalDoboz(j, c, dyKi(c, k))))
+        if (o) jo = { o, dy: dyKi(o, k) }
       }
       if (!jo) {
         // nowhere free: the side where it covers least (the first on a tie)
         let legjobb = j.pref
         let legkevesebb = Infinity
         for (const c of jeloltek) {
-          const t = takar(dobozOldal(j, c)) + (rendben(dobozOldal(j, c)) ? 0 : 1e6)
+          const t = takar(dobozOldal(j, c, dyKi(c, 0))) + (rendben(dobozOldal(j, c, dyKi(c, 0))) ? 0 : 1e6)
           if (t < legkevesebb) {
             legkevesebb = t
             legjobb = c
           }
         }
-        jo = { o: legjobb, dy: 0 }
+        jo = { o: legjobb, dy: dyKi(legjobb, 0) }
       }
       j.pref = jo.o
       j.dy = jo.dy
