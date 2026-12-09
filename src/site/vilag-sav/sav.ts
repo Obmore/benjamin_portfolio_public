@@ -91,8 +91,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
 
   const mozgas = kulcsGombEpit(VILAG_SAV.mozgas, 'mozgas', VILAG_SAV.allapot.be)
   mozgas.gomb.setAttribute('aria-checked', 'true')
-  const hang = kulcsGombEpit(VILAG_SAV.hang, 'hang', VILAG_SAV.allapot.ki)
-  kulcsok.append(mozgas.gomb, hang.gomb)
+  kulcsok.append(mozgas.gomb)
 
   // the "Téma" key opens the menu of the palette and of light / dark / system (src/site/tema-tar.ts); it sits in a relative wrapper, the panel opens under it
   const temaVezerlo = vezerlo.tema
@@ -127,7 +126,7 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   const fejezetLista = document.createElement('ol')
   const fejezetGombok: HTMLButtonElement[] = []
   // one key per chapter (savNezet groups the works station's five stops into one)
-  const fejezetKulcsok = savNezet({ megallok: vezerlo.megallok(), aktualis: '', szunetel: false, hangBe: false }).fejezetek
+  const fejezetKulcsok = savNezet({ megallok: vezerlo.megallok(), aktualis: '', szunetel: false }).fejezetek
   for (const m of fejezetKulcsok) {
     const li = document.createElement('li')
     const gomb = document.createElement('button')
@@ -158,12 +157,9 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
       megallok: vezerlo.megallok(),
       aktualis: vezerlo.aktualis(),
       szunetel: vezerlo.szunetel(),
-      hangBe: vezerlo.hangBe(),
     })
     mozgas.gomb.setAttribute('aria-checked', String(n.mozgas.be))
     if (mozgas.szo) mozgas.szo.textContent = n.mozgas.szo
-    hang.gomb.setAttribute('aria-checked', String(n.hang.be))
-    if (hang.szo) hang.szo.textContent = n.hang.szo
     fejezetekNav.style.setProperty('--vsav-haladas', String(n.haladas))
     let aktGomb: HTMLButtonElement | null = null
     for (let i = 0; i < fejezetGombok.length; i++) {
@@ -183,22 +179,6 @@ export function savEpit(vezerlo: SavVezerlo, hely?: SavHely): Sav {
   mozgas.gomb.addEventListener('click', () => {
     vezerlo.szunet(!vezerlo.szunetel())
     frissit()
-  }, { signal })
-
-  let hangFuto = false
-  hang.gomb.addEventListener('click', async () => {
-    if (hangFuto) return
-    hangFuto = true
-    try {
-      hang.gomb.setAttribute('aria-busy', 'true')
-      await vezerlo.hang(!vezerlo.hangBe())
-    } catch {
-      /* rejected sound toggle still refreshes the bar */
-    } finally {
-      hangFuto = false
-      hang.gomb.removeAttribute('aria-busy')
-      frissit()
-    }
   }, { signal })
 
   const escapeKezelo = (e: KeyboardEvent) => {

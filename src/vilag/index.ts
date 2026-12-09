@@ -1,5 +1,5 @@
 // "Az út a Mintatérben": the world engine ONE persistent full-screen WebGL2 canvas over the page, a route of chapters the visitor moves along with one number
-// (depth is time), a post stack, a quality ladder, sound that is off until asked, and a text twin that is always complete. This file is the bundle's whole public face; the page's entry (src/site/vilag-fooldal/vilag-fooldal.ts) calls it.
+// (depth is time), a post stack, a quality ladder and a text twin that is always complete. This file is the bundle's whole public face; the page's entry (src/site/vilag-fooldal/vilag-fooldal.ts) calls it.
 //
 // Two stages:
 //   1. FETCH: the page downloads this file into the HTTP cache (`fetch`, no evaluation). This module has NO top-level side effect: importing it creates nothing, reads nothing, draws nothing.
@@ -11,7 +11,6 @@ import { MUNKA_KEPEK, munkaRGB } from '../content/munka-mintak.ts'
 import { KALAND } from '../content/kaland.ts'
 import { metszet, targyDoboz, type Doboz } from './cimkek.ts'
 import { feliratHelyzet, feliratUtkozes, type Felirat, type Helyzet } from './feliratok.ts'
-import { Hang } from './hang.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, RETEGEK, type HatasKapcsolo, type HatasNev, type RetegNev } from './hatasok.ts'
 import { hudEpit } from './hud.ts'
 import { ATMENET_KOZEP, ELSO_SZAKASZ, FEJEZETEK, cimLathato, fejezetAt, Halado, jelenetPl, lathatok, type FejezetId } from './idovonal.ts'
@@ -249,7 +248,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   let nyomas: { id: number; tipus: string; x: number; y: number; t: number } | null = null
   /** A tap or click waiting for the next frame hit test, CSS px from the top left of the root. */
   let koppintas: { x: number; y: number } | null = null
-  const hangObj = new Hang()
   let nyugodt = false
   let kocka = 0
   let t = 0
@@ -1248,9 +1246,7 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     }
   }
   const onLathatosag = (): void => {
-    if (document.hidden) hangObj.szuntet()
-    else {
-      hangObj.folytat()
+    if (!document.hidden) {
       last = 0
       letra.nullaz()
       keres()
@@ -1266,22 +1262,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
   }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { meret(); keres() }) : null
 
-  const hangAllit = async (be: boolean): Promise<boolean> => {
-    if (!be) {
-      hangObj.ki()
-      hud.hang.setAttribute('aria-pressed', 'false')
-      return false
-    }
-    const ok = await hangObj.be()
-    if (!nyitott || megsemmisitve) {
-      hangObj.ki()
-      hangObj.szuntet()
-      hud.hang.setAttribute('aria-pressed', 'false')
-      return false
-    }
-    hud.hang.setAttribute('aria-pressed', String(ok))
-    return ok
-  }
   const nyugodtAllit = (be: boolean): void => {
     nyugodt = be
     hud.nyugodt.setAttribute('aria-pressed', String(be))
@@ -1295,7 +1275,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
 
   hud.csuszka.addEventListener('input', () => allit(hud.csuszka.valueAsNumber / 1000))
   for (const f of FEJEZETEK) hud.utGombok.get(f.id)?.addEventListener('click', () => allit(f.nyugalom))
-  hud.hang.addEventListener('click', () => void hangAllit(!hangObj.on))
   hud.nyugodt.addEventListener('click', () => nyugodtAllit(!nyugodt))
   hud.kilep.addEventListener('click', () => bezar('kulcs'))
   hud.hibaKilep.addEventListener('click', () => bezar('kulcs'))
@@ -1362,7 +1341,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       cel: halado.cel,
       sima: halado.sima,
       seb: halado.seb,
-      mozgas: halado.mozgas,
       t,
       be: GAZDAG_HATASOK.map((k) => hatasok[k].be),
       ret: { ...retegek },
@@ -1435,7 +1413,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
       halado.cel = mentve.cel
       halado.sima = mentve.sima
       halado.seb = mentve.seb
-      halado.mozgas = mentve.mozgas
       t = mentve.t
       for (const [i, k] of GAZDAG_HATASOK.entries()) hatasok[k].be = mentve.be[i]
       Object.assign(retegek, mentve.ret)
@@ -1564,9 +1541,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     toltesTart = false
     if (toltesRaf) cancelAnimationFrame(toltesRaf)
     toltesRaf = 0
-    hangObj.ki()
-    hangObj.szuntet()
-    hud.hang.setAttribute('aria-pressed', 'false')
     if (!hatter) hud.hiba(null)
     hud.nyitva(false)
     if (!hatter) document.documentElement.classList.remove('vilag-nyitva')
@@ -1613,7 +1587,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     post = null
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     gl = null
-    hangObj.megsemmisit()
     root.remove()
     fazis = 'hiba'
     hiba = hiba ?? 'destroyed'
@@ -1642,7 +1615,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
     allit,
     szinFrissit,
     nyugodt: nyugodtAllit,
-    hang: hangAllit,
     merj,
     toltesKep: toltesKepAllit,
     hatas: hatasAllit,
@@ -1669,7 +1641,6 @@ export function keszit(beallitas: Beallitas = {}): Vilag {
         rogzitve: letra.rogzitve,
         ablak: letra.ablak,
         megjegyzesek: [...megjegyzesek],
-        hang: hangObj.on,
         nyugodt,
         nyitott,
         hatasok: post ? { ...post.hatasok } : { ...ALAP_HATASOK },

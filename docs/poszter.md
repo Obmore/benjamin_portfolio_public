@@ -41,7 +41,7 @@ Cél (75. percentilis, mobil): LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
 
 - `npm run vitals -- http://127.0.0.1:4173/` (előtte `npm run build && npm run preview`): laborbecslés telefon-nézettel, 4x lassított CPU-val, 1,6 Mbit/s-os, 150 ms-os hálózattal; kiírja az LCP-elemet, a világ felé menő kérések számát, a CLS-t és a leglassabb koppintás-esemény idejét. Nem helyettesíti a terepi p75-öt: azt a süti nélküli mérés (Cloudflare Web Analytics) adja majd.
 - `e2e/poszter.spec.ts`: poszter-mód telefonon és reduced-motion alatt, a világ nincs lekérve, az első képernyőn ott a poszter, a H1, az ajánlat és a gomb, az LCP nem kép/canvas/SVG, CLS ≤ 0,1, a poszter a tokenekből fest, axe (világos és sötét).
-- `e2e/vilag-poszter.spec.ts`: ahol a világ fut, a poszter nincs; a „Hang” kulcs kikapcsolt és nem jön létre `AudioContext` a gomb előtt; nincs görgetés-eltérítés (a `wheel`/`touchmove` nem megszakítható, nincs scroll-snap, a görgetés natív).
+- `e2e/vilag-poszter.spec.ts`: ahol a világ fut, a poszter nincs; nincs „Hang” kulcs és soha nem jön létre `AudioContext`; nincs görgetés-eltérítés (a `wheel`/`touchmove` nem megszakítható, nincs scroll-snap, a görgetés natív).
 - `scripts/poszter.test.mjs`: a generátor determinisztikus, a vonal minden valódi mintát a jelenet magasságán hordoz, minden pont a dobozban marad, a jelölés kicsi és szín nélküli.
 
 ## Nyitott

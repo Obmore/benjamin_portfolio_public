@@ -102,7 +102,6 @@ export interface Allapot {
   rogzitve: boolean
   ablak: number
   megjegyzesek: readonly string[]
-  hang: boolean
   nyugodt: boolean
   nyitott: boolean
   hatasok: Readonly<Record<HatasNev, HatasKapcsolo>>
@@ -143,14 +142,12 @@ export interface Vilag {
   megnyit(): Promise<void>
   /** Hides the world and gives the focus back; the prepared state stays, so opening again is instant. */
   bezar(ok?: BezarOk): void
-  /** Closes and frees everything (GL resources, audio, the root element). */
+  /** Closes and frees everything (GL resources, the root element). */
   megsemmisit(): void
   /** Moves the camera to a place on the route (0 to 1); the smoothing still applies unless `azonnal` is set or the visitor prefers reduced motion. */
   allit(p: number, azonnal?: boolean): void
   /** The still world (the calm key; a pause in the sense of WCAG 2.2.2): no drift, no easing, no pointer response. Takes effect on the next frame. */
   nyugodt(be: boolean): void
-  /** Switches the sound on or off; resolves with whether it is on (the browser may refuse to start audio). */
-  hang(be: boolean): Promise<boolean>
   /** Switches a post-stack pass or an effect on or off and, if given, sets its factor on the look's own strength; takes effect on the next frame. */
   hatas(nev: HatasNev, be: boolean, ero?: number): void
   /** Switches a layer (floor grid, mirror, labels, glow) on or off; takes effect on the next frame. */

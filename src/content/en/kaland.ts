@@ -3,7 +3,6 @@ import type { Iker } from '../iker'
 import { HIVAS_LEVEL, VALASZIDO, VALLALKOZO, levelCim } from './alapadatok'
 import { JEL } from './fooldal'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK, gepadatIdo } from './mintak'
-import { HANG } from './hang'
 import { gepadatOlvasat, percOra, szam } from './gepadat-olvasat'
 import { RETEG } from './retegek'
 
@@ -32,8 +31,6 @@ export const KALAND: Iker<typeof HU.KALAND> = {
   vezerlok: {
     nev: '3D view',
     kilepes: { felirat: 'Plain view', nev: 'Plain view: leave the 3D view', billentyu: 'Esc' },
-    hang: HANG.felirat,
-    hangAllapot: HANG.allapot,
     nyugodt: { felirat: 'Calm', nev: 'Calm view' },
     ut: 'The route',
     csuszka: 'Depth (time)',

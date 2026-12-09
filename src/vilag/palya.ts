@@ -1,5 +1,5 @@
 // The route of the particle scene: the ribbon along which the shift's true temperature trace is drawn, the picture it ends in, and the camera that flies from one to the other.
-// Pure geometry (no GL, no DOM): the same numbers feed the shaders (as uniforms), the readout under the camera, the sound and the node tests.
+// Pure geometry (no GL, no DOM): the same numbers feed the shaders (as uniforms), the readout under the camera and the node tests.
 //
 // World units: the ribbon runs from z = 0 (the newest minute) back to z = -LZ (the oldest); the centre line's height IS the data (value, normalised, times AMPY), its sideways
 // wander (`cx`) is dressing. The picture hangs at z = ZP, behind the ribbon's far end.

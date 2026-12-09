@@ -25,47 +25,44 @@ const MEGALLOK = [
 ]
 
 test('savNezet: aktualis stop, progress and fallback', () => {
-  const b = savNezet({ megallok: MEGALLOK, aktualis: 'b', szunetel: false, hangBe: false })
+  const b = savNezet({ megallok: MEGALLOK, aktualis: 'b', szunetel: false })
   assert.equal(b.aktualisIndex, 1)
   assert.equal(b.haladas, 0.5)
   assert.deepEqual(b.fejezetek.map((f) => f.aktualis), [false, true, false])
 
-  const c = savNezet({ megallok: MEGALLOK, aktualis: 'c', szunetel: false, hangBe: false })
+  const c = savNezet({ megallok: MEGALLOK, aktualis: 'c', szunetel: false })
   assert.equal(c.aktualisIndex, 2)
   assert.equal(c.haladas, 1)
   assert.deepEqual(c.fejezetek.map((f) => f.aktualis), [false, false, true])
 
-  const ismeretlen = savNezet({ megallok: MEGALLOK, aktualis: 'x', szunetel: false, hangBe: false })
+  const ismeretlen = savNezet({ megallok: MEGALLOK, aktualis: 'x', szunetel: false })
   assert.equal(ismeretlen.aktualisIndex, 0)
   assert.equal(ismeretlen.haladas, 0)
   assert.deepEqual(ismeretlen.fejezetek.map((f) => f.aktualis), [true, false, false])
 })
 
 test('savNezet: empty and single-stop lists', () => {
-  const ures = savNezet({ megallok: [], aktualis: 'a', szunetel: false, hangBe: false })
+  const ures = savNezet({ megallok: [], aktualis: 'a', szunetel: false })
   assert.equal(ures.aktualisIndex, -1)
   assert.equal(ures.haladas, 0)
   assert.deepEqual(ures.fejezetek, [])
 
-  const egy = savNezet({ megallok: [{ id: 'a', cim: 'A' }], aktualis: 'a', szunetel: false, hangBe: false })
+  const egy = savNezet({ megallok: [{ id: 'a', cim: 'A' }], aktualis: 'a', szunetel: false })
   assert.equal(egy.aktualisIndex, 0)
   assert.equal(egy.haladas, 0)
   assert.deepEqual(egy.fejezetek, [{ id: 'a', cim: 'A', aktualis: true }])
 })
 
-test('savNezet: motion and sound views (the theme has no state in the bar: its menu holds it)', () => {
-  const szunetelt = savNezet({ megallok: MEGALLOK, aktualis: 'a', szunetel: true, hangBe: true })
+test('savNezet: the motion view (the theme has no state in the bar: its menu holds it)', () => {
+  const szunetelt = savNezet({ megallok: MEGALLOK, aktualis: 'a', szunetel: true })
   assert.equal(szunetelt.mozgas.be, false)
   assert.equal(szunetelt.mozgas.szo, 'ki')
-  assert.equal(szunetelt.hang.be, true)
-  assert.equal(szunetelt.hang.szo, 'be')
+  assert.equal('hang' in szunetelt, false, 'the bar has no sound key')
   assert.equal('tema' in szunetelt, false)
 
-  const nyugodt = savNezet({ megallok: MEGALLOK, aktualis: 'a', szunetel: false, hangBe: false })
+  const nyugodt = savNezet({ megallok: MEGALLOK, aktualis: 'a', szunetel: false })
   assert.equal(nyugodt.mozgas.be, true)
   assert.equal(nyugodt.mozgas.szo, 'be')
-  assert.equal(nyugodt.hang.be, false)
-  assert.equal(nyugodt.hang.szo, 'ki')
 })
 
 test('savNezet: stops that share a chapter are one key, the first of them, and any of them makes it current', () => {
@@ -76,7 +73,7 @@ test('savNezet: stops that share a chapter are one key, the first of them, and a
     { id: 'munka-c', cim: 'Munkák', fejezet: 'munkak' },
     { id: 'evek', cim: 'Évek' },
   ]
-  const alap = { megallok, szunetel: false, hangBe: false }
+  const alap = { megallok, szunetel: false }
   const elso = savNezet({ ...alap, aktualis: 'munka-a' })
   assert.deepEqual(elso.fejezetek.map((f) => f.id), ['honlap', 'munka-a', 'evek'], 'the key goes to the chapter\'s first stop')
   assert.equal(elso.aktualisIndex, 1)

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // The world's side of the first-screen contract (the poster itself is e2e/poszter.spec.ts): where the 3D world runs (a desktop: motion allowed, a fine hovering pointer) the poster is not shown,
-// the "Hang" key starts off and no audio context is made until it is pressed, and the scroll is the browser's own (no wheel or touch handler takes it over).
+// the page has no sound key and no audio context is ever made, and the scroll is the browser's own (no wheel or touch handler takes it over).
 // Chromium on SwiftShader: the world is admitted via `window.__vilagProba = { szoftveres: true }`.
 test.describe.configure({ timeout: 240_000 })
 
@@ -12,14 +12,14 @@ async function vilagNyit(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => {
     window.__vilagProba = { szoftveres: true }
-    const w = window as unknown as { __hang: { db: number } }
-    w.__hang = { db: 0 }
+    const w = window as unknown as { __ac: { db: number } }
+    w.__ac = { db: 0 }
     const Eredeti = window.AudioContext
     if (Eredeti) {
       window.AudioContext = class extends Eredeti {
         constructor(...a: ConstructorParameters<typeof AudioContext>) {
           super(...a)
-          w.__hang.db++
+          w.__ac.db++
         }
       } as typeof AudioContext
     }
@@ -37,16 +37,13 @@ test('W1: where the world runs, the poster is not part of the page and the world
   await expect(page.locator('.poszter')).toBeHidden()
 })
 
-test('W2: the sound is off at load and while the visitor scrolls: the key says off and no audio context was made', async ({ page }) => {
+test('W2: the page has no sound: no sound key in the bar, and no audio context is made at load or while the visitor scrolls', async ({ page }) => {
   await vilagNyit(page)
-  const kulcs = page.locator('[data-vilag-sav] button', { hasText: /hang/i }).first()
-  await expect(kulcs).toBeVisible()
-  await expect(kulcs).toHaveAttribute('aria-checked', 'false')
+  await expect(page.locator('[data-vilag-sav] button', { hasText: /^(hang|sound)\b/i }), 'no sound key').toHaveCount(0)
   await page.mouse.move(700, 500)
   await page.mouse.wheel(0, 900)
   await page.waitForTimeout(1500)
-  expect(await page.evaluate(() => (window as unknown as { __hang: { db: number } }).__hang.db), 'no AudioContext before the key is pressed').toBe(0)
-  await expect(kulcs).toHaveAttribute('aria-checked', 'false')
+  expect(await page.evaluate(() => (window as unknown as { __ac: { db: number } }).__ac.db), 'no AudioContext was made').toBe(0)
 })
 
 test('W3: no scroll hijack: a wheel event can be cancelled by no handler, the page scrolls natively, and nothing snaps or traps the scroll', async ({ page }) => {

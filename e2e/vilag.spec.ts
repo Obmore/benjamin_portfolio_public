@@ -561,7 +561,7 @@ test('reduced motion is a still world; the calm key makes the moving one still, 
   await ujKocka(masik, m + 2)
 })
 
-test('sound is off until its key is pressed: no audio context before, one after, and none left running when the world closes', async ({ page }) => {
+test('the world has no sound: no sound key, and no audio context is ever made', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __ac: number }
     w.__ac = 0
@@ -574,21 +574,10 @@ test('sound is off until its key is pressed: no audio context before, one after,
     }
   })
   await nyit(page, { proba: SZOFTVERES, nyugodt: true })
-  const darab = () => page.evaluate(() => (window as unknown as { __ac: number }).__ac)
-  const hang = page.getByRole('button', { name: KALAND.vezerlok.hang, exact: true })
-  await expect(hang).toHaveAttribute('aria-pressed', 'false')
-  expect(await darab()).toBe(0)
-  await hang.click()
-  await expect(hang).toHaveAttribute('aria-pressed', 'true')
-  expect(await darab()).toBe(1)
-  expect((await allapot(page)).hang).toBe(true)
-  await hang.click()
-  await expect(hang).toHaveAttribute('aria-pressed', 'false')
-  expect((await allapot(page)).hang).toBe(false)
-  await hang.click()
-  expect(await darab(), 'the same context is reused').toBe(1)
+  await expect(page.getByRole('button', { name: /^(hang|sound)\b/i }), 'the world has no sound key').toHaveCount(0)
+  await page.getByRole('button', { name: KALAND.vezerlok.nyugodt.nev }).click()
   await page.keyboard.press('Escape')
-  expect((await allapot(page)).hang, 'closing the world silences it').toBe(false)
+  expect(await page.evaluate(() => (window as unknown as { __ac: number }).__ac), 'no audio context was made').toBe(0)
 })
 
 test('the gate: a software renderer gets no world and a plain message, and the page stays whole', async ({ page }) => {
@@ -757,7 +746,6 @@ test('a whole visit touches nothing outside the page: same origin only, nothing 
   await csuszka(page).fill('500')
   await page.mouse.move(300, 200, { steps: 4 })
   await page.getByRole('button', { name: KALAND.honlap.cim }).click()
-  await page.getByRole('button', { name: KALAND.vezerlok.hang, exact: true }).click()
   await page.getByRole('button', { name: KALAND.vezerlok.nyugodt.nev }).click()
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__v.megsemmisit())

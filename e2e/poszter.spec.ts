@@ -5,7 +5,7 @@ import { vilagKerelmek } from './support/vilag-fooldal'
 // The poster (src/site/fooldal/Poszter.tsx, poszter.css): the Jelfutás picture as a still, for the visitors the 3D world is not for: a phone or a tablet (the main pointer is not a fine hovering
 // one) and a visitor who asked for less motion. The first screen is static HTML (the H1, the subline, the action) and stays the first paint; the world's files are never asked for.
 // Automated browsers get the plain page unless a test opts in (window.__vilagProba, as for the world), so the opt-in is made here. The world's side of the contract (the poster is hidden where the
-// world runs, the sound is off, the scroll is the browser's) is e2e/vilag-poszter.spec.ts.
+// world runs, the page has no sound, the scroll is the browser's) is e2e/vilag-poszter.spec.ts.
 test.describe.configure({ timeout: 60_000 })
 
 const html = (page: Page) => page.locator('html')
