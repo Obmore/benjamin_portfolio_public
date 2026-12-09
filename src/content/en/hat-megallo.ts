@@ -79,6 +79,8 @@ export const PORTRE: { fajl: string; alt: string; szelesseg: number; magassag: n
 
 const elsoMondat = (szoveg: string): string => szoveg.split(/(?<=\.)\s+/)[0]!
 
+const DONTES_MONDAT = elsoMondat(CSOMAGOK_LAB.fizetes)
+
 export const BIZALOM: Iker<typeof HU.BIZALOM> = {
   megallo: KALAND.bizalom.cim,
   cim: KALAND.bizalom.mondat,
@@ -97,6 +99,7 @@ export const BIZALOM: Iker<typeof HU.BIZALOM> = {
     { mikor: 'By the end of the next working day', cim: 'I reply' },
     { mikor: 'We agree a time', cim: 'A 15-minute talk', szoveg: 'At a time agreed by email.' },
     { mikor: 'Before the work', cim: 'A fixed-fee quote', szoveg: elsoMondat(CSOMAGOK_LAB.dij) },
-    { mikor: 'After the first part is delivered', cim: 'First part, then a decision', szoveg: elsoMondat(CSOMAGOK_LAB.fizetes) },
+    { mikor: 'After the first part is delivered', cim: 'First part, then a decision', szoveg: DONTES_MONDAT },
   ] as readonly { mikor: string; cim: string; szoveg?: string }[],
+  kijarat: { tovabb: 'We continue', megall: 'You do not continue', jegyzet: DONTES_MONDAT },
 }

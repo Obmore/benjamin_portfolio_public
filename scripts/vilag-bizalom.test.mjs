@@ -1,13 +1,14 @@
 // The Bizalom scene (Látványpékség v1, owner decision 2026-12-03: the small, data-free new scene): a line of nodes, one per step of the stop's "Hogyan megy" row. Pure: no DOM, no GL.
 // What the tests hold on to: the node count is the number of the label's steps, the scene carries no data (no label, no sample, no value), the geometry stays inside the numbers it was written with,
-// the formation runs along the line in the steps' order, and the camera is finite and continuous at every aspect.
+// the formation runs along the line in the steps' order, and the camera is finite and continuous at every aspect. The home page's stop has the exit (owner pick 2026-12-09, "Menetrend kijárattal": the line forks
+// after the last node, a way on and a way out); a subpage's line has none, so the default builder is tested as it was and the exit has its own tests.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import test, { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { BIZ, VONAL_CSOPORT, bizalomAdat, csomopontX } from '../src/vilag/bizalom.ts'
+import { BIZ, KIJARAT, VONAL_CSOPORT, bizalomAdat, csomopontX } from '../src/vilag/bizalom.ts'
 import { CSOPORT_MAX, VONAL_KULCS, VONAL_RETEG, celSarkok } from '../src/vilag/cel.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -61,6 +62,67 @@ test('bizalom: node i is group i (the page lights one step and the others fall b
   }
   // neighbouring boxes do not overlap, so two markers never point at the same place
   for (let i = 1; i < N; i++) assert.ok(a.csomoSarkok(i)[0][0] > a.csomoSarkok(i - 1)[1][0], `box ${i} starts after box ${i - 1} ends`)
+})
+
+test('bizalom: with the exit the line forks after the last node: two more parts (the way on, the way out), each its own group, the way out leaves the line and ends in a bar below it', () => {
+  const a = bizalomAdat(N, true)
+  assert.equal(a.kijarat, true)
+  assert.equal(a.csomopontok, N)
+  assert.equal(a.reszek, N + 2, 'the nodes, then the way on and the way out')
+  assert.equal(bizalomAdat(N).reszek, N, 'without the exit the parts are the nodes')
+  assert.equal(bizalomAdat(N).kijarat, false)
+  assert.doesNotThrow(() => bizalomAdat(VONAL_CSOPORT - 2, true))
+  assert.throws(() => bizalomAdat(VONAL_CSOPORT - 1, true), /at most/, 'the exit takes two groups: the nodes and the exit fit in the groups before the line\'s')
+  assert.ok(N + 2 <= VONAL_CSOPORT, 'the home page\'s five steps and the exit fit')
+  const tovabb = a.celok.filter((c) => c.csoport === N)
+  const kilep = a.celok.filter((c) => c.csoport === N + 1)
+  assert.ok(tovabb.length >= 1 && tovabb.every((c) => c.a[1] === 0 && (c.d?.[1] ?? 0) === 0), 'the way on is the line\'s lead-out, on the line')
+  assert.ok(kilep.length >= 4, 'the way out is a few segments and a bar')
+  assert.ok(a.celok.every((c) => c.csoport !== undefined && (c.csoport === VONAL_CSOPORT || (c.csoport >= 0 && c.csoport < N + 2))), 'no target without a group')
+  assert.ok(kilep.every((c) => c.a[1] <= 0), 'the way out never rises above the line')
+  const lent = Math.min(...kilep.map((c) => Math.min(c.a[1], c.a[1] + (c.d?.[1] ?? 0))))
+  assert.ok(Math.abs(lent - (-KIJARAT.le - KIJARAT.sav)) < 1e-9, 'it ends in a bar whose foot is the lowest point')
+  const x1 = csomopontX(N - 1, N)
+  assert.ok(kilep.every((c) => c.a[0] > x1), 'it leaves after the last node')
+  // the nodes are as they were: node i is group i on node i
+  for (let i = 0; i < N; i++) assert.ok(a.celok.filter((c) => c.csoport === i).every((c) => c.a[0] === csomopontX(i, N)))
+  // the box holds the exit and is taller than the line's own
+  assert.ok(a.doboz.y0 < bizalomAdat(N).doboz.y0)
+  const sarkok = celSarkok(a.celok)
+  assert.ok(Math.min(...sarkok.map((s) => s[1])) >= a.doboz.y0 - 1e-9 && Math.max(...sarkok.map((s) => s[0])) <= a.doboz.x1 + 1e-9, 'the box holds every target')
+  // each exit part has a box inside the scene's and an anchor for its marker: the way on at the end of the line, the way out on top of its bar; the boxes keep apart from each other and from the last node's
+  const kutyu = [N - 1, N, N + 1].map((i) => a.csomoSarkok(i))
+  for (const i of [N, N + 1]) {
+    const sa = a.csomoSarkok(i)
+    assert.equal(sa.length, 4)
+    const xs = sa.map((c) => c[0])
+    const ys = sa.map((c) => c[1])
+    assert.ok(Math.min(...xs) >= a.doboz.x0 && Math.max(...ys) <= a.doboz.y1 && Math.min(...ys) >= a.doboz.y0, `part ${i}'s box is inside the scene's`)
+  }
+  assert.ok(Math.max(...kutyu[0].map((c) => c[0])) <= Math.min(...kutyu[1].map((c) => c[0])) + 1e-9, 'the way on starts after the last node\'s box')
+  assert.deepEqual(a.csomoHorgony(N + 1), [x1 + KIJARAT.vege, -KIJARAT.le + KIJARAT.sav, 0], 'the way out\'s marker stands on top of its bar')
+  assert.equal(a.csomoHorgony(N)[1], BIZ.tick, 'the way on\'s marker stands at the height of the nodes\' markers')
+  assert.deepEqual(a.csomoHorgony(0), [csomopontX(0, N), BIZ.tick, 0], 'the nodes\' anchors did not move')
+})
+
+test('bizalom: with the exit the lines still read as the line\'s own group, the way on and the way out are their groups, and every number is finite', () => {
+  const a = bizalomAdat(N, true)
+  const v = a.vonalak
+  const csoport = (reteg) => {
+    const out = []
+    for (let i = v.tol[reteg]; i < v.tol[reteg] + v.db[reteg]; i++) out.push(Math.floor(v.adat[i * VONAL_KULCS + 4] / 4))
+    return out
+  }
+  const szal = csoport(VONAL_RETEG.szal)
+  assert.ok(szal.includes(N) && szal.includes(N + 1), 'hairlines of the way on and the way out')
+  assert.ok(szal.every((g) => g === VONAL_CSOPORT || g === N || g === N + 1), 'the spine is the line\'s, the exit\'s hairlines are theirs')
+  assert.equal(szal.filter((g) => g === VONAL_CSOPORT).length, 2, 'the spine is one hairline')
+  assert.deepEqual(csoport(VONAL_RETEG.vezeto), Array.from({ length: 2 * N }, (_, i) => Math.floor(i / 2)), 'the drop lines are the nodes\'')
+  assert.ok([...v.adat].every(Number.isFinite))
+  for (const c of a.celok) assert.ok([...c.a, ...(c.d ?? [])].every(Number.isFinite) && (c.kes ?? 0) < 1)
+  // the formation of the exit comes after the last node's (the line reads left to right, then forks)
+  const utolso = a.celok.filter((c) => c.gyuru).at(-1)
+  assert.ok(a.celok.filter((c) => c.csoport === N + 1).every((c) => (c.kes ?? 0) >= utolso.kes), 'the way out forms after the last node')
 })
 
 test('bizalom: the scene carries no data: no label, no sample, no value, no light, and the scene is a formation scene of the engine\'s shape', () => {

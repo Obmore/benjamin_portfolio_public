@@ -112,7 +112,7 @@ export const KALAND: Iker<typeof HU.KALAND> = {
     mind: JEL.munkak.mind,
   },
   bizalom: {
-    cim: 'Trust',
-    mondat: 'Who it is for, and how it goes.',
+    cim: 'Timeline',
+    mondat: 'Five steps, from your letter to the decision.',
   },
 }

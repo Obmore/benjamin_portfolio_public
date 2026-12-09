@@ -274,8 +274,8 @@
   font-weight: 600;
 }
 
-/* The Bizalom stop: a wide label; who it is for and who it is not for side by side from 1000 px, each item with a small square in the data pen (for) or an empty one (not for), then the five steps
-   down a thin line with a node at each step, the first one filled (the scene behind the label is the same line of five nodes). */
+/* The Menetrend stop (it was Bizalom until 2026-12-09): a wide label; the five steps down a thin line, each with its number in a circle (the scene behind the label is the same line of five numbered nodes), the first one filled,
+   and under them the exit's two ways (the line forks after the last node); then who it is for and who it is not for side by side from 1000 px, each item with a small square in the data pen (for) or an empty one (not for). */
 :root .vf-megallok .vf-bizalom-listak {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -353,14 +353,16 @@
   content: ':';
 }
 
+/* The steps: a thin line (a segment under each number, none after the last) with the number of the step in a circle on it, the first one filled with the pen. The circles stand at the panel's content edge; the text is 2.25 rem in. */
 :root .vf-megallok .vf-lepesek {
+  --lepes-rako: 0.5rem;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--lepes-rako);
   margin: 0;
-  margin-inline-start: 0.25rem;
-  padding: 0 0 0 1rem;
+  margin-inline-start: 0.75rem;
+  padding: 0 0 0 1.5rem;
   list-style: none;
-  border-inline-start: 1px solid var(--oldal);
+  counter-reset: vf-lepes;
 }
 
 :root .vf-megallok .vf-lepesek li {
@@ -368,23 +370,40 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0 0.75rem;
+  counter-increment: vf-lepes;
 }
 
 :root .vf-megallok .vf-lepesek li::before {
-  content: '';
+  content: counter(vf-lepes);
   position: absolute;
-  inset-inline-start: calc(-1rem - 4px);
-  inset-block-start: 0.375rem;
+  inset-inline-start: calc(-2.25rem - 0.5px);
+  inset-block-start: -0.125rem;
   box-sizing: border-box;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border: 1.5px solid var(--jel);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--jel);
   border-radius: 50%;
-  background: var(--papir);
+  background: var(--lap);
+  color: var(--jel-szoveg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 :root .vf-megallok .vf-lepesek li:first-child::before {
   background: var(--jel);
+  color: var(--jel-tinta);
+}
+
+:root .vf-megallok .vf-lepesek li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1.5rem - 1px);
+  inset-block: 1.375rem calc(0.125rem - var(--lepes-rako));
+  width: 1px;
+  background: var(--oldal);
 }
 
 @media (min-width: 1000px) {
@@ -399,6 +418,56 @@
   :root .vf-megallok .vf-lepesek li > :not(.vf-cimke-szo) {
     grid-column: 2;
   }
+}
+
+/* The exit under the steps: the way on (solid, an arrow) and the way out (dashed, a square) side by side. The way out's note is drawn on the world's line only: the page and the phone show the same sentence once, under the last step. */
+:root .vf-megallok .vf-kijarat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .vf-megallok .vf-kijarat li {
+  box-sizing: border-box;
+  flex: 1 1 8.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1.5px solid var(--jel);
+  border-radius: 0.75rem;
+}
+
+:root .vf-megallok .vf-kijarat li::before {
+  content: '→';
+  color: var(--jel-szoveg);
+  font-weight: 700;
+}
+
+:root .vf-megallok .vf-kijarat li[data-vege='megall'] {
+  border-style: dashed;
+  border-color: var(--tinta-halk);
+}
+
+:root .vf-megallok .vf-kijarat li[data-vege='megall']::before {
+  content: '■';
+  color: var(--tinta-halk);
+  font-size: 0.6em;
+}
+
+:root .vf-megallok .vf-kijarat strong {
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+:root .vf-megallok .vf-kijarat .vf-jegyzet {
+  display: none;
 }
 
 /* ---- The plain page: the stops as ordinary sections (no world: `vilag-var` is not on the root) ----
@@ -513,7 +582,15 @@
 }
 
 :root:not(.vilag-var) .vf-megallok .vf-lepesek {
-  gap: 1rem;
+  --lepes-rako: 1rem;
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-lepesek li::before {
+  background: var(--papir);
+}
+
+:root:not(.vilag-var) .vf-megallok .vf-lepesek li:first-child::before {
+  background: var(--jel);
 }
 
 /* The compounds of headings and buttons stay whole (kotojeles.ts wraps them in .nb; the other pages' stylesheets say the same). */

@@ -19,8 +19,8 @@ interface Harmonika {
 const HARMONIKAK: readonly Harmonika[] = [
   // Bizonyíték: the two areas; the first is open
   { megallo: 'bizonyitek', blokk: '.vf-terulet', fejlec: '.vf-terulet-cim', nyitott: 0 },
-  // Bizalom: who it is for, who it is not for, how a job goes; the steps are open, they are what the world's line shows
-  { megallo: 'bizalom', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: 2 },
+  // Menetrend (the Bizalom stop's id): who it is for and who it is not for, the first open; the steps and the exit are the world's markers (the block is not an accordion section: it has no `data-szakasz`)
+  { megallo: 'bizalom', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: 0 },
   // Eset: the mosaic's sentences and the Honlap game control are one block, shut at first; the case itself is not a block (it is the column)
   { megallo: 'honlap', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: null, legalabb: 1 },
   // Bemutatók: one row per demo; the one open at first is the demo whose real trace the world's ribbon draws (Gépadatok egy helyen), the first row if the build has not that demo

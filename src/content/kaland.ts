@@ -151,11 +151,12 @@ export const KALAND = {
     mind: JEL.munkak.mind,
   },
   /**
-   * Chapter 4, "Bizalom" (Látványpékség v1, owner decision 2026-12-03): the small scene of five nodes on a line, one per step of a job (src/vilag/bizalom.ts). The chapter's name and its heading are Ú
-   * (the stop's words are src/content/hat-megallo.ts `BIZALOM`, which takes these two from here, so the hud and the page say the same).
+   * Chapter 4, "Menetrend" (Látványpékség v1, owner decision 2026-12-03; renamed from "Bizalom" on the owner's card pick 2026-12-09): the small scene of five nodes on a line, one per step of a job, which
+   * forks after the last step (src/vilag/bizalom.ts). The chapter's name is the owner's pick; its heading is Ú (the stop's words are src/content/hat-megallo.ts `BIZALOM`, which takes these two from here,
+   * so the hud and the page say the same).
    */
   bizalom: {
-    cim: 'Bizalom',
-    mondat: 'Kinek való, és hogyan megy.',
+    cim: 'Menetrend',
+    mondat: 'Öt lépés a levéltől a döntésig.',
   },
 } as const

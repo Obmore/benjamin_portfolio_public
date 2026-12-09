@@ -48,15 +48,9 @@
     }
   }
 
-  /* B2, Bizalom: the steps of "Hogyan megy" light up one after the other, 80 ms apart, in the label (the step's dot) and in the world (the step's marker on its node) at the same moment.
-     src/site/elemek/mikro-futtat.ts sets `data-villan` on the label's list and on the marker layer together, when the stop's markers first show (they come with the world's parts, up to a second after
-     the label) and when the steps' section opens again. A step lights for 260 ms: the dot fills with the signal colour and jumps once, the marker's ring fills and sends out a smaller ring. */
-  :root.vf-cimkek .vf-cimke[data-cimke='be'] .vf-lepesek[data-villan] li::before {
-    animation:
-      vf-felgyul 0.26s linear var(--vf-lepes-kesik, 0.1s),
-      vf-pattan 0.26s steps(3, end) var(--vf-lepes-kesik, 0.1s);
-  }
-
+  /* B2, Menetrend (it was Bizalom): the steps light up one after the other, 80 ms apart, on the world's line (the step's marker; the exit's two markers follow, as the sixth and seventh). src/site/elemek/mikro-futtat.ts sets `data-villan`
+     on the marker layer (and on the label's list, which the docked column does not draw) when the stop's markers first show (they come with the world's parts, up to a second after the label). A step lights for 260 ms:
+     the marker's ring fills and sends out a smaller ring. */
   .vf-jelolok[data-villan] .vf-jelolo[data-pontos] .vf-jelolo-gyuru {
     animation: vf-felgyul 0.26s linear var(--vf-lepes-kesik, 0.1s);
   }
@@ -65,23 +59,23 @@
     animation: vf-ping-kicsi 0.3s linear calc(var(--vf-lepes-kesik, 0.1s) + 20ms);
   }
 
-  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(2) {
+  .vf-jelolo[data-pontos]:nth-child(2) {
     --vf-lepes-kesik: 0.18s;
   }
 
-  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(3) {
+  .vf-jelolo[data-pontos]:nth-child(3) {
     --vf-lepes-kesik: 0.26s;
   }
 
-  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(4) {
+  .vf-jelolo[data-pontos]:nth-child(4) {
     --vf-lepes-kesik: 0.34s;
   }
 
-  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(5) {
+  .vf-jelolo[data-pontos]:nth-child(5) {
     --vf-lepes-kesik: 0.42s;
   }
 
-  :is(.vf-lepesek li, .vf-jelolo[data-pontos]):nth-child(n + 6) {
+  .vf-jelolo[data-pontos]:nth-child(n + 6) {
     --vf-lepes-kesik: 0.5s;
   }
 
@@ -89,12 +83,6 @@
     15%,
     70% {
       background-color: var(--jel-forro);
-    }
-  }
-
-  @keyframes vf-pattan {
-    30% {
-      scale: 1.8;
     }
   }
 

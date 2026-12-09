@@ -127,6 +127,9 @@ export const PORTRE: { fajl: string; alt: string; szelesseg: number; magassag: n
 /** The first sentence of an approved paragraph (a step's text: the ÁSZF-based sentence stays word for word). */
 const elsoMondat = (szoveg: string): string => szoveg.split(/(?<=\.)\s+/)[0]!
 
+/** The approved sentence about the decision after the first part (the ÁSZF's payment paragraph): the last step's line, and the note of the exit's "way out" in the world. */
+const DONTES_MONDAT = elsoMondat(CSOMAGOK_LAB.fizetes)
+
 /**
  * Who it is for (each segment's own addressee, J, and what it gets: Ú), who it is not for (the approved "I do not take this on" sentences, J, and one composed from the package's exclusions, Ú), and the five
  * steps of a job with their times. The steps' times and words are the approved ones where a sentence exists (the response time, the fixed fee before the work, the eight working days after the first part); the
@@ -156,6 +159,11 @@ export const BIZALOM = {
     // the time label follows the approved line under it, "E-mailben egyeztetett időpontra." (owner list T5 (b), 2026-12-04: it said "Ön választ időpontot")
     { mikor: 'Időpontot egyeztetünk', cim: '15 perces beszélgetés', szoveg: 'E-mailben egyeztetett időpontra.' },
     { mikor: 'A munka előtt', cim: 'Fix díjas ajánlat', szoveg: elsoMondat(CSOMAGOK_LAB.dij) },
-    { mikor: 'Az első rész átadása után', cim: 'Első rész, majd döntés', szoveg: elsoMondat(CSOMAGOK_LAB.fizetes) },
+    { mikor: 'Az első rész átadása után', cim: 'Első rész, majd döntés', szoveg: DONTES_MONDAT },
   ] as readonly { mikor: string; cim: string; szoveg?: string }[],
+  /**
+   * The exit after the last step (owner pick 2026-12-09, concept B "Menetrend kijárattal"): the line forks into the way on and the way out. The two words are Ú; the note under the way out is the approved
+   * sentence of the last step, word for word (it is drawn in the world only; the plain page and the phone show it once, under the step).
+   */
+  kijarat: { tovabb: 'Folytatjuk', megall: 'Nem folytatja', jegyzet: DONTES_MONDAT },
 } as const

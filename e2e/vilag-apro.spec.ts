@@ -63,12 +63,12 @@ test('phone: the chapter rail fades at both edges, and its first and last word s
 
 test('a label that scrolls (a short screen) scrolls up and down only', async ({ page }) => {
   await vilagNyit(page, { width: 1024, height: 560 })
-  // the Bizalom label does not fit a 560 px screen: it scrolls in its own height, and only there (a fraction of a pixel of width overflow had brought a second bar)
-  await page.evaluate(() => window.__vilagFooldal!.ugrik('bizalom'))
+  // the Eset label (the stop 'honlap') does not fit a 560 px screen: it scrolls in its own height, and only there (a fraction of a pixel of width overflow had brought a second bar)
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('honlap'))
   await expect
-    .poll(() => page.evaluate((cel) => { const f = window.__vilagFooldal; const p = f?.vilag()?.allapot().p ?? null; return f?.aktualis() === 'bizalom' && p !== null && Math.abs(p - cel) <= 0.01 }, MEGALLO_P.bizalom), { timeout: 120_000, intervals: [300] })
+    .poll(() => page.evaluate((cel) => { const f = window.__vilagFooldal; const p = f?.vilag()?.allapot().p ?? null; return f?.aktualis() === 'honlap' && p !== null && Math.abs(p - cel) <= 0.01 }, MEGALLO_P.honlap), { timeout: 120_000, intervals: [300] })
     .toBe(true)
-  const kartya = page.locator('.vf-cimke.vf-bizalom[data-cimke="be"]:not([data-szellem])')
+  const kartya = page.locator('.vf-cimke.vf-eset[data-cimke="be"]:not([data-szellem])')
   await expect(kartya).toBeVisible({ timeout: 60_000 })
   await expect
     .poll(() => kartya.evaluate((e) => { const s = getComputedStyle(e); return `${s.overflowX}/${s.overflowY}` }), { timeout: 60_000, intervals: [300] })
