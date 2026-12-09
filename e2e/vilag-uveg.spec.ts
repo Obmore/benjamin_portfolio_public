@@ -3,11 +3,15 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
 // "B Rugó" (owner pick 2026-12-08): the glass on the world's cards and the springs of its transitions. What is tested is what the code decides, in computed styles and in the page's own records, never in
 // pixels or in frame times (SwiftShader proves neither): the label is glass (a blur, a 20 px radius, a translucent fill) and goes solid where the visitor asks for contrast; the label that leaves is a
-// copy that is inert, hidden from assistive technology, without ids, and gone after its exit; the label that arrives runs the spring; the theme turns as a circle from the Téma key and leaves nothing
-// behind. One world load per test, Chromium on SwiftShader, the world admitted through the CI hook.
+// copy that is inert, hidden from assistive technology, without ids, as tall as the label it copies (it sits in the label's own stop, not in <body>, where the inner rules do not reach it) and gone
+// after its exit; the label that arrives runs the spring; the theme turns as a circle from the Téma key and leaves nothing behind; the open Téma menu is above the markers' tags. One world load per
+// test, Chromium on SwiftShader, the world admitted through the CI hook.
 test.describe.configure({ timeout: 600_000 })
 
 const CIMKE = '.vf-cimke[data-cimke="be"]:not([data-szellem])'
+
+/** What the page records about a label copy at the moment it appears. */
+type Szellem = { inert: boolean; rejtett: string | null; idk: number; dokk: boolean; szulo: 'body' | 'megallo' | 'mas'; magas: number; osztaly: string; futo: number }
 
 async function vilagNyit(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -68,14 +72,27 @@ test('the label that leaves is an inert copy that goes by itself; the one that a
   await vilagNyit(page)
   await megalloba(page, 'bemutatok')
   await page.evaluate(() => {
-    const w = window as unknown as { __szellemek: { inert: boolean; rejtett: string | null; idk: number; dokk: boolean }[]; __erkezes: string[][] }
+    const w = window as unknown as { __szellemek: Szellem[]; __erkezes: string[][]; __magas: number; __osztaly: string }
     w.__szellemek = []
     w.__erkezes = []
+    // the docked label's class and height, read before the swap (the swap's own records come after the label has already changed); the jump may pass through a stop between, whose label leaves too
+    const dokkolt = document.querySelector<HTMLElement>('.vf-cimke[data-cimke="be"]:not([data-szellem])')
+    w.__magas = dokkolt?.getBoundingClientRect().height ?? 0
+    w.__osztaly = dokkolt?.className ?? ''
     new MutationObserver((muts) => {
       for (const m of muts) {
         for (const n of m.addedNodes) {
           if (n instanceof HTMLElement && n.hasAttribute('data-szellem')) {
-            w.__szellemek.push({ inert: n.inert, rejtett: n.getAttribute('aria-hidden'), idk: n.querySelectorAll('[id]').length + (n.id ? 1 : 0), dokk: n.hasAttribute('data-cimke-dokk') })
+            w.__szellemek.push({
+              inert: n.inert,
+              rejtett: n.getAttribute('aria-hidden'),
+              idk: n.querySelectorAll('[id]').length + (n.id ? 1 : 0),
+              dokk: n.hasAttribute('data-cimke-dokk'),
+              szulo: n.parentElement === document.body ? 'body' : n.closest('[data-vilag-megallo]') ? 'megallo' : 'mas',
+              magas: n.getBoundingClientRect().height,
+              osztaly: n.className,
+              futo: n.getAnimations({ subtree: true }).filter((a) => a.effect instanceof KeyframeEffect && (a.effect.target !== n || a.effect.pseudoElement)).length,
+            })
           }
         }
         if (m.type === 'attributes' && m.attributeName === 'data-cimke' && m.target instanceof HTMLElement && m.target.getAttribute('data-cimke') === 'be' && !m.target.hasAttribute('data-szellem')) {
@@ -87,15 +104,19 @@ test('the label that leaves is an inert copy that goes by itself; the one that a
   await megalloba(page, 'bizonyitek')
   await expect.poll(() => page.evaluate(() => (window as unknown as { __szellemek: unknown[] }).__szellemek.length), { timeout: 30_000 }).toBeGreaterThan(0)
   const adat = await page.evaluate(() => {
-    const w = window as unknown as { __szellemek: { inert: boolean; rejtett: string | null; idk: number; dokk: boolean }[]; __erkezes: string[][] }
-    return { szellemek: w.__szellemek, erkezes: w.__erkezes }
+    const w = window as unknown as { __szellemek: Szellem[]; __erkezes: string[][]; __magas: number; __osztaly: string }
+    return { szellemek: w.__szellemek, erkezes: w.__erkezes, magas: w.__magas, osztaly: w.__osztaly }
   })
   for (const sz of adat.szellemek) {
     expect(sz.inert, 'the copy takes no focus and no click').toBe(true)
     expect(sz.rejtett).toBe('true')
     expect(sz.idk, 'no id twice in the page').toBe(0)
     expect(sz.dokk, 'it is the docked label that left').toBe(true)
+    expect(sz.szulo, "in the label's own stop: appended to <body> it sheds the rules written under the stop (the cards, the key, the small caps) and is 44 to 163 px lower").toBe('megallo')
+    expect(sz.futo, "nothing of its parts' own arrival replays in the copy (the stamp of the new-badge is a ::after with a 0.45 s delay: the copy left before it, so the badge was missing)").toBe(0)
+    if (sz.osztaly === adat.osztaly) expect(Math.abs(sz.magas - adat.magas), 'as tall as the label it copies').toBeLessThanOrEqual(2)
   }
+  expect(adat.szellemek.some((sz) => sz.osztaly === adat.osztaly), 'the copy of the label that was docked at the start was seen and measured').toBe(true)
   expect(adat.erkezes.flat(), 'the arriving label rises on the spring').toContain('vf-uveg-be')
   await expect(page.locator('[data-szellem]')).toHaveCount(0, { timeout: 10_000 })
   await expect(page.locator(CIMKE)).toHaveCount(1)
@@ -128,4 +149,34 @@ test('the theme turns as a circle from the Téma key and leaves nothing behind',
   const rest = await page.evaluate(() => ({ stil: document.documentElement.getAttribute('style') ?? '', fut: document.documentElement.hasAttribute('data-tema-atmenet') }))
   expect(rest.stil).not.toMatch(/--(tx|ty|tr)/)
   expect(rest.fut).toBe(false)
+})
+
+test('the open Téma menu is above the markers\' tags (the click lands in the menu), and only while it is open', async ({ page }) => {
+  await vilagNyit(page)
+  await megalloba(page, 'bizonyitek')
+  const z = (sel: string) => page.evaluate((s) => Number(getComputedStyle(document.querySelector(s)!).zIndex), sel)
+  const vaszon = '.vilag[data-hatter]'
+  const cimkek = '.vf-jelolok'
+  expect(await z('.page'), 'closed: the page and the tags\' layer share a level (the layer comes later and paints over)').toBe(await z(cimkek))
+  await page.locator('.vsav-tema').click()
+  await expect(page.locator('.vsav .tmenu:not([hidden])')).toBeVisible()
+  // A tag of our own, in the tags' layer, in the middle of the menu (where the real tags overlap it depends on the stop and the screen): a menu that is under the layer would lose the hit to it.
+  const talalat = await page.evaluate(() => {
+    const menu = document.querySelector('.vsav .tmenu:not([hidden])') as HTMLElement
+    const mb = menu.getBoundingClientRect()
+    const t = document.createElement('span')
+    t.className = 'vf-jelolo-cimke'
+    t.textContent = 'x'
+    t.style.cssText = `position:fixed;left:${mb.left + mb.width / 2 - 12}px;top:${mb.top + mb.height / 2 - 12}px;width:24px;height:24px;pointer-events:auto`
+    document.querySelector('.vf-jelolok')!.append(t)
+    const hit = document.elementFromPoint(mb.left + mb.width / 2, mb.top + mb.height / 2)
+    t.remove()
+    return hit !== null && menu.contains(hit)
+  })
+  expect(talalat, 'a click inside the open menu lands in the menu, not in a tag above it').toBe(true)
+  expect(await z('.page'), 'open: the bar (and its menu) is a level above the tags').toBeGreaterThan(await z(cimkek))
+  expect(await z(cimkek), 'the tags stay above the canvas: a z-index 0 on their layer would hide them behind it (the canvas comes later)').toBeGreaterThan(await z(vaszon))
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.vsav .tmenu')).toBeHidden()
+  expect(await z('.page'), 'closed again: back to the shared level').toBe(await z(cimkek))
 })
