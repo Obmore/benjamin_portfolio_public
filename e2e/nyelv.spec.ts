@@ -119,6 +119,13 @@ test.describe('the English pages', () => {
     expect(szoveg).not.toMatch(/\bFt\b|€|\bEUR\b/)
   })
 
+  test('the English packages foot says in which language the quote and the terms are; it keeps two paragraphs and the one link', async ({ page }) => {
+    await page.goto('/en/packages/')
+    await expect(page.locator('.cs-lab p')).toHaveCount(2)
+    await expect(page.locator('.cs-lab p').nth(1)).toContainText('I write quotes and correspond in English if you prefer; the terms are available in Hungarian only.')
+    await expect(page.locator('.cs-lab a')).toHaveCount(1)
+  })
+
   test('the English pages do not scroll sideways at the narrowest phone width', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     for (const ut of [...EN_PATHS, '/en/imprint/']) {
