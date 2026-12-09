@@ -9,6 +9,8 @@ import { OLDALAK as HU_OLDALAK, STATIKUS_OLDALAK as HU_STATIKUS } from '../src/c
 import { OLDALAK as EN_OLDALAK, STATIKUS_OLDALAK as EN_STATIKUS } from '../src/content/en/oldalak.ts'
 import { PAROK, angolElo, masikNyelv } from '../src/content/en/nyelvek.ts'
 import { ANGOL_ELES } from '../src/content/beallitasok.ts'
+import { CSOMAGOK_LAB as HU_LAB } from '../src/content/csomagok.ts'
+import { CSOMAGOK_LAB as EN_LAB } from '../src/content/en/csomagok.ts'
 
 const gyoker = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const olvas = (rel) => fs.readFileSync(path.join(gyoker, rel), 'utf8')
@@ -57,4 +59,11 @@ test('the language pair leads to the counterpart, to the other home page when th
   }
   assert.deepEqual(masikNyelv('/impresszum/', 'hu', true), { href: '/en/imprint/', azonos: true }, 'the imprint is approved')
   assert.deepEqual(masikNyelv('/aszf/', 'hu', true), ANGOL_ELES.fooldal ? { href: '/en/', azonos: false } : null, 'a page with no counterpart leads to the English home page, when that is approved; else nowhere')
+})
+
+test('the English packages foot ends with one sentence on the language of the quote and the terms; the Hungarian foot is unchanged', () => {
+  assert.equal(HU_LAB.fizetes.split('{aszf}').length, 2)
+  assert.equal(EN_LAB.fizetes.split('{aszf}').length, 2, 'the one link to the terms stays')
+  assert.match(EN_LAB.fizetes, /Details: \{aszf\}\. I write quotes and correspond in English if you prefer; the terms are available in Hungarian only\.$/)
+  assert.ok(!/Hungarian only/.test(HU_LAB.fizetes + HU_LAB.dij), 'the Hungarian page has no such sentence')
 })
