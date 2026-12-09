@@ -246,6 +246,78 @@ test('Menetrend markers: the five numbered steps and the exit on the world\'s li
   expect(await page.evaluate(() => document.getElementById('vilag-bizonyitek')!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-2)
 })
 
+test('Menetrend arrival from Kapcsolat at 1920 x 1080: the tags turn to the other side of their stems at most once, and that turn glides; at rest they keep their sides', async ({ page }) => {
+  // 2026-12-09, "Menetrend is kicsit flashelnek a kártyák": coming up from Kapcsolat the steps' tags stood right of their stems, and in the last moments before the camera stopped all six turned left at once
+  // in one frame (the mirrored layout, chosen afresh in every frame). Now the layout, once mirrored, stays, and the one turn slides in 120 ms. Every drawn frame is read after the page placed the tags.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await vilagNyit(page)
+  await page.evaluate(() => window.__vilagFooldal!.ugrik('kapcsolat'))
+  // at Kapcsolat, the camera at rest (two reads 300 ms apart agree), the Menetrend tags gone
+  let pElozo = -1
+  await expect
+    .poll(
+      async () => {
+        const p = await page.evaluate(() => (window.__vilagFooldal?.aktualis() === 'kapcsolat' ? (window.__vilagFooldal.vilag()?.allapot().p ?? -1) : -1))
+        const all = p > MEGALLO_P.bizalom + 0.1 && Math.abs(p - pElozo) < 1e-4
+        pElozo = p
+        return all
+      },
+      { timeout: 90_000, intervals: [300] },
+    )
+    .toBe(true)
+  await page.evaluate(() => {
+    const w = window as unknown as { __kockak: { id: string; o: string; csuszik: boolean }[][]; __fut: boolean }
+    w.__kockak = []
+    w.__fut = true
+    const kocka = (): void => {
+      setTimeout(() => {
+        w.__kockak.push(
+          [...document.querySelectorAll<HTMLElement>('.vf-jelolok:not([hidden]) .vf-jelolo:not([hidden])')]
+            .filter((j) => getComputedStyle(j.querySelector('.vf-jelolo-cimke')!).opacity === '1')
+            .map((j) => ({
+              id: j.dataset.munka ?? '',
+              o: j.dataset.oldal ?? '',
+              csuszik: j.querySelector('.vf-jelolo-cimke')!.getAnimations().some((a) => a.id === 'vf-oldalvaltas'),
+            })),
+        )
+        if (w.__fut) requestAnimationFrame(kocka)
+      }, 0)
+    }
+    requestAnimationFrame(kocka)
+  })
+  await bizalomhoz(page)
+  await reszek(page)
+  await page.waitForTimeout(1500)
+  const kockak = await page.evaluate(() => {
+    const w = window as unknown as { __kockak: { id: string; o: string; csuszik: boolean }[][]; __fut: boolean }
+    w.__fut = false
+    return w.__kockak
+  })
+  const lathato = kockak.filter((k) => k.length > 0)
+  expect(lathato.length, 'the tags were seen in several frames').toBeGreaterThan(3)
+  for (const id of RESZEK) {
+    let elozo: string | null = null
+    let fordulat = 0
+    for (const k of kockak) {
+      const j = k.find((x) => x.id === id)
+      if (!j) {
+        elozo = null
+        continue
+      }
+      if (elozo !== null && j.o !== elozo) {
+        fordulat++
+        // a step's tag turning sides is the layout turning; the exit's tags take their own side and are not mirrored
+        if (id.startsWith('lepes')) expect(j.csuszik, `${id}: the turn ${elozo} → ${j.o} glides`).toBe(true)
+      }
+      elozo = j.o
+    }
+    expect(fordulat, `${id}: turns at most once`).toBeLessThanOrEqual(1)
+  }
+  // at rest nothing turns any more
+  const vege = lathato.slice(-4)
+  for (const id of RESZEK) expect(new Set(vege.map((k) => k.find((x) => x.id === id)?.o ?? '-')).size, `${id} keeps its side at rest`).toBe(1)
+})
+
 test('Menetrend on the plain page (reduced motion, no world) at three widths: the steps are numbered down a thin line, the exit shows its two ways, the approved sentence is read once, and nothing runs sideways', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const w of [1280, 390, 320]) {

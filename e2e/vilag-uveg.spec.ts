@@ -145,7 +145,11 @@ test('the label that leaves is an inert copy that goes by itself; the one that a
   await expect(page.locator('[data-szellem]')).toHaveCount(0, { timeout: 10_000 })
   await expect(page.locator(CIMKE)).toHaveCount(1)
 
-  // back to the opening, which has no label: the last label leaves the same way (before, it had no copy and faded out at the bottom of the screen, over the opening's picture)
+  // back to the opening, which has no label: the last label leaves the same way (before, it had no copy and faded out at the bottom of the screen, over the opening's picture). From the stop next to it:
+  // a long jump straight from Bizonyíték may or may not dock Bemutatók on the way (CI's runner passed it without docking), so which label leaves last would be timing
+  await megalloba(page, 'bemutatok')
+  await expect(page.locator(`[data-vilag-megallo="bemutatok"] ${CIMKE}`)).toHaveCount(1, { timeout: 30_000 })
+  await expect(page.locator('[data-szellem]')).toHaveCount(0, { timeout: 10_000 })
   await page.evaluate(() => {
     ;(window as unknown as { __szellemek: Szellem[] }).__szellemek = []
   })
