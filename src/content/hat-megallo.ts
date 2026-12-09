@@ -162,7 +162,7 @@ export const BIZALOM = {
     { mikor: 'Az első rész átadása után', cim: 'Első rész, majd döntés', szoveg: DONTES_MONDAT },
   ] as readonly { mikor: string; cim: string; szoveg?: string }[],
   /**
-   * The exit after the last step (owner pick 2026-12-09, concept B "Menetrend kijárattal"): the line forks into the way on and the way out. The two words are Ú; the note under the way out is the approved
+   * The exit after the last step (owner pick 2026-12-09, concept B "Menetrend kijárattal"): the line forks into the way on and the way out. The two words are Ú, approved on 2026-12-09; the note under the way out is the approved
    * sentence of the last step, word for word (it is drawn in the world only; the plain page and the phone show it once, under the step).
    */
   kijarat: { tovabb: 'Folytatjuk', megall: 'Nem folytatja', jegyzet: DONTES_MONDAT },
