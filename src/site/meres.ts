@@ -13,7 +13,7 @@ export interface Jelzesek {
   doNotTrack?: string | null
   globalPrivacyControl?: boolean
 }
-export function kikapcsolt(nav: Jelzesek, win: Jelzesek): boolean {
+function kikapcsolt(nav: Jelzesek, win: Jelzesek): boolean {
   return nav.doNotTrack === '1' || win.doNotTrack === '1' || nav.globalPrivacyControl === true
 }
 

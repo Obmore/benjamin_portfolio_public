@@ -21,7 +21,7 @@ export interface Ctrl {
 }
 export interface RunOpt { kind?: TraceKind }
 /** Where the cable run meets the figure (page.ts placeRun): the plug's tail and pull axis in the run's box, the plug, the pull length, the figure's scale. */
-export interface RunGeo { tail: { x: number; y: number }; axis: { x: number; y: number }; plug: Loose | null; pull?: number; scale?: number }
+interface RunGeo { tail: { x: number; y: number }; axis: { x: number; y: number }; plug: Loose | null; pull?: number; scale?: number }
 /** The cable run (JL.run): the selected work's trace along the cable, ending in the plug. */
 export interface Run extends Comp {
   kind: TraceKind; p: number; T: Trace | null; old: null; a: Anim | null; override: number | null; seated: boolean; d: number

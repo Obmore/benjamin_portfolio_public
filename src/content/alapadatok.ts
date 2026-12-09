@@ -25,7 +25,7 @@ export const VALLALKOZO = {
 } as const
 
 /** The area line of the home page's type table, also drawn on the controller's nameplate: one source (no "távfelügyelet", 2026-11-18). */
-export const TERULET = 'adatgyűjtés, kommunikáció'
+const TERULET = 'adatgyűjtés, kommunikáció'
 
 /** The home page's type table, also engraved on the controller's nameplate: label and value, one source for both. */
 export const TIPUSTABLA = [

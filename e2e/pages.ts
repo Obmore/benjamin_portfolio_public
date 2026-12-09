@@ -9,8 +9,7 @@ const STATIKUS_OLDALAK = [...HU_STATIKUS, ...EN_STATIKUS]
 
 /** React pages as URL paths, both languages. */
 export const REGISTRY_PATHS: string[] = OLDALAK.map(o => o.utvonal)
-/** The Hungarian and the English React pages apart. */
-export const HU_PATHS: string[] = HU_OLDALAK.map(o => o.utvonal)
+/** The English React pages apart. */
 export const EN_PATHS: string[] = EN_OLDALAK.map(o => o.utvonal)
 /** Hand-written HTML pages, both languages. */
 export const STATIC_PAGES: string[] = STATIKUS_OLDALAK.map(o => o.utvonal)

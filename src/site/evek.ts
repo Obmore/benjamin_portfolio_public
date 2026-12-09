@@ -2,7 +2,7 @@
 // Pure data: no DOM, no pixel. The page lays the cells out (src/site/pages/Munkaim.tsx, munkaim.css) as a grid of equal cells after a fixed lead-in, so every edge is exact at any width and without a script.
 import type { Idoszak } from '../content/tapasztalat.ts'
 
-export interface Csatorna {
+interface Csatorna {
   /** The index of the cell where the channel goes high: its left edge is the rising edge. */
   kezd: number
   /** The index of the cell edge where the channel goes low again: one past the last cell of the period; for a running period it is the cell count, the "now" edge. */
