@@ -4,7 +4,7 @@ import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 // "B Rugó" (owner pick 2026-12-08): the glass on the world's cards and the springs of its transitions. What is tested is what the code decides, in computed styles and in the page's own records, never in
 // pixels or in frame times (SwiftShader proves neither): the label is glass (a blur, a 20 px radius, a translucent fill) and goes solid where the visitor asks for contrast; the label that leaves is a
 // copy that is inert, hidden from assistive technology, without ids, as tall as the label it copies (it sits in the label's own stop, not in <body>, where the inner rules do not reach it) and gone
-// after its exit; the label that arrives runs the spring; the theme turns as a circle from the Téma key and leaves nothing behind; the open Téma menu is above the markers' tags. One world load per
+// after its exit (and while it lives the markers are not built from its rows: they would double); the label that arrives runs the spring; the theme turns as a circle from the Téma key and leaves nothing behind; the open Téma menu is above the markers' tags. One world load per
 // test, Chromium on SwiftShader, the world admitted through the CI hook.
 test.describe.configure({ timeout: 600_000 })
 
@@ -179,4 +179,59 @@ test('the open Téma menu is above the markers\' tags (the click lands in the me
   await page.keyboard.press('Escape')
   await expect(page.locator('.vsav .tmenu')).toBeHidden()
   expect(await z('.page'), 'closed again: back to the shared level').toBe(await z(cimkek))
+})
+
+test('a label copy that is still leaving does not double the markers when the visitor comes back to its stop (Menetrend and Bizonyíték)', async ({ page }) => {
+  // The copy lives 170 ms (600 ms at most), too short to come back to a stop in a software-rendered world whose frames take 200 ms, so a timing test could pass by luck. Here the copy is kept alive by a
+  // `remove()` that leaves a copy alone while `__szellemTart` is set: the real path otherwise (the real leaving, the real copy, the real jump back). It holds the same rows as the label it copies.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __szellemTart: boolean }
+    w.__szellemTart = true
+    const eredeti = Element.prototype.remove
+    Element.prototype.remove = function (this: Element): void {
+      if (w.__szellemTart && this.hasAttribute('data-szellem')) return
+      eredeti.call(this)
+    }
+  })
+  await vilagNyit(page)
+  const MEGALLOK = [
+    ['bizalom', '.vf-folyamat li[data-munka]'],
+    ['bizonyitek', '.vf-bizonyitekok li[data-munka]'],
+  ] as const
+  for (const [id, sorok] of MEGALLOK) {
+    await megalloba(page, id)
+    const sajatSorok = () =>
+      page.evaluate(([i, s]) => [...document.querySelectorAll(`[data-vilag-megallo="${i}"] ${s}`)].filter((e) => !e.closest('[data-szellem]')).length, [id, sorok] as const)
+    const masolatSorok = () => page.evaluate(([i, s]) => document.querySelectorAll(`[data-vilag-megallo="${i}"] [data-szellem] ${s}`).length, [id, sorok] as const)
+    const sorok0 = await sajatSorok()
+    expect(sorok0, `${id}: the stop has its rows`).toBeGreaterThan(0)
+    await expect(page.locator('.vf-jelolo'), `${id}: one marker for each row at first`).toHaveCount(sorok0, { timeout: 30_000 })
+    expect(await masolatSorok(), `${id}: no copy yet`).toBe(0)
+
+    // leave to a stop without markers: the markers go, and a copy of this stop's label stays behind in the stop, with the rows in it
+    await megalloba(page, 'bemutatok')
+    await expect.poll(masolatSorok, { timeout: 30_000, message: `${id}: the leaving label's copy is in its stop and holds the rows` }).toBeGreaterThanOrEqual(sorok0)
+    await expect(page.locator('.vf-jelolo')).toHaveCount(0, { timeout: 30_000 })
+
+    // come back while the copy is still there: the markers are built from the label's rows, not from the copy's
+    await megalloba(page, id)
+    await expect(page.locator('.vf-jelolo').first(), `${id}: the markers are built again`).toBeAttached({ timeout: 30_000 })
+    expect(await masolatSorok(), `${id}: the copy is still there when the markers are built (else this proves nothing)`).toBeGreaterThanOrEqual(sorok0)
+    const adat = await page.evaluate(() => ({
+      db: document.querySelectorAll('.vf-jelolo').length,
+      idk: [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].map((e) => e.dataset.munka ?? ''),
+      szamok: [...document.querySelectorAll<HTMLElement>('.vf-jelolo-gyuru[data-szam]')].map((e) => e.dataset.szam),
+    }))
+    expect(adat.db, `${id}: one marker for each row of the label, not one more for each row of the copy`).toBe(sorok0)
+    expect(new Set(adat.idk).size, `${id}: no marker twice`).toBe(adat.idk.length)
+    if (id === 'bizalom') expect(adat.szamok, 'the rings of the steps are numbered 1 to 5').toEqual(['1', '2', '3', '4', '5'])
+
+    // let the held copies go before the next stop
+    await page.evaluate(() => {
+      ;(window as unknown as { __szellemTart: boolean }).__szellemTart = false
+      document.querySelectorAll('[data-szellem]').forEach((e) => e.remove())
+      ;(window as unknown as { __szellemTart: boolean }).__szellemTart = true
+    })
+    await expect(page.locator('[data-szellem]')).toHaveCount(0)
+  }
 })

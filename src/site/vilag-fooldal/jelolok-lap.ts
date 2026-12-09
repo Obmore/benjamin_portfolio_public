@@ -41,6 +41,11 @@ const MEGALLOK: Readonly<Record<string, Megallo>> = {
   bizalom: { id: 'bizalom', sorok: '.vf-folyamat li[data-munka]', blokk: '.vf-folyamat', fajta: '.vf-cimke-szo', nev: 'strong', link: false, sorrend: null, jegyzet: '.vf-jegyzet', mindig: true, valto: true, szamoz: true },
 }
 const celSel = (m: Megallo, resz: string): string => `[data-vilag-megallo="${m.id}"] ${resz}`
+/**
+ * The stop's own rows and blocks, never those of the copy of the label that is leaving (uveg-lap.ts puts it in the same stop, right after the label, for its 170 ms: it holds the same rows). A marker built
+ * from a copy's row would double the markers (7 became 14, the rings numbered 6 to 12) until the next stop change, and would point at a row that is gone when the copy goes.
+ */
+const sajat = (el: Element): boolean => el.closest('[data-szellem]') === null
 /** A marker stays this far (CSS px) inside the free area's edges. */
 const BELUL = 12
 /** The least gap (CSS px) between two tags, and between a tag and another marker's ring. */
@@ -130,7 +135,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     gyoker.toggleAttribute('data-emelt', uj !== null)
     kerj()
     if (megallo?.blokk) {
-      document.querySelectorAll<HTMLElement>(celSel(megallo, megallo.blokk)).forEach((t) => t.toggleAttribute('data-emel', uj !== null && jelolok.some((j) => uj.includes(j.id) && t.contains(j.sor))))
+      Array.from(document.querySelectorAll<HTMLElement>(celSel(megallo, megallo.blokk))).filter(sajat).forEach((t) => t.toggleAttribute('data-emel', uj !== null && jelolok.some((j) => uj.includes(j.id) && t.contains(j.sor))))
     }
     kuld()
   }
@@ -149,7 +154,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
   const epit = (): void => {
     if (jelolok.length > 0 || !megallo) return
     const m = megallo
-    document.querySelectorAll<HTMLElement>(celSel(m, m.sorok)).forEach((sor) => {
+    Array.from(document.querySelectorAll<HTMLElement>(celSel(m, m.sorok))).filter(sajat).forEach((sor) => {
       const id = sor.dataset.munka
       const link = m.link ? sor.querySelector<HTMLElement>('a') : null
       if (!id || (m.link && !link)) return
