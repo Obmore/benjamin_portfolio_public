@@ -81,7 +81,8 @@ async function ide(page: Page, y: number): Promise<number> {
 const latszik = (page: Page): Promise<boolean> =>
   page.evaluate(() => {
     const g = document.querySelector<HTMLElement>('body > .vf-jelolok')
-    return !!g && !g.hidden && [...g.querySelectorAll<HTMLElement>('.vf-jelolo')].some((e) => !e.hidden)
+    // `data-mozog`: the camera is on its way and the layer is out of sight (it stays in the page)
+    return !!g && !g.hidden && !g.hasAttribute('data-mozog') && [...g.querySelectorAll<HTMLElement>('.vf-jelolo')].some((e) => !e.hidden)
   })
 
 /** Starts the frame log: one entry per animation frame until `naplo` is read. */
@@ -99,7 +100,7 @@ const naploIndit = (page: Page): Promise<void> =>
       const f = window.__vilagFooldal
       const a = f?.vilag()?.allapot()
       const g = document.querySelector<HTMLElement>('body > .vf-jelolok')
-      const lathatok = g && !g.hidden ? [...g.querySelectorAll<HTMLElement>('.vf-jelolo')].filter((e) => !e.hidden) : []
+      const lathatok = g && !g.hidden && !g.hasAttribute('data-mozog') ? [...g.querySelectorAll<HTMLElement>('.vf-jelolo')].filter((e) => !e.hidden) : []
       const cimke = document.querySelector('.vf-cimke[data-cimke="be"]:not([data-szellem])')
       if (a && f)
         w.__erkezesNaplo.push({

@@ -131,6 +131,13 @@ export function aktualisMegallo(y: number, h: readonly Horgony[]): MegalloId {
 export const ERKEZES = { be: 0.15, ki: 0.2 } as const
 
 /**
+ * When the camera counts as resting for the markers (jelolok-lap.ts): the world has handed over no moved box for `kepkocka` frames of the page and `ms` milliseconds. The markers are placed once per
+ * rest and stay where they are until the camera moves again (owner 2026-12-09: "a munkák részen a zászlók bugosak még mindig, össze vissza jelennek meg"); between two rests they are out of sight.
+ * Both a count and a time: a software-rendered world can take 0.2 s for one frame, and the page's frames run on beside it, so three frames alone could fall inside one of the world's.
+ */
+export const NYUGALOM = { kepkocka: 3, ms: 180 } as const
+
+/**
  * Whether the camera at route position `p` (the world's eased camera, not the scroll's target: the camera trails a fast scroll and a jump by up to a second) is at stop `id`: within `ERKEZES` of
  * the way to the previous stop before it, of the way to the next one after it. `eddig`: it was there a moment ago (the wider `ki` applies). A stop with no neighbour on a side has no room on that side.
  */

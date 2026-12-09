@@ -13,6 +13,7 @@ import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
 import type { TargyHely, TargyReszlet } from '../../vilag/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
+import { NYUGALOM } from './utvonal.ts'
 
 /** What a stop with markers is made of: its rows in the label and what its markers say. `munka` of a row is the id of the world's part (`TargyReszlet.id`) it stands for. */
 interface Megallo {
@@ -53,6 +54,10 @@ const sajat = (el: Element): boolean => el.closest('[data-szellem]') === null
 const BELUL = 12
 /** The least gap (CSS px) between two tags, and between a tag and another marker's ring. */
 const RES = 6
+/** How far (CSS px) a screen may drift after the layout was placed (the camera's easing ends in sub-pixel steps) before the layout counts as moved. */
+const HELYBEN = 2
+/** A change of the camera's place (route share) smaller than this is the world's rounding (it hands its place over to 1e-4), not motion. */
+const KAMERA_NYUGSZIK = 5e-5
 
 export interface JeloloReteg {
   /** The world's latest object boxes (the stop's screens are in `reszek`) and its camera's place on the route in the same frame. */
@@ -73,16 +78,13 @@ interface Jelolo {
   /** The tag's size (CSS px), measured when it is built and after a resize: it decides which side of the stem the tag stands on. */
   w: number
   h: number
-  /** Where the ring stands in the viewport (CSS px) and the side the tag would take if nothing were in its way (see `helyez`); `szelen`: the ring waits at the picture's edge. */
+  /** Where the ring stands in the viewport (CSS px) and the side its tag would take if nothing were in its way (see `elrendez`). */
   x: number
   y: number
   pref: string
-  /** How far (CSS px) the tag stands beyond its usual distance from the ring, along the stem: only when no side of the ring has a free place for it (see `helyez`). */
-  dy: number
+  /** The ring stands on its screen (`lathato`), or at the picture's edge because the screen is out of it (`szelen`: it shows only while its work is pointed at or of the open block). */
+  lathato: boolean
   szelen: boolean
-  /** The side and the distance the lit tag stood on last time (null: the tag is not lit, or just arrived). A tag keeps its side while that side is still free (see `helyez`): the camera moves the rings all the time, and picking the best side afresh in every frame made two tags swap places four to six times in half a second. */
-  elozo: string | null
-  elozoDy: number
   /** The tag stands below the ring (a stop whose tags alternate: `Megallo.valto`), and the least distance (CSS px) it keeps beyond its usual one, which clears the node's own tick under the ring. */
   lent: boolean
   dy0: number
@@ -105,8 +107,6 @@ const metszi = (a: Dob, b: Dob): boolean => a.x0 < b.x1 + RES && b.x0 < a.x1 + R
 export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott: (id: string, p: number, eddig: boolean) => boolean): JeloloReteg {
   const ac = new AbortController()
   const { signal } = ac
-  // the gliding of a tag that changes sides is motion: it runs where motion is allowed, and under reduced motion the tag simply stands on its new side
-  const mozoghat = window.matchMedia('(prefers-reduced-motion: no-preference)')
   const gyoker = document.createElement('div')
   gyoker.className = 'vf-jelolok'
   gyoker.setAttribute('aria-hidden', 'true')
@@ -126,6 +126,16 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   /** The camera's place on the route the world handed over last (null: none yet), and whether it was at the stop then. */
   let kamera: number | null = null
   let erkezett = false
+  /** The layout of this rest is fixed for these free area, bar and type (`elrendez`); null: none yet, or the camera has moved since. */
+  let rogzitett: string | null = null
+  /** The rest watch (`nyugalomFigyel`): its frame, and the frames and the time since the world last handed boxes over. */
+  let figyelo: number | null = null
+  let mozgasKocka = 0
+  let mozgasIdo = 0
+  /** The stop's parts as the world handed them over last (each one's anchor in whole px and whether the camera is at it), and where they stood when the layout was placed. */
+  let utolsoSig = ''
+  let utolsoP: number | null = null
+  let rogzitettHely = new Map<string, { x: number; y: number; fokusz: boolean }>()
 
   /** Sends the screens the page points at to the world (none: every screen back to full light). */
   const kuld = (): void => {
@@ -169,7 +179,8 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     Array.from(document.querySelectorAll<HTMLElement>(celSel(m, m.sorok))).filter(sajat).forEach((sor) => {
       const id = sor.dataset.munka
       const link = m.link ? sor.querySelector<HTMLElement>('a') : null
-      if (!id || (m.link && !link)) return
+      // one marker per work: a second row with the same id (whatever its source) never makes a second ring
+      if (!id || (m.link && !link) || jelolok.some((j) => j.id === id)) return
       const fajta = sor.querySelector(m.fajta)?.textContent?.trim() ?? ''
       const nev = sor.querySelector(m.nev)?.textContent?.trim() ?? ''
       const jegyzet = m.jegyzet ? (sor.querySelector(m.jegyzet)?.textContent?.trim() ?? '') : ''
@@ -207,7 +218,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       gyoker.append(el)
       // a stop whose tags alternate: the steps one up, one down in turn; the exit's way on stands up, its way out down
       const lent = m.valto && (sor.dataset.vege ? sor.dataset.vege === 'megall' : jelolok.length % 2 === 1)
-      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', dy: 0, szelen: false, lent, dy0: 0, elozo: null, elozoDy: 0 })
+      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', lathato: false, szelen: false, lent, dy0: 0 })
     })
     nyitottFrissit()
   }
@@ -240,41 +251,69 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   /** The place of part `id` in the object's order (left to right): the stop's own list, else the rows' order. */
   const sorrendben = (id: string): number => (megallo?.sorrend ? megallo.sorrend.indexOf(id) : jelolok.findIndex((j) => j.id === id))
 
-  /** Whether a marker's tag is lit now: the screen the camera is at, a work the visitor points at, a work of the open block; while some are pointed at, only those. */
-  const cimkeLatszik = (j: Jelolo): boolean => {
-    const pontoz = emelt?.includes(j.id) ?? false
-    if (j.el.hidden || (emelt !== null && !pontoz)) return false
-    return pontoz || j.el.hasAttribute('data-fokusz') || j.el.hasAttribute('data-nyitott')
+  /**
+   * Whether the camera rests: no new boxes from the world for `NYUGALOM.kepkocka` of the layer's frames and `NYUGALOM.ms` (the world hands boxes over only when one moved by a whole pixel, or the
+   * camera's place changed: so any hand-over is motion). Both, because a software-rendered world draws a frame in up to 0.2 s, and a frame count alone would call a gap between two of its frames a rest.
+   */
+  const nyugszik = (): boolean => figyelo === null
+  /** Watches for the rest after the last hand-over (one loop of frames at a time), then places the markers. */
+  const nyugalomFigyel = (): void => {
+    mozgasKocka = 0
+    mozgasIdo = performance.now()
+    if (figyelo !== null) return
+    const lep = (): void => {
+      mozgasKocka++
+      if (mozgasKocka >= NYUGALOM.kepkocka && performance.now() - mozgasIdo >= NYUGALOM.ms) {
+        figyelo = null
+        kerj()
+        return
+      }
+      figyelo = requestAnimationFrame(lep)
+    }
+    figyelo = requestAnimationFrame(lep)
   }
 
-  const helyez = (): void => {
-    raf = null
-    erkezett = megallo !== null && kamera !== null && ott(megallo.id, kamera, erkezett)
-    const aktiv = megallo !== null && reszek.length > 0 && erkezett
-    gyoker.hidden = !aktiv
-    if (!aktiv) return
-    epit()
-    if (!mert) {
-      meret()
-      mert = true
+  const reszekSig = (): string => reszek.map((r) => `${r.id}${r.fokusz ? '*' : ''}${r.horgony ? `${Math.round(r.horgony.x)},${Math.round(r.horgony.y)}` : '-'}`).join(';')
+  /** Every part of the stop is where it was when the layout was placed (within `HELYBEN` px, the same one at the camera): the layout still stands on the screens. */
+  const helybenMarad = (): boolean =>
+    reszek.length === rogzitettHely.size &&
+    reszek.every((r) => {
+      const v = rogzitettHely.get(r.id)
+      if (!v || v.fokusz !== r.fokusz) return false
+      if (!r.horgony) return Number.isNaN(v.x)
+      return Math.abs(r.horgony.x - v.x) <= HELYBEN && Math.abs(r.horgony.y - v.y) <= HELYBEN
+    })
+
+  /** Which markers show of the fixed layout: every marker on its screen, and an edge marker (its screen is out of the picture) while its work is pointed at or of the open block. Never moves one. */
+  const lathatosag = (): void => {
+    for (const j of jelolok) {
+      const szelenLatszik = j.szelen && ((emelt?.includes(j.id) ?? false) || j.el.hasAttribute('data-nyitott'))
+      j.el.hidden = !(j.lathato || szelenLatszik)
     }
-    const sz = szabad() ?? { x0: 0, y0: 0, x1: document.documentElement.clientWidth, y1: window.innerHeight }
-    const felso = Math.max(sz.y0, fent())
+  }
+
+  /**
+   * The layout, worked out ONCE for a rest of the camera at the stop (owner 2026-12-09, "a munkák részen a zászlók bugosak még mindig, össze vissza jelennek meg"): every ring, every tag's side and every
+   * edge marker's place, for every marker of the stop, lit or not, so that pointing at a work, opening an area or the keyboard's focus only shows or hides a marker or a tag and never moves another.
+   * Nothing is placed again until the camera moves (the layer goes out at once) and rests again, or the free area, the bar or the type changes. Before, the layer placed every marker in every frame of
+   * the camera's way: the rings slid with the screens, the tags chose their sides afresh (or glided between them), and the edge markers stacked at the picture's edge as the screens left it.
+   */
+  const elrendez = (sz: Doboz, felso: number): void => {
+    rogzitettHely = new Map(reszek.map((r) => [r.id, { x: r.horgony?.x ?? Number.NaN, y: r.horgony?.y ?? Number.NaN, fokusz: r.fokusz }]))
     const gyuru = 0.9 * em
     const tav = 2.5 * em
+    const lepes = Math.ceil(2 * gyuru + RES)
     for (const j of jelolok) {
       const r = reszek.find((x) => x.id === j.id)
       const h = r?.horgony
       // the ring (0.9 em) may reach to the free area's right edge, where the chapter rail's room begins; the left edge is the label's, the top the control bar's
-      const lathato = !!r && !!h && h.x >= sz.x0 + BELUL && h.x <= sz.x1 && h.y >= felso + BELUL && h.y <= sz.y1 - BELUL
-      // a work pointed at (or of the open block) whose screen is out of the picture (under the label, past the edge, behind the camera) gets its marker at the free area's edge, on the side its screen
-      // is on, so the pointing still shows where it is (the station's order says the side when the world has no box for it)
-      const szelen = !lathato && ((emelt?.includes(j.id) ?? false) || j.el.hasAttribute('data-nyitott'))
-      j.el.hidden = !lathato && !szelen
-      if (!j.el.hidden && j.w === 0) meretEgy(j)
-      j.el.toggleAttribute('data-fokusz', !!r && lathato && r.fokusz)
-      j.szelen = szelen
-      if (szelen) {
+      j.lathato = !!r && !!h && h.x >= sz.x0 + BELUL && h.x <= sz.x1 && h.y >= felso + BELUL && h.y <= sz.y1 - BELUL
+      // a work whose screen is out of the picture (under the label, past the edge, behind the camera) has its marker at the free area's edge, on the side its screen is on: it shows while the work is
+      // pointed at or of the open block, so the pointing still shows where it is (the station's order says the side when the world has no box for it)
+      j.szelen = !j.lathato
+      j.el.toggleAttribute('data-fokusz', !!r && j.lathato && r.fokusz)
+      if (j.w === 0 && !j.el.hidden) meretEgy(j)
+      if (j.szelen) {
         const fok = reszek.find((x) => x.fokusz)
         const balra = h ? h.x < sz.x0 + BELUL : fok ? sorrendben(j.id) < fok.i : true
         j.x = Math.round(balra ? sz.x0 + BELUL + em : sz.x1 - BELUL - em)
@@ -284,33 +323,39 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
         j.el.dataset.szelen = balra ? 'b' : 'j'
       } else {
         delete j.el.dataset.szelen
-        if (!lathato || !r || !h) continue
+        if (!r || !h) continue
         // the tag stands up and to the right of its ring (the screen's top edge); where the right has no room it stands to the left, where the top has none it hangs below
         j.x = Math.round(h.x)
         j.y = Math.round(h.y)
         j.pref = `${h.x + j.w + BELUL <= sz.x1 ? 'j' : 'b'}${j.lent || h.y - j.h - tav < felso + BELUL ? 'l' : 'f'}`
         // a tag below the ring starts under the node's own tick (the box's bottom), not on the line
-        j.dy0 = j.lent && r ? Math.max(0, Math.round(r.doboz.y1 - h.y + 0.6 * em - tav)) : 0
+        j.dy0 = j.lent ? Math.max(0, Math.round(r.doboz.y1 - h.y + 0.6 * em - tav)) : 0
       }
     }
-    // Edge markers keep clear of the rings that are at a screen's place (they stand at the picture's edge at the height of the screen they stand for, where its neighbour's ring may be) by going up, and they
-    // stand apart on one side (their rings are not at a screen's place, so nothing else keeps them apart).
-    const sajatok = jelolok.filter((j) => !j.el.hidden && !j.szelen)
-    const lepes = Math.ceil(2 * gyuru + RES)
-    for (const j of jelolok.filter((x) => !x.el.hidden && x.szelen)) {
-      for (let i = 0; i < 3 && sajatok.some((o) => Math.abs(o.x - j.x) < 2 * gyuru + RES && Math.abs(o.y - j.y) < 2 * gyuru + RES) && j.y - lepes >= felso + BELUL + em; i++) j.y -= lepes
+    // Edge markers: one ring never on another. Each takes the free place nearest its screen's height on its side (in the object's order), searching up and down by one ring's step, clear of every ring at
+    // a screen's place and of the edge rings placed before it (the one in front of the picture's edge could be a screen's own ring: a filled ring and a hollow one stood side by side there).
+    const helyben = jelolok.filter((j) => j.lathato)
+    const foglaltGyuruk: { x: number; y: number }[] = helyben.map((j) => ({ x: j.x, y: j.y }))
+    const utkozik = (x: number, y: number): boolean => foglaltGyuruk.some((o) => Math.abs(o.x - x) < 2 * gyuru + RES && Math.abs(o.y - y) < 2 * gyuru + RES)
+    const yMin = Math.round(felso + BELUL + em)
+    const yMax = Math.round(sz.y1 - BELUL - em)
+    for (const j of jelolok.filter((x) => x.szelen).sort((p, q) => sorrendben(p.id) - sorrendben(q.id))) {
+      let y = j.y
+      for (let k = 1; k <= 40 && utkozik(j.x, y); k++) {
+        const fel = j.y - Math.ceil(k / 2) * lepes
+        const le = j.y + Math.ceil(k / 2) * lepes
+        const c = k % 2 === 1 ? fel : le
+        if (c >= yMin && c <= yMax) y = c
+      }
+      j.y = y
+      foglaltGyuruk.push({ x: j.x, y: j.y })
     }
-    for (const kant of ['b', 'j']) {
-      // markers within one step of each other (their rings would touch) keep the object's own order, not the pixel's: two screens on one horizon line differ by a pixel or two, and sorting by that swapped them in every other frame
-      const sor = jelolok.filter((j) => !j.el.hidden && j.szelen && j.el.dataset.szelen === kant).sort((p, q) => (Math.abs(p.y - q.y) < lepes ? sorrendben(p.id) - sorrendben(q.id) : p.y - q.y))
-      for (let i = 1; i < sor.length; i++) sor[i]!.y = Math.min(Math.round(sz.y1 - BELUL - em), Math.max(sor[i]!.y, sor[i - 1]!.y + lepes))
-    }
-    // The tags: every ring is in the way of every tag, and the tags that are lit keep clear of each other. A tag takes its side if it is free and inside the free area, else the opposite one above/below,
-    // the other side, or both turned (an edge marker's side is fixed: it stands inward). If no side is free the tag moves out along its stem, a third of a tag's height at a time (the stem grows with it), up to
-    // three heights, in the order of the sides; if even that finds no place it takes the side where it covers least, so a tag is never left on top of another by default. A stop whose tags alternate (`Megallo.valto`:
-    // a line of steps and its exit) has a second layout, the steps' tags left of their stems instead of right; it is tried when the first leaves a tag with no free place (a crowded line, a narrow screen).
-    const lathatok = jelolok.filter((j) => !j.el.hidden)
-    const gyurukDoboz: Dob[] = lathatok.map((j) => ({ x0: j.x - gyuru, y0: j.y - gyuru, x1: j.x + gyuru, y1: j.y + gyuru }))
+    // The tags: every ring is in the way of every tag, and the tags keep clear of each other. A tag takes its side if it is free and inside the free area, else the opposite one above/below, the other
+    // side, or both turned (an edge marker's side is fixed: it stands inward). If no side is free the tag moves out along its stem, a third of a tag's height at a time (the stem grows with it), up to
+    // three heights, in the order of the sides; if even that finds no place it takes the side where it covers least. The tags that are lit at the rest go first (the open block's, then the camera's
+    // screen), then the ones a pointing may light; so a pointing never moves a lit tag. A stop whose tags alternate (`Megallo.valto`: a line of steps and its exit) has a second layout, the steps' tags
+    // left of their stems instead of right; it is tried when the first leaves a tag with no free place (a crowded line, a narrow screen).
+    const gyurukDoboz: Dob[] = jelolok.map((j) => ({ x0: j.x - gyuru, y0: j.y - gyuru, x1: j.x + gyuru, y1: j.y + gyuru }))
     let foglalt: Dob[] = gyurukDoboz
     const dobozOldal = (j: Jelolo, o: string, dy = 0): Dob => {
       const x0 = o[0] === 'j' ? j.x - 1 : j.x + 1 - j.w
@@ -322,41 +367,40 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       o[1] === 'f' ? { x0: j.x, y0: j.y - tav - dy, x1: j.x, y1: j.y - gyuru - RES - 1 } : { x0: j.x, y0: j.y + gyuru + RES + 1, x1: j.x, y1: j.y + tav + dy }
     const forditV = (o: string): string => `${o[0]}${o[1] === 'f' ? 'l' : 'f'}`
     const forditH = (o: string): string => `${o[0] === 'j' ? 'b' : 'j'}${o[1]}`
-    const fontos = (j: Jelolo): number => ((emelt?.includes(j.id) ?? false) ? 0 : j.el.hasAttribute('data-fokusz') ? 1 : 2)
+    const nyitott = (j: Jelolo): boolean => j.el.hasAttribute('data-nyitott')
+    const fontos = (j: Jelolo): number => (j.lathato ? (nyitott(j) ? 0 : j.el.hasAttribute('data-fokusz') ? 1 : 3) : nyitott(j) ? 2 : 4)
     const rendben = (d: Dob): boolean => d.x0 >= sz.x0 && d.x1 <= sz.x1 && d.y0 >= felso + BELUL && d.y1 <= sz.y1 - BELUL
     const szabad2 = (d: Dob, szal: Dob): boolean => rendben(d) && !foglalt.some((f) => metszi(d, f)) && !foglalt.some((f) => metszi(szal, f))
     const takar = (d: Dob): number => foglalt.reduce((o, f) => o + Math.max(0, Math.min(d.x1, f.x1) - Math.max(d.x0, f.x0)) * Math.max(0, Math.min(d.y1, f.y1) - Math.max(d.y0, f.y0)), 0)
-    const kiosztando = [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))
-    const alap = new Map(kiosztando.map((j) => [j, j.pref]))
+    // the order is the priority, then the object's order: the same rest gives the same layout, whatever the visitor points at
+    const kiosztando = [...jelolok].sort((p, q) => fontos(p) - fontos(q) || sorrendben(p.id) - sorrendben(q.id))
     /** A step's marker: its tag has the mirrored layout (a marker of a stop that alternates, but not the exit's). */
     const tukrozheto = (j: Jelolo): boolean => (megallo?.valto ?? false) && !j.szelen && !j.el.dataset.vege
-    /** The camera moves every ring in every frame, and choosing the best side afresh each time made two tags swap places four to six times in half a second: on the stops that do not alternate a tag keeps its side while it is free. */
-    const tapad = !(megallo?.valto ?? false)
-    /** One try at every lit tag's place, in the order of `fontos`; `tukor`: the steps' tags stand left of their stems. Returns the places, how many tags found none free, and how far the tags moved out along their stems in all. */
-    const proba = (tukor: boolean): { hely: Map<Jelolo, { o: string; dy: number }>; nincs: number; ut: number } => {
+    /** One try at every tag's place, in the order above; `tukor`: the steps' tags stand left of their stems. Returns the places, how many lit tags found none free, how many tags in all, and how far the tags moved out along their stems. */
+    const proba = (tukor: boolean): { hely: Map<Jelolo, { o: string; dy: number }>; nincs: number; nincsMind: number; ut: number } => {
       foglalt = [...gyurukDoboz]
       const hely = new Map<Jelolo, { o: string; dy: number }>()
       let nincs = 0
+      let nincsMind = 0
       let ut = 0
       for (const j of kiosztando) {
-        const pref = tukor && tukrozheto(j) ? forditH(alap.get(j)!) : alap.get(j)!
+        const pref = tukor && tukrozheto(j) ? forditH(j.pref) : j.pref
         const sorrend = j.szelen ? [pref, forditV(pref)] : [pref, forditV(pref), forditH(pref), forditH(forditV(pref))]
-        // the side the tag stood on last time goes first: it stays while it is free and inside, and only a blocked tag moves (a stop whose tags alternate has its own two layouts, which decide the sides: no stickiness there)
-        const jeloltek = tapad && j.elozo !== null && sorrend.includes(j.elozo) ? [j.elozo, ...sorrend.filter((c) => c !== j.elozo)] : sorrend
         let jo: { o: string; dy: number } | null = null
         // the distance along the stem: a tag below the ring keeps its `dy0` (clear of the node's tick) on top of the steps outward, a third of a tag's height at a time (up to three heights: the tag stands at the nearest free place)
         const lepes3 = Math.ceil((j.h + RES) / 3)
         const dyKi = (c: string, k: number): number => (c[1] === 'l' ? j.dy0 : 0) + k * lepes3
         for (let k = 0; k <= 9 && !jo; k++) {
-          const o = jeloltek.find((c) => szabad2(dobozOldal(j, c, dyKi(c, k)), szalDoboz(j, c, dyKi(c, k))))
+          const o = sorrend.find((c) => szabad2(dobozOldal(j, c, dyKi(c, k)), szalDoboz(j, c, dyKi(c, k))))
           if (o) jo = { o, dy: dyKi(o, k) }
         }
         if (!jo) {
           // nowhere free: the side where it covers least (the first on a tie)
-          nincs++
+          nincsMind++
+          if (fontos(j) <= 2) nincs++
           let legjobb = pref
           let legkevesebb = Infinity
-          for (const c of jeloltek) {
+          for (const c of sorrend) {
             const t = takar(dobozOldal(j, c, dyKi(c, 0))) + (rendben(dobozOldal(j, c, dyKi(c, 0))) ? 0 : 1e6)
             if (t < legkevesebb) {
               legkevesebb = t
@@ -369,41 +413,58 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
         hely.set(j, jo)
         foglalt.push(dobozOldal(j, jo.o, jo.dy))
       }
-      return { hely, nincs, ut }
+      return { hely, nincs, nincsMind, ut }
     }
     let valasztott = proba(false)
-    if (valasztott.nincs > 0 && kiosztando.some(tukrozheto)) {
+    if (valasztott.nincsMind > 0 && kiosztando.some(tukrozheto)) {
       const tukor = proba(true)
-      if (tukor.nincs < valasztott.nincs || (tukor.nincs === valasztott.nincs && tukor.ut < valasztott.ut)) valasztott = tukor
+      const jobb = tukor.nincs < valasztott.nincs || (tukor.nincs === valasztott.nincs && (tukor.nincsMind < valasztott.nincsMind || (tukor.nincsMind === valasztott.nincsMind && tukor.ut < valasztott.ut)))
+      if (jobb) valasztott = tukor
     }
-    const csuszasok = new Map<Jelolo, { dx: number; dy: number }>()
-    for (const j of jelolok) if (!valasztott.hely.has(j)) j.elozo = null
-    for (const [j, jo] of valasztott.hely) {
-      // a tag that has to change sides (or step out along its stem) glides from where it stood to where it goes in 120 ms, so the one change that cannot be avoided is not a jump; only from a place inside
-      // the free area: where the ring itself jumped (its screen left the picture and the marker went to the edge) the old side at the new ring is a place the tag never stood on, and at the left edge it
-      // lay over the docked label for the first frames of the glide
-      if (tapad && j.elozo !== null) {
-        const regi = dobozOldal(j, j.elozo, j.elozoDy)
-        const uj = dobozOldal(j, jo.o, jo.dy)
-        if (rendben(regi) && (Math.abs(regi.x0 - uj.x0) > 0.5 || Math.abs(regi.y0 - uj.y0) > 0.5)) csuszasok.set(j, { dx: regi.x0 - uj.x0, dy: regi.y0 - uj.y0 })
-      }
-      j.pref = jo.o
-      j.dy = jo.dy
-      j.elozo = jo.o
-      j.elozoDy = jo.dy
-    }
-    for (const j of lathatok) {
+    for (const j of jelolok) {
+      const jo = valasztott.hely.get(j)
+      if (!jo) continue
       j.el.style.transform = `translate(${j.x}px, ${j.y}px)`
-      j.el.dataset.oldal = j.pref
-      if (j.dy > 0) j.el.style.setProperty('--vf-tavolsag', `${j.dy}px`)
+      j.el.dataset.oldal = jo.o
+      if (jo.dy > 0) j.el.style.setProperty('--vf-tavolsag', `${jo.dy}px`)
       else j.el.style.removeProperty('--vf-tavolsag')
-      const cs = csuszasok.get(j)
-      const cimke = cs ? j.el.querySelector('.vf-jelolo-cimke') : null
-      if (cs && cimke?.animate && mozoghat.matches) {
-        for (const a of cimke.getAnimations()) if (a.id === 'vf-oldalvaltas') a.cancel()
-        cimke.animate([{ translate: `${Math.round(cs.dx)}px ${Math.round(cs.dy)}px` }, { translate: '0px 0px' }], { duration: 120, easing: 'linear', id: 'vf-oldalvaltas' })
-      }
     }
+  }
+
+  const helyez = (): void => {
+    raf = null
+    erkezett = megallo !== null && kamera !== null && ott(megallo.id, kamera, erkezett)
+    const aktiv = megallo !== null && reszek.length > 0 && erkezett
+    if (!aktiv) {
+      gyoker.hidden = true
+      rogzitett = null
+      return
+    }
+    // the camera is on its way (between two rests, or still arriving): nothing is placed, and the layer that shows goes out at once (`data-mozog`: hidden, not removed, so the arrival's ping and the
+    // steps' lighting do not start again at the next rest); a layer that has not shown at this arrival waits hidden
+    if (!nyugszik()) {
+      gyoker.toggleAttribute('data-mozog', true)
+      return
+    }
+    epit()
+    const sz = szabad() ?? { x0: 0, y0: 0, x1: document.documentElement.clientWidth, y1: window.innerHeight }
+    const felso = Math.max(sz.y0, fent())
+    const kulcs = `${sz.x0},${sz.y0},${sz.x1},${sz.y1},${felso},${em}`
+    if (rogzitett !== kulcs) {
+      // the tags are measured and the layout worked out with the layer in the page but out of sight (`data-mozog` is visibility: the sizes are real, nothing is seen half done)
+      gyoker.toggleAttribute('data-mozog', true)
+      gyoker.hidden = false
+      for (const j of jelolok) j.el.hidden = false
+      if (!mert) {
+        meret()
+        mert = true
+      }
+      elrendez(sz, felso)
+      rogzitett = `${sz.x0},${sz.y0},${sz.x1},${sz.y1},${felso},${em}`
+    }
+    lathatosag()
+    gyoker.hidden = false
+    gyoker.toggleAttribute('data-mozog', false)
   }
 
   const kerj = (): void => {
@@ -437,14 +498,16 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   const figyel = new MutationObserver(nyitottFrissit)
   figyel.observe(document.body, { attributes: true, attributeFilter: ['data-zarva'], subtree: true })
   document.documentElement.addEventListener('pointerleave', () => emel(null), { signal })
-  window.addEventListener('resize', () => {
-    meret()
+  // a new size of the window or of the type: the tags are measured again at the next placement, and the layout is worked out again for the same rest
+  const ujraMer = (): void => {
+    mert = false
+    for (const j of jelolok) j.w = 0
+    rogzitett = null
     kerj()
-  }, { signal })
+  }
+  window.addEventListener('resize', ujraMer, { signal })
   if (document.fonts?.ready) void document.fonts.ready.then(() => {
-    if (signal.aborted) return
-    meret()
-    kerj()
+    if (!signal.aborted) ujraMer()
   })
 
   /** The parts the world hands over for the current stop. */
@@ -462,6 +525,20 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
         gyoker.hidden = true
       }
       reszekFrissit()
+      // a screen (a node) of the stop moved: the layer goes out in the same frame, and is placed again once the camera rests. The world also hands over when only the camera's place changed (the
+      // last sub-pixel steps of its easing): that moves no ring, and a layout that has been placed stays (it went out and came back, a blink, when the easing's tail took a step).
+      // Before a layout is placed, the camera's place counts too: on the works station the wall stands still while the camera passes the screen it rests at (a stretch of the scroll), and a
+      // layout placed there blinked out again as the visitor scrolled on.
+      const sig = reszekSig()
+      const kameraMozdult = utolsoP === null || Math.abs(p - utolsoP) > KAMERA_NYUGSZIK
+      utolsoP = p
+      const reszMozdult = sig !== utolsoSig
+      utolsoSig = sig
+      if ((reszMozdult && !(rogzitett !== null && helybenMarad())) || (rogzitett === null && kameraMozdult)) {
+        if (!gyoker.hidden) gyoker.toggleAttribute('data-mozog', true)
+        rogzitett = null
+        nyugalomFigyel()
+      }
       kerj()
     },
     aktualis(id) {
@@ -473,6 +550,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       jelolok = []
       mert = false
       erkezett = false
+      rogzitett = null
+      utolsoSig = ''
+      utolsoP = null
       megallo = uj
       reszekFrissit()
       kerj()
@@ -482,7 +562,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     },
     megsemmisit() {
       if (raf !== null) cancelAnimationFrame(raf)
+      if (figyelo !== null) cancelAnimationFrame(figyelo)
       raf = null
+      figyelo = null
       emel(null)
       ac.abort()
       figyel.disconnect()

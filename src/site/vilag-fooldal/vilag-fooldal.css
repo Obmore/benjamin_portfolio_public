@@ -52,6 +52,18 @@ html.vilag-fooldal .foot {
   display: none;
 }
 
+/* the camera is on its way (jelolok-lap.ts): the markers are out of sight at once and stay in the page (the arrival's ping and the steps' lighting do not start again), and come back where the camera rests */
+.vf-jelolok[data-mozog] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vf-jelolok:not([data-mozog]) {
+    transition: opacity 0.16s ease-out;
+  }
+}
+
 .vf-jelolo {
   position: absolute;
   left: 0;
