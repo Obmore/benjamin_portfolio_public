@@ -79,6 +79,22 @@ test('the selection is the signal pen at 40 % under the ink, and the page scroll
   }
 })
 
+test('below 1280 px the browser keeps the size of its own bar, in the soft ink (the full bar takes 12 px of width, and the breakpoints below are tight)', async ({ page }) => {
+  await home(page, { width: 1024, height: 800 })
+  const m = await page.evaluate(() => {
+    const e = document.createElement('i')
+    e.style.color = 'var(--tinta-halk)'
+    document.body.append(e)
+    const tintaHalk = getComputedStyle(e).color
+    e.remove()
+    const cs = getComputedStyle(document.documentElement)
+    return { szin: cs.scrollbarColor, szelesseg: cs.scrollbarWidth, tintaHalk, kozotte: document.documentElement.clientWidth === innerWidth }
+  })
+  expect(m.szin, 'the thumb is the soft ink').toMatch(new RegExp(`^${m.tintaHalk.replace(/[()]/g, '\\$&')}`))
+  expect(m.szelesseg, 'the size is the browser\'s own').toBe('auto')
+  expect(m.kozotte, 'the page width is the window width (no reserved gutter)').toBe(true)
+})
+
 test('the thumb is held in the signal pen: the page bar and the scrolling cards (parts: Chrome and Safari)', async ({ page }) => {
   await home(page, { width: 1280, height: 900 })
   const reszek = await page.evaluate(() => CSS.supports('selector(::-webkit-scrollbar)'))

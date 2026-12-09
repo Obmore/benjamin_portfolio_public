@@ -322,6 +322,7 @@ test('scrollbars: the thumb rests in --tinta-halk and is held in --jel, from tok
   assert.ok(colours(false).length > 0 && colours(true).length > 0, 'the thumb rules are found')
   for (const c of colours(false)) assert.equal(c, 'var(--tinta-halk)')
   for (const c of colours(true)) assert.equal(c, 'var(--jel)')
+  assert.match(keretCss, /@media \(max-width: 1279px\)\s*\{\s*:root:has\(\.jel-oldal\)\s*\{\s*scrollbar-color: var\(--tinta-halk\) transparent;\s*\}\s*\}/, 'below 1280 px the browser keeps its bar, in the soft ink')
   assert.match(keretCss, /@supports not selector\(::-webkit-scrollbar\)\s*\{\s*:root:has\(\.jel-oldal\)\s*\{\s*scrollbar-width: thin; scrollbar-color: var\(--tinta-halk\) transparent;/)
 })
 forPalettes((palette) => {
