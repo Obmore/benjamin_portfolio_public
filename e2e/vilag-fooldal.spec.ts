@@ -50,9 +50,21 @@ async function szoftveresEngedely(page: Page): Promise<void> {
 }
 
 /** Records the path of every request under /vilag/ (the world's module). */
+const DIAG_NAPLO: [number, string][] = []
+const DIAG_DB = { n: 0 }
+const DIAG_FUGGO = new WeakMap<Page, Map<unknown, { r: { url(): string; resourceType(): string }; t: number }>>()
 function vilagKerelmek(page: Page): string[] {
   const kerelmek: string[] = []
+  const fuggo = new Map<unknown, { r: { url(): string; resourceType(): string }; t: number }>()
+  DIAG_FUGGO.set(page, fuggo)
+  page.on('console', (m) => console.log('DIAG console', m.type(), m.text().slice(0, 200)))
+  page.on('requestfinished', (r) => fuggo.delete(r))
+  page.on('requestfailed', (r) => fuggo.delete(r))
   page.on('request', (r) => {
+    DIAG_NAPLO.push([Date.now() % 1_000_000, r.url().slice(-70)])
+    if (DIAG_NAPLO.length > 60) DIAG_NAPLO.shift()
+    DIAG_DB.n++
+    fuggo.set(r, { r, t: Date.now() })
     const { pathname } = new URL(r.url())
     if (pathname.startsWith('/vilag/')) kerelmek.push(pathname)
   })
@@ -92,7 +104,26 @@ async function simaOldal(page: Page, kerelmek: string[]): Promise<void> {
   const csak = page.locator('[data-vilag-csak]')
   expect(await csak.count()).toBeGreaterThan(0)
   for (const el of await csak.all()) await expect(el).toBeHidden()
-  await page.waitForLoadState('networkidle')
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 40_000 })
+  } catch (e) {
+    const fuggo = DIAG_FUGGO.get(page)
+    console.log('DIAG count', DIAG_DB.n, 'last', JSON.stringify(DIAG_NAPLO.slice(-25)))
+    console.log('DIAG pending', JSON.stringify([...(fuggo?.values() ?? [])].map((v) => [v.r.url(), v.r.resourceType(), Date.now() - v.t])))
+    const allapot = await Promise.race([
+      page.evaluate(() => ({
+        rs: document.readyState,
+        sy: scrollY,
+        iw: innerWidth,
+        cls: document.documentElement.className,
+        res: (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).slice(-12).map((x) => [x.name.slice(-60), Math.round(x.startTime), Math.round(x.responseEnd)]),
+        imgs: [...document.images].filter((i) => !i.complete).map((i) => i.currentSrc.slice(-60)),
+      })),
+      new Promise((res) => setTimeout(() => res('evaluate hangs'), 10_000)),
+    ])
+    console.log('DIAG state', JSON.stringify(allapot))
+    throw e
+  }
   expect(kerelmek).toEqual([])
   await expect(page.locator('.vilag')).toHaveCount(0)
 }
