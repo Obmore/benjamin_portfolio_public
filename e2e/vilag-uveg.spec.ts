@@ -10,8 +10,19 @@ test.describe.configure({ timeout: 600_000 })
 
 const CIMKE = '.vf-cimke[data-cimke="be"]:not([data-szellem])'
 
-/** What the page records about a label copy at the moment it appears. */
-type Szellem = { inert: boolean; rejtett: string | null; idk: number; dokk: boolean; szulo: 'body' | 'megallo' | 'mas'; magas: number; osztaly: string; futo: number }
+/** What the page records about a label copy at the moment it appears, and about the label it copies (`valodi`: its opacity and its running transitions, read as the copy is put in). */
+type Szellem = {
+  inert: boolean
+  rejtett: string | null
+  idk: number
+  dokk: boolean
+  szulo: 'body' | 'megallo' | 'mas'
+  magas: number
+  osztaly: string
+  futo: number
+  megallo: string | null
+  valodi: { atlatszo: number; atmenet: number } | null
+}
 
 async function vilagNyit(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -92,6 +103,15 @@ test('the label that leaves is an inert copy that goes by itself; the one that a
               magas: n.getBoundingClientRect().height,
               osztaly: n.className,
               futo: n.getAnimations({ subtree: true }).filter((a) => a.effect instanceof KeyframeEffect && (a.effect.target !== n || a.effect.pseudoElement)).length,
+              megallo: n.closest('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') ?? null,
+              // the copy stands right after the label it copies; reading the label's style here starts its transition if it has one
+              valodi:
+                n.previousElementSibling instanceof HTMLElement
+                  ? {
+                      atlatszo: Number(getComputedStyle(n.previousElementSibling).opacity),
+                      atmenet: n.previousElementSibling.getAnimations().filter((a) => a instanceof CSSTransition).length,
+                    }
+                  : null,
             })
           }
         }
@@ -115,11 +135,27 @@ test('the label that leaves is an inert copy that goes by itself; the one that a
     expect(sz.szulo, "in the label's own stop: appended to <body> it sheds the rules written under the stop (the cards, the key, the small caps) and is 44 to 163 px lower").toBe('megallo')
     expect(sz.futo, "nothing of its parts' own arrival replays in the copy (the stamp of the new-badge is a ::after with a 0.45 s delay: the copy left before it, so the badge was missing)").toBe(0)
     if (sz.osztaly === adat.osztaly) expect(Math.abs(sz.magas - adat.magas), 'as tall as the label it copies').toBeLessThanOrEqual(2)
+    // 2026-12-09 desktop review: the label itself, back at the top of its stop, kept its own 0.2 s fade and showed there, plain and undocked, while the copy left (on every stop change)
+    expect(sz.valodi, 'the copy stands right after the label it copies').not.toBeNull()
+    expect(sz.valodi!.atlatszo, 'the label that leaves drops out at once: only its copy is seen leaving').toBe(0)
+    expect(sz.valodi!.atmenet, 'no fade of its own').toBe(0)
   }
   expect(adat.szellemek.some((sz) => sz.osztaly === adat.osztaly), 'the copy of the label that was docked at the start was seen and measured').toBe(true)
   expect(adat.erkezes.flat(), 'the arriving label rises on the spring').toContain('vf-uveg-be')
   await expect(page.locator('[data-szellem]')).toHaveCount(0, { timeout: 10_000 })
   await expect(page.locator(CIMKE)).toHaveCount(1)
+
+  // back to the opening, which has no label: the last label leaves the same way (before, it had no copy and faded out at the bottom of the screen, over the opening's picture)
+  await page.evaluate(() => {
+    ;(window as unknown as { __szellemek: Szellem[] }).__szellemek = []
+  })
+  await megalloba(page, 'nyitas')
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __szellemek: Szellem[] }).__szellemek.map((sz) => sz.megallo)), { timeout: 30_000 }).toContain('bemutatok')
+  for (const sz of await page.evaluate(() => (window as unknown as { __szellemek: Szellem[] }).__szellemek)) {
+    expect(sz.valodi?.atlatszo, `the ${sz.megallo} label drops out at once`).toBe(0)
+  }
+  await expect(page.locator('[data-szellem]')).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.locator(CIMKE)).toHaveCount(0)
 })
 
 test('the theme turns as a circle from the Téma key and leaves nothing behind', async ({ page }) => {

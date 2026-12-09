@@ -167,6 +167,12 @@
     }
 
     /* the label that leaves (uveg-lap.ts keeps a copy of it where it stood): it shrinks back toward its corner and goes in 170 ms, nothing of its own arrival replays */
+    /* While the copy does the leaving, the label itself (back at the top of its own stop, vilag-elrendezes.css) drops out at once: with its own 0.2 s fade it showed there too, plain and undocked, under the
+       control bar going down and at the bottom of the screen going up (2026-12-09 desktop review: on every stop change, at every size, theme and language). The copy stands right after the label. */
+    :root.vf-cimkek .vf-cimke:not([data-cimke='be']):has(+ .vf-cimke[data-szellem]) {
+      transition: none;
+    }
+
     :root.vf-cimkek .vf-cimke[data-szellem][data-cimke='be']:not(#nyitas) {
       z-index: 2;
       pointer-events: none;

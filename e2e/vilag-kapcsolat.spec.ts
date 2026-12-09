@@ -10,6 +10,27 @@ test.describe.configure({ timeout: 600_000 })
 
 const CIMKE = '.vf-cimke[data-cimke="be"]:not([data-szellem])'
 
+/** The chapter rail, the pinned plate and the control bar, as laid out (the rail's lift is a translate: in its box). */
+const sinEsLemez = (page: Page) =>
+  page.evaluate(() => {
+    const sin = document.querySelector('.vsav-fejezetek')!.getBoundingClientRect()
+    const lemez = document.querySelector('.vf-cimke[data-cimke="be"][data-cimke-lemez]:not([data-szellem])')?.getBoundingClientRect() ?? null
+    return { sinTeteje: sin.top, sinAlja: sin.bottom, lemezTeteje: lemez ? lemez.top : null, savAlja: document.querySelector('.vsav')!.getBoundingClientRect().bottom }
+  })
+
+/** The rail stands clear of the plate (16 px) and under the control bar (2026-12-09 desktop review: at 1280 x 720 it ran 103 px down over the plate at the page's end, 1024 x 640 by 2 px at the stop). */
+async function sinTisztan(page: Page, hol: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const g = await sinEsLemez(page)
+        return g.lemezTeteje !== null && g.sinAlja <= g.lemezTeteje - 15 && g.sinTeteje >= g.savAlja + 15 ? 'tiszta' : JSON.stringify(g)
+      },
+      { message: `${hol}: the chapter rail ends clear of the plate and starts under the control bar`, timeout: 30_000 },
+    )
+    .toBe('tiszta')
+}
+
 async function vilagNyit(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.__vilagProba = { szoftveres: true }
@@ -186,6 +207,7 @@ test('Kapcsolat plate: full width, flush with the window bottom under the addres
     expect(a.top, 'not into the address the world draws').toBeGreaterThanOrEqual(a.targyAlja + 23)
     expect(a.impresszumLathato, 'the footer link is reachable').toBe(true)
     expect(a.felLathato, 'the "Az elejére" link is reachable').toBe(true)
+    await sinTisztan(page, `${w} x ${h}, the page's end`)
     // E1 (owner 2026-12-08, "pár animáció még"): the plate arrives in the label's own language: the label's 3 px pen line (its ::before, no fade gradient any more) draws across the top, and the promise, the
     // copy key and the two link keys fade in after the heading, 60 ms apart, from 140 ms on (computed style: the animations themselves are over by now; they run once, on arrival)
     const toll = await page.locator(CIMKE).evaluate((e) => {
@@ -231,6 +253,7 @@ test('Kapcsolat plate: full width, flush with the window bottom under the addres
   // "Az elejére" takes the visitor back to the opening
   await page.locator('footer.tsec a.vf-fel').click()
   await expect.poll(() => page.evaluate(() => window.__vilagFooldal?.aktualis() ?? null), { message: 'the link goes back to the opening', timeout: 60_000 }).toBe('nyitas')
+  await expect.poll(() => page.locator('.vsav-fejezetek').evaluate((e) => e.style.getPropertyValue('--vf-sin-fel')), { message: 'without the plate the rail is back in its place' }).toBe('')
 
   // a keyboard visitor coming back from the footer (Shift+Tab) lands on the form summary, the last control of the plate, and it is whole above the footer (the 2026-12-07 review, H-01/A-02)
   await kapcsolathoz(page)
@@ -245,6 +268,11 @@ test('Kapcsolat plate: full width, flush with the window bottom under the addres
     }, { message: 'the focused form row stands whole above the footer', timeout: 30_000 })
     .toBe(true)
   expect(await page.evaluate(() => window.__vilagFooldal!.aktualis())).toBe('kapcsolat')
+
+  // a short laptop window: at the stop itself the plate reached the rail's foot (by 2 px)
+  await page.setViewportSize({ width: 1024, height: 640 })
+  await kapcsolathoz(page)
+  await sinTisztan(page, '1024 x 640, at the stop')
 
   // a window under 700 px wide has no room for the plate (three keys and a heading): the label stays the card, 16 px clear of the bottom, as at the other stops
   await page.setViewportSize({ width: 640, height: 900 })

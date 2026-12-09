@@ -283,6 +283,31 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     jelolok?.frissit()
   }
 
+  /**
+   * The chapter rail keeps clear of the contact end's ground plate (2026-12-09 desktop review: at 1280 x 720 the rail, centred on the screen, ran 103 px down over the plate at the page's end,
+   * its line across the plate's edge and its KAPCSOLAT beside the plate's keys; 1440 alike, 1024 by 2 px). Where the plate's top edge (the label layer's report, the footer's lift included)
+   * comes within SIN_RES (16 px) of the rail's foot, the rail is lifted by that much (`--vf-sin-fel`, vilag-fooldal.css), as the plate itself is lifted by the footer: it follows the scroll, no animation.
+   * Never above the control bar (SIN_RES under it): on a screen too short for both the rest of the overlap stays. Nothing moves elsewhere, nor where the rail is no side rail (under 700 px).
+   */
+  const SIN_RES = 16
+  let sinFel = 0
+  const sinLemezFolott = (lemezTeteje: number | null): void => {
+    const sin = sav?.gyoker.querySelector<HTMLElement>('.vsav-fejezetek')
+    if (!sin) return
+    let fel = 0
+    if (lemezTeteje !== null && getComputedStyle(sin).position === 'fixed') {
+      const r = sin.getBoundingClientRect()
+      // where the rail stands unlifted
+      const teteje = r.top + sinFel
+      const alja = r.bottom + sinFel
+      fel = Math.max(0, Math.min(Math.ceil(alja - (lemezTeteje - SIN_RES)), Math.floor(teteje - (savAlja() + SIN_RES))))
+    }
+    if (fel === sinFel) return
+    sinFel = fel
+    if (fel > 0) sin.style.setProperty('--vf-sin-fel', `${fel}px`)
+    else sin.style.removeProperty('--vf-sin-fel')
+  }
+
   /** The width the chapter rail takes at the right of the screen where it stands at the side (from 700 px), with a margin: the world's object stays clear of it. 0 where it does not. */
   const savSinSzeles = (): number => {
     const sin = sav?.gyoker.querySelector<HTMLElement>('.vsav-fejezetek')
@@ -419,10 +444,39 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     // a palette or a theme was put on <html> (the menu, in the bar or in the header): the world reads the tokens again and eases to them
     window.addEventListener('jel-tema', () => { aktivVilag()?.szinFrissit(temaAtmenetFut()) }, { signal })
     if (!folyam) {
-      cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit)
+      cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit, sinLemezFolott)
       // the markers wait for the camera: the stop changes half way between two anchors, the markers come only once the camera is near the stop (utvonal.ts `megerkezett`, read against the anchors of the moment)
       jelolok = jelolokEpit(() => keretUtolso, savAlja, (id, p, eddig) => megalloIdE(id) && megerkezett(id, p, aktualisHorgonyok, eddig))
       harmonikak = harmonikakEpit()
+      // A keyboard focus that lands in a stop the visitor is not at goes there with the page (2026-12-09 desktop review; WCAG 2.4.3, 2.4.7). Tab from the chapter rail's last key reaches the opening's
+      // first button and, from the opening's last one, the Bemutatók card; the browser scrolls only until the control shows, which left the opening's words faded out (the focused button at
+      // opacity 0) and the next stop's label plain at the bottom of the screen with the world still at the opening. The page goes to the stop's anchor instead, at once (a smooth ride would pass
+      // the stops between with the focus on a control nobody sees), so the world, the pinned label and the focus agree. Inside the stop the visitor is at nothing moves (the label layer keeps a
+      // focused control in sight there, cimkek-lap.ts), nor for a click. Read a frame later, after the browser's own scroll to the control.
+      document.addEventListener(
+        'focusin',
+        (e: FocusEvent) => {
+          const t = e.target
+          // the stop itself takes the focus after a chapter-rail jump (vilag-sav/sav.ts), which rides there on its own
+          if (lezart || !(t instanceof Element) || t.hasAttribute('data-vilag-megallo')) return
+          const id = t.closest('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') ?? null
+          if (!megalloIdE(id)) return
+          try {
+            if (!t.matches(':focus-visible')) return
+          } catch {
+            /* a browser without :focus-visible: treat it as a keyboard focus */
+          }
+          requestAnimationFrame(() => {
+            if (lezart || document.activeElement !== t) return
+            const y = window.scrollY
+            if (megalloItt(y) === id && (id !== 'nyitas' || nyitoLathato(y, nyitoVegY) >= 0.99)) return
+            merHorgonyok()
+            const cel = aktualisHorgonyok.find((h) => h.id === id)
+            if (cel && Math.abs(cel.y - y) > 1) window.scrollTo({ top: cel.y, behavior: 'instant' })
+          })
+        },
+        { signal },
+      )
     } else {
       sorszamok = sorszamokEpit(() => keretUtolso, savAlja)
     }

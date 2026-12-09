@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { Proba } from '../src/vilag/tipusok'
+import { jelfutasElrendezes } from '../src/vilag/jelfutas'
 
 // The world on touch devices, the flow layout (owner pick 2026-12-06, "Oldallal haladó kártya"): the first try of the world on phones (#36) put each stop's label in a pinned box with a scroll of its
 // own, so a swipe that began on it moved the card and not the page ("telefonon ez szétesik teljesen"). Here every stop is a window onto the world with its card in the page's own flow
@@ -349,11 +350,73 @@ test.describe('small and short phones, held upright (touch): nothing hangs off t
       expect(g.sw, `${w}x${h}: no sideways overflow`).toBeLessThanOrEqual(w)
       expect(g.menu, `${w}x${h}: the menu key keeps a margin to the screen's edge`).toBeLessThanOrEqual(w - 8)
       expect(g.marka, `${w}x${h}: the name keeps a margin to the screen's left edge`).toBeGreaterThanOrEqual(8)
-      // the world's first picture ends about 35 % down the screen: the opening text starts under 36 % (+ 8 px)
-      expect(g.kick, `${w}x${h}: the kicker starts under the picture`).toBeGreaterThanOrEqual(Math.floor(h * 0.36) + 8 - 2)
+      // the world's first picture ends about 35 % down the screen and its loose specks a little further (in the light themes the kicker stood in them at 36 %): the opening text starts under 38 % (+ 8 px)
+      expect(g.kick, `${w}x${h}: the kicker starts under the picture`).toBeGreaterThanOrEqual(Math.floor(h * 0.38) + 8 - 2)
       // the key button is on the first screen on the common sizes (it may reach the fold on the smallest)
       if (h >= 640) expect(g.acts, `${w}x${h}: the key button starts on the first screen`).toBeLessThan(h - 16)
     }
+  })
+})
+
+// The 2026-12-09 phone review: here the opening's words do not fade as the page moves (they scroll away in the flow), and from the first swipe the camera is on its way to the next stop, whose drawing passed
+// right behind the headline and the lead (at 320 x 568, 40 % of the lead's pixels under 4.5:1). A veil of the page's paper comes up behind the block once the page has moved, and goes at the top: at rest the
+// first picture stands behind the words as before. The pixel contrast is measured in the PR; here the veil's own state.
+test.describe('the opening on a small phone while the page moves (touch)', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+
+  test('F8: a paper veil stands behind the opening once the page has moved, and not at rest', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto('/')
+    await vilagNyitva(page)
+    const fatyol = () =>
+      page.evaluate(() => {
+        const c = getComputedStyle(document.querySelector('#nyitas > .in')!, '::before')
+        return { tartalom: c.content, atlatszo: Number(c.opacity), z: c.zIndex, hatter: c.backgroundColor, y: Math.round(scrollY) }
+      })
+    const nyugalom = await fatyol()
+    expect(nyugalom.tartalom).toBe('""')
+    expect(nyugalom.z, 'behind the words, in the opening\'s own layer').toBe('-1')
+    expect(nyugalom.atlatszo, 'at rest the first picture stands behind the words, as approved').toBe(0)
+    expect(nyugalom.hatter, 'the scrim\'s own paper, 86 %').toMatch(/(\/ 0\.86\)|, 0\.86\))$/)
+    await huzas(page, 160, 450, 312)
+    await expect.poll(async () => (await fatyol()).atlatszo, { message: 'after a swipe the veil is up' }).toBe(1)
+    expect((await fatyol()).y).toBeGreaterThan(24)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await expect.poll(async () => (await fatyol()).atlatszo, { message: 'back at the top it is gone' }).toBe(0)
+  })
+})
+
+// The same review: a tablet on its side (the touch layout) kept the opening on the section's bottom, so the English kicker stood in the signal's specks (1024 x 768: 11 % of its pixels under 4.5:1). It now keeps
+// the picture's room as the pointer layout does (e2e/vilag-jelfutas.spec.ts J8); a phone on its side keeps its own layout.
+test.describe('a tablet on its side (1024 x 768, touch): the opening keeps the picture\'s room', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true })
+
+  test('F9: the kicker starts under the dust, the headline keeps two lines, the key buttons end on the first screen; a phone on its side is unchanged', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto('/en/')
+    await vilagNyitva(page)
+    await expect(html(page)).toHaveClass(osztaly('vf-folyam'))
+    for (const [w, h] of [
+      [1024, 768],
+      [1180, 820],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.waitForTimeout(600)
+      const g = await page.evaluate(() => {
+        const r = (s: string) => document.querySelector<HTMLElement>(s)!.getBoundingClientRect()
+        const h1 = document.querySelector<HTMLElement>('#nyitas .h1')!
+        return { kick: r('#nyitas .kick').top, h1: h1.getBoundingClientRect().height, sor: parseFloat(getComputedStyle(h1).lineHeight), acts: r('#nyitas .acts').bottom, ih: innerHeight, iw: document.documentElement.clientWidth }
+      })
+      const e = jelfutasElrendezes(g.iw / g.ih)
+      expect(g.kick, `${w}x${h}: the kicker starts under the picture's dust`).toBeGreaterThanOrEqual((e.yAlap + e.amp + 0.02) * h - 1)
+      expect(Math.round(g.h1 / g.sor), `${w}x${h}: the English headline has two lines`).toBe(2)
+      expect(g.acts, `${w}x${h}: the key buttons end on the first screen`).toBeLessThanOrEqual(h)
+    }
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.waitForTimeout(600)
+    expect(await page.locator('#nyitas').evaluate((e) => getComputedStyle(e).paddingTop), 'a phone on its side keeps its own opening').toBe('16px')
   })
 })
 
