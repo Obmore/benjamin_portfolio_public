@@ -8,7 +8,8 @@ export const VALLALKOZO = {
   jogiNev: 'Ott Benjámin egyéni vállalkozó',
   /** Evtv. 16. § (4): az egyéni vállalkozó nevében az „e.v.” megjelölés (a levelezési lábléc is így). */
   rovidNev: 'Ott Benjámin e.v.',
-  szakma: 'villamosmérnök, szoftverfejlesztő',
+  /** The role line, one wording everywhere; lower case, as the opening's kicker and the type table use it. The home page's meta description starts with it in capitals (fooldal.ts). */
+  szakma: 'villamosmérnök és beágyazott rendszerek fejlesztője',
   /** Where the work is done: the country (Benjámin, 2026-11-17). The seat is `szekhely` below. */
   helyszin: 'Magyarország',
   /** The inflected form ("in Hungary"), stored as data: no Hungarian suffix is built in code. */

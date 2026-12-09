@@ -12,7 +12,7 @@ import { HOM_NYUGALOM, fmt } from '../site/fooldal/jelalak'
 export const META = {
   cim: 'Ott Benjámin – egyedi weboldal és műszaki szoftver',
   leiras:
-    'Villamosmérnök és szoftverfejlesztő: egyedi weboldal és műszaki szoftver, a jeltől a böngészőig. Munkák és kipróbálható bemutatók.',
+    'Villamosmérnök és beágyazott rendszerek fejlesztője: egyedi weboldal és műszaki szoftver, a jeltől a böngészőig. Munkák és kipróbálható bemutatók.',
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
