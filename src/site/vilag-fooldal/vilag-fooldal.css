@@ -249,6 +249,10 @@ html.vilag-fooldal .foot {
   white-space: normal;
 }
 
+.vf-jelolo[data-vege] .vf-jelolo-cimke {
+  padding-inline: 0.65em;
+}
+
 .vf-jelolo[data-vege='megall'] .vf-jelolo-cimke {
   max-width: 15em;
 }

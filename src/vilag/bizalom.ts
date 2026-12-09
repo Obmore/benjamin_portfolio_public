@@ -22,6 +22,9 @@ const CSOMO_FEL = 0.55
  */
 export const KIJARAT = { elag: 0.35, vege: 1.6, le: 0.8, sav: 0.22 } as const
 
+/** Where the way on's marker stands, after the last node (world units): short of the arrowhead (BIZ.elo), so its tag stays inside the free area where the line is crowded. */
+const TOVABB_X = 1.75
+
 export interface BizalomAdat extends KepzesAdat {
   /** The number of nodes, and the box that holds the whole picture in the world (the camera frames it, the page's label stands beside it). */
   csomopontok: number
@@ -120,7 +123,7 @@ export function bizalomAdat(n: number, kijarat = false): BizalomAdat {
     doboz,
     csomoSarkok: (i) => {
       if (kijarat && i === n) {
-        const x = x1 + BIZ.elo - CSOMO_FEL
+        const x = x1 + TOVABB_X
         return [[x - CSOMO_FEL, -0.3, 0], [x + CSOMO_FEL, -0.3, 0], [x + CSOMO_FEL, BIZ.tick, 0], [x - CSOMO_FEL, BIZ.tick, 0]]
       }
       if (kijarat && i === kilep) {
@@ -130,7 +133,7 @@ export function bizalomAdat(n: number, kijarat = false): BizalomAdat {
       const x = csomopontX(i, n)
       return [[x - CSOMO_FEL, -BIZ.tick, 0], [x + CSOMO_FEL, -BIZ.tick, 0], [x + CSOMO_FEL, BIZ.tick, 0], [x - CSOMO_FEL, BIZ.tick, 0]]
     },
-    csomoHorgony: (i) => (kijarat && i === n ? [x1 + BIZ.elo - CSOMO_FEL, BIZ.tick, 0] : kijarat && i === kilep ? [x1 + KIJARAT.vege, -KIJARAT.le + KIJARAT.sav, 0] : [csomopontX(i, n), BIZ.tick, 0]),
+    csomoHorgony: (i) => (kijarat && i === n ? [x1 + TOVABB_X, BIZ.tick, 0] : kijarat && i === kilep ? [x1 + KIJARAT.vege, -KIJARAT.le + KIJARAT.sav, 0] : [csomopontX(i, n), BIZ.tick, 0]),
     celok,
     vonalak: vonalak.epit(),
     feliratok: [],

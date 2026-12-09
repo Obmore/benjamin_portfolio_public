@@ -170,6 +170,51 @@ test.describe('a phone (390 x 844, touch): the flow layout', () => {
     expect(await gorgetes(page), 'a swipe on the world window moves the page').toBeGreaterThan(y2 + 150)
   })
 
+  test('F6: the Menetrend stop on a phone: the picture\'s five nodes carry their numbers (no label, no markers), the card numbers the same steps and shows the exit', async ({ page }) => {
+    await eszkoz(page)
+    await page.goto('/')
+    await vilagNyitva(page)
+    await expect(html(page)).toHaveClass(osztaly('vf-folyam'))
+    // no marker layer on a touch screen; the numbers layer is hidden away from the stop
+    await expect(page.locator('.vf-jelolok')).toHaveCount(0)
+    await megallohoz(page, 'bizalom')
+    await nyugszik(page)
+    await expect(page.locator('.vf-sorszamok')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.vf-sorszamok')).toHaveAttribute('aria-hidden', 'true')
+    expect(await page.locator('.vf-sorszamok').evaluate((e) => getComputedStyle(e).pointerEvents), 'a touch goes through to the picture').toBe('none')
+    await expect(page.locator('.vf-sorszam')).toHaveCount(5)
+    expect(await page.locator('.vf-sorszam').allTextContents()).toEqual(['1', '2', '3', '4', '5'])
+    await expect(page.locator('.vf-sorszam[data-fokusz]')).toHaveCount(1)
+    // each number stands on its node (the world's anchor for the part), left to right, in the window above the card
+    const reszek = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().targyak.find((t) => t.id === 'bizalom')!.reszek!.filter((r) => r.id.startsWith('lepes-')))
+    const jelek = await page.locator('.vf-sorszam').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width } }))
+    const keret = await page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().keret!)
+    expect(jelek.map((j) => j.x)).toEqual([...jelek.map((j) => j.x)].sort((a, b) => a - b))
+    for (const [i, j] of jelek.entries()) {
+      expect(Math.abs(j.x - reszek[i]!.horgony!.x), `number ${i + 1} is on its node`).toBeLessThan(3)
+      expect(Math.abs(j.y - reszek[i]!.horgony!.y)).toBeLessThan(3)
+      expect(j.y, 'in the window above the card').toBeGreaterThanOrEqual(keret.y0)
+      expect(j.y).toBeLessThanOrEqual(keret.y1)
+      expect(j.w, 'a circle big enough to read').toBeGreaterThanOrEqual(22)
+    }
+    // the card: the same five steps numbered in circles, then the exit's two ways (the way out's note is not drawn twice), then the two lists
+    const kartya = await page.evaluate(() => {
+      const k = document.querySelector('[data-vilag-megallo="bizalom"]')!
+      const lepesek = [...k.querySelectorAll('.vf-lepesek > li')].map((li) => getComputedStyle(li, '::before').content)
+      const kijarat = [...k.querySelectorAll('.vf-kijarat > li')].map((li) => ({ stilus: getComputedStyle(li).borderTopStyle, szoveg: li.querySelector('strong')?.textContent, jegyzet: getComputedStyle(li.querySelector('.vf-jegyzet') ?? li).display }))
+      const mondat = k.querySelector('.vf-jegyzet')!.textContent!
+      return { lepesek, kijarat, mondatDarab: (k.textContent!.match(new RegExp(mondat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) ?? []).length, latszik: (k as HTMLElement).innerText.split(mondat).length - 1 }
+    })
+    expect(kartya.lepesek, 'five steps, each numbered by the list\'s counter (a counter is not resolved in a computed style)').toEqual(Array(5).fill('counter(vf-lepes)'))
+    expect(kartya.kijarat.map((x) => x.stilus)).toEqual(['solid', 'dashed'])
+    expect(kartya.kijarat[1]!.jegyzet, 'the way out\'s note is hidden in the card').toBe('none')
+    expect(kartya.latszik, 'the approved sentence is read once on the card').toBe(1)
+    // away from the stop the numbers are gone
+    await megallohoz(page, 'kapcsolat')
+    await nyugszik(page)
+    await expect(page.locator('.vf-sorszam')).toHaveCount(0)
+  })
+
   test('F2: when the world gives up the flow flag goes with it: the plain page and the poster come back', async ({ page }) => {
     await eszkoz(page)
     await page.goto('/')

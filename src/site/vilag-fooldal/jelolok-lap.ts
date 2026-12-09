@@ -287,10 +287,12 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
       for (let i = 1; i < sor.length; i++) sor[i]!.y = Math.min(Math.round(sz.y1 - BELUL - em), Math.max(sor[i]!.y, sor[i - 1]!.y + lepes))
     }
     // The tags: every ring is in the way of every tag, and the tags that are lit keep clear of each other. A tag takes its side if it is free and inside the free area, else the opposite one above/below,
-    // the other side, or both turned (an edge marker's side is fixed: it stands inward). If no side is free the tag moves out along its stem, one tag's height at a time (the stem grows with it), up to three
-    // times, in the order of the sides; if even that finds no place it takes the side where it covers least, so a tag is never left on top of another by default.
+    // the other side, or both turned (an edge marker's side is fixed: it stands inward). If no side is free the tag moves out along its stem, a third of a tag's height at a time (the stem grows with it), up to
+    // three heights, in the order of the sides; if even that finds no place it takes the side where it covers least, so a tag is never left on top of another by default. A stop whose tags alternate (`Megallo.valto`:
+    // a line of steps and its exit) has a second layout, the steps' tags left of their stems instead of right; it is tried when the first leaves a tag with no free place (a crowded line, a narrow screen).
     const lathatok = jelolok.filter((j) => !j.el.hidden)
-    const foglalt: Dob[] = lathatok.map((j) => ({ x0: j.x - gyuru, y0: j.y - gyuru, x1: j.x + gyuru, y1: j.y + gyuru }))
+    const gyurukDoboz: Dob[] = lathatok.map((j) => ({ x0: j.x - gyuru, y0: j.y - gyuru, x1: j.x + gyuru, y1: j.y + gyuru }))
+    let foglalt: Dob[] = gyurukDoboz
     const dobozOldal = (j: Jelolo, o: string, dy = 0): Dob => {
       const x0 = o[0] === 'j' ? j.x - 1 : j.x + 1 - j.w
       const y0 = o[1] === 'f' ? j.y - tav - dy - j.h : j.y + tav + dy
@@ -305,31 +307,55 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number): Jel
     const rendben = (d: Dob): boolean => d.x0 >= sz.x0 && d.x1 <= sz.x1 && d.y0 >= felso + BELUL && d.y1 <= sz.y1 - BELUL
     const szabad2 = (d: Dob, szal: Dob): boolean => rendben(d) && !foglalt.some((f) => metszi(d, f)) && !foglalt.some((f) => metszi(szal, f))
     const takar = (d: Dob): number => foglalt.reduce((o, f) => o + Math.max(0, Math.min(d.x1, f.x1) - Math.max(d.x0, f.x0)) * Math.max(0, Math.min(d.y1, f.y1) - Math.max(d.y0, f.y0)), 0)
-    for (const j of [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))) {
-      const jeloltek = j.szelen ? [j.pref, forditV(j.pref)] : [j.pref, forditV(j.pref), forditH(j.pref), forditH(forditV(j.pref))]
-      let jo: { o: string; dy: number } | null = null
-      // the distance along the stem: a tag below the ring keeps its `dy0` (clear of the node's tick) on top of the steps outward
-      const dyKi = (c: string, k: number): number => (c[1] === 'l' ? j.dy0 : 0) + k * (j.h + RES)
-      for (let k = 0; k <= 3 && !jo; k++) {
-        const o = jeloltek.find((c) => szabad2(dobozOldal(j, c, dyKi(c, k)), szalDoboz(j, c, dyKi(c, k))))
-        if (o) jo = { o, dy: dyKi(o, k) }
-      }
-      if (!jo) {
-        // nowhere free: the side where it covers least (the first on a tie)
-        let legjobb = j.pref
-        let legkevesebb = Infinity
-        for (const c of jeloltek) {
-          const t = takar(dobozOldal(j, c, dyKi(c, 0))) + (rendben(dobozOldal(j, c, dyKi(c, 0))) ? 0 : 1e6)
-          if (t < legkevesebb) {
-            legkevesebb = t
-            legjobb = c
-          }
+    const kiosztando = [...lathatok].filter(cimkeLatszik).sort((p, q) => fontos(p) - fontos(q))
+    const alap = new Map(kiosztando.map((j) => [j, j.pref]))
+    /** A step's marker: its tag has the mirrored layout (a marker of a stop that alternates, but not the exit's). */
+    const tukrozheto = (j: Jelolo): boolean => (megallo?.valto ?? false) && !j.szelen && !j.el.dataset.vege
+    /** One try at every lit tag's place, in the order of `fontos`; `tukor`: the steps' tags stand left of their stems. Returns the places, how many tags found none free, and how far the tags moved out along their stems in all. */
+    const proba = (tukor: boolean): { hely: Map<Jelolo, { o: string; dy: number }>; nincs: number; ut: number } => {
+      foglalt = [...gyurukDoboz]
+      const hely = new Map<Jelolo, { o: string; dy: number }>()
+      let nincs = 0
+      let ut = 0
+      for (const j of kiosztando) {
+        const pref = tukor && tukrozheto(j) ? forditH(alap.get(j)!) : alap.get(j)!
+        const jeloltek = j.szelen ? [pref, forditV(pref)] : [pref, forditV(pref), forditH(pref), forditH(forditV(pref))]
+        let jo: { o: string; dy: number } | null = null
+        // the distance along the stem: a tag below the ring keeps its `dy0` (clear of the node's tick) on top of the steps outward, a third of a tag's height at a time (up to three heights: the tag stands at the nearest free place)
+        const lepes3 = Math.ceil((j.h + RES) / 3)
+        const dyKi = (c: string, k: number): number => (c[1] === 'l' ? j.dy0 : 0) + k * lepes3
+        for (let k = 0; k <= 9 && !jo; k++) {
+          const o = jeloltek.find((c) => szabad2(dobozOldal(j, c, dyKi(c, k)), szalDoboz(j, c, dyKi(c, k))))
+          if (o) jo = { o, dy: dyKi(o, k) }
         }
-        jo = { o: legjobb, dy: dyKi(legjobb, 0) }
+        if (!jo) {
+          // nowhere free: the side where it covers least (the first on a tie)
+          nincs++
+          let legjobb = pref
+          let legkevesebb = Infinity
+          for (const c of jeloltek) {
+            const t = takar(dobozOldal(j, c, dyKi(c, 0))) + (rendben(dobozOldal(j, c, dyKi(c, 0))) ? 0 : 1e6)
+            if (t < legkevesebb) {
+              legkevesebb = t
+              legjobb = c
+            }
+          }
+          jo = { o: legjobb, dy: dyKi(legjobb, 0) }
+        }
+        ut += jo.dy
+        hely.set(j, jo)
+        foglalt.push(dobozOldal(j, jo.o, jo.dy))
       }
+      return { hely, nincs, ut }
+    }
+    let valasztott = proba(false)
+    if (valasztott.nincs > 0 && kiosztando.some(tukrozheto)) {
+      const tukor = proba(true)
+      if (tukor.nincs < valasztott.nincs || (tukor.nincs === valasztott.nincs && tukor.ut < valasztott.ut)) valasztott = tukor
+    }
+    for (const [j, jo] of valasztott.hely) {
       j.pref = jo.o
       j.dy = jo.dy
-      foglalt.push(dobozOldal(j, j.pref, j.dy))
     }
     for (const j of lathatok) {
       j.el.style.transform = `translate(${j.x}px, ${j.y}px)`
