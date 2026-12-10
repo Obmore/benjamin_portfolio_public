@@ -31,6 +31,27 @@ export const ATMENET_FEL = 0.035
  */
 export const MUNKA_SETA = { a: 0.25, b: 0.74 } as const
 
+/**
+ * The share of each step of the walk (from one screen to the next) that the camera rests at either end of it: it stands still at a screen for this share on either side and moves to the next one
+ * in the middle of the step (munkaallomas.ts `fokusz`). On a rest the picture is still while the route's place still changes (the camera eases in over the last part of a scroll).
+ */
+export const MUNKA_PIHENO = 0.25
+
+/**
+ * The screen of `db` the walk rests at in the station's own progress `pl` (the camera and every screen stand still: munkaallomas.ts `fokusz` is flat there), or null: the camera is still flying in
+ * (before `a`, where the station forms) or on its way between two screens.
+ */
+export function munkaPihen(pl: number, db: number): number | null {
+  if (!Number.isFinite(pl) || pl < MUNKA_SETA.a) return null
+  if (db <= 1) return 0
+  const u = (db - 1) * korl((pl - MUNKA_SETA.a) / (MUNKA_SETA.b - MUNKA_SETA.a), 0, 1)
+  const k0 = Math.min(Math.floor(u), db - 2)
+  const t = u - k0
+  if (t <= MUNKA_PIHENO) return k0
+  if (t >= 1 - MUNKA_PIHENO) return k0 + 1
+  return null
+}
+
 /** The station's own progress at which the camera rests at screen `k` of `db` (where a click on that screen, and that work's stop on the page, take the route). */
 export function munkaPl(k: number, db: number): number {
   return db <= 1 ? MUNKA_SETA.a : MUNKA_SETA.a + ((MUNKA_SETA.b - MUNKA_SETA.a) * korl(Math.round(k), 0, db - 1)) / (db - 1)

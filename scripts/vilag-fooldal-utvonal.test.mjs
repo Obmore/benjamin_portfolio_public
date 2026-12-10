@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { ERKEZES, MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, megerkezett, munkaHely, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
+import { ERKEZES, MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, megerkezett, munkaHely, munkaPihenoHely, munkaSetan, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
-import { FEJEZETEK, fejezetAt, jelenetPl, lathatok, munkaPl } from '../src/vilag/idovonal.ts'
+import { ATMENET_FEL, ATMENET_KOZEP, FEJEZETEK, MUNKA_PIHENO, fejezetAt, jelenetPl, lathatok, munkaPihen, munkaPl } from '../src/vilag/idovonal.ts'
+import { sm } from '../src/vilag/matek.ts'
 import { nezetNev } from '../src/vilag/nezet.ts'
 
 const EPS = 1e-12
@@ -280,4 +281,57 @@ test('megerkezett: a stop\'s markers wait for the camera, not for the stop chang
   assert.equal(megerkezett('bizalom', P('bizalom'), []), false)
   assert.equal(megerkezett('bizalom', Number.NaN, h), false)
   assert.equal(megerkezett('kapcsolat', 1, h), true)
+})
+
+test('munkaPihen: the works walk rests exactly where the station\'s focus is flat (munkaallomas.ts `fokusz`), and nowhere else', () => {
+  const S = ALLOMAS_MUNKAK.length
+  // the station's focus, written as the world writes it: the steps between two screens eased over their middle
+  const fokusz = (pl) => {
+    const u = (S - 1) * Math.min(1, Math.max(0, (pl - munkaPl(0, S)) / (munkaPl(S - 1, S) - munkaPl(0, S))))
+    const k0 = Math.min(Math.floor(u), S - 2)
+    return k0 + sm(MUNKA_PIHENO, 1 - MUNKA_PIHENO, u - k0)
+  }
+  for (let i = 0; i <= 4000; i++) {
+    const pl = munkaPl(0, S) + ((munkaPl(S - 1, S) - munkaPl(0, S)) * i) / 4000
+    const k = munkaPihen(pl, S)
+    const f = fokusz(pl)
+    if (k !== null) assert.equal(f, k, `pl ${pl}: a rest at screen ${k}, the focus is ${f}`)
+    // between two rests the focus is on its way: not a whole screen, or (at a rest's very edge) leaving it within a hair
+    else assert.ok(f !== Math.round(f) || fokusz(pl + 1e-6) !== f || fokusz(pl - 1e-6) !== f, `pl ${pl}: no rest, but the focus stands at screen ${f}`)
+  }
+  // still flying in before the first screen: no rest
+  assert.equal(munkaPihen(munkaPl(0, S) - 1e-6, S), null)
+  assert.equal(munkaPihen(Number.NaN, S), null)
+})
+
+test('munkaPihenoHely and munkaSetan: every screen of the works walk is a rest with markers; flying in, between screens and the hand-over to Menetrend are not', () => {
+  const S = ALLOMAS_MUNKAK.length
+  const negyed = (munkaHely(1) - munkaHely(0)) * MUNKA_PIHENO
+  const kifele = ATMENET_KOZEP[1] - ATMENET_FEL
+  for (let k = 0; k < S; k++) {
+    assert.equal(munkaPihenoHely(munkaHely(k)), k)
+    assert.equal(munkaSetan(munkaHely(k)), true, `screen ${k} is on the walk`)
+    // the whole rest on the side away from the walk's ends (the last screen's rest ends where the hand-over begins)
+    if (k < S - 1) assert.equal(munkaPihenoHely(munkaHely(k) + negyed * 0.99), k)
+    if (k > 0) assert.equal(munkaPihenoHely(munkaHely(k) - negyed * 0.99), k)
+    // half way to the next screen the camera is on its way
+    if (k < S - 1) assert.equal(munkaPihenoHely((munkaHely(k) + munkaHely(k + 1)) / 2), null)
+  }
+  // the walk begins at the first screen's rest: just before it (and at the page's stop change, half way from Eset) the camera still flies in
+  const fel = (MEGALLO_P.honlap + MEGALLO_P.bizonyitek) / 2
+  assert.ok(fel < munkaHely(0), 'the page names Bizonyíték before the walk begins')
+  assert.equal(munkaSetan(fel), false)
+  assert.equal(munkaPihenoHely(munkaHely(0) - 1e-4), null)
+  assert.equal(munkaSetan(munkaHely(0) - 1e-4), false)
+  assert.equal(munkaSetan(munkaHely(0) - 1e-4, true), true, 'a camera that was on the walk keeps it a hair past its end')
+  // the hand-over into Menetrend: no rest, off the walk; it begins after the last screen
+  assert.ok(munkaHely(S - 1) < kifele)
+  assert.equal(munkaPihenoHely(kifele), null)
+  assert.equal(munkaSetan(kifele), false)
+  assert.equal(munkaSetan(kifele - 1e-6), true)
+  // Bizonyíték's own stop is on the walk, and the walk ends before the page names Menetrend
+  assert.equal(munkaSetan(MEGALLO_P.bizonyitek), true)
+  assert.ok(kifele < (MEGALLO_P.bizonyitek + MEGALLO_P.bizalom) / 2)
+  assert.equal(munkaSetan(Number.NaN), false)
+  assert.equal(munkaPihenoHely(Number.NaN), null)
 })
