@@ -247,6 +247,8 @@ mark.now { background: var(--hit-now); outline: 2px solid var(--ink); outline-of
 
 .foot { width: calc(100% - 32px); max-width: 1088px; margin: 0 auto; padding: 20px 0 28px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px 20px; font-size: 14px; color: var(--ink-2); }
 .foot a { color: var(--ink-2); }
+/* Amíg a szkript nem mutatott meg nézetet (a <main> minden nézete rejtett), a lábléc sem látszik: különben az első festéskor fent állna, és a tartalom érkezésekor lejjebb ugrana (UI-átnézés 2026-12-09). JS nélkül (nincs html.js) marad, ahogy volt. */
+html.js main#main:not(:has(> div:not([hidden]))) + .foot { visibility: hidden; }
 
 @media (min-width: 640px) {
   .plant-in, main, .owner-in { padding-left: 24px; padding-right: 24px; }

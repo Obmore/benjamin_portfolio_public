@@ -261,6 +261,64 @@ test.describe('the 404 stack', () => {
     expect(t!.endsWith('…')).toBe(true)
   })
 
+  // UI review 2026-12-09: the footer jumped 360 px on a phone (100 px at 1100 px) when the stack appeared after its own sheet. Its box is now kept from the first paint where the script runs.
+  for (const [w, h] of [[390, 844], [1100, 800], [1440, 900]] as const) {
+    test(`at ${w}: the footer stands where it will stay while the stack's sheet is still on its way`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h } })
+      await ctx.route(/retegek[^/]*\.css/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue() })
+      const page = await ctx.newPage()
+      await page.goto('/nincs-ilyen/', { waitUntil: 'domcontentloaded' })
+      const foot = () => page.evaluate(() => Math.round(document.querySelector('footer')!.getBoundingClientRect().top + scrollY))
+      await expect(page.locator('html')).not.toHaveClass(/rt-kesz/)
+      const elotte = await foot()
+      await expect(page.locator('html')).toHaveClass(/rt-kesz/, { timeout: 10_000 })
+      expect(await foot()).toBe(elotte)
+      await ctx.close()
+    })
+  }
+
+  // UI review 2026-12-09 (WCAG 2.4.11): the links in the body of a sheet behind the front one were Tab stops under the front sheet. Only the front sheet's body takes the focus; a sheet's
+  // name brings it forward, and then its links are reachable and uncovered.
+  test('a link takes the focus only where it is not covered by the front sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/nincs-ilyen/')
+    await expect(page.locator('html')).toHaveClass(/rt-kesz/)
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important }' })
+    const fedett = () => page.evaluate(() => {
+      const e = document.activeElement as HTMLElement
+      if (!e || !e.closest('.rt-404')) return null
+      e.scrollIntoView({ block: 'center' })
+      const b = e.getBoundingClientRect()
+      let n = 0
+      for (const fx of [0.15, 0.5, 0.85]) for (const fy of [0.2, 0.5, 0.8]) {
+        const t = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy)
+        if (!t || !(e === t || e.contains(t))) n++
+      }
+      return { t: e.textContent!.trim(), n }
+    })
+    const megall: { t: string; n: number }[] = []
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab')
+      const m = await fedett()
+      if (m) megall.push(m)
+    }
+    expect(megall.length).toBeGreaterThan(0)
+    expect(megall.filter((m) => m.n > 4), 'a focused link mostly covered by the front sheet').toEqual([])
+    const elol = await page.locator('.rt-404 .rt').getAttribute('data-elol')
+    const hatso = page.locator(`.rt-404 .rt-lap:not([data-s="${elol}"]) .rt-uta a`)
+    for (const a of await hatso.all()) expect(await a.evaluate((e) => !!e.closest('[inert]'))).toBe(true)
+    // the sheet with the links, brought forward by its name: its links are reachable and uncovered
+    const lap = await page.locator('.rt-404 .rt-uta').first().evaluate((e) => e.closest<HTMLElement>('.rt-lap')!.getAttribute('data-s'))
+    if (lap !== elol) {
+      await page.locator(`.rt-404 [data-rt-nev="${lap}"]`).click()
+      await expect(page.locator('.rt-404 .rt')).toHaveAttribute('data-elol', lap!)
+    }
+    const munkak = page.locator('.rt-404 .rt-uta a').first()
+    await munkak.focus()
+    await expect(munkak).toBeFocused()
+    expect((await fedett())!.n).toBe(0)
+  })
+
   test('below 1024: the flat cascade; a head puts its sheet in front', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/nincs-ilyen')

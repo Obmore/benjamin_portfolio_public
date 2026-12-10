@@ -34,6 +34,8 @@ export interface HatasBemenet {
   tiszta: readonly [number, number, number, number] | null
   /** 0..1: the glow coming in after the world opens. */
   giris: number
+  /** A factor on the bloom's strength (left out: 1): below 1 only for a subpage's small framed picture in a light theme, where the bloom's reach in canvas pixels is large against the picture (index.ts `hatterBloom`). */
+  bloomKeret?: number
 }
 
 const BRIGHT_U = ['u_src', 'u_thr'] as const
@@ -168,7 +170,7 @@ export class Utofeldolgozas {
     gl.uniform1i(C.u_b2, 3)
     gl.uniform1i(C.u_sh, 4)
     const szemcse = be.mozdulatlan ? 0 : N.szem
-    gl.uniform4f(C.u_p, bloomBe ? N.bl * (1 - N.blE * be.forma) * be.giris : 0, szemcse, harom ? N.szeg * (1 - be.forma) : 0, szemcse > 0 ? be.kocka : 0) // the picture is read, not fringed
+    gl.uniform4f(C.u_p, bloomBe ? N.bl * (1 - N.blE * be.forma) * be.giris * (be.bloomKeret ?? 1) : 0, szemcse, harom ? N.szeg * (1 - be.forma) : 0, szemcse > 0 ? be.kocka : 0) // the picture is read, not fringed
     gl.uniform4f(C.u_q, nyalab, N.vg, N.xp, 0)
     gl.uniform4f(C.u_gl, 0.05 * N.gl * (1 - 0.6 * be.forma), 0.5, 0.5, 0.6)
     gl.uniform3f(C.u_gc, szinek.toll[0], szinek.toll[1], szinek.toll[2])

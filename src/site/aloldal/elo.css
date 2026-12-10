@@ -28,3 +28,14 @@
   .al-vilag-var .al .al-sav .alv-mozgas { padding-inline: 10px 12px; }
 }
 @media (max-width: 359px) { .al-vilag-var .al .al-sav .alv-mozgas { letter-spacing: .06em; } }
+/* a tablet (727-939 px): one row needs about 865 px with this key (847 in Hungarian with the fallback face, 846 in English), so between the phone's breakpoint and that the links ran under
+   the key and the key took their taps (phone review 2026-12-09: 105 px at 740). The bar takes the phone's two rows there (src/site/aloldal/aloldal.css, max-width 726px), only where the key
+   shows, so the still page keeps the one-row bar of the other pages; 940 leaves room for a renderer that sets the mono a few % wider. */
+@media (727px <= width < 940px) {
+  .al-vilag-var .al .fejlec.al-sav { flex-wrap: wrap; row-gap: 0; padding-top: 6px; }
+  .al-vilag-var .al-sav .tmenu-wrap { margin-inline-start: auto; position: static; }
+  .al-vilag-var .al-sav .tmenu { right: max(16px, 3vw); }
+  .al-vilag-var .al-sav .al-nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 0; margin: 2px 0 0; padding-block: 2px 6px; border-bottom: 1px solid var(--oldal); }
+  .al-vilag-var .al-sav .al-nav .lnk { padding-inline: 4px; }
+  .al-vilag-var .al-sav .al-nav .lnk::after { left: 4px; right: 4px; }
+}

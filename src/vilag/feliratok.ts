@@ -185,19 +185,25 @@ function felirDoboz(f: Felirat, h: Helyzet): { x0: number; x1: number; y0: numbe
 
 /** The clear space every label keeps around it, CSS px at scale 1 per side: a label fades as another comes nearer than this, and is gone once the two would touch. */
 const FELIRAT_RES = 4
+/**
+ * The clear space in a subpage's small head picture (background mode): the labels there stand close together, and with 4 px the plates of the extremes and the values (3 px each, vilag.css)
+ * touched each other and the hour labels (subpage review 2026-12-09); with 10 px a label is nearly gone before its plate meets another label.
+ */
+export const FELIRAT_RES_HATTER = 10
 
 /**
  * Two labels never print over each other or run into each other: the nearer one (the larger, then the stronger) keeps its place and the other fades as it comes within the clear space of it
  * (FELIRAT_RES on each side; by how far the two boxes reach into that space, along the axis they reach least), so it is gone before the words touch. Continuous, so a label that a moving
- * camera brings near another does not pop. Returns the positions with the opacity changed; `lista` and `h` correspond by index.
+ * camera brings near another does not pop. `res` is the clear space (FELIRAT_RES; FELIRAT_RES_HATTER in a subpage's head picture). Returns the positions with the opacity changed; `lista` and `h`
+ * correspond by index.
  */
-export function feliratUtkozes(lista: readonly Felirat[], h: readonly Helyzet[]): Helyzet[] {
+export function feliratUtkozes(lista: readonly Felirat[], h: readonly Helyzet[], res = FELIRAT_RES): Helyzet[] {
   const ki = h.map((p) => ({ ...p }))
   const sor = ki.map((_, i) => i).filter((i) => ki[i].o > 0).sort((a, b) => ki[b].s * ki[b].o - ki[a].s * ki[a].o)
   // the labels kept so far, each box with its own clear space around it (so two spaces add up: the words touch when the boxes reach r + t.r into each other)
   const tart: { x0: number; x1: number; y0: number; y1: number; r: number }[] = []
   for (const i of sor) {
-    const r = FELIRAT_RES * ki[i].s
+    const r = res * ki[i].s
     const b = felirDoboz(lista[i], ki[i])
     const d = { x0: b.x0 - r, x1: b.x1 + r, y0: b.y0 - r, y1: b.y1 + r, r }
     let fakul = 0

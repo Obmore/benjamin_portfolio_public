@@ -119,6 +119,8 @@ h1 { font-size: 34px; line-height: 1.15; margin: 0 0 8px; }
 .btn:hover { background: #223d33; }
 
 .foot { max-width: 1240px; margin: 0 auto; padding: 0 24px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--ink-2); font-size: 14px; }
+/* Amíg a szkript nem mutatta meg az alkalmazást (#app rejtett), a lábléc sem látszik: különben az első festéskor fent állna, és a tartalom érkezésekor lejjebb ugrana (UI-átnézés 2026-12-09). JS nélkül (nincs html.js) marad, ahogy volt. */
+html.js main#main:not(:has(> div:not([hidden]))) + .foot { visibility: hidden; }
 
 @media (max-width: 880px) {
   .panes { grid-template-columns: minmax(0, 1fr); }
