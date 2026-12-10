@@ -9,11 +9,13 @@
 // The markers show only while the camera is at the stop (owner 2026-12-09, "elő se kellene még jönnie"): the page names the next stop half way between two anchors, where the camera is still on its
 // way (at Bizonyíték the wall is still forming and the open area's works stood at the picture's edge, over screens the visitor had not reached). The world hands over its camera's place with the
 // boxes, and the layer shows once that place is near the stop and hides once it has left (utvonal.ts `megerkezett`): the camera's place, not the scroll's, so a fast scroll or a jump never shows them early.
-import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
+// At Bizonyíték every screen the works walk rests at counts (owner 2026-12-10, "elsőnél nincs is semmi hozzárendelve"): a work with no proof row in the label (the QR-code manual, a screen of the walk
+// that no area lists) gets a marker of its own from the work's facts (content/munkak.ts: its kind, its name, its link), which a click follows like a row's link.
+import { ALLOMAS_MUNKAK, teny, type MunkaId } from '../../content/munkak.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
 import type { TargyHely, TargyReszlet } from '../../vilag/tipusok.ts'
 import { JATEK_ESEMENY, type JatekEsemeny } from '../jatek-esemeny.ts'
-import { NYUGALOM } from './utvonal.ts'
+import { NYUGALOM, munkaPihenoHely } from './utvonal.ts'
 
 /** What a stop with markers is made of: its rows in the label and what its markers say. `munka` of a row is the id of the world's part (`TargyReszlet.id`) it stands for. */
 interface Megallo {
@@ -61,8 +63,21 @@ const RES = 6
  * on its way: the layer goes out and is placed again at the next rest. Before (2 px), a mouse that went to a marker to click it took every marker away for a second and a half.
  */
 const KOVET = 24
+/** How much of a works screen's width (CSS px, and share of the screen) has to show in the free area for its ring to stand on the part that shows (`gyuruHely`). */
+const LATSZO_MIN = 64
+const LATSZO_RESZ = 0.3
 /** A change of the camera's place (route share) smaller than this is the world's rounding (it hands its place over to 1e-4), not motion. */
 const KAMERA_NYUGSZIK = 5e-5
+
+/** What the layer asks of the route (vilag-fooldal.ts): whether the camera at a place is at a stop, whether a work out of the picture may wait at its edge there, and where the scroll puts the camera. */
+export interface Ut {
+  /** The camera at route position `p` is at stop `id` (`eddig`: it was a moment ago; utvonal.ts `megerkezett`, and the works walk at Bizonyíték). */
+  ott(id: string, p: number, eddig: boolean): boolean
+  /** A marker of the open block whose screen is out of the picture waits at the picture's edge (lit) only near the stop itself, not at the walk's other screens. */
+  szelen(id: string, p: number): boolean
+  /** The route position the scroll puts the camera at (the target it eases to). */
+  cel(): number
+}
 
 export interface JeloloReteg {
   /** The world's latest object boxes (the stop's screens are in `reszek`) and its camera's place on the route in the same frame. */
@@ -78,8 +93,10 @@ export interface JeloloReteg {
 interface Jelolo {
   id: string
   el: HTMLButtonElement
-  sor: HTMLElement
+  /** The label's row; null: the work has no row (a screen of the works walk that no area lists), and the marker follows `href`. */
+  sor: HTMLElement | null
   link: HTMLElement | null
+  href: string | null
   /** The tag's size (CSS px), measured when it is built and after a resize: it decides which side of the stem the tag stands on. */
   w: number
   h: number
@@ -105,11 +122,10 @@ interface Dob {
 const metszi = (a: Dob, b: Dob): boolean => a.x0 < b.x1 + RES && b.x0 < a.x1 + RES && a.y0 < b.y1 + RES && b.y0 < a.y1 + RES
 
 /**
- * Builds the layer. `szabad` gives the free area the world was asked to draw into (CSS px of the viewport, null: the whole screen), `fent` the height of the control bar, `ott` whether the camera at
- * route position `p` is at stop `id` (`eddig`: it was a moment ago; utvonal.ts `megerkezett`). The markers are built from the proof rows when the stop first needs them, so a page without the stop
- * (or without the rows) gets none.
+ * Builds the layer. `szabad` gives the free area the world was asked to draw into (CSS px of the viewport, null: the whole screen), `fent` the height of the control bar, `ut` the camera's stops and
+ * target (`Ut`). The markers are built from the proof rows when the stop first needs them, so a page without the stop (or without the rows) gets none.
  */
-export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott: (id: string, p: number, eddig: boolean) => boolean): JeloloReteg {
+export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ut: Ut): JeloloReteg {
   const ac = new AbortController()
   const { signal } = ac
   const gyoker = document.createElement('div')
@@ -140,6 +156,13 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   /** The stop's parts as the world handed them over last (each one's anchor in whole px and whether the camera is at it), and where they stood when the layout was placed. */
   let utolsoSig = ''
   let utolsoP: number | null = null
+  /** The scroll's target as last read, and when it last changed; the world's frame time (the shortest of its recent hand-over intervals) and when it last handed over. */
+  let utolsoCel: number | null = null
+  let celIdo = 0
+  const kozok: number[] = []
+  let utolsoAtadas = 0
+  /** Lit markers of the open block whose screens are out of the picture wait at its edge (decided with the layout: only near the stop itself, `Ut.szelen`). */
+  let szelNyitott = false
   let rogzitettHely = new Map<string, { x: number; y: number; fokusz: boolean }>()
 
   /** Sends the screens the page points at to the world (none: every screen back to full light). */
@@ -157,12 +180,12 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     for (const j of jelolok) {
       const be = uj?.includes(j.id) ?? false
       j.el.toggleAttribute('data-emel', be)
-      j.sor.toggleAttribute('data-emel', be)
+      j.sor?.toggleAttribute('data-emel', be)
     }
     gyoker.toggleAttribute('data-emelt', uj !== null)
     kerj()
     if (megallo?.blokk) {
-      Array.from(document.querySelectorAll<HTMLElement>(celSel(megallo, megallo.blokk))).filter(sajat).forEach((t) => t.toggleAttribute('data-emel', uj !== null && jelolok.some((j) => uj.includes(j.id) && t.contains(j.sor))))
+      Array.from(document.querySelectorAll<HTMLElement>(celSel(megallo, megallo.blokk))).filter(sajat).forEach((t) => t.toggleAttribute('data-emel', uj !== null && jelolok.some((j) => uj.includes(j.id) && j.sor !== null && t.contains(j.sor))))
     }
     kuld()
   }
@@ -178,6 +201,50 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     return mind.length > 0 ? mind : null
   }
 
+  /** Builds one marker: from a row (`sor`, its `link`), or for a work with no row from its facts (`href`). */
+  const ujJelolo = (m: Megallo, id: string, sor: HTMLElement | null, link: HTMLElement | null, href: string | null, fajta: string, nev: string, jegyzet: string): void => {
+    const el = document.createElement('button')
+    el.type = 'button'
+    el.className = 'vf-jelolo'
+    el.tabIndex = -1
+    el.dataset.munka = id
+    if (sor?.dataset.vege) el.dataset.vege = sor.dataset.vege
+    if (!link && !href) el.dataset.pontos = ''
+    // a link that opens in a new tab gets the arrow that leaves (↗), one that goes on in the tab the plain one (→)
+    else if ((link instanceof HTMLAnchorElement && link.target === '_blank') || (href !== null && /^https?:/.test(href))) el.dataset.kulso = ''
+    el.innerHTML =
+      '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span>' +
+      (jegyzet ? '<span class="vf-jelolo-jegyzet"></span>' : '') +
+      '</span>'
+    if (m.szamoz && !sor?.dataset.vege) el.querySelector<HTMLElement>('.vf-jelolo-gyuru')!.dataset.szam = String(jelolok.length + 1)
+    el.querySelector('.vf-jelolo-fajta')!.textContent = fajta
+    el.querySelector('.vf-jelolo-nev')!.textContent = nev
+    if (jegyzet) el.querySelector('.vf-jelolo-jegyzet')!.textContent = jegyzet
+    const cim = link instanceof HTMLAnchorElement ? link.href : href
+    if (link || href) {
+      // the marker stands for its row's link: a plain click follows it, a click with a modifier or the middle button keeps the browser's own meaning (a new tab or window), as on the link itself
+      const kovet = (e: MouseEvent): void => {
+        const ujLap = e.button === 1 || e.ctrlKey || e.metaKey || e.shiftKey
+        if (ujLap && cim) {
+          e.preventDefault()
+          window.open(cim, '_blank', 'noopener')
+        } else if (e.button === 0) {
+          if (link) link.click()
+          else if (href !== null && el.dataset.kulso !== undefined) window.open(href, '_blank', 'noopener')
+          else if (href !== null) window.location.assign(href)
+        }
+      }
+      el.addEventListener('click', kovet, { signal })
+      el.addEventListener('auxclick', (e) => {
+        if (e.button === 1) kovet(e)
+      }, { signal })
+    }
+    gyoker.append(el)
+    // a stop whose tags alternate: the steps one up, one down in turn; the exit's way on stands up, its way out down
+    const lent = m.valto && (sor?.dataset.vege ? sor.dataset.vege === 'megall' : jelolok.length % 2 === 1)
+    jelolok.push({ id, el, sor, link, href, w: 0, h: 0, x: 0, y: 0, pref: 'jf', lathato: false, szelen: false, lent, dy0: 0 })
+  }
+
   const epit = (): void => {
     if (jelolok.length > 0 || !megallo) return
     const m = megallo
@@ -189,42 +256,16 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       const fajta = sor.querySelector(m.fajta)?.textContent?.trim() ?? ''
       const nev = sor.querySelector(m.nev)?.textContent?.trim() ?? ''
       const jegyzet = m.jegyzet ? (sor.querySelector(m.jegyzet)?.textContent?.trim() ?? '') : ''
-      const el = document.createElement('button')
-      el.type = 'button'
-      el.className = 'vf-jelolo'
-      el.tabIndex = -1
-      el.dataset.munka = id
-      if (sor.dataset.vege) el.dataset.vege = sor.dataset.vege
-      if (!link) el.dataset.pontos = ''
-      // a link that opens in a new tab gets the arrow that leaves (↗), one that goes on in the tab the plain one (→)
-      else if (link instanceof HTMLAnchorElement && link.target === '_blank') el.dataset.kulso = ''
-      el.innerHTML =
-        '<span class="vf-jelolo-gyuru"></span><span class="vf-jelolo-szal"></span><span class="vf-jelolo-cimke"><span class="vf-jelolo-fajta"></span><span class="vf-jelolo-nev"></span>' +
-        (jegyzet ? '<span class="vf-jelolo-jegyzet"></span>' : '') +
-        '</span>'
-      if (m.szamoz && !sor.dataset.vege) el.querySelector<HTMLElement>('.vf-jelolo-gyuru')!.dataset.szam = String(jelolok.length + 1)
-      el.querySelector('.vf-jelolo-fajta')!.textContent = fajta
-      el.querySelector('.vf-jelolo-nev')!.textContent = nev
-      if (jegyzet) el.querySelector('.vf-jelolo-jegyzet')!.textContent = jegyzet
-      if (link) {
-        // the marker stands for its row's link: a plain click follows it, a click with a modifier or the middle button keeps the browser's own meaning (a new tab or window), as on the link itself
-        const kovet = (e: MouseEvent): void => {
-          const ujLap = e.button === 1 || e.ctrlKey || e.metaKey || e.shiftKey
-          if (ujLap && link instanceof HTMLAnchorElement && link.href) {
-            e.preventDefault()
-            window.open(link.href, '_blank', 'noopener')
-          } else if (e.button === 0) link.click()
-        }
-        el.addEventListener('click', kovet, { signal })
-        el.addEventListener('auxclick', (e) => {
-          if (e.button === 1) kovet(e)
-        }, { signal })
-      }
-      gyoker.append(el)
-      // a stop whose tags alternate: the steps one up, one down in turn; the exit's way on stands up, its way out down
-      const lent = m.valto && (sor.dataset.vege ? sor.dataset.vege === 'megall' : jelolok.length % 2 === 1)
-      jelolok.push({ id, el, sor, link, w: 0, h: 0, x: 0, y: 0, pref: 'jf', lathato: false, szelen: false, lent, dy0: 0 })
+      ujJelolo(m, id, sor, link, null, fajta, nev, jegyzet)
     })
+    // the works of the walk that no row lists (the station shows every work; the label's areas list the proof): a marker of their own, from the work's facts, once the stop has rows at all
+    if (m.sorrend && m.link && jelolok.length > 0) {
+      for (const id of m.sorrend) {
+        if (jelolok.some((j) => j.id === id)) continue
+        const t = teny(id as MunkaId)
+        ujJelolo(m, id, null, null, t.href, t.fajta, t.nev, '')
+      }
+    }
     nyitottFrissit()
   }
 
@@ -233,7 +274,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     if (!megallo) return
     const m = megallo
     for (const j of jelolok) {
-      const t = m.mindig && m.blokk ? j.sor.closest(m.blokk) : null
+      const t = m.mindig && m.blokk && j.sor ? j.sor.closest(m.blokk) : null
       j.el.toggleAttribute('data-nyitott', t !== null && !t.hasAttribute('data-zarva'))
     }
     kerj()
@@ -257,8 +298,9 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   const sorrendben = (id: string): number => (megallo?.sorrend ? megallo.sorrend.indexOf(id) : jelolok.findIndex((j) => j.id === id))
 
   /**
-   * Whether the camera rests: no new boxes from the world for `NYUGALOM.kepkocka` of the layer's frames and `NYUGALOM.ms` (the world hands boxes over only when one moved by a whole pixel, or the
-   * camera's place changed: so any hand-over is motion). Both, because a software-rendered world draws a frame in up to 0.2 s, and a frame count alone would call a gap between two of its frames a rest.
+   * Whether the camera rests: no moving hand-over from the world for `NYUGALOM.kepkocka` of the layer's frames and `NYUGALOM.ms` (at least two of the world's frames), and the scroll has stood still
+   * for `NYUGALOM.cel` (the world hands boxes over only when one moved by a whole pixel, or the camera's place changed; `targyak` says which of those are motion). Both a count and a time, because a
+   * software-rendered world draws a frame in up to 0.2 s, and a frame count alone would call a gap between two of its frames a rest.
    */
   const nyugszik = (): boolean => figyelo === null
   /** Watches for the rest after the last hand-over (one loop of frames at a time), then places the markers. */
@@ -268,7 +310,10 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     if (figyelo !== null) return
     const lep = (): void => {
       mozgasKocka++
-      if (mozgasKocka >= NYUGALOM.kepkocka && performance.now() - mozgasIdo >= NYUGALOM.ms) {
+      const most = performance.now()
+      celFigyel(most)
+      const vilagKocka = kozok.length > 0 ? Math.min(...kozok) : 0
+      if (mozgasKocka >= NYUGALOM.kepkocka && most - mozgasIdo >= Math.max(NYUGALOM.ms, 2 * vilagKocka) && most - celIdo >= NYUGALOM.cel) {
         figyelo = null
         kerj()
         return
@@ -276,6 +321,15 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       figyelo = requestAnimationFrame(lep)
     }
     figyelo = requestAnimationFrame(lep)
+  }
+
+  /** Reads the scroll's target and notes when it changed (true: it did). */
+  const celFigyel = (most: number): boolean => {
+    const c = ut.cel()
+    if (utolsoCel !== null && Math.abs(c - utolsoCel) <= KAMERA_NYUGSZIK) return false
+    utolsoCel = c
+    celIdo = most
+    return true
   }
 
   const reszekSig = (): string => reszek.map((r) => `${r.id}${r.fokusz ? '*' : ''}${r.horgony ? `${Math.round(r.horgony.x)},${Math.round(r.horgony.y)}` : '-'}`).join(';')
@@ -305,9 +359,23 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   /** Which markers show of the fixed layout: every marker on its screen, and an edge marker (its screen is out of the picture) while its work is pointed at or of the open block. Never moves one. */
   const lathatosag = (): void => {
     for (const j of jelolok) {
-      const szelenLatszik = j.szelen && ((emelt?.includes(j.id) ?? false) || j.el.hasAttribute('data-nyitott'))
+      const szelenLatszik = j.szelen && ((emelt?.includes(j.id) ?? false) || (szelNyitott && j.el.hasAttribute('data-nyitott')))
       j.el.hidden = !(j.lathato || szelenLatszik)
     }
+  }
+
+  /**
+   * Where a screen's ring stands: on its anchor (the middle of its top edge), or, for a works screen whose middle is under the label or in the chapter rail's room while enough of it shows beside
+   * them, the middle of the part of its top edge inside the free area (owner 2026-12-10: every work screen in the picture has its marker; at the walk's first screen the next one stood two thirds in
+   * the picture with its middle under the rail, and had none). A sliver at an edge keeps the edge marker.
+   */
+  const gyuruHely = (h: { x: number; y: number }, d: { x0: number; x1: number }, sz: Doboz): { x: number; y: number } => {
+    const bal = sz.x0 + BELUL
+    if (h.x >= bal && h.x <= sz.x1) return h
+    const a = Math.max(d.x0, bal)
+    const b = Math.min(d.x1, sz.x1 - BELUL)
+    if (b - a < Math.max(LATSZO_MIN, LATSZO_RESZ * (d.x1 - d.x0))) return h
+    return { x: (a + b) / 2, y: h.y }
   }
 
   /**
@@ -318,12 +386,13 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
    */
   const elrendez = (sz: Doboz, felso: number): void => {
     rogzitettHely = new Map(reszek.map((r) => [r.id, { x: r.horgony?.x ?? Number.NaN, y: r.horgony?.y ?? Number.NaN, fokusz: r.fokusz }]))
+    szelNyitott = megallo !== null && kamera !== null && ut.szelen(megallo.id, kamera)
     const gyuru = 0.9 * em
     const tav = 2.5 * em
     const lepes = Math.ceil(2 * gyuru + RES)
     for (const j of jelolok) {
       const r = reszek.find((x) => x.id === j.id)
-      const h = r?.horgony
+      const h = r?.horgony && megallo?.sorrend ? gyuruHely(r.horgony, r.doboz, sz) : r?.horgony
       // the ring (0.9 em) may reach to the free area's right edge, where the chapter rail's room begins; the left edge is the label's, the top the control bar's
       j.lathato = !!r && !!h && h.x >= sz.x0 + BELUL && h.x <= sz.x1 && h.y >= felso + BELUL && h.y <= sz.y1 - BELUL
       // a work whose screen is out of the picture (under the label, past the edge, behind the camera) has its marker at the free area's edge, on the side its screen is on: it shows while the work is
@@ -451,7 +520,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
 
   const helyez = (): void => {
     raf = null
-    erkezett = megallo !== null && kamera !== null && ott(megallo.id, kamera, erkezett)
+    erkezett = megallo !== null && kamera !== null && ut.ott(megallo.id, kamera, erkezett)
     const aktiv = megallo !== null && reszek.length > 0 && erkezett
     if (!aktiv) {
       gyoker.hidden = true
@@ -494,7 +563,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   // a row link the keyboard reaches (the label does not draw the rows: they are visually hidden, so no focus ring can show on them) gives its marker the focus ring
   const billentyu = (cel: EventTarget | null): void => {
     const el = cel instanceof Element && cel.matches(':focus-visible') ? cel : null
-    for (const j of jelolok) j.el.toggleAttribute('data-billentyu', el !== null && j.sor.contains(el))
+    for (const j of jelolok) j.el.toggleAttribute('data-billentyu', el !== null && j.sor !== null && j.sor.contains(el))
   }
   document.addEventListener(
     'focusin',
@@ -538,7 +607,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       lista = uj
       kamera = p
       // a camera that has left the stop takes the markers away in the frame the world drew, not one frame later (the next placement would): they come only with a placement, they go at once
-      if (erkezett && megallo !== null && !ott(megallo.id, p, true)) {
+      if (erkezett && megallo !== null && !ut.ott(megallo.id, p, true)) {
         erkezett = false
         gyoker.hidden = true
       }
@@ -547,12 +616,24 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       // in the same frame, and is placed again once the camera rests. The world also hands over when only the camera's place changed: that moves no ring, and a layout that has been placed stays.
       // Before a layout is placed, the camera's place counts too: on the works station the wall stands still while the camera passes the screen it rests at (a stretch of the scroll), and a
       // layout placed there blinked out again as the visitor scrolled on.
+      // On the works walk the picture stands still while the camera eases over the last part of a screen's rest (about 0.9 s at 1920 x 1037, measured on a GPU; owner 2026-12-10, "nagyon késve
+      // jelennek meg a zászlók"): a camera that rests at the same screen as the scroll's target is not on its way, though its place still changes. The scroll itself has to stand still too
+      // (`NYUGALOM.cel`), so a visitor scrolling on across a screen gets no markers between two ticks.
+      const most = performance.now()
+      if (utolsoAtadas > 0 && most - utolsoAtadas < 500) {
+        kozok.push(most - utolsoAtadas)
+        if (kozok.length > 8) kozok.shift()
+      }
+      utolsoAtadas = most
+      const celMozdult = celFigyel(most)
       const sig = reszekSig()
-      const kameraMozdult = utolsoP === null || Math.abs(p - utolsoP) > KAMERA_NYUGSZIK
+      const pihen = megallo?.id === 'bizonyitek' ? munkaPihenoHely(p) : null
+      const egyHelyen = pihen !== null && utolsoCel !== null && pihen === munkaPihenoHely(utolsoCel)
+      const kameraMozdult = utolsoP === null || (Math.abs(p - utolsoP) > KAMERA_NYUGSZIK && !egyHelyen)
       utolsoP = p
       const reszMozdult = sig !== utolsoSig
       utolsoSig = sig
-      if ((reszMozdult && !(rogzitett !== null && kovet())) || (rogzitett === null && kameraMozdult)) {
+      if ((reszMozdult && !(rogzitett !== null && kovet())) || (rogzitett === null && (kameraMozdult || celMozdult))) {
         if (!gyoker.hidden) gyoker.toggleAttribute('data-mozog', true)
         rogzitett = null
         nyugalomFigyel()

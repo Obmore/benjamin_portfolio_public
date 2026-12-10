@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ALLOMAS_MUNKAK } from '../src/content/munkak'
 import { MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // The markers stand still (owner 2026-12-09, four screenshots of the Munkák stop: "a munkák részen a zászlók bugosak még mindig, össze vissza jelennek meg!", and "Menetrend is kicsit flashelnek a
@@ -34,7 +35,7 @@ interface Kocka {
   sorok: number
   jelek: Jel[]
   /** The world's anchors of the stop's screens (nodes) in this frame: where the rings must stand. */
-  horgonyok: Record<string, { x: number; y: number }>
+  horgonyok: Record<string, { x: number; y: number; x0: number; x1: number }>
   cimke: Doboz | null
   villan: number
 }
@@ -96,7 +97,7 @@ async function gorget(page: Page, cel: number, koz = 120): Promise<void> {
 
 /** Starts the frame log (one entry per animation frame of the page until `naplo` reads it). */
 const naploIndit = (page: Page): Promise<void> =>
-  page.evaluate(() => {
+  page.evaluate((allomas: readonly string[]) => {
     const w = window as unknown as { __nyugNaplo: unknown[]; __nyugFut: boolean; __villan: number }
     w.__nyugNaplo = []
     w.__nyugFut = true
@@ -120,6 +121,8 @@ const naploIndit = (page: Page): Promise<void> =>
       const megallo = f?.aktualis() ?? ''
       const elemek = g ? [...g.querySelectorAll<HTMLElement>('.vf-jelolo')] : []
       const sorok = new Set([...document.querySelectorAll<HTMLElement>(`[data-vilag-megallo="${megallo}"] li[data-munka]`)].filter((e) => !e.closest('[data-szellem]')).map((e) => e.dataset.munka))
+      // the works station shows every work, and a work no row lists has a marker of its own (owner 2026-12-10)
+      if (megallo === 'bizonyitek') for (const id of allomas) sorok.add(id)
       const latszik = !!g && !g.hidden && !g.hasAttribute('data-mozog')
       const cimke = document.querySelector('.vf-cimke[data-cimke="be"]:not([data-szellem])')
       if (a && f)
@@ -137,14 +140,14 @@ const naploIndit = (page: Page): Promise<void> =>
             const lit = !e.hidden && !!c && Number(getComputedStyle(c).opacity) > 0.05
             return { id: e.dataset.munka ?? '', t: e.style.transform, o: e.dataset.oldal ?? '', rejtett: e.hidden, szelen: !!e.dataset.szelen, gyuru: doboz(e.querySelector('.vf-jelolo-gyuru')!), cimke: lit && c ? doboz(c) : null }
           }),
-          horgonyok: Object.fromEntries((a.targyak.find((t) => t.id === megallo)?.reszek ?? []).filter((r) => r.horgony).map((r) => [r.id, { x: r.horgony!.x, y: r.horgony!.y }])),
+          horgonyok: Object.fromEntries((a.targyak.find((t) => t.id === megallo)?.reszek ?? []).filter((r) => r.horgony).map((r) => [r.id, { x: r.horgony!.x, y: r.horgony!.y, x0: r.doboz.x0, x1: r.doboz.x1 }])),
           cimke: cimke ? doboz(cimke) : null,
           villan: w.__villan,
         })
       requestAnimationFrame(kocka)
     }
     requestAnimationFrame(kocka)
-  })
+  }, [...ALLOMAS_MUNKAK])
 
 const naplo = (page: Page): Promise<Kocka[]> =>
   page.evaluate(() => {
@@ -177,14 +180,15 @@ function ellenoriz(k: Kocka[]): { hibak: string[]; latasok: Record<string, numbe
       futas = null
       continue
     }
-    // a ring that is seen stands on its screen: within 3 px of the world's anchor in this very frame (the camera may still ease by a sub-pixel, or walk where the wall stands still: the screens do not move)
+    // a ring that is seen stands on its screen: within 3 px of the world's anchor in this very frame (the camera may still ease by a sub-pixel, or walk where the wall stands still: the screens do not move);
+    // a works screen whose middle is under the label or the rail has its ring on the part of its top edge that shows (jelolok-lap.ts `gyuruHely`): the anchor's height, inside the screen's width
     for (const j of f.jelek) {
       if (j.rejtett || j.szelen) continue
       const h = f.horgonyok[j.id]
       const cx = (j.gyuru.x0 + j.gyuru.x1) / 2
       const cy = (j.gyuru.y0 + j.gyuru.y1) / 2
       if (!h) hibak.push(`${hol}: the ring of ${j.id} is seen, its screen is not in the picture`)
-      else if (Math.hypot(cx - h.x, cy - h.y) > 3) hibak.push(`${hol}: the ring of ${j.id} stands ${Math.hypot(cx - h.x, cy - h.y).toFixed(1)} px off its screen (camera ${elozo ? `${elozo.p.toFixed(4)} -> ` : ''}${f.p.toFixed(4)})`)
+      else if (Math.hypot(cx - h.x, cy - h.y) > 3 && !(Math.abs(cy - h.y) <= 3 && cx >= h.x0 && cx <= h.x1)) hibak.push(`${hol}: the ring of ${j.id} stands ${Math.hypot(cx - h.x, cy - h.y).toFixed(1)} px off its screen (camera ${elozo ? `${elozo.p.toFixed(4)} -> ` : ''}${f.p.toFixed(4)})`)
     }
     // (a ring rides on its screen as the world sways with the pointer: its place is the check above; an edge marker does not move at all)
     const kulcs = JSON.stringify(f.jelek.map((j) => [j.id, j.o, j.rejtett, j.szelen ? j.t : '']))

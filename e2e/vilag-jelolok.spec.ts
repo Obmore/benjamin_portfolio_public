@@ -217,7 +217,8 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await expect(page.locator('.vf-jelolok')).not.toHaveAttribute('data-emelt', '')
   // a row whose screen is out of the picture (under the label, past the edge): its marker waits at the picture's edge, inside the free area, with an arrow to its side
-  const rejtett = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].find((e) => e.hidden)?.dataset.munka ?? null)
+  // (a work that no row lists, the QR-code manual, has no row to open: its marker shows only on its screen)
+  const rejtett = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].find((e) => e.hidden && document.querySelector(`.vf-bizonyitekok li[data-munka="${e.dataset.munka}"]`))?.dataset.munka ?? null)
   if (rejtett) {
     // (its row may be in the shut area: the heading opens it)
     const zart = page.locator(`.vf-terulet[data-zarva]:has(li[data-munka="${rejtett}"]) .vf-szakasz-gomb`)

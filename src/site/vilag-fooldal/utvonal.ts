@@ -1,7 +1,7 @@
 // Pure scroll-to-route math for the world home page: turns the measured stop positions and scroll offset into anchor y values,
 // the camera's normalized route position (0..1), and the current stop id. Kept free of DOM globals so it runs directly in Node tests.
 import { ALLOMAS_MUNKAK } from '../../content/munkak.ts'
-import { FEJEZETEK, SZAKASZOK, munkaPl, type FejezetId } from '../../vilag/idovonal.ts'
+import { ATMENET_FEL, ATMENET_KOZEP, FEJEZETEK, SZAKASZOK, munkaPihen, munkaPl, type FejezetId } from '../../vilag/idovonal.ts'
 
 /**
  * The six stops of the route in reading order (Látványpékség v1, owner decisions 2026-12-02 and 2026-12-03). `bemutatok` is the first scene's ribbon (the chapter `gepadat`), `honlap` its block mosaic (the stop
@@ -133,9 +133,37 @@ export const ERKEZES = { be: 0.15, ki: 0.2 } as const
 /**
  * When the camera counts as resting for the markers (jelolok-lap.ts): the world has handed over no moved box for `kepkocka` frames of the page and `ms` milliseconds. The markers are placed once per
  * rest and stay where they are until the camera moves again (owner 2026-12-09: "a munkák részen a zászlók bugosak még mindig, össze vissza jelennek meg"); between two rests they are out of sight.
- * Both a count and a time: a software-rendered world can take 0.2 s for one frame, and the page's frames run on beside it, so three frames alone could fall inside one of the world's.
+ * Both a count and a time: a software-rendered world can take 0.2 s for one frame, and the page's frames run on beside it, so three frames alone could fall inside one of the world's; the time is
+ * at least twice the world's own frame time as the layer measures it (90 ms on a GPU at 60 fps, 0.4 s in a software-rendered test). `cel`: the scroll (the camera's target) has stood still this long,
+ * so a visitor who scrolls on tick by tick across a works screen does not get markers that go again at the next tick. 180 ms before (owner 2026-12-10: "nagyon késve jelennek meg a zászlók").
  */
-export const NYUGALOM = { kepkocka: 3, ms: 180 } as const
+export const NYUGALOM = { kepkocka: 3, ms: 90, cel: 250 } as const
+
+/** Where the hand-over from the works station into Menetrend begins: from there the next scene comes into the picture. */
+const MUNKA_KIFELE = ATMENET_KOZEP[1]! - ATMENET_FEL
+
+/**
+ * The screen of the works station the camera rests at, at route position `p` (idovonal.ts `munkaPihen`): there the picture stands still while `p` still eases toward the scroll's place, for up to
+ * a quarter of the way between two screens (about 110 px of scroll at 1920 x 1037). Null: the station is still forming, the camera is between two screens, or the hand-over to Menetrend has begun.
+ */
+export function munkaPihenoHely(p: number): number | null {
+  if (!Number.isFinite(p) || p >= MUNKA_KIFELE) return null
+  return munkaPihen((p - MUNKA_SZAKASZ.tol) / (MUNKA_SZAKASZ.ig - MUNKA_SZAKASZ.tol), ALLOMAS_MUNKAK.length)
+}
+
+/** How far past the works walk's ends (route share) a camera that was on it still counts as on it, so a camera resting at an end never makes the markers blink. */
+const SETA_KI = 0.004
+
+/**
+ * Whether the camera at route position `p` is on the works station's walk: from the first screen's rest (the station has formed) until the hand-over into Menetrend begins. The walk rests at every
+ * screen, and every rest gets the markers of the screens in the picture (owner 2026-12-10, "elsőnél nincs is semmi hozzárendelve": at the first screen's rest, before, the markers waited for the
+ * middle screen). `eddig`: it was on it a moment ago (the ends reach `SETA_KI` further).
+ */
+export function munkaSetan(p: number, eddig = false): boolean {
+  if (!Number.isFinite(p)) return false
+  const ki = eddig ? SETA_KI : 0
+  return p >= munkaHely(0) - ki - 1e-9 && p < MUNKA_KIFELE + ki
+}
 
 /**
  * Whether the camera at route position `p` (the world's eased camera, not the scroll's target: the camera trails a fast scroll and a jump by up to a second) is at stop `id`: within `ERKEZES` of
@@ -148,6 +176,17 @@ export function megerkezett(id: MegalloId, p: number, h: readonly Horgony[], edd
   const ar = eddig ? ERKEZES.ki : ERKEZES.be
   const szomszed = p < sajat ? (h[i - 1]?.p ?? sajat) : (h[i + 1]?.p ?? sajat)
   return Math.abs(p - sajat) <= ar * Math.abs(szomszed - sajat) + 1e-9
+}
+
+/**
+ * Whether the lit markers of the open area whose screens are out of the picture may wait at its edge: near stop `id` by the arrival share (`ERKEZES.be`, not the wider leaving one), and on the works
+ * walk only while the camera does not rest at another screen. CI 2026-12-10: the leaving share reached into the rest of the screen before the stop's, where an edge tag lay on that screen's own lit tag.
+ */
+export function szeleVarhat(id: MegalloId, p: number, h: readonly Horgony[]): boolean {
+  if (!megerkezett(id, p, h)) return false
+  if (id !== 'bizonyitek') return true
+  const k = munkaPihenoHely(p)
+  return k === null || k === BIZONYITEK_KEPERNYO
 }
 
 /**

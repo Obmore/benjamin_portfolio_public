@@ -6,7 +6,7 @@
 // out from the picture's background; brighter when it stands out more, in the hot pen when the picture's own colour there is saturated, e.g. a button). What is dressing: the two layer frames and their
 // contents (rows and a grid that say nothing: they are what rules and data look like), the light, the path and the floor.
 import { CSOPORT_MAX, VONAL_RETEG, VONAL_SZIN, VonalEpito, type Cel, type KepzesAdat } from './cel.ts'
-import { MUNKA_SETA, munkaPl } from './idovonal.ts'
+import { MUNKA_PIHENO, MUNKA_SETA, munkaPl } from './idovonal.ts'
 import { kepre } from './jatek.ts'
 import { korl, kevP, sm, type V3 } from './matek.ts'
 
@@ -215,7 +215,7 @@ export function munkaAllomasAdat(kepek: readonly MunkaKepRacs[]): MunkaAllomasAd
     if (S === 1) return 0
     const u = (S - 1) * korl((pl - SETA.a) / (SETA.b - SETA.a), 0, 1)
     const k0 = Math.min(Math.floor(u), S - 2)
-    return k0 + sm(0.25, 0.75, u - k0)
+    return k0 + sm(MUNKA_PIHENO, 1 - MUNKA_PIHENO, u - k0)
   }
   const plFokusz = (k: number): number => munkaPl(k, S)
   const szet = (pl: number): number => {

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ERKEZES, MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
+import { teny } from '../src/content/munkak'
+import { MUNKA_PIHENO } from '../src/vilag/idovonal'
+import { ERKEZES, MEGALLOK, MEGALLO_P, munkaHely, munkaPihenoHely, munkaSetan, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // The markers wait for the camera (owner 2026-12-09, "elő se kellene még jönnie", a screenshot at 1246 x 796: half way from Eset to Bizonyíték the wall was still forming and the open area's two works
 // stood at the picture's right edge, ring over ring). The page names the next stop half way between two anchors; the markers show only once the world's camera is near the stop (utvonal.ts
@@ -7,6 +9,8 @@ import { ERKEZES, MEGALLOK, MEGALLO_P, type MegalloId } from '../src/site/vilag-
 // One world load at the owner's window size: every frame of the camera's path from Eset through Bizonyíték and Menetrend toward Kapcsolat is logged in the page (the camera's place, the stop, whether any
 // marker shows, the lit tags' boxes and the docked label's box), and no frame may show a marker while the camera is away from the stop, or two lit tags (or a tag and the label) over each other.
 // Then the half-way picture of the screenshot again at 1440 x 900. Chromium on SwiftShader, the world admitted through the CI hook, as in e2e/vilag-jelolok.spec.ts; numbers, never pixels.
+// At Bizonyíték the works walk counts as the stop from its first screen's rest on (owner 2026-12-10, "elsőnél nincs is semmi hozzárendelve", utvonal.ts `munkaSetan`): the camera has stopped flying in
+// there and the station has formed. Half way it is still flying in (the walk begins a little past the page's stop change), so the 12-09 picture stays without markers.
 test.describe.configure({ timeout: 600_000 })
 
 type Doboz = { x0: number; y0: number; x1: number; y1: number }
@@ -26,6 +30,8 @@ const ut = (id: MegalloId, p: number): number => {
 }
 /** Whether the camera at `p` is within share `ar` of the way to the neighbour, around stop `id`. */
 const kozel = (id: MegalloId, p: number, ar: number): boolean => Math.abs(p - MEGALLO_P[id]) <= ar * ut(id, p) + 1e-6
+/** The share of the way from Eset to Bizonyíték just past the page's stop change (half way) and short of the works walk's first rest, where the camera still flies in. */
+const ELSO_ELOTT = 0.51
 
 async function vilagNyit(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -142,14 +148,26 @@ test('markers show only while the camera is at the stop, never on its way, and n
   await ide(page, y.honlap)
   await naploIndit(page)
 
-  // the screenshot: just past half way from Eset to Bizonyíték the page names Bizonyíték, the camera rests half way, the wall still forms: no marker
-  let p = await ide(page, kozott(y.honlap, y.bizonyitek, 0.55))
+  // the screenshot: just past half way from Eset to Bizonyíték the page names Bizonyíték, the camera rests half way, still flying in to the wall: no marker
+  let p = await ide(page, kozott(y.honlap, y.bizonyitek, ELSO_ELOTT))
   expect(await page.evaluate(() => window.__vilagFooldal!.aktualis())).toBe('bizonyitek')
   expect(kozel('bizonyitek', p, ERKEZES.ki)).toBe(false)
+  expect(munkaSetan(p)).toBe(false)
   expect(await latszik(page), 'no marker half way to Bizonyíték').toBe(false)
-  // still a share short of `be`: none
-  p = await ide(page, kozott(y.honlap, y.bizonyitek, 1 - ERKEZES.be - 0.06))
-  expect(await latszik(page), 'no marker short of the stop').toBe(false)
+  // the walk's first screen (the QR-code manual, which no area of the label lists): its own marker with its tag lit, and no work of the open area waits at the picture's edge
+  // (aimed at the middle of that rest: the scroll-to-place mapping is near linear between two anchors, not exact)
+  const elsoPiheno = munkaHely(0) + (MUNKA_PIHENO / 2) * (munkaHely(1) - munkaHely(0))
+  p = await ide(page, kozott(y.honlap, y.bizonyitek, (elsoPiheno - MEGALLO_P.honlap) / (MEGALLO_P.bizonyitek - MEGALLO_P.honlap)))
+  expect(munkaPihenoHely(p), `p ${p} rests at the first screen`).toBe(0)
+  await expect.poll(() => latszik(page), { timeout: 30_000 }).toBe(true)
+  const kezikonyv = page.locator('.vf-jelolo[data-munka="kezikonyv"][data-fokusz]:not([hidden])')
+  await expect(kezikonyv).toHaveCount(1)
+  // its words are the work's own (content/munkak.ts), its tag is lit, and its link goes on in this tab (→)
+  await expect(kezikonyv.locator('.vf-jelolo-nev')).toHaveText(teny('kezikonyv').nev)
+  await expect(kezikonyv.locator('.vf-jelolo-fajta')).toHaveText(teny('kezikonyv').fajta)
+  await expect(kezikonyv.locator('.vf-jelolo-cimke')).toHaveCSS('opacity', '1')
+  await expect(kezikonyv).not.toHaveAttribute('data-kulso', '')
+  await expect(page.locator('.vf-jelolo[data-szelen]:not([hidden])')).toHaveCount(0)
   // at the stop: the open area's works show
   p = await ide(page, y.bizonyitek)
   expect(Math.abs(p - MEGALLO_P.bizonyitek)).toBeLessThan(0.002)
@@ -182,7 +200,8 @@ test('markers show only while the camera is at the stop, never on its way, and n
     const f = k[i]!
     if (f.jelolo) {
       const id = f.megallo as MegalloId
-      if (!((id === 'bizonyitek' || id === 'bizalom') && kozel(id, f.p, ERKEZES.ki + 0.005))) hibak.push(`frame ${i}: marker at ${id}, camera at ${f.p.toFixed(4)}`)
+      const ott = (id === 'bizonyitek' || id === 'bizalom') && (kozel(id, f.p, ERKEZES.ki + 0.005) || (id === 'bizonyitek' && munkaSetan(f.p, true)))
+      if (!ott) hibak.push(`frame ${i}: marker at ${id}, camera at ${f.p.toFixed(4)}`)
     }
     for (let a = 0; a < f.cimkek.length; a++) {
       for (let b = a + 1; b < f.cimkek.length; b++) if (fedi(f.cimkek[a]!.d, f.cimkek[b]!.d)) hibak.push(`frame ${i}: tags ${f.cimkek[a]!.id} and ${f.cimkek[b]!.id} cover each other (camera at ${f.p.toFixed(4)})`)
@@ -198,7 +217,7 @@ test('markers show only while the camera is at the stop, never on its way, and n
   await page.setViewportSize({ width: 1440, height: 900 })
   const y2 = { honlap: await horgonyY(page, 'honlap'), bizonyitek: await horgonyY(page, 'bizonyitek') }
   await ide(page, y2.honlap)
-  await ide(page, kozott(y2.honlap, y2.bizonyitek, 0.55))
+  await ide(page, kozott(y2.honlap, y2.bizonyitek, ELSO_ELOTT))
   expect(await page.evaluate(() => window.__vilagFooldal!.aktualis())).toBe('bizonyitek')
   expect(await latszik(page), 'no marker half way to Bizonyíték at 1440 x 900').toBe(false)
   await ide(page, y2.bizonyitek)

@@ -11,7 +11,7 @@ import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
 import { sorszamokEpit, type SorszamReteg } from './sorszam-lap.ts'
 import { harmonikakEpit, type HarmonikaReteg } from './harmonika-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, megerkezett, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, megerkezett, munkaSetan, szeleVarhat, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import { modulBetolt } from './modul-betolt.ts'
@@ -445,8 +445,14 @@ export function vilagFooldalIndit(): VilagFooldal | null {
     window.addEventListener('jel-tema', () => { aktivVilag()?.szinFrissit(temaAtmenetFut()) }, { signal })
     if (!folyam) {
       cimkek = cimkeRetegEpit(savAlja, savSinSzeles, keretAllit, sinLemezFolott)
-      // the markers wait for the camera: the stop changes half way between two anchors, the markers come only once the camera is near the stop (utvonal.ts `megerkezett`, read against the anchors of the moment)
-      jelolok = jelolokEpit(() => keretUtolso, savAlja, (id, p, eddig) => megalloIdE(id) && megerkezett(id, p, aktualisHorgonyok, eddig))
+      // the markers wait for the camera: the stop changes half way between two anchors, the markers come only once the camera is near the stop (utvonal.ts `megerkezett`, read against the anchors of the
+      // moment), or, at Bizonyíték, on the works walk (`munkaSetan`: every screen the walk rests at); a work whose screen is out of the picture waits at its edge only near the stop itself. The
+      // camera's target is where the scroll puts the route: a camera that has reached it, or rests at the same works screen, is not on its way.
+      jelolok = jelolokEpit(() => keretUtolso, savAlja, {
+        ott: (id, p, eddig) => megalloIdE(id) && (megerkezett(id, p, aktualisHorgonyok, eddig) || (id === 'bizonyitek' && munkaSetan(p, eddig))),
+        szelen: (id, p) => megalloIdE(id) && szeleVarhat(id, p, aktualisHorgonyok),
+        cel: () => utvonalHely(window.scrollY, aktualisHorgonyok),
+      })
       harmonikak = harmonikakEpit()
       // A keyboard focus that lands in a stop the visitor is not at goes there with the page (2026-12-09 desktop review; WCAG 2.4.3, 2.4.7). Tab from the chapter rail's last key reaches the opening's
       // first button and, from the opening's last one, the Bemutatók card; the browser scrolls only until the control shows, which left the opening's words faded out (the focused button at

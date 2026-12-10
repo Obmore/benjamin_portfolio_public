@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { munkaSetan } from '../src/site/vilag-fooldal/utvonal'
 
 // Overlaps in the world mode (owner reports 2026-12-08: "the hero headline stays under the top bar and the docked Bemutatók column", "the Munkák markers' tags lie on each other"). Two guards, found by an overlap
 // sweep of the whole page (text boxes against text boxes, and against the bar's keys, the docked label and the markers' tags):
@@ -164,12 +165,14 @@ const jeloloAllapot = (page: Page) =>
     return { lit: m.filter((x) => x.lit).map((x) => `${x.nev}:${x.oldal}${x.tav ? '+' + x.tav : ''}`), utk, tegla: m.filter((x) => x.lit).map((x) => x.tag) }
   })
 
-test('Bizonyíték markers: none on the camera\'s way at the places that overlapped, and at the stop no tag lies on another tag, on a ring or under the label (1280 x 720)', async ({ page }) => {
+test('Bizonyíték markers: where the camera rests on the works walk and at the stop, no tag lies on another tag, on a ring or under the label (1280 x 720)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await vilagNyit(page)
   const top = await page.evaluate(() => Math.round(document.querySelector('[data-vilag-megallo="bizonyitek"]')!.getBoundingClientRect().top + window.scrollY))
   // offsets of the Bizonyíték section's top, in screens, where the tags overlapped (2026-12-08): before it (the camera on its way in) and after it (the camera walking on along the wall). Since 2026-12-09 the
-  // markers wait for the camera to come to the stop and go once it has left (utvonal.ts `megerkezett`, e2e/vilag-jelolok-erkezes.spec.ts follows every frame of the way): there is no marker at either place.
+  // markers wait for the camera to come to the stop and go once it has left (utvonal.ts `megerkezett`, e2e/vilag-jelolok-erkezes.spec.ts follows every frame of the way). Since 2026-12-10 every rest of the
+  // works walk has its markers (owner: "elsőnél nincs is semmi hozzárendelve"): wherever the camera rests on the walk (at a screen or between two) the markers show and no tag lies on another, on a ring or under the label;
+  // anywhere else there is no marker.
   for (const nap of [-0.46, 0.31]) {
     const y = Math.round(top + nap * 720)
     await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y)
@@ -187,8 +190,28 @@ test('Bizonyíték markers: none on the camera\'s way at the places that overlap
       .toBe(true)
     await page.waitForTimeout(400)
     expect(await page.evaluate(() => window.__vilagFooldal!.aktualis()), `${nap} screens from the stop is still the stop`).toBe('bizonyitek')
-    expect((await jeloloAllapot(page)).lit, `no marker at ${nap} screens from the stop (camera ${p.map((x) => x.toFixed(4)).join(' ')})`).toEqual([])
-    await expect(page.locator('body > .vf-jelolok')).toBeHidden()
+    const hol = `${nap} screens from the stop (camera ${p.map((x) => x.toFixed(4)).join(' ')})`
+    if (!munkaSetan(p[p.length - 1]!)) {
+      expect((await jeloloAllapot(page)).lit, `no marker at ${hol}`).toEqual([])
+      await expect(page.locator('body > .vf-jelolok')).toBeHidden()
+      continue
+    }
+    let elozo = ''
+    let all = await jeloloAllapot(page)
+    await expect
+      .poll(
+        async () => {
+          all = await jeloloAllapot(page)
+          const kulcs = JSON.stringify(all.tegla.map((t) => [Math.round(t.x0), Math.round(t.y0)]))
+          const stabil = kulcs === elozo && all.lit.length >= 1
+          elozo = kulcs
+          if (!stabil) await page.waitForTimeout(400)
+          return stabil
+        },
+        { message: `markers placed at the walk's rest ${hol}`, timeout: 120_000, intervals: [100] },
+      )
+      .toBe(true)
+    expect(all.utk, `at the walk's rest ${hol} (lit: ${all.lit.join(', ')})`).toEqual([])
   }
   // at the stop: the open area's two works, no tag on a tag, on a ring or under the label
   await page.evaluate(() => window.__vilagFooldal!.ugrik('bizonyitek'))
