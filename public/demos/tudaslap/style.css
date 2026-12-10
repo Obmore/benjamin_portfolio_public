@@ -4,8 +4,9 @@
 @font-face { font-family: "DM Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/dm-sans-600.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/jetbrains-mono-400.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/jetbrains-mono-500.woff2") format("woff2"); }
-@font-face { font-family: "DM Sans Fallback"; src: local("Arial"); size-adjust: 104.531%; ascent-override: 94.9001%; descent-override: 29.6563%; line-gap-override: 0%; }
-@font-face { font-family: "JetBrains Mono Fallback"; src: local("Courier New"); size-adjust: 99.9837%; ascent-override: 102.0166%; descent-override: 30.0049%; line-gap-override: 0%; }
+/* a betű megérkezése előtti tartalék a DM Sans méreteire hangolva. Az Arial mellett a méretre azonos klónjait is keresi (Liberation Sans, Arimo: Linux, a CI tesztgépe), különben ott a rendszer saját betűje állna be, és a cserénél a sorok átrendeződnének, az oldal ugrana (CI 2026-12-10: 0,06 a 320 px-es képernyőn) */
+@font-face { font-family: "DM Sans Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"); size-adjust: 104.531%; ascent-override: 94.9001%; descent-override: 29.6563%; line-gap-override: 0%; }
+@font-face { font-family: "JetBrains Mono Fallback"; src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("LiberationMono"), local("Cousine"); size-adjust: 99.9837%; ascent-override: 102.0166%; descent-override: 30.0049%; line-gap-override: 0%; }
 
 :root {
   color-scheme: light dark;
