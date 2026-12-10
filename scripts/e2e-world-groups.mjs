@@ -33,6 +33,8 @@ export const WORLD_GROUPS = {
     'e2e/vilag-poszter.spec.ts',
     'e2e/vilag-toltes-fokusz.spec.ts',
     'e2e/vilag-telefon.spec.ts',
+    // two 11-minute tests on the CI runner (a per-frame log of a whole wheel route at two sizes): in group 5 they took it past its 25-minute limit
+    'e2e/vilag-jelolok-nyugalom.spec.ts',
   ],
   3: ['e2e/vilag-jelolok-bizalom.spec.ts', 'e2e/vilag-atfedes.spec.ts', 'e2e/vilag-sav.spec.ts', 'e2e/vilag-kapcsolat.spec.ts', 'e2e/vilag-apro.spec.ts', 'e2e/vilag-mikro.spec.ts', 'e2e/vilag-nyelv.spec.ts'],
   4: ['e2e/vilag-jelolok.spec.ts', 'e2e/vilag.spec.ts', 'e2e/vilag-folyam.spec.ts', 'e2e/vilag-aloldal.spec.ts'],
@@ -46,7 +48,6 @@ export const WORLD_GROUPS = {
     'e2e/vilag-hatter.spec.ts',
     'e2e/vilag-hud.spec.ts',
     'e2e/vilag-uveg.spec.ts',
-    'e2e/vilag-jelolok-nyugalom.spec.ts',
   ],
 }
 
