@@ -186,6 +186,54 @@ for (const scheme of ['light', 'dark'] as const) {
   }
 }
 
+// The pages with a live world carry its "Mozgás" key on the bar as well (src/site/aloldal/elo.css, only under the head script's "al-vilag-var"): from 727 px to 939 px the bar takes the
+// phone's two rows there, because one row needs about 865 px with that key (UI review 2026-12-09: at 740 px the "Kapcsolat" link ran 105 px under the key and the key took its tap). The
+// class is put on by hand (the world itself does not start under automation here): at every width no link is under either key, a tap on a link's middle reaches that link, nothing overflows.
+for (const url of ['/munkaim/', '/megrendeles/', '/en/works/', '/en/packages/']) {
+  test(`the world's bar with its "Mozgás" key: no link under a key at any width, ${url}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 400, height: 800 } })
+    const page = await ctx.newPage()
+    await page.goto(url)
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() => document.documentElement.classList.add('al-vilag-var'))
+    await expect(page.locator('.al-sav .alv-mozgas')).toBeVisible()
+    const measure = () => page.evaluate(() => {
+      scrollTo(0, 0)
+      const keys = [document.querySelector<HTMLElement>('.al-sav .alv-mozgas')!, document.querySelector<HTMLElement>('.al-sav .tkey')!].map((k) => k.getBoundingClientRect())
+      const links = [...document.querySelectorAll<HTMLElement>('.al-nav a')]
+      return {
+        under: links.map((l) => {
+          const r = l.getBoundingClientRect()
+          return keys.some((k) => r.top < k.bottom && r.bottom > k.top && r.right > k.left && r.left < k.right)
+        }),
+        tap: links.map((l) => {
+          const r = l.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return !!hit && l.contains(hit)
+        }),
+        keyH: keys[0]!.height,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }
+    })
+    for (const width of [320, 360, 390, 430, 600, 726, 727, 740, 768, 800, 820, 834, 840, 900, 939, 940, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      const m = await measure()
+      expect(m.overflow, `${url} ${width}: horizontal overflow`).toBeLessThanOrEqual(0)
+      expect(m.under, `${url} ${width}: no link under a key`).toEqual([false, false, false])
+      expect(m.tap, `${url} ${width}: a tap on a link's middle reaches the link`).toEqual([true, true, true])
+      expect(m.keyH, `${url} ${width}: the key is 44 px high`).toBeGreaterThanOrEqual(44)
+    }
+    // a platform that sets the mono wider (2 % more letter space on the bar) still keeps the links clear of the keys where the bar is one row
+    await page.addStyleTag({ content: '.al-sav :is(.al-nav a, .alv-mozgas, .tkey) { letter-spacing: .16em !important }' })
+    for (const width of [940, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      const m = await measure()
+      expect(m.under, `${url} ${width}: a wider font must not put a link under a key`).toEqual([false, false, false])
+    }
+    await ctx.close()
+  })
+}
+
 // The current page on the bar: its link carries the signal dot and the 1 px underline (also under reduced motion); the other links carry neither.
 test('the world\'s bar marks the current page with the dot and the underline, under reduced motion too', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })

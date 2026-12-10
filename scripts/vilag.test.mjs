@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { GEPADAT_MAX, GEPADAT_MIN, MINTAK } from '../src/content/mintak.ts'
-import { SZONDA_TAV, feliratHelyzet, feliratUtkozes, feliratok, szondaMinta } from '../src/vilag/feliratok.ts'
+import { FELIRAT_RES_HATTER, SZONDA_TAV, feliratHelyzet, feliratUtkozes, feliratok, szondaMinta } from '../src/vilag/feliratok.ts'
 import { progU, rajzol } from '../src/vilag/gl.ts'
 import { ALAP_HATASOK, ALAP_RETEGEK, GAZDAG_HATASOK, HATASOK, RETEGEK, hatasokMasolat } from '../src/vilag/hatasok.ts'
 import { bemelegitesIndok, kapuIndok } from '../src/vilag/kapu.ts'
@@ -819,6 +819,20 @@ test('labels: two never print over or run into each other (the nearer keeps its 
   assert.equal(feliratUtkozes([a, b], h(100 + 74, 1))[1].o, 0, 'gone before the words touch')
   assert.equal(feliratUtkozes([a, b], h(100 + 60, 1))[1].o, 0, 'any overlap takes it away')
   assert.deepEqual(feliratUtkozes([a, b], [{ o: 0, x: 0, y: 0, s: 1 }, { o: 0, x: 0, y: 0, s: 1 }]).map((x) => x.o), [0, 0], 'a hidden label stays hidden')
+})
+
+test('labels: a subpage head picture keeps a wider clear space, so a plated label is nearly gone before its plate (3 px) meets the other label', () => {
+  const a = { szoveg: 'aaaaaaaa', pont: [0, 0, 0], tip: 'cs' }
+  const b = { szoveg: 'bbbbbbbb', pont: [0, 0, 0], tip: 'ertek' }
+  const h = (x) => [{ o: 0.9, x: 100, y: 100, s: 1.2 }, { o: 0.9, x, y: 100, s: 1 }]
+  // a is x 59.7..140.3, b is 67.2 px wide: b at 100 + 80 starts 6 px after a ends, where their 3 px plates meet
+  assert.equal(FELIRAT_RES_HATTER > 4, true)
+  const otthon = feliratUtkozes([a, b], h(100 + 80))[1].o
+  const hatter = feliratUtkozes([a, b], h(100 + 80), FELIRAT_RES_HATTER)[1].o
+  assert.equal(hatter < otthon, true, 'the wider space fades it more')
+  assert.equal(hatter < 0.3, true, `plates meeting: at most a trace left (${hatter})`)
+  // b at 100 + 104 is 30 px clear of a: untouched with 10 px on each side (scaled 1.2 and 1)
+  assert.deepEqual(feliratUtkozes([a, b], h(100 + 104), FELIRAT_RES_HATTER).map((x) => x.o), [0.9, 0.9], 'beyond the two clear spaces they do not touch')
 })
 
 test('labels: a label belongs to the space (it is smaller far away and larger near, within bounds)', () => {

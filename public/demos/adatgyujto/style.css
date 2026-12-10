@@ -41,6 +41,8 @@ h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .run.on { background: #e3efe7; color: var(--ok); }
 .run.off { background: #eceeed; color: #4d5a52; }
 .machines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+/* Amíg a szkript nem rakta ki a gépek kártyáit (#machines üres), ami alattuk van, nem látszik: különben az első festéskor fent állna, és a kártyák érkezésekor lejjebb ugrana (UI-átnézés 2026-12-09: 768 px-en 0,34). */
+html.js .machines:empty ~ * { visibility: hidden; }
 .machine { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--ok); padding: 16px 18px; }
 .machine.idle { border-top-color: #b49a3a; }
 .machine.fault { border-top-color: var(--fault); }

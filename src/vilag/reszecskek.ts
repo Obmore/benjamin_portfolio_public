@@ -223,11 +223,15 @@ export class Reszecskek implements Jelenet {
       // the picture's reflection: the same cells upside down on the floor (the stage's glossy floor), only once the picture is forming
       if (N.rf > 0 && forma > 0.02) pont(MOD.szal, 0, Math.min(nPic, k.db), 1, N.rf)
       // the strands: points and/or comets, the picture's own particles always as points
+      // a subpage's small picture in a light theme takes less light from the cloud (index.ts hatterFelho); the thread and the markers keep theirs
+      const felho = k.felho ?? 1
+      if (felho < 1) gl.blendColor(k.gain * felho, k.gain * felho, k.gain * felho, 1)
       if (ln > 0.004 && nSzal > 0) csovak(2 * nPic, 2 * nSzal, ln)
       pont(MOD.szal, 0, Math.min(nPic, k.db))
       if (pontG > 0.004 && nSzal > 0) pont(MOD.szal, nPic, nSzal, pontG)
       if (N.du > 0) pont(MOD.por, 0, POR)
       if (N.hl > 0) pont(MOD.cso, 0, SZAL, 1, 0, SZAL)
+      if (felho < 1) gl.blendColor(k.gain, k.gain, k.gain, 1)
       if (N.mk > 0) {
         pont(MOD.jelFeny, 0, 2, 1, 0, 2)
         pont(MOD.jelMag, 0, 2, 1, 0, 2)
