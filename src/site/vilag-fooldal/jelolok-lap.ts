@@ -126,6 +126,14 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
   /** The camera's place on the route the world handed over last (null: none yet), and whether it was at the stop then. */
   let kamera: number | null = null
   let erkezett = false
+  /** A stop whose tags alternate (`Megallo.valto`): whether the last placement used the mirrored layout, and whether the tags were shown in it (both start afresh when the layer hides or the stop changes). */
+  let tukorVolt = false
+  let mutatva = false
+  const elrejt = (): void => {
+    gyoker.hidden = true
+    tukorVolt = false
+    mutatva = false
+  }
 
   /** Sends the screens the page points at to the world (none: every screen back to full light). */
   const kuld = (): void => {
@@ -251,8 +259,11 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
     raf = null
     erkezett = megallo !== null && kamera !== null && ott(megallo.id, kamera, erkezett)
     const aktiv = megallo !== null && reszek.length > 0 && erkezett
-    gyoker.hidden = !aktiv
-    if (!aktiv) return
+    if (!aktiv) {
+      elrejt()
+      return
+    }
+    gyoker.hidden = false
     epit()
     if (!mert) {
       meret()
@@ -371,18 +382,29 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       }
       return { hely, nincs, ut }
     }
-    let valasztott = proba(false)
-    if (valasztott.nincs > 0 && kiosztando.some(tukrozheto)) {
+    // The mirrored layout, once taken, stays while it places as many tags as the plain one (2026-12-09, "Menetrend is kicsit flashelnek a kártyák"): the rings move a little in every frame of the arrival,
+    // and choosing afresh turned all the steps' tags to the other side of their stems at once in the last moments before the camera stopped (1920x1080 from Kapcsolat: six tags in one frame), and could turn them
+    // back and forth where the plain layout is on the edge of fitting. Now the layout changes only when the other one is strictly better, and that one change glides (below).
+    const sima = proba(false)
+    let valasztott = sima
+    let tukros = false
+    if (kiosztando.some(tukrozheto) && (sima.nincs > 0 || tukorVolt)) {
       const tukor = proba(true)
-      if (tukor.nincs < valasztott.nincs || (tukor.nincs === valasztott.nincs && tukor.ut < valasztott.ut)) valasztott = tukor
+      const jobb = tukorVolt ? tukor.nincs <= sima.nincs : tukor.nincs < sima.nincs || (tukor.nincs === sima.nincs && tukor.ut < sima.ut)
+      if (jobb) {
+        valasztott = tukor
+        tukros = true
+      }
     }
+    tukorVolt = tukros
     const csuszasok = new Map<Jelolo, { dx: number; dy: number }>()
     for (const j of jelolok) if (!valasztott.hely.has(j)) j.elozo = null
     for (const [j, jo] of valasztott.hely) {
       // a tag that has to change sides (or step out along its stem) glides from where it stood to where it goes in 120 ms, so the one change that cannot be avoided is not a jump; only from a place inside
       // the free area: where the ring itself jumped (its screen left the picture and the marker went to the edge) the old side at the new ring is a place the tag never stood on, and at the left edge it
       // lay over the docked label for the first frames of the glide
-      if (tapad && j.elozo !== null) {
+      // (a stop whose tags alternate glides too, but only between two frames that both showed the tags: its sides change only when the layout turns, and a tag that has just come does not slide in)
+      if ((tapad || mutatva) && j.elozo !== null) {
         const regi = dobozOldal(j, j.elozo, j.elozoDy)
         const uj = dobozOldal(j, jo.o, jo.dy)
         if (rendben(regi) && (Math.abs(regi.x0 - uj.x0) > 0.5 || Math.abs(regi.y0 - uj.y0) > 0.5)) csuszasok.set(j, { dx: regi.x0 - uj.x0, dy: regi.y0 - uj.y0 })
@@ -404,6 +426,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
         cimke.animate([{ translate: `${Math.round(cs.dx)}px ${Math.round(cs.dy)}px` }, { translate: '0px 0px' }], { duration: 120, easing: 'linear', id: 'vf-oldalvaltas' })
       }
     }
+    mutatva = true
   }
 
   const kerj = (): void => {
@@ -459,7 +482,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       // a camera that has left the stop takes the markers away in the frame the world drew, not one frame later (the next placement would): they come only with a placement, they go at once
       if (erkezett && megallo !== null && !ott(megallo.id, p, true)) {
         erkezett = false
-        gyoker.hidden = true
+        elrejt()
       }
       reszekFrissit()
       kerj()
@@ -473,6 +496,8 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ott:
       jelolok = []
       mert = false
       erkezett = false
+      tukorVolt = false
+      mutatva = false
       megallo = uj
       reszekFrissit()
       kerj()

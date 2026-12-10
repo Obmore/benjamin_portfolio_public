@@ -702,6 +702,13 @@ html.vilag-fooldal [data-zarva][data-emel] {
   }
 }
 
+/* the chapter rail lifted clear of the plate (vilag-fooldal.ts sinLemezFolott sets --vf-sin-fel on the rail while the plate would reach it; vilag-sav/sav.css places the rail) */
+@media (width >= 700px) {
+  :root.vilag-var:not(.vf-folyam) .vsav-fejezetek {
+    translate: 0 calc(-50% - var(--vf-sin-fel, 0px));
+  }
+}
+
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-alul][data-cimke='be'][data-cimke-lemez]:not(#nyitas) {
   box-sizing: border-box;
   width: 100%;
