@@ -63,11 +63,32 @@ async function bizonyitekhez(page: Page, ugras = true): Promise<void> {
     .toBe(true)
 }
 
-const gyuruKozep = (page: Page, id: string) =>
-  page.locator(`.vf-jelolo[data-munka="${id}"] .vf-jelolo-gyuru`).evaluate((e) => {
-    const r = e.getBoundingClientRect()
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-  })
+/**
+ * Where a marker's ring stands, once the layer rests: the markers are placed once per rest of the camera and are out of sight (`data-mozog`) while it moves (an area that opens or shuts changes the
+ * label's size, the world frames its picture again and the camera moves), so the place is read when the layer shows and two reads 300 ms apart agree.
+ */
+async function gyuruKozep(page: Page, id: string): Promise<{ x: number; y: number }> {
+  let elozo = ''
+  let ertek = ''
+  await expect
+    .poll(
+      async () => {
+        const most = await page.evaluate((m) => {
+          const g = document.querySelector<HTMLElement>('body > .vf-jelolok')
+          const e = document.querySelector(`.vf-jelolo[data-munka="${m}"] .vf-jelolo-gyuru`)
+          if (!g || g.hidden || g.hasAttribute('data-mozog') || !e) return null
+          const r = e.getBoundingClientRect()
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+        }, id)
+        elozo = ertek
+        ertek = JSON.stringify(most)
+        return most !== null && ertek === elozo
+      },
+      { timeout: 60_000, intervals: [300] },
+    )
+    .toBe(true)
+  return JSON.parse(ertek) as { x: number; y: number }
+}
 
 test('Bizonyíték markers: on the screens at every width, pointing links marker, row and world, a click is the row link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
