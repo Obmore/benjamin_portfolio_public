@@ -311,13 +311,39 @@ forPalettes((palette) => {
   }
 })
 
-// The scrollbars (src/site/keret.css, owner pick 2026-12-09): the thumb is the soft ink (--tinta-halk, a UI part: read at 4.5 against the page and the sheet), the track clear. Only the standard `scrollbar-color` is set (it changes no size);
-// the rule is read here, so the colour cannot move to a token this file does not hold to that ratio, and no size property or ::-webkit-scrollbar part creeps back in (they move the page's width, and the WebKit specs at 430, 727 and 1180 px).
+// The scrollbars (src/site/keret.css, owner pick 2026-12-09, "B Jelvonal"): the thumb is the soft ink (--tinta-halk, a UI part: read at 4.5 against the page and the sheet), the track clear, and where the parts are drawn the held thumb
+// is the signal pen (--jel, 3:1 on the page and the sheet: JEL_PAIRS above). The standard `scrollbar-color` is the bar of every browser; the ::-webkit-scrollbar parts are drawn only where the head snippet has measured a classic bar of the
+// browser's own (html[data-sav], src/site/jel-fej.ts) and only at that measured width (var(--sav)), so no size of a bar, and so no width of the page, ever changes (a 12 px part bar had moved the WebKit specs at 430, 727 and 1180 px).
+// The rules are read here, so the colours cannot move to a token this file does not hold to its ratio, and no other size creeps in.
 test('scrollbars: the thumb is --tinta-halk on a clear track, from tokens only, and the bar keeps its size', () => {
   assert.match(keretCss, /:root:has\(\.jel-oldal\) \{ scrollbar-color: var\(--tinta-halk\) transparent; \}/)
   const rules = keretCss.replace(/\/\*[\s\S]*?\*\//g, '')
-  assert.ok(!/::-webkit-scrollbar/.test(rules), 'no ::-webkit-scrollbar part (every bar would become a classic 12 px bar)')
   assert.ok(!/scrollbar-(width|gutter)/.test(rules), 'no scrollbar-width or scrollbar-gutter (the bar\'s size, and so the page\'s width, stays the browser\'s)')
+  // every ::-webkit-scrollbar part sits in the one gated block, under the measured classic bar, in forced colours not at all
+  const blokkKezdet = rules.indexOf('@supports selector(::-webkit-scrollbar)')
+  assert.ok(blokkKezdet >= 0, 'the parts are in one @supports selector(::-webkit-scrollbar) block')
+  let melyseg = 0
+  let vege = rules.indexOf('{', blokkKezdet)
+  for (; vege < rules.length; vege++) {
+    if (rules[vege] === '{') melyseg++
+    else if (rules[vege] === '}' && --melyseg === 0) break
+  }
+  const blokk = rules.slice(blokkKezdet, vege + 1)
+  assert.ok(!/::-webkit-scrollbar/.test(rules.slice(0, blokkKezdet) + rules.slice(vege + 1)), 'no ::-webkit-scrollbar part outside the gated block')
+  assert.match(blokk, /@media \(forced-colors: none\)/)
+  const szabalyok = [...blokk.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }))
+  assert.ok(szabalyok.length > 0)
+  for (const { sel, body } of szabalyok) {
+    for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^(?:html\[data-sav\]|:where\(html\[data-sav\], html\[data-sav\] \.jel-oldal \*\))/, `under the measured bar only: ${s.trim()}`)
+    for (const [, prop, ertek] of body.matchAll(/(?:^|;)\s*((?:min-|max-)?(?:width|height))\s*:\s*([^;]+)/g)) {
+      if (prop === 'width' || prop === 'height') assert.equal(ertek.trim(), 'var(--sav)', `${sel}: the part's ${prop} is the measured width of the browser's own bar`)
+    }
+    for (const [, ertek] of body.matchAll(/(?:color|background(?:-color)?)\s*:\s*([^;]+)/g)) {
+      assert.ok(!/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/i.test(ertek), `${sel}: colours from tokens only (${ertek.trim()})`)
+    }
+  }
+  assert.match(blokk, /::-webkit-scrollbar-thumb[^{]*\{[^}]*background: var\(--tinta-halk\)/)
+  assert.match(blokk, /::-webkit-scrollbar-thumb:hover[^{]*\{[^}]*background-color: var\(--jel\)/)
 })
 forPalettes((palette) => {
   for (const theme of ['light', 'dark']) {

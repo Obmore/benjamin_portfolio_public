@@ -232,6 +232,49 @@ test('K10: a chapter-rail jump moves the focus to the stop and the next Tab does
   })
 })
 
+// The 2026-12-09 desktop review (WCAG 2.4.3, 2.4.7): from the chapter rail's last key the next Tab reaches the opening's first button, but the browser scrolled only until the button showed, where the
+// opening's words had already faded out: the focused button was at opacity 0. The next Tabs went into the Bemutatók card, which stood plain at the bottom of the screen with the world still at the
+// opening. A keyboard focus in a stop the visitor is not at now takes the page to that stop's anchor (vilag-fooldal.ts).
+test('K11: Tab past the chapter rail lands on the opening with its words in sight, and into the next stop with its label pinned', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await vilagNyit(page)
+  await page.locator('.vsav-fejezet[data-megallo="bizonyitek"]').click()
+  await helyen(page, 'bizonyitek')
+  const fokusz = () =>
+    page.evaluate(() => {
+      const a = document.activeElement
+      if (!(a instanceof HTMLElement)) return null
+      let atlatszo = 1
+      for (let e: HTMLElement | null = a; e; e = e.parentElement) atlatszo *= Number(getComputedStyle(e).opacity)
+      const r = a.getBoundingClientRect()
+      return {
+        megallo: a.closest('[data-vilag-megallo]')?.getAttribute('data-vilag-megallo') ?? null,
+        rogzitve: a.closest('.vf-cimke')?.getAttribute('data-cimke') === 'be',
+        atlatszo,
+        kepen: r.top >= 0 && r.bottom <= innerHeight,
+        aktualis: window.__vilagFooldal?.aktualis() ?? null,
+        y: Math.round(scrollY),
+      }
+    })
+  await page.locator('.vsav-fejezet[data-megallo="kapcsolat"]').focus()
+  await page.keyboard.press('Tab')
+  await expect.poll(async () => (await fokusz())?.megallo, { message: 'the next Tab stop after the rail is in the opening' }).toBe('nyitas')
+  await expect
+    .poll(async () => {
+      const f = await fokusz()
+      return f && f.aktualis === 'nyitas' && f.y <= 1 && f.atlatszo >= 0.99 && f.kepen ? 'latszik' : JSON.stringify(f)
+    }, { message: 'the page is back at the opening and the focused button is in sight, not faded out', timeout: 30_000 })
+    .toBe('latszik')
+  // on through the opening's buttons into the Bemutatók card
+  for (let i = 0; i < 4 && (await fokusz())?.megallo === 'nyitas'; i++) await page.keyboard.press('Tab')
+  await expect
+    .poll(async () => {
+      const f = await fokusz()
+      return f && f.megallo === 'bemutatok' && f.aktualis === 'bemutatok' && f.rogzitve && f.kepen ? 'kituzve' : JSON.stringify(f)
+    }, { message: 'the focus in the Bemutatók card takes the page to the stop: the card is the pinned label and the control is in sight', timeout: 30_000 })
+    .toBe('kituzve')
+})
+
 test('K8: below 700 px the menu opens and closes with the Menü button and Escape', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await vilagNyit(page)

@@ -39,9 +39,10 @@ export interface CimkeReteg {
 /**
  * Builds the layer. `fent` gives the height the control bar takes at the top of the viewport (the label never goes under it), `jobb` the width the chapter rail takes at the right where it
  * stands at the side (0 where it does not), `keret` hands the free area to the world's camera director (null: the whole screen). The leader line is one aria-hidden SVG over the viewport; the
- * label itself is the stop's own element, so its words, its link and its focus order are the page's. A label with `data-cimke-alul` stands under its object at any width.
+ * label itself is the stop's own element, so its words, its link and its focus order are the page's. A label with `data-cimke-alul` stands under its object at any width. `lemezJelez` hears where
+ * the contact end's ground plate starts (its top edge in viewport px, the footer's lift included) while it is pinned, and null once it is not (the chapter rail keeps clear of it: vilag-fooldal.ts).
  */
-export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d: Doboz | null) => void): CimkeReteg {
+export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d: Doboz | null) => void, lemezJelez: (teteje: number | null) => void = () => {}): CimkeReteg {
   const root = document.documentElement
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')
@@ -80,6 +81,13 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
   const lemezE = (el: HTMLElement): boolean => el.hasAttribute('data-cimke-lemez')
 
   let vagRaf: number | null = null
+  /** The plate's top edge last told to `lemezJelez` (null: no plate pinned). */
+  let lemezUtolso: number | null = null
+  const lemezKuld = (teteje: number | null): void => {
+    if (teteje === lemezUtolso) return
+    lemezUtolso = teteje
+    lemezJelez(teteje)
+  }
   /** The lift in px (0: none) and the leader line's y1 before it (null: no line). */
   let emeles = 0
   let vonalY1: number | null = null
@@ -113,6 +121,9 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     const atfed = Math.ceil(alja - emeles - foTeteje)
     if (atfed > 0) emelt.style.clipPath = `inset(-40px -40px ${atfed}px -40px)`
     else emelt.style.removeProperty('clip-path')
+    // where the plate starts on the screen: its place (the layout's top, never the arrival's transform) less the lift
+    const hely = parseFloat(emelt.style.top)
+    lemezKuld(lemez && Number.isFinite(hely) ? Math.round(hely - emeles) : null)
     if (fokuszCel) fokuszLatszik(atfed > 0 ? foTeteje : Infinity)
   }
 
@@ -212,6 +223,7 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     }
     emeles = 0
     vonalY1 = null
+    lemezKuld(null)
     root.removeAttribute('data-cimke-tomor')
     root.removeAttribute('data-cimke-alacsony')
     root.removeAttribute('data-cimke-oldal')
@@ -222,6 +234,8 @@ export function cimkeRetegEpit(fent: () => number, jobb: () => number, keret: (d
     raf = null
     const el = cimkeElem(aktualisId)
     if (!el) {
+      // back to a stop without a label (the opening): the label that leaves goes the same way as at any other stop change, a copy that shrinks away where it stood (uveg-lap.ts)
+      szellem(emelt)
       lerak()
       keretKuld(null)
       return

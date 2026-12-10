@@ -11,6 +11,8 @@ const BIZTONSAGI_MS = 600
 export function szellem(el: HTMLElement | null): void {
   if (!el || !el.isConnected || el.hasAttribute('data-szellem')) return
   if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+  // the copy's exit is written on the spring (uveg.css, under @supports linear()): where that is unknown the copy would stand still until the fallback timer, so there is none, and the label keeps its own fade
+  if (typeof CSS === 'undefined' || !CSS.supports('animation-timing-function', 'linear(0, 1)')) return
   const doboz = el.getBoundingClientRect()
   if (doboz.width === 0 || doboz.height === 0) return
   const masolat = el.cloneNode(true) as HTMLElement
