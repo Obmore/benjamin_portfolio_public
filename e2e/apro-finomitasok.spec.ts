@@ -2,7 +2,7 @@ import { chromium, expect, test, type Page } from '@playwright/test'
 
 // Small touches of 2026-12-07 on the plain pages (the world's own are in e2e/vilag-apro.spec.ts): the link of a row stands as wide as its words, and the selection and the page scrollbar take the palette's tokens;
 // and of 2026-12-09 ("B Jelvonal" and the one hand for hover): the scrollbar colours, the room of the bar on every page, the controls' colours that settle in 120 ms, the keyboard ring that snaps in, the demo card's pen rule.
-// Observed on computed styles and boxes, never on screenshots.
+// Observed on computed styles and boxes; the Jelvonal bar, which has no box, on the pixels of a screenshot read back through a canvas.
 
 async function home(page: Page, viewport: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(viewport)
@@ -108,6 +108,77 @@ test('a short page keeps the room of its bar: the 404 page stands where the othe
   } finally {
     await bongeszo.close()
   }
+})
+
+test('where the browser draws a classic bar (Windows, Linux), the bar is the Jelvonal at the browser\'s own width: a hairline rail and a soft-ink pen, the signal pen when held, nothing moves', async ({ baseURL }, testInfo) => {
+  // 2026-12-09 "the scrollbar stayed stock in Brave and Edge": the two colours alone kept Chromium's own bar (arrows, the system's shape). This browser draws its bars (the default that hides them is taken off), as Chromium on Windows does.
+  const bongeszo = await chromium.launch({ ...testInfo.project.use.launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] })
+  try {
+    for (const [colorScheme, url] of [['dark', '/adatkezeles/'], ['light', '/munkaim/']] as const) {
+      const page = await (await bongeszo.newContext({ viewport: { width: 1280, height: 800 }, colorScheme, reducedMotion: 'reduce', baseURL })).newPage()
+      await page.goto(url)
+      await page.evaluate(() => document.fonts.ready)
+      // the head snippet measured the browser's own bar and gated the parts on it
+      const mert = await page.evaluate(() => {
+        const r = document.documentElement
+        const tok = (v: string): string => { const e = document.createElement('i'); e.style.color = `var(${v})`; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c }
+        // a scrolling box of the page (a card), to hold its bar to the same rule
+        const doboz = document.createElement('div')
+        doboz.id = 'sav-proba'
+        doboz.style.cssText = 'position:fixed;left:40px;top:120px;width:200px;height:300px;overflow-y:auto;z-index:99;background:var(--papir)'
+        doboz.innerHTML = '<p style="height:900px;margin:0"></p>'
+        document.body.append(doboz)
+        const meret = () => ({ lap: r.clientWidth, doboz: doboz.clientWidth, h1: document.querySelector('h1')!.getBoundingClientRect().left })
+        const vele = meret()
+        r.removeAttribute('data-sav')
+        const nelkule = meret()
+        r.setAttribute('data-sav', '')
+        return { sav: r.getAttribute('data-sav'), szelesseg: r.style.getPropertyValue('--sav'), sajat: innerWidth - nelkule.lap, vele, nelkule, halk: tok('--tinta-halk'), jel: tok('--jel') }
+      })
+      expect(mert.sav, `the parts are on (${colorScheme})`).toBe('')
+      expect(mert.sajat, 'the browser draws a classic bar here').toBeGreaterThan(0)
+      expect(mert.szelesseg, 'the parts take the measured width of the browser\'s own bar').toBe(`${mert.sajat}px`)
+      expect(mert.vele, 'the page, a scrolling box and the heading stand exactly where they stand with the browser\'s own bar').toEqual(mert.nelkule)
+
+      // the pixels (a screenshot read back through a canvas): at rest a pen of 3 px or so in the soft ink, held a wider one in the signal pen
+      const keppontok = async (clip: { x: number; y: number; width: number; height: number }): Promise<number[][]> => {
+        const kep = (await page.screenshot({ clip })).toString('base64')
+        return page.evaluate(async ({ kep, w, h }) => {
+          const img = new Image()
+          img.src = `data:image/png;base64,${kep}`
+          await img.decode()
+          const c = new OffscreenCanvas(w, h).getContext('2d')!
+          c.drawImage(img, 0, 0)
+          const d = c.getImageData(0, 0, w, h).data
+          return Array.from({ length: w }, (_, x) => [d[(x + Math.floor(h / 2) * w) * 4], d[(x + Math.floor(h / 2) * w) * 4 + 1], d[(x + Math.floor(h / 2) * w) * 4 + 2]])
+        }, { kep, w: clip.width, h: clip.height })
+      }
+      const rgb = (s: string): number[] => (s.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+      const toll = (sor: number[][], szin: string): number => sor.filter((p) => p.every((v, i) => Math.abs(v - rgb(szin)[i]!) <= 6)).length
+      const w = mert.sajat
+      // the page's own bar, near its top (the page is at its start, so the thumb is there)
+      const nyugalom = await keppontok({ x: 1280 - w, y: 20, width: w, height: 9 })
+      expect(toll(nyugalom, mert.halk), `the resting thumb is a pen of the soft ink (${colorScheme}): ${JSON.stringify(nyugalom)}`).toBeGreaterThanOrEqual(2)
+      expect(toll(nyugalom, mert.halk), 'and a narrow one').toBeLessThanOrEqual(4)
+      await page.mouse.move(1280 - w / 2, 24)
+      await expect.poll(async () => toll(await keppontok({ x: 1280 - w, y: 20, width: w, height: 9 }), mert.jel), { message: `the held thumb is the signal pen, wider (${colorScheme})` }).toBeGreaterThanOrEqual(8)
+      await page.mouse.move(640, 400)
+      // the box's bar: the same pen, its rail one bar-width short of the box's ends
+      const doboz = (await page.locator('#sav-proba').boundingBox())!
+      const dobozSor = await keppontok({ x: Math.round(doboz.x + doboz.width - w), y: Math.round(doboz.y + w + 10), width: w, height: 9 })
+      expect(toll(dobozSor, mert.halk), `the box's thumb is the same pen (${colorScheme}): ${JSON.stringify(dobozSor)}`).toBeGreaterThanOrEqual(2)
+      expect(toll(dobozSor, mert.halk)).toBeLessThanOrEqual(4)
+      await page.context().close()
+    }
+  } finally {
+    await bongeszo.close()
+  }
+})
+
+test('where the bars are overlays or hidden (a phone, a Mac, this headless browser), nothing is measured and only the colours are set', async ({ page }) => {
+  await home(page, { width: 1280, height: 800 })
+  const m = await page.evaluate(() => ({ sav: document.documentElement.hasAttribute('data-sav'), szelesseg: document.documentElement.style.getPropertyValue('--sav'), bar: innerWidth - document.documentElement.clientWidth }))
+  expect(m).toEqual({ sav: false, szelesseg: '', bar: 0 })
 })
 
 const KEZEK = '.vsav-kulcs, .vf-cta, .nyelv-masik, .tkey, .ank-a, .mb-gomb, .mb-cta, .adl-gomb, .alv-mozgas'
