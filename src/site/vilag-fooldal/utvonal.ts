@@ -179,6 +179,17 @@ export function megerkezett(id: MegalloId, p: number, h: readonly Horgony[], edd
 }
 
 /**
+ * Whether the lit markers of the open area whose screens are out of the picture may wait at its edge: near stop `id` by the arrival share (`ERKEZES.be`, not the wider leaving one), and on the works
+ * walk only while the camera does not rest at another screen. CI 2026-12-10: the leaving share reached into the rest of the screen before the stop's, where an edge tag lay on that screen's own lit tag.
+ */
+export function szeleVarhat(id: MegalloId, p: number, h: readonly Horgony[]): boolean {
+  if (!megerkezett(id, p, h)) return false
+  if (id !== 'bizonyitek') return true
+  const k = munkaPihenoHely(p)
+  return k === null || k === BIZONYITEK_KEPERNYO
+}
+
+/**
  * The stop the page is at in the touch layout (felulrol anchors): the last stop whose anchor is at or before the scroll offset plus `elore`. Between two anchors the screen shows the end of one stop's
  * card and then the next stop's window; the stop changes when the card's bottom edge (the next section's top) passes the middle of the screen: `elore` = half the screen minus the control bar.
  * The nearest-anchor rule of `aktualisMegallo` would keep naming the next stop while the visitor is still reading the last lines of a long card, or the one before while the next window is up.

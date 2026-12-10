@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { csakSimaHorgony } from '../src/site/vilag-fooldal/sima-horgony.ts'
-import { ERKEZES, MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, megerkezett, munkaHely, munkaPihenoHely, munkaSetan, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
+import { ERKEZES, MEGALLOK, MEGALLO_P, aktualisMegallo, aktualisMegalloFolyam, horgonyok, megerkezett, munkaHely, munkaPihenoHely, munkaSetan, szeleVarhat, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from '../src/site/vilag-fooldal/utvonal.ts'
 import { ALLOMAS_MUNKAK } from '../src/content/munkak.ts'
 import { ATMENET_FEL, ATMENET_KOZEP, FEJEZETEK, MUNKA_PIHENO, fejezetAt, jelenetPl, lathatok, munkaPihen, munkaPl } from '../src/vilag/idovonal.ts'
 import { sm } from '../src/vilag/matek.ts'
@@ -334,4 +334,21 @@ test('munkaPihenoHely and munkaSetan: every screen of the works walk is a rest w
   assert.ok(kifele < (MEGALLO_P.bizonyitek + MEGALLO_P.bizalom) / 2)
   assert.equal(munkaSetan(Number.NaN), false)
   assert.equal(munkaPihenoHely(Number.NaN), null)
+})
+
+test('szeleVarhat: edge markers only near the stop by the arrival share, never at the rest of another works screen', () => {
+  const h = horgonyok(MEGALLOK.map((id, i) => ({ id, teteje: i * 800, magassag: 800 })), 800, (N - 1) * 800)
+  const P = (id) => MEGALLO_P[id]
+  assert.equal(szeleVarhat('bizonyitek', P('bizonyitek'), h), true)
+  assert.equal(szeleVarhat('bizalom', P('bizalom'), h), true)
+  // the second screen's rest, near its end (CI 2026-12-10: camera 0.5045 was inside the leaving share)
+  const masodik = munkaHely(1) + 0.24 * (munkaHely(2) - munkaHely(1))
+  assert.equal(munkaPihenoHely(masodik), 1)
+  assert.equal(szeleVarhat('bizonyitek', masodik, h), false)
+  assert.equal(szeleVarhat('bizonyitek', 0.5045, h), false)
+  // the fourth screen's rest (past the stop): none either
+  assert.equal(szeleVarhat('bizonyitek', munkaHely(3), h), false)
+  // past the arrival share: none, though the leaving one would still hold
+  const ki = P('bizonyitek') - ((ERKEZES.be + ERKEZES.ki) / 2) * (P('bizonyitek') - P('honlap'))
+  assert.equal(szeleVarhat('bizonyitek', ki, h), false)
 })

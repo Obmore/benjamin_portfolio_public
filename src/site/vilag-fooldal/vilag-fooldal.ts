@@ -11,7 +11,7 @@ import { jelolokEpit, type JeloloReteg } from './jelolok-lap.ts'
 import { sorszamokEpit, type SorszamReteg } from './sorszam-lap.ts'
 import { harmonikakEpit, type HarmonikaReteg } from './harmonika-lap.ts'
 import type { Doboz } from '../../vilag/cimkek.ts'
-import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, megerkezett, munkaSetan, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
+import { MEGALLOK, type Horgony, type MegalloId, type MegalloMeret, aktualisMegallo, megerkezett, munkaSetan, szeleVarhat, aktualisMegalloFolyam, horgonyok, nyitoLathato, nyitoVeg, utvonalHely, utvonalY } from './utvonal.ts'
 import { csakSimaHorgony } from './sima-horgony.ts'
 import { letoltesHatarido } from './hatarido.ts'
 import { modulBetolt } from './modul-betolt.ts'
@@ -450,7 +450,7 @@ export function vilagFooldalIndit(): VilagFooldal | null {
       // camera's target is where the scroll puts the route: a camera that has reached it, or rests at the same works screen, is not on its way.
       jelolok = jelolokEpit(() => keretUtolso, savAlja, {
         ott: (id, p, eddig) => megalloIdE(id) && (megerkezett(id, p, aktualisHorgonyok, eddig) || (id === 'bizonyitek' && munkaSetan(p, eddig))),
-        szelen: (id, p) => megalloIdE(id) && megerkezett(id, p, aktualisHorgonyok, true),
+        szelen: (id, p) => megalloIdE(id) && szeleVarhat(id, p, aktualisHorgonyok),
         cel: () => utvonalHely(window.scrollY, aktualisHorgonyok),
       })
       harmonikak = harmonikakEpit()
