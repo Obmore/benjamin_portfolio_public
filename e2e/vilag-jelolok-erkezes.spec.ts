@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { teny } from '../src/content/munkak'
-import { ERKEZES, MEGALLOK, MEGALLO_P, munkaHely, munkaSetan, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
+import { MUNKA_PIHENO } from '../src/vilag/idovonal'
+import { ERKEZES, MEGALLOK, MEGALLO_P, munkaHely, munkaPihenoHely, munkaSetan, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // The markers wait for the camera (owner 2026-12-09, "elő se kellene még jönnie", a screenshot at 1246 x 796: half way from Eset to Bizonyíték the wall was still forming and the open area's two works
 // stood at the picture's right edge, ring over ring). The page names the next stop half way between two anchors; the markers show only once the world's camera is near the stop (utvonal.ts
@@ -151,11 +152,13 @@ test('markers show only while the camera is at the stop, never on its way, and n
   let p = await ide(page, kozott(y.honlap, y.bizonyitek, ELSO_ELOTT))
   expect(await page.evaluate(() => window.__vilagFooldal!.aktualis())).toBe('bizonyitek')
   expect(kozel('bizonyitek', p, ERKEZES.ki)).toBe(false)
-  expect(munkaSetan(p, true)).toBe(false)
+  expect(munkaSetan(p)).toBe(false)
   expect(await latszik(page), 'no marker half way to Bizonyíték').toBe(false)
   // the walk's first screen (the QR-code manual, which no area of the label lists): its own marker with its tag lit, and no work of the open area waits at the picture's edge
-  p = await ide(page, kozott(y.honlap, y.bizonyitek, (munkaHely(0) - MEGALLO_P.honlap) / (MEGALLO_P.bizonyitek - MEGALLO_P.honlap)))
-  expect(Math.abs(p - munkaHely(0))).toBeLessThan(0.002)
+  // (aimed at the middle of that rest: the scroll-to-place mapping is near linear between two anchors, not exact)
+  const elsoPiheno = munkaHely(0) + (MUNKA_PIHENO / 2) * (munkaHely(1) - munkaHely(0))
+  p = await ide(page, kozott(y.honlap, y.bizonyitek, (elsoPiheno - MEGALLO_P.honlap) / (MEGALLO_P.bizonyitek - MEGALLO_P.honlap)))
+  expect(munkaPihenoHely(p), `p ${p} rests at the first screen`).toBe(0)
   await expect.poll(() => latszik(page), { timeout: 30_000 }).toBe(true)
   const kezikonyv = page.locator('.vf-jelolo[data-munka="kezikonyv"][data-fokusz]:not([hidden])')
   await expect(kezikonyv).toHaveCount(1)
