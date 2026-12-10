@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { teny } from '../src/content/munkak'
 import { ERKEZES, MEGALLOK, MEGALLO_P, munkaHely, munkaSetan, type MegalloId } from '../src/site/vilag-fooldal/utvonal'
 
 // The markers wait for the camera (owner 2026-12-09, "elő se kellene még jönnie", a screenshot at 1246 x 796: half way from Eset to Bizonyíték the wall was still forming and the open area's two works
@@ -156,7 +157,13 @@ test('markers show only while the camera is at the stop, never on its way, and n
   p = await ide(page, kozott(y.honlap, y.bizonyitek, (munkaHely(0) - MEGALLO_P.honlap) / (MEGALLO_P.bizonyitek - MEGALLO_P.honlap)))
   expect(Math.abs(p - munkaHely(0))).toBeLessThan(0.002)
   await expect.poll(() => latszik(page), { timeout: 30_000 }).toBe(true)
-  await expect(page.locator('.vf-jelolo[data-munka="kezikonyv"][data-fokusz]:not([hidden])')).toHaveCount(1)
+  const kezikonyv = page.locator('.vf-jelolo[data-munka="kezikonyv"][data-fokusz]:not([hidden])')
+  await expect(kezikonyv).toHaveCount(1)
+  // its words are the work's own (content/munkak.ts), its tag is lit, and its link goes on in this tab (→)
+  await expect(kezikonyv.locator('.vf-jelolo-nev')).toHaveText(teny('kezikonyv').nev)
+  await expect(kezikonyv.locator('.vf-jelolo-fajta')).toHaveText(teny('kezikonyv').fajta)
+  await expect(kezikonyv.locator('.vf-jelolo-cimke')).toHaveCSS('opacity', '1')
+  await expect(kezikonyv).not.toHaveAttribute('data-kulso', '')
   await expect(page.locator('.vf-jelolo[data-szelen]:not([hidden])')).toHaveCount(0)
   // at the stop: the open area's works show
   p = await ide(page, y.bizonyitek)

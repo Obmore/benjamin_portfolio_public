@@ -63,6 +63,9 @@ const RES = 6
  * on its way: the layer goes out and is placed again at the next rest. Before (2 px), a mouse that went to a marker to click it took every marker away for a second and a half.
  */
 const KOVET = 24
+/** How much of a works screen's width (CSS px, and share of the screen) has to show in the free area for its ring to stand on the part that shows (`gyuruHely`). */
+const LATSZO_MIN = 64
+const LATSZO_RESZ = 0.3
 /** A change of the camera's place (route share) smaller than this is the world's rounding (it hands its place over to 1e-4), not motion. */
 const KAMERA_NYUGSZIK = 5e-5
 
@@ -362,6 +365,20 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ut: 
   }
 
   /**
+   * Where a screen's ring stands: on its anchor (the middle of its top edge), or, for a works screen whose middle is under the label or in the chapter rail's room while enough of it shows beside
+   * them, the middle of the part of its top edge inside the free area (owner 2026-12-10: every work screen in the picture has its marker; at the walk's first screen the next one stood two thirds in
+   * the picture with its middle under the rail, and had none). A sliver at an edge keeps the edge marker.
+   */
+  const gyuruHely = (h: { x: number; y: number }, d: { x0: number; x1: number }, sz: Doboz): { x: number; y: number } => {
+    const bal = sz.x0 + BELUL
+    if (h.x >= bal && h.x <= sz.x1) return h
+    const a = Math.max(d.x0, bal)
+    const b = Math.min(d.x1, sz.x1 - BELUL)
+    if (b - a < Math.max(LATSZO_MIN, LATSZO_RESZ * (d.x1 - d.x0))) return h
+    return { x: (a + b) / 2, y: h.y }
+  }
+
+  /**
    * The layout, worked out ONCE for a rest of the camera at the stop (owner 2026-12-09, "a munkák részen a zászlók bugosak még mindig, össze vissza jelennek meg"): every ring, every tag's side and every
    * edge marker's place, for every marker of the stop, lit or not, so that pointing at a work, opening an area or the keyboard's focus only shows or hides a marker or a tag and never moves another.
    * Nothing is placed again until the camera moves (the layer goes out at once) and rests again, or the free area, the bar or the type changes. Before, the layer placed every marker in every frame of
@@ -375,7 +392,7 @@ export function jelolokEpit(szabad: () => Doboz | null, fent: () => number, ut: 
     const lepes = Math.ceil(2 * gyuru + RES)
     for (const j of jelolok) {
       const r = reszek.find((x) => x.id === j.id)
-      const h = r?.horgony
+      const h = r?.horgony && megallo?.sorrend ? gyuruHely(r.horgony, r.doboz, sz) : r?.horgony
       // the ring (0.9 em) may reach to the free area's right edge, where the chapter rail's room begins; the left edge is the label's, the top the control bar's
       j.lathato = !!r && !!h && h.x >= sz.x0 + BELUL && h.x <= sz.x1 && h.y >= felso + BELUL && h.y <= sz.y1 - BELUL
       // a work whose screen is out of the picture (under the label, past the edge, behind the camera) has its marker at the free area's edge, on the side its screen is on: it shows while the work is

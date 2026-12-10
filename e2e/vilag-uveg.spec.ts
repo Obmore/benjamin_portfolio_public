@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ALLOMAS_MUNKAK } from '../src/content/munkak'
 import { MEGALLO_P } from '../src/site/vilag-fooldal/utvonal'
 
 // "B Rugó" (owner pick 2026-12-08): the glass on the world's cards and the springs of its transitions. What is tested is what the code decides, in computed styles and in the page's own records, never in
@@ -245,7 +246,10 @@ test('a label copy that is still leaving does not double the markers when the vi
     const masolatSorok = () => page.evaluate(([i, s]) => document.querySelectorAll(`[data-vilag-megallo="${i}"] [data-szellem] ${s}`).length, [id, sorok] as const)
     const sorok0 = await sajatSorok()
     expect(sorok0, `${id}: the stop has its rows`).toBeGreaterThan(0)
-    await expect(page.locator('.vf-jelolo'), `${id}: one marker for each row at first`).toHaveCount(sorok0, { timeout: 30_000 })
+    // the works station's walk shows every work: a work that no row lists has a marker of its own (owner 2026-12-10), so Bizonyíték has one marker per work of the walk
+    const vart = id === 'bizonyitek' ? ALLOMAS_MUNKAK.length : sorok0
+    expect(vart).toBeGreaterThanOrEqual(sorok0)
+    await expect(page.locator('.vf-jelolo'), `${id}: one marker for each work at first`).toHaveCount(vart, { timeout: 30_000 })
     expect(await masolatSorok(), `${id}: no copy yet`).toBe(0)
 
     // leave to a stop without markers: the markers go, and a copy of this stop's label stays behind in the stop, with the rows in it
@@ -262,7 +266,7 @@ test('a label copy that is still leaving does not double the markers when the vi
       idk: [...document.querySelectorAll<HTMLElement>('.vf-jelolo')].map((e) => e.dataset.munka ?? ''),
       szamok: [...document.querySelectorAll<HTMLElement>('.vf-jelolo-gyuru[data-szam]')].map((e) => e.dataset.szam),
     }))
-    expect(adat.db, `${id}: one marker for each row of the label, not one more for each row of the copy`).toBe(sorok0)
+    expect(adat.db, `${id}: one marker for each work, not one more for each row of the copy`).toBe(vart)
     expect(new Set(adat.idk).size, `${id}: no marker twice`).toBe(adat.idk.length)
     if (id === 'bizalom') expect(adat.szamok, 'the rings of the steps are numbered 1 to 5').toEqual(['1', '2', '3', '4', '5'])
 
