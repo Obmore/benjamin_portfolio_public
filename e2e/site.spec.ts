@@ -89,14 +89,18 @@ test('skip link is the first Tab stop and moves focus to the content', async ({ 
 
 test('old home page anchors land on the matching new section', async ({ page }) => {
   // Names that still map to a home section (#munkak, the works) land on it; the names of a separate page change the page.
+  // regiHorgony (src/site/main.ts) does the redirect. networkidle timed out on a 2 vCPU runner while fonts and sheets were still open; the URL, and for an in-page name the section after the late realignment, are the state.
   for (const old of ['munkaim', 'projektek', 'kompetenciak', 'demok']) {
-    await page.goto(`/#${old}`, { waitUntil: 'networkidle' })
-    await expect(page, old).toHaveURL(/#munkak$/)
-    await expect(page.locator('#munkak'), old).toBeInViewport()
+    await page.goto(`/#${old}`, { waitUntil: 'domcontentloaded' })
+    await expect(page, old).toHaveURL(/#munkak$/, { timeout: 30_000 })
+    // igazitMajd scrolls again once jel-kesz and rt-kesz are both on <html>
+    await expect(page.locator('html'), old).toHaveClass(/(^|\s)jel-kesz(\s|$)/, { timeout: 30_000 })
+    await expect(page.locator('html'), old).toHaveClass(/(^|\s)rt-kesz(\s|$)/, { timeout: 30_000 })
+    await expect(page.locator('#munkak'), old).toBeInViewport({ timeout: 30_000 })
   }
   for (const [old, path] of [['csomagok', '/megrendeles/'], ['megoldasok', '/megrendeles/'], ['arjegyzek', '/megrendeles/'], ['tapasztalat', '/munkaim/#evek'], ['oneletrajz', '/munkaim/#evek'], ['rolam', '/munkaim/#evek']] as const) {
-    await page.goto(`/#${old}`, { waitUntil: 'networkidle' })
-    await expect(page, old).toHaveURL(new RegExp(`${path}$`))
+    await page.goto(`/#${old}`, { waitUntil: 'domcontentloaded' })
+    await expect(page, old).toHaveURL(new RegExp(`${path}$`), { timeout: 30_000 })
   }
 })
 

@@ -93,8 +93,8 @@ async function gyuruKozep(page: Page, id: string): Promise<{ x: number; y: numbe
 test('Bizonyíték markers: on the screens at every width, pointing links marker, row and world, a click is the row link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await vilagNyit(page)
-  // the layer is not there before the stop
-  await expect(page.locator('.vf-jelolok')).toBeHidden()
+  // the layer is not there before the stop. It is hidden once the camera has left any stop that carries markers; on a software renderer that rest can take longer than the default 5 s poll.
+  await expect(page.locator('.vf-jelolok')).toBeHidden({ timeout: 60_000 })
   await bizonyitekhez(page)
   for (const [w, h] of [
     [1280, 720],
@@ -121,8 +121,8 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     expect(await page.locator('.vf-terulet:not([data-zarva])').count()).toBe(1)
     // the focused screen's marker: its ring stands on the screen's anchor, its tag is inside the screen and clear of the pinned label
     // (the marker itself is a 0 x 0 point at the anchor; its ring and tag are what shows)
-    await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-gyuru`)).toBeVisible()
-    await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-cimke`)).toBeVisible()
+    await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-gyuru`)).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"] .vf-jelolo-cimke`)).toBeVisible({ timeout: 30_000 })
     const kozep = await gyuruKozep(page, fokusz.id)
     expect(Math.abs(kozep.x - fokusz.horgony!.x)).toBeLessThan(3)
     expect(Math.abs(kozep.y - fokusz.horgony!.y)).toBeLessThan(3)
@@ -194,7 +194,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await expect(page.locator('.vf-jelolok')).toHaveAttribute('data-emelt', '')
   await expect(page.locator(`.vf-bizonyitekok li[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
   await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toEqual([fokusz.i])
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel), { timeout: 30_000 }).toEqual([fokusz.i])
   await expect
     .poll(() => page.evaluate((i) => {
       const s = window.__vilagFooldal!.vilag()!.allapot().munkak.suly
@@ -204,7 +204,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   // moving away ends it; the world's light comes back
   await page.mouse.move(1500, 150)
   await expect(page.locator('.vf-jelolok')).not.toHaveAttribute('data-emelt', '')
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toBeNull()
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel), { timeout: 30_000 }).toBeNull()
   await expect
     .poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.suly.every((v) => v > 0.99)), { timeout: 30_000 })
     .toBe(true)
@@ -213,7 +213,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   const sor = page.locator(`.vf-bizonyitekok li[data-munka="${fokusz.id}"] a`)
   await sor.focus()
   await expect(page.locator(`.vf-jelolo[data-munka="${fokusz.id}"]`)).toHaveAttribute('data-emel', '')
-  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel)).toEqual([fokusz.i])
+  await expect.poll(() => page.evaluate(() => window.__vilagFooldal!.vilag()!.allapot().munkak.emel), { timeout: 30_000 }).toEqual([fokusz.i])
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await expect(page.locator('.vf-jelolok')).not.toHaveAttribute('data-emelt', '')
   // a row whose screen is out of the picture (under the label, past the edge): its marker waits at the picture's edge, inside the free area, with an arrow to its side
@@ -234,7 +234,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     expect(g.x).toBeLessThanOrEqual((k?.x1 ?? 1920) + 1)
   }
   await page.locator('.vf-terulet-cim').first().hover()
-  await expect.poll(() => page.evaluate(() => (window.__vilagFooldal!.vilag()!.allapot().munkak.emel ?? []).length)).toBeGreaterThanOrEqual(1)
+  await expect.poll(() => page.evaluate(() => (window.__vilagFooldal!.vilag()!.allapot().munkak.emel ?? []).length), { timeout: 30_000 }).toBeGreaterThanOrEqual(1)
   await expect(page.locator('.vf-terulet').first()).toHaveAttribute('data-emel', '')
   await page.mouse.move(1500, 150)
 
@@ -253,7 +253,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
     })
   }, fokusz.id)
   await page.mouse.click(hely.x, hely.y)
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas), { timeout: 30_000 }).toBe(1)
   // with Ctrl (or the middle button) the marker keeps the browser's meaning of the link: a new tab at the row link's address, this page stays (the 2026-12-07 review, H-06)
   const href = await page.evaluate((id) => (document.querySelector(`.vf-bizonyitekok li[data-munka="${id}"] a`) as HTMLAnchorElement).href, fokusz.id)
   const ujLapIgeret = page.context().waitForEvent('page')
@@ -261,7 +261,7 @@ test('Bizonyíték markers: on the screens at every width, pointing links marker
   await page.mouse.click(hely.x, hely.y)
   await page.keyboard.up('Control')
   const ujLap = await ujLapIgeret
-  await expect.poll(() => ujLap.url()).toBe(href)
+  await expect.poll(() => ujLap.url(), { timeout: 30_000 }).toBe(href)
   await ujLap.close()
   expect(await page.evaluate(() => (window as unknown as { __kattintas: number }).__kattintas)).toBe(1)
   await page.mouse.move(1500, 150)

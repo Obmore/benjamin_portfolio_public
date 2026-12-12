@@ -92,7 +92,9 @@ async function simaOldal(page: Page, kerelmek: string[]): Promise<void> {
   const csak = page.locator('[data-vilag-csak]')
   expect(await csak.count()).toBeGreaterThan(0)
   for (const el of await csak.all()) await expect(el).toBeHidden()
-  await page.waitForLoadState('networkidle')
+  // Load has fired and the stacks have started (main.ts sets data-sima after load; retegek sets rt-kesz). A world file would already have been requested by then. networkidle never came on a 2 vCPU runner: other sheets stay open past the navigation timeout.
+  await expect(html(page)).toHaveAttribute('data-sima', '', { timeout: 30_000 })
+  await expect(html(page)).toHaveClass(osztaly('rt-kesz'), { timeout: 30_000 })
   expect(kerelmek).toEqual([])
   await expect(page.locator('.vilag')).toHaveCount(0)
 }
