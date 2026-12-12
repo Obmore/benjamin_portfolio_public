@@ -215,8 +215,6 @@ function kapcsolatHashTorol(): void {
   if (hashAzonosito() !== 'kapcsolat') return
   const cel = document.getElementById('kapcsolat')
   if (!cel) return
-  // The language pair copies location.hash on click. The bar no longer has the fragment, so the link carries it.
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-nyelv-masik]:not([data-nyelv-fooldal])')) a.hash = '#kapcsolat'
   if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
   const aktiv = document.activeElement
   if (aktiv !== cel && (!(aktiv instanceof Node) || !cel.contains(aktiv))) cel.focus({ preventScroll: true })
