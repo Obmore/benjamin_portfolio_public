@@ -39,7 +39,7 @@ test('the cue has a 48 px hairline whose amber head runs three times only, and t
   await expect(nyil).toHaveCSS('transform', 'none')
 })
 
-test('phone: the chapter rail fades at both edges, and its first and last word stand clear of the fade at rest', async ({ page }) => {
+test('phone: the chapter rail keeps the dots and draws only the stop in view', async ({ page }) => {
   await vilagNyit(page, { width: 390, height: 844 })
   const sin = page.locator('.vsav-fejezetek ol')
   await expect(sin).toBeVisible()
@@ -47,18 +47,28 @@ test('phone: the chapter rail fades at both edges, and its first and last word s
   expect(mask, 'the rail has an edge mask').toContain('linear-gradient')
 
   const mertek = await sin.evaluate((ol) => {
-    const ob = ol.getBoundingClientRect()
-    const elemek = [...ol.querySelectorAll('li')]
-    ol.scrollLeft = 0
-    const elso = elemek[0].getBoundingClientRect().left - ob.left
-    ol.scrollLeft = ol.scrollWidth
-    const utolso = ob.right - elemek[elemek.length - 1].getBoundingClientRect().right
-    return { szeles: ol.scrollWidth, ablak: ol.clientWidth, elso, utolso }
+    const gombok = [...ol.querySelectorAll<HTMLElement>('button.vsav-fejezet')]
+    const aktualis = gombok.filter((g) => g.getAttribute('aria-current') === 'step')
+    const tobbi = gombok.filter((g) => g.getAttribute('aria-current') !== 'step')
+    const nev = (g: HTMLElement) => parseFloat(getComputedStyle(g).fontSize)
+    const pont = (g: HTMLElement) => {
+      const s = getComputedStyle(g, '::after')
+      return parseFloat(s.width) > 0 && s.content !== 'none'
+    }
+    const r = aktualis[0]?.getBoundingClientRect()
+    return {
+      egy: aktualis.length,
+      olvashato: aktualis.length === 1 && nev(aktualis[0]!) >= 10,
+      rejtett: tobbi.every((g) => nev(g) === 0),
+      pontok: gombok.every(pont),
+      bent: !!r && r.left >= -1 && r.right <= ol.clientWidth + ol.getBoundingClientRect().left + 1,
+    }
   })
-  // the rail is wider than the screen (that is why it fades), and at both ends its words start 26 px in, where the fade is over
-  expect(mertek.szeles).toBeGreaterThan(mertek.ablak)
-  expect(mertek.elso).toBeGreaterThanOrEqual(25)
-  expect(mertek.utolso).toBeGreaterThanOrEqual(25)
+  expect(mertek.egy, 'one stop is current').toBe(1)
+  expect(mertek.olvashato, 'the current name is drawn').toBe(true)
+  expect(mertek.rejtett, 'the other names are not drawn').toBe(true)
+  expect(mertek.pontok, 'every stop keeps its dot').toBe(true)
+  expect(mertek.bent, 'the current name stays in the rail').toBe(true)
 })
 
 test('a label that scrolls (a short screen) scrolls up and down only', async ({ page }) => {

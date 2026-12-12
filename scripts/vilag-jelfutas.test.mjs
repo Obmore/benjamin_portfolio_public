@@ -13,7 +13,9 @@ test('layout: the page outline keeps its proportions and stays inside the stage 
     const e = jelfutasElrendezes(asp)
     assert.ok(Math.abs(e.kh / e.kw - KERET_ARANY) < 1e-9, `aspect ${asp}: the outline's proportions`)
     assert.ok(e.kx > 0 && e.kx + e.kw < asp, `aspect ${asp}: the outline is inside the width`)
-    assert.ok(e.ky > 0 && e.ky + e.kh < 0.5, `aspect ${asp}: the outline stays in the upper half, above the text`)
+    // wide: the outline stays in the upper half. tall: it sits in the middle band, the seam between the stacked offers
+    const teteje = asp >= 1 ? 0.5 : 0.9
+    assert.ok(e.ky > 0 && e.ky + e.kh < teteje, `aspect ${asp}: the outline stays on the screen (under ${teteje})`)
   }
 })
 
