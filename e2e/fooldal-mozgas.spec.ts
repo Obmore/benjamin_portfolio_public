@@ -23,9 +23,12 @@ async function run(page: Page, ms: number) {
 }
 async function scrollTo(page: Page, y: number | string) {
   // instant: the page's smooth scrolling runs in real time, not on the faked clock
-  await page.evaluate((v) => (typeof v === 'number' ? window.scrollTo({ top: v, behavior: 'instant' }) : document.querySelector(v)!.scrollIntoView({ block: 'center', behavior: 'instant' })), y)
-  // the scroll event reaches the page with the browser's next real frame, which the faked clock does not make: give it a real moment (the first screen's band no longer keeps frames coming)
-  await page.waitForTimeout(60)
+  const top = await page.evaluate((v) => {
+    if (typeof v === 'number') window.scrollTo({ top: v, behavior: 'instant' })
+    else document.querySelector(v)!.scrollIntoView({ block: 'center', behavior: 'instant' })
+    return window.scrollY
+  }, y)
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15_000 }).toBe(top)
   await run(page, 100)
 }
 const dashOffset = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => parseFloat((el as SVGElement).style.strokeDashoffset || '0'))
@@ -409,7 +412,8 @@ test.describe('full motion', () => {
     await nodeAtBottomEdge(page, 800)
     expect((await bahnState(page)).nodeHidden, 'waiting in full motion').toBe(true)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await run(page, 200)
+    // The preference change is a real media event. The page sets data-bahn="itt" in that listener (cimmezo.css then draws the node); the faked clock does not deliver the event, so a fixed 200 ms of clock was not the signal.
+    await expect(page.locator('.cmz')).toHaveAttribute('data-bahn', 'itt', { timeout: 15_000 })
     const r = await bahnState(page)
     expect(r.nodeHidden, 'drawn at once in reduced motion').toBe(false)
     if (r.lnHidden !== null) expect(r.lnHidden).toBe(false)
@@ -437,8 +441,8 @@ test.describe('full motion', () => {
     await open(page)
     await run(page, 2200)
     await scrollTo(page, '#kapcsolat .h2')
-    // the scroll event reaches the page with the browser's next real frame (the band no longer keeps the compositor busy): play the clock on until it has
-    await expect.poll(async () => { await run(page, 100); return page.locator('.hdr nav a[data-sec="kapcsolat"]').getAttribute('aria-current') }, { timeout: 5000 }).toBe('location')
+    // onScrollTick writes aria-current on the page's animation frame (core.ts tickReq). Each poll plays that frame; 5 s of wall clock was too few frames when the runner is busy.
+    await expect.poll(async () => { await run(page, 100); return page.locator('.hdr nav a[data-sec="kapcsolat"]').getAttribute('aria-current') }, { timeout: 30_000 }).toBe('location')
   })
 })
 
