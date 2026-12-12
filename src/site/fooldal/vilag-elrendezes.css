@@ -978,8 +978,16 @@
     display: none;
   }
 
+  :root.vilag-var #nyitas .acts-cim {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   :root.vilag-var #nyitas .jp-nyil {
-    display: inline-grid;
+    display: inline-flex;
+    vertical-align: middle;
+    margin-inline-start: 0.35em;
     width: 1.5rem;
     height: 1.5rem;
     background: transparent;
