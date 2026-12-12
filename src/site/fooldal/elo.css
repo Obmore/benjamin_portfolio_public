@@ -1,7 +1,7 @@
 /* The plain home page is alive (a visitor who allows motion, on the plain page: html.elo-var, set by main.ts `eloKer`; the first screen's self-play is in nyito.ts).
    Two things, both driven by the page's own scroll and so free while it rests (no loop, no timer, nothing repaints when the visitor stops):
    1. a reading head: a lit point on the lane that stays at 58 % of the screen while the page flows past it, breathing once per screen of scrolling (narrow layout only, where the lane is at --lane-c);
-   2. the stops' content, the headings and the works list fade up 26 px as they arrive (view-timeline reveals, inside @supports: a browser without them shows the page as it always was).
+   2. the stops' content, the headings and the works list fade up 12 px as they arrive (view-timeline reveals, inside @supports: a browser without them shows the page as it always was).
    Screen only (print never sees an unrevealed block), and only inside prefers-reduced-motion: no-preference (scripts/check-motion.mjs). Tokens only. */
 @media screen and (prefers-reduced-motion: no-preference) {
   @media (max-width: 726px) {
@@ -72,7 +72,7 @@
     @keyframes elo-be {
       from {
         opacity: 0;
-        transform: translateY(26px);
+        transform: translateY(12px);
       }
 
       to {

@@ -56,10 +56,10 @@ void main(){
 #endif
   int md = int(u_e.y + 0.5);   // 0 strand particles, 2 dust, 3 thread tube, 4 marker core, 5 marker halo, 6 thread polyline
   if (md == 2) {   // dust: faint out-of-focus specks around the flight path (atmosphere, carries no value)
-    float uu = fract(h1(id * 3u + 101u) - u_a.x * 0.004);
+    float uu = fract(h1(id * 3u + 101u) - u_a.x * 0.001);   // a quarter of the old drift (0.004): the dust stays alive at rest, it does not stop
     vec3 base = vec3(cx(uu), (clamp((vAt(uu) - u_a.z) / max(u_a.w - u_a.z, 1e-3), 0.0, 1.0) - 0.5) * u_b.y, -uu * u_b.x);
     float rr = 1.4 + 7.5 * h1(id * 3u + 102u);
-    float aa = 6.2831853 * h1(id * 3u + 103u) + u_a.x * 0.03 * (0.5 + h1(id * 3u + 104u));
+    float aa = 6.2831853 * h1(id * 3u + 103u) + u_a.x * 0.0075 * (0.5 + h1(id * 3u + 104u));   // a quarter of 0.03
     vec3 pd = base + vec3(rr * cos(aa), rr * sin(aa) * 0.7, 0.0);
     float dd2 = length(pd - u_eye);
     gl_Position = u_vp * vec4(pd, 1.0);

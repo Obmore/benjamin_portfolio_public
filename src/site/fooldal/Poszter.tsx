@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { JEL } from '@/content/fooldal'
 import { KALAND } from '@/content/kaland'
 import { MINTAK } from '@/content/mintak'
 import { poszterRajz } from './poszter-rajz'
@@ -12,6 +13,7 @@ export function Poszter() {
   const cimkek = KALAND.fooldal.jelfutas.cimkek
   return (
     <div className="poszter" aria-hidden="true">
+      <p className="pz-ajanlat">{JEL.alcim.elso}</p>
       <div className="pz-in">
       <svg className="pz-svg" viewBox={`0 0 ${R.w} ${R.h}`} focusable="false">
         <defs>

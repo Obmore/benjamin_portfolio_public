@@ -451,8 +451,8 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
 
   // ---------------------------------------------------------------------------------------------------------------------------------
   // The first screen plays itself (the plain page's invitation to press the keys; main.ts `eloKer` sets html.elo-var only where that is welcome: motion allowed, the plain page, no automation).
-  // After the load each pair comes once in turn through the keys' own arrival, ending on the live one (Gépadat, whose clock and run key are the page's own); the first press, touch, wheel
-  // or key anywhere ends it for good, and it waits while the first screen is out of view. The readout is not a live region while it plays, so a screen reader is not read to every 4 s.
+  // After the load each pair comes once in turn through the keys' own arrival, then it returns to Honlap and stays (one sweep, then stop: a rotation may end once every slide has been shown).
+  // The first press, touch, wheel or key anywhere ends it for good, and it waits while the first screen is out of view. The readout is not a live region while it plays, so a screen reader is not read to every 4 s.
   const AUTO = { first: window.__eloProba?.kezdet ?? 2600, gap: window.__eloProba?.kozt ?? 3800 }
   let autoOn = false
   let autoSpent = false
@@ -471,10 +471,11 @@ export function nyitas(el: HTMLElement, opt: { laneX: () => number }) {
     if (!autoOk()) { autoStop(); return }
     if (!S.vis || document.hidden || S.loading) { autoTimer = L.later(autoNext, AUTO.gap); return }
     const i = PAROK.indexOf(S.target)
-    if (i < 0 || i >= PAROK.length - 1) { autoStop(); return }
-    select(PAROK[i + 1]!)
-    // the last pair is the live one: the loop ends there, once its arrival has settled (the readout changes with the swap, still silent)
-    autoTimer = L.later(i + 1 >= PAROK.length - 1 ? autoStop : autoNext, i + 1 >= PAROK.length - 1 ? 1200 : AUTO.gap)
+    if (i < 0) { autoStop(); return }
+    const utolso = i >= PAROK.length - 1
+    select(utolso ? PAROK[0]! : PAROK[i + 1]!)
+    // the sweep has shown every pair: back to Honlap, and once that arrival has settled the play stops (the readout changes with the swap, still silent until then)
+    autoTimer = L.later(utolso ? autoStop : autoNext, utolso ? 1200 : AUTO.gap)
   }
   function armAuto() {
     if (autoSpent || autoTouched || !autoOk() || S.target !== PAROK[0]) return

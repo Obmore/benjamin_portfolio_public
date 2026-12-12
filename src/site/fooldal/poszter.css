@@ -4,6 +4,8 @@
    so the poster follows the page's theme; nothing here moves. Dots are zero-length strokes with round caps at a fixed pixel size (non-scaling-stroke), so they stay dust at any width.
    The poster is a band above the opening's own grid: it takes its own room, so the opening below keeps its layout. */
 .poszter { display: none; }
+/* the offer line the page already says (JEL.alcim.elso), ahead of the picture, so the three station names are not the only words on it */
+.pz-ajanlat { margin: 0 0 0.25rem; max-width: 36rem; font-weight: 650; font-size: clamp(1.25rem, 2.2vw, 1.5rem); line-height: 1.2; letter-spacing: -0.01em; color: var(--tinta); }
 html.poszter-var .poszter { display: block; box-sizing: border-box; max-width: 1280px; margin: 0 auto 2rem; pointer-events: none; }
 .pz-in { position: relative; width: 100%; max-width: 52rem; aspect-ratio: 1200 / 440; }
 .pz-svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -26,6 +28,7 @@ html.poszter-var .poszter { display: block; box-sizing: border-box; max-width: 1
   html.poszter-var .poszter { padding-inline: calc(64px + (100% - 128px - 11 * 24px) / 12 + 24px) 64px; }
 }
 @media (max-width: 726px) {
+  .pz-ajanlat { margin-left: 44px; margin-right: 16px; }
   .pz-cimkek span:first-child { left: 44px; }
 }
 /* the first screen holds the actions: below a desktop width (the stacked opening) they come right after the subline, ahead of the source, the keys, the band and the screen */
