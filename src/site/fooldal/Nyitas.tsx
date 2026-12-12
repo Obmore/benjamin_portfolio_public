@@ -103,13 +103,11 @@ export function Nyitas() {
         </p>
         <div className="acts">
           <a className="adl-gomb acts-gomb" href={JEL.akciok.weboldal.href} {...nyelvhatar(JEL.akciok.weboldal.href)} data-esemeny="fo-gomb">
-            <span className="acts-cim">
-              {JEL.akciok.weboldal.felirat}
-              <span className="jp-nyil" aria-hidden="true">
+            {JEL.akciok.weboldal.felirat}
+            <span className="jp-nyil" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
                 <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              </span>
             </span>
           </a>
           <a className="lnk tlnk acts-link" href={JEL.akciok.szoftver.href} {...nyelvhatar(JEL.akciok.szoftver.href)}>
