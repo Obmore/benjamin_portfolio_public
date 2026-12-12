@@ -171,12 +171,18 @@ html:not(.jel-kesz) .tkey, html:not(.jel-kesz) .szkey { visibility: hidden; }
 .tkey:focus-visible, .szkey:focus-visible { z-index: 3; }
 /* the language switch ("HU | EN", NyelvValto): after "Téma", the same height and outline as the keys. The page's own language is the filled half (plain text, aria-current), the other half is the link;
    the filled half takes the key's colours reversed, so it reads in the light and the dark theme alike. */
-.nyelv { position: relative; flex: none; display: inline-flex; align-items: stretch; height: 44px; box-sizing: border-box; background: var(--lap); font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; font-size: 14px; line-height: 16px; letter-spacing: .03em; text-transform: uppercase; }
+.nyelv { position: relative; flex: none; display: inline-flex; flex-wrap: nowrap; align-items: stretch; height: 44px; box-sizing: border-box; background: var(--lap); font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; font-size: 14px; line-height: 16px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
 .nyelv::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--tinta); border-radius: inherit; pointer-events: none; }   /* the outline is a layer over the halves, not a border: the halves are the full 44 px of the key (A10) */
-.nyelv-most, .nyelv-masik { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 10px; color: var(--tinta); text-decoration: none; }
+.nyelv-most, .nyelv-masik { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 40px; padding: 0 10px; color: var(--tinta); text-decoration: none; white-space: nowrap; }
 .nyelv-most { background: var(--tinta); color: var(--lap); }
 .nyelv-vonal { display: none; }
 .nyelv-masik:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
+/* The keyboard ring is the whole pair, in the same operable blue as every other key (--kezel, 3 px, 3 px out). The half's own outline is clipped by overflow:hidden on the pill
+   (the subpage bar and the world's bar), so where :has() is known the ring moves to the group: the group's outline is drawn outside that clip. Without :has() the half keeps the page's own ring. */
+@supports selector(:has(*)) {
+  .jel-oldal .nyelv:has(.nyelv-masik:focus-visible) { z-index: 3; outline: 3px solid var(--kezel); outline-offset: 3px; }
+  .jel-oldal .nyelv .nyelv-masik:focus-visible { outline: none; }
+}
 /* 727 to 899 px: the pair "HU | EN" is added to a row that was full (727 to 740 px, and from 824 px with the "Szétszedve" key): it is the phone's compact form, the gaps are 8 px and the links carry 10 px of side padding (14 px above), so the links keep their one row with 9 % to spare */
 @media (min-width: 727px) and (max-width: 899px) {
   .hdr .hr { gap: 8px; }
@@ -237,8 +243,8 @@ html:not(.js) .szkey { display: none; }
   .tkey { min-width: 44px; padding: 0 7px; gap: 5px; font-size: 12px; line-height: 13px; white-space: nowrap; }
   .nyelv { font-size: 12px; line-height: 13px; }
   .nyelv-most, .nyelv-masik { min-width: 32px; padding: 0 5px; }
-  /* the pair "HU | EN" does not fit beside the links and the key at 320 to about 480 px (the row was tuned to the pixel without it): it drops to a row of its own under the key, right-aligned, and the links keep their one row;
-     wider, all three share the row (the two auto margins split the spare room). */
+  /* the pair "HU | EN" does not fit beside the links and the key at 320 to about 480 px (the row was tuned to the pixel without it): the whole pair drops to a row of its own under the key, right-aligned, and the links keep their one row.
+     HU and EN stay on that one line (nowrap on .nyelv). Wider, all three share the row (the two auto margins split the spare room). */
   .hdr .hr { flex-wrap: wrap; row-gap: 6px; }
   .hdr .hr > .tkey, .hdr .hr > .nyelv { margin-left: auto; }
   .hdr .hr > .nyelv { height: 32px; }

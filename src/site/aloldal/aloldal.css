@@ -107,7 +107,7 @@
 .al-sav .tmenu-o input { border-radius: 50%; }
 .al-sav .tmenu-o input:checked { background: var(--be); border-color: var(--be); transform: none; }
 .al-sav .tmenu-o .tmenu-sw { margin: 0; }
-/* a phone: the name, the key and the language pair on the first row (the pair wraps to a row of its own where they do not fit), the three links spread on the last one over a hairline */
+/* a phone: the name, the key and the language pair on the first row, the three links spread on the last one over a hairline. Below 390 px the pair used to drop onto a row of its own (the 88 px pill was a few pixels wider than the gap); the tighter pill fits that gap. Where the world's pause key is also on the row, the pair still drops whole, and nowrap keeps HU and EN side by side. */
 @media (max-width: 726px) {
   .al .fejlec.al-sav { flex-wrap: wrap; row-gap: 0; padding-top: 6px; }
   .al-sav .tmenu-wrap { margin-inline-start: auto; position: static; }
@@ -117,6 +117,13 @@
   .al-nav .lnk::after { left: 4px; right: 4px; }
 }
 @media (max-width: 359px) { .al-nav .lnk { letter-spacing: .06em; } }
+@media (max-width: 389px) {
+  .al .fejlec.al-sav { column-gap: 8px; }
+  .al-sav .nyelv { margin-inline-start: 0; }
+  .al-sav .nyelv-most, .al-sav .nyelv-masik { min-width: 32px; padding: 0 4px; letter-spacing: .04em; }
+  .al .al-sav .tkey { padding: 0 8px; letter-spacing: .04em; }
+  .al .al-sav .tmenu-sw { margin-inline-end: 6px; width: 20px; }
+}
 
 /* ---------- the page's head: the H1 in the size of the world's opening, the introduction softer ---------- */
 .al .ph .in, .al .hiba .in { padding-top: clamp(24px, 5vw, 72px); }
