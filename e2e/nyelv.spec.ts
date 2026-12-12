@@ -53,12 +53,18 @@ test.describe('the language pair', () => {
   })
 
   test('the #fragment goes with the switch, and the target is there', async ({ page }) => {
+    // Arriving at #kapcsolat lands on the section, then the address bar drops the fragment (src/site/keret.ts). The language link keeps it, so the other page opens on the same section and drops it too.
     await page.goto('/megrendeles/#kapcsolat')
+    await expect.poll(() => page.evaluate(() => location.hash), { timeout: 15_000 }).toBe('')
+    await expect(page.locator('#kapcsolat')).toBeVisible()
     await csoport(page).getByRole('link', { name: 'EN – English' }).click()
-    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/' && u.hash === '#kapcsolat')
+    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/')
+    await expect.poll(() => page.evaluate(() => location.hash), { timeout: 15_000 }).toBe('')
     await expect(page.locator('#kapcsolat')).toBeVisible()
     await csoport(page).getByRole('link', { name: 'HU – magyar' }).click()
-    await expect(page).toHaveURL((u) => u.pathname === '/megrendeles/' && u.hash === '#kapcsolat')
+    await expect(page).toHaveURL((u) => u.pathname === '/megrendeles/')
+    await expect.poll(() => page.evaluate(() => location.hash), { timeout: 15_000 }).toBe('')
+    await expect(page.locator('#kapcsolat')).toBeVisible()
   })
 
   test('a page without an English counterpart leads to the English home page and leaves the fragment behind', async ({ page }) => {
