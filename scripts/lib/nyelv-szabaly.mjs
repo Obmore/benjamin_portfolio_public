@@ -49,7 +49,7 @@ export function fejAdatok(html) {
 
 /**
  * The problems of one page's language head: `nyelv` is the page's language, `ut` its address, `par` = { hu, en } the addresses of the pair (null when the other language's page is not built),
- * `kep` the Open Graph picture the page must name. `statikus`: a hand-written legal page (the imprint), whose head has the canonical and the two hreflang links and no Open Graph or x-default.
+ * `kep` the Open Graph picture the page must name. `statikus`: a hand-written legal page (the imprint), whose head has the canonical and the hreflang trio (hu, en, x-default) and no Open Graph.
  */
 export function fejHibak(html, { nyelv, ut, par, site, kep, statikus = false }) {
   const h = fejAdatok(html)
@@ -68,7 +68,7 @@ export function fejHibak(html, { nyelv, ut, par, site, kep, statikus = false }) 
     const vart = [
       { hreflang: 'hu', href: `${site}${par.hu}` },
       { hreflang: 'en', href: `${site}${par.en}` },
-      ...(statikus ? [] : [{ hreflang: 'x-default', href: `${site}${par.hu}` }]),
+      { hreflang: 'x-default', href: `${site}${par.hu}` },
     ]
     if (JSON.stringify(h.alternates) !== JSON.stringify(vart)) hibak.push(`hreflang alternates must be ${JSON.stringify(vart)}, found ${JSON.stringify(h.alternates)}`)
   } else {

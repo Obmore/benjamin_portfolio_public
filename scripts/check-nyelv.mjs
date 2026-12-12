@@ -117,7 +117,6 @@ for (const par of PAROK) {
       continue
     }
     for (const [lang, ut2] of [['hu', par.hu], ['en', par.en], ['x-default', par.hu]]) {
-      if (statikus && lang === 'x-default') continue
       if (!new RegExp(`hreflang="${lang}"[^>]*href="${SITE}${ut2.replace(/[/]/g, '\\/')}"|href="${SITE}${ut2.replace(/[/]/g, '\\/')}"[^>]*hreflang="${lang}"`).test(sor)) hibaz(hol, `the sitemap row of ${ut} has no ${lang} alternate for ${ut2}`)
     }
   }
