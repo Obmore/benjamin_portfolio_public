@@ -22,13 +22,22 @@ async function run(page: Page, ms: number) {
   for (let t = 0; t < ms; t += 50) await page.clock.runFor(Math.min(50, ms - t))
 }
 async function scrollTo(page: Page, y: number | string) {
-  // instant: the page's smooth scrolling runs in real time, not on the faked clock
-  const top = await page.evaluate((v) => {
+  // instant: the page's smooth scrolling runs in real time, not on the faked clock.
+  // The listener schedules a frame on that clock, so the scroll event has to land before run() plays the frame. A real animation frame would not: the clock mocks it.
+  await page.evaluate((v) => new Promise<void>((resolve) => {
+    const before = window.scrollY
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      window.removeEventListener('scroll', finish)
+      resolve()
+    }
+    window.addEventListener('scroll', finish, { passive: true })
     if (typeof v === 'number') window.scrollTo({ top: v, behavior: 'instant' })
     else document.querySelector(v)!.scrollIntoView({ block: 'center', behavior: 'instant' })
-    return window.scrollY
-  }, y)
-  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15_000 }).toBe(top)
+    if (window.scrollY === before) finish()
+  }), y)
   await run(page, 100)
 }
 const dashOffset = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => parseFloat((el as SVGElement).style.strokeDashoffset || '0'))
