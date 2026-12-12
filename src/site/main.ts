@@ -136,12 +136,13 @@ function jel() {
 }
 
 /** Appends a standalone module script (a `*-futtat.ts` entry, built on its own). */
-function onalloModul(url: string, hiba?: () => void) {
+function onalloModul(url: string, hiba?: () => void): HTMLScriptElement {
   const s = document.createElement('script')
   s.type = 'module' // the dev server serves it with ES imports; the built file is a self-contained IIFE that also runs as a module
   s.src = url
   if (hiba) s.onerror = hiba
   document.head.append(s)
+  return s
 }
 // The contact end (src/site/elemek/masolo-futtat.ts): appended only on a page that carries the component; it does not wait for or depend on the home chunk.
 function cimmezoBetoltes() {
@@ -198,6 +199,44 @@ function vilagLehetseges(): boolean {
 }
 
 let simaElindult = false
+
+// The id the address bar's fragment names ('' when there is none). A malformed %-encoding keeps the raw text. `#kapcsolat-email` is a different id.
+function hashAzonosito(): string {
+  let id = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+  try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
+  return id
+}
+
+/**
+ * Drops `#kapcsolat` from the address bar. The section keeps its id and every link keeps its href, so a visit without script still lands on it.
+ * The same function is in keret.ts (a shared module would become a shared chunk).
+ */
+function kapcsolatHashTorol(): void {
+  if (hashAzonosito() !== 'kapcsolat') return
+  const cel = document.getElementById('kapcsolat')
+  if (!cel) return
+  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
+  const aktiv = document.activeElement
+  if (aktiv !== cel && (!(aktiv instanceof Node) || !cel.contains(aktiv))) cel.focus({ preventScroll: true })
+  const y = window.scrollY
+  history.replaceState(history.state, '', `${location.pathname}${location.search}`)
+  if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' })
+}
+
+// An arrival keeps the hash until the load (the browser's own jump) and, when the world script is starting, until that script has read it.
+function kapcsolatErkezes(vilagScript: HTMLScriptElement | null): void {
+  if (hashAzonosito() !== 'kapcsolat') return
+  let lap = document.readyState === 'complete'
+  let script = !vilagScript
+  const kesz = () => { if (lap && script) kapcsolatHashTorol() }
+  if (!lap) window.addEventListener('load', () => { lap = true; kesz() }, { once: true })
+  if (vilagScript) {
+    const megjott = () => { script = true; kesz() }
+    vilagScript.addEventListener('load', megjott, { once: true })
+    vilagScript.addEventListener('error', megjott, { once: true })
+  }
+  kesz()
+}
 // The poster stands where the world does not belong (the head script's rule: reduced motion, or a main pointer that is not a fine, hovering one). A world that gives up after the head script
 // let it in (the download stalled, the quality ladder ran out, the full gate said no) leaves the same page behind, so the visitor on a phone is not left without the opening picture.
 function posztertKer() {
@@ -236,6 +275,7 @@ function simaIndit() {
 
 const vilagEngedelyezett = vilagLehetseges()
 const simaValasztott = vilagEngedelyezett && taroltSima()
+let vilagScript: HTMLScriptElement | null = null
 if (vilagEngedelyezett) {
   const vissza = document.querySelector<HTMLElement>('.vf-vissza')
   if (simaValasztott && vissza) vissza.hidden = false
@@ -255,7 +295,7 @@ if (vilagEngedelyezett && !simaValasztott) {
     try { init() } catch { /* each init is independent */ }
   }
   window.addEventListener('vilagfooldal:sima', simaIndit, { once: true })
-  try { onalloModul(vilagFooldalUrl, () => window.dispatchEvent(new Event('vilagfooldal:sima'))) } catch { simaIndit() }
+  try { vilagScript = onalloModul(vilagFooldalUrl, () => window.dispatchEvent(new Event('vilagfooldal:sima'))) } catch { simaIndit() }
   setTimeout(() => {
     if (simaElindult || root.classList.contains('vilag-fooldal')) return
     document.querySelector('[data-vilag-fooldal]')?.removeAttribute('data-vilag-fooldal')
@@ -271,7 +311,12 @@ if (vilagEngedelyezett && !simaValasztott) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
   }
 }
-window.addEventListener('hashchange', horgonyValtas)
+// After a click, or after arriving at /#kapcsolat: the fragment leaves the address bar. A microtask lets the world's own hashchange listener read the hash first.
+kapcsolatErkezes(vilagEngedelyezett && !simaValasztott ? vilagScript : null)
+window.addEventListener('hashchange', () => {
+  horgonyValtas()
+  queueMicrotask(kapcsolatHashTorol)
+})
 window.addEventListener('vilagfooldal:igazit', (e: Event) => {
   const id = (e as CustomEvent<{ id?: string }>).detail?.id
   const cel = id ? document.getElementById(id) : null

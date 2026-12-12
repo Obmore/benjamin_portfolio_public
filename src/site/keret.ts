@@ -46,6 +46,25 @@ const nyelvHash = (e: Event) => {
 }
 document.addEventListener('click', nyelvHash)
 document.addEventListener('auxclick', nyelvHash)
+// `#kapcsolat` leaves the address bar after a click, and after an arrival once the shared-link alignment has read the fragment (`horgony:kesz`).
+// The id and the hrefs stay. The same function is in main.ts (a shared module would become a shared chunk). `#kapcsolat-email` is a different id.
+function hashAzonosito(): string {
+  let id = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash
+  try { id = decodeURIComponent(id) } catch { /* malformed %-encoding: the raw hash stays */ }
+  return id
+}
+function kapcsolatHashTorol(): void {
+  if (hashAzonosito() !== 'kapcsolat') return
+  const cel = document.getElementById('kapcsolat')
+  if (!cel) return
+  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
+  const aktiv = document.activeElement
+  if (aktiv !== cel && (!(aktiv instanceof Node) || !cel.contains(aktiv))) cel.focus({ preventScroll: true })
+  const y = window.scrollY
+  history.replaceState(history.state, '', `${location.pathname}${location.search}`)
+  if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' })
+}
+window.addEventListener('hashchange', () => queueMicrotask(kapcsolatHashTorol))
 // A shared link to a heading (e.g. /aszf/#elso-resz) is re-aligned once after the late web-font swap: a script of its own (src/site/horgony-futtat.ts), added only when there is a hash.
 try {
   if (location.hash.length > 1) {
@@ -54,6 +73,10 @@ try {
     const s = document.createElement('script')
     s.type = 'module' // the dev server serves it with ES imports; the built file is a self-contained IIFE that also runs as a module
     s.src = horgonyUrl
+    if (hashAzonosito() === 'kapcsolat') {
+      window.addEventListener('horgony:kesz', () => kapcsolatHashTorol(), { once: true })
+      s.addEventListener('error', () => kapcsolatHashTorol(), { once: true })
+    }
     document.head.append(s)
   }
 } catch { /* the browser's own scroll stays */ }

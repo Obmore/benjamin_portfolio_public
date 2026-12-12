@@ -547,7 +547,10 @@ async function expectStaticPage(page: Page, errors: string[]) {
   await expect(page.locator('.sp:visible')).toHaveCount(1)
   await expect(page.locator('.fz-ssr:visible').first()).toBeVisible()
   await page.locator('.hdr nav a[data-sec="kapcsolat"]').click()
-  await expect(page).toHaveURL(/#kapcsolat$/)
+  // The link still points at the section; the address bar drops #kapcsolat once the section is in view (src/site/main.ts).
+  await expect(page.locator('.hdr nav a[data-sec="kapcsolat"]')).toHaveAttribute('href', '#kapcsolat')
+  await expect.poll(() => page.evaluate(() => location.hash), { timeout: 10_000 }).toBe('')
+  await expect(page.locator('#kapcsolat')).toBeInViewport()
   // scrolling and resizing raise no error and change no overlay markup, no class
   const before = await overlaySnap(page)
   const errorsAfterFailure = errors.length

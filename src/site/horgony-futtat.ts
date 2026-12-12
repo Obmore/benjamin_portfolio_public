@@ -3,4 +3,7 @@
 // (or, as a dynamic import, would pull Vite's preload helper into one), and the pages' script lists are fixed.
 import { horgonyUtanBetoltes } from './horgony.ts'
 
-horgonyUtanBetoltes().catch(() => { /* the browser's own scroll stays */ })
+// keret.ts listens: once this alignment has finished reading the fragment, `#kapcsolat` can leave the address bar. Any other hash is left as it is.
+horgonyUtanBetoltes()
+  .catch(() => { /* the browser's own scroll stays */ })
+  .finally(() => { window.dispatchEvent(new Event('horgony:kesz')) })

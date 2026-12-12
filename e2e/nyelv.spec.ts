@@ -52,13 +52,22 @@ test.describe('the language pair', () => {
     await expect(page).toHaveURL((u) => u.pathname === '/en/works/')
   })
 
-  test('the #fragment goes with the switch, and the target is there', async ({ page }) => {
+  test('arriving at #kapcsolat shows the section, and the language link does not keep that fragment', async ({ page }) => {
+    // The address bar drops #kapcsolat (src/site/keret.ts). The HU|EN link is not given the fragment back, so a later switch follows the bar.
     await page.goto('/megrendeles/#kapcsolat')
-    await csoport(page).getByRole('link', { name: 'EN – English' }).click()
-    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/' && u.hash === '#kapcsolat')
+    await expect.poll(() => page.evaluate(() => location.hash), { timeout: 15_000 }).toBe('')
     await expect(page.locator('#kapcsolat')).toBeVisible()
-    await csoport(page).getByRole('link', { name: 'HU – magyar' }).click()
-    await expect(page).toHaveURL((u) => u.pathname === '/megrendeles/' && u.hash === '#kapcsolat')
+    const en = csoport(page).getByRole('link', { name: 'EN – English' })
+    await expect(en).not.toHaveAttribute('href', /#/)
+    await en.click()
+    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/' && u.hash === '')
+  })
+
+  test('a fragment other than #kapcsolat goes with the switch', async ({ page }) => {
+    await page.goto('/megrendeles/#szolgaltatas-bemutatkozo')
+    await csoport(page).getByRole('link', { name: 'EN – English' }).click()
+    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/' && u.hash === '#szolgaltatas-bemutatkozo')
+    await expect(page.locator('#szolgaltatas-bemutatkozo')).toBeVisible()
   })
 
   test('a page without an English counterpart leads to the English home page and leaves the fragment behind', async ({ page }) => {
