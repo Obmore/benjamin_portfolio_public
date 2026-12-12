@@ -171,9 +171,9 @@ html:not(.jel-kesz) .tkey, html:not(.jel-kesz) .szkey { visibility: hidden; }
 .tkey:focus-visible, .szkey:focus-visible { z-index: 3; }
 /* the language switch ("HU | EN", NyelvValto): after "Téma", the same height and outline as the keys. The page's own language is the filled half (plain text, aria-current), the other half is the link;
    the filled half takes the key's colours reversed, so it reads in the light and the dark theme alike. */
-.nyelv { position: relative; flex: none; display: inline-flex; align-items: stretch; height: 44px; box-sizing: border-box; background: var(--lap); font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; font-size: 14px; line-height: 16px; letter-spacing: .03em; text-transform: uppercase; }
+.nyelv { position: relative; flex: none; display: inline-flex; flex-wrap: nowrap; align-items: stretch; height: 44px; box-sizing: border-box; background: var(--lap); font-family: var(--font-sans); font-stretch: 68%; font-weight: 700; font-size: 14px; line-height: 16px; letter-spacing: .03em; text-transform: uppercase; }
 .nyelv::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--tinta); border-radius: inherit; pointer-events: none; }   /* the outline is a layer over the halves, not a border: the halves are the full 44 px of the key (A10) */
-.nyelv-most, .nyelv-masik { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 10px; color: var(--tinta); text-decoration: none; }
+.nyelv-most, .nyelv-masik { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 40px; padding: 0 10px; color: var(--tinta); text-decoration: none; white-space: nowrap; }
 .nyelv-most { background: var(--tinta); color: var(--lap); }
 .nyelv-vonal { display: none; }
 .nyelv-masik:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }
@@ -225,21 +225,17 @@ html:not(.js) .szkey { display: none; }
   /* the mark is 32 px on a phone: its target grows to 44 px with an invisible 6 px border (the nav link after it, later in the document, keeps its own box) */
   .hdr .mklink { position: relative; }
   .hdr .mklink::after { content: ""; position: absolute; inset: -6px; }
-  /* The links and the key share the row, 8 px apart at least: the nav may shrink and wrap (min-width: 0), and its links carry 4 px of side padding, so a wider font (another platform)
-     still leaves a gap to the key instead of running under it. 15 px from 360 px up; below 360 px the 359 px block takes over (2 px of padding, 12-13 px font).
-     The "Téma" key is its swatch (16 px wide here) and its word, 7 px of padding each side (390 px and up); below 390 px it is the swatch alone in a 44 x 44 px key (its accessible name is the aria-label): the CI renderer's
-     links are about 7 % wider than the cloud's, and at 360 px, the commonest Android width, the word left the links under 8 px of room (the English "Theme" is wider still). */
-  .hdr .hr { grid-column: 2; justify-self: stretch; justify-content: space-between; gap: 8px; }
-  .hdr nav { gap: 0; margin-left: -3px; }
+  /* The links, the key and the pair "HU | EN" share one row. The nav does not wrap. Below 480 px the links are 12 px (11 px below 360) so the Hungarian words and the pair fit, with 8 px kept at the header's right.
+     The "Téma" key is its swatch and its word from 390 px; below that it is the swatch alone in a 44 px key (its accessible name is the aria-label). The CI renderer's links run about 7 % wider than here, and the spare in the row is for that. */
+  .hdr .hr { grid-column: 2; justify-self: stretch; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+  .hdr nav { gap: 0; margin-left: -3px; flex-wrap: nowrap; }
   .hdr nav a { padding: 0 4px; font-size: clamp(13.5px, 3.9vw, 15px); } .hdr nav a::after { left: 4px; right: 4px; }
   .hdr nav a[aria-current]::before { display: none; }
   .hdr nav a.lnk[aria-current]:not(.tlnk)::after { transform: scaleX(1); background: var(--jel); }   /* 08 5.1: the phone's mark of the current page (and, on /, of the section in view: aria-current="location"), the 2 px --jel underline in the hover underline's place (also under reduced motion, hover or focus) */
   .tkey { min-width: 44px; padding: 0 7px; gap: 5px; font-size: 12px; line-height: 13px; white-space: nowrap; }
   .nyelv { font-size: 12px; line-height: 13px; }
-  .nyelv-most, .nyelv-masik { min-width: 32px; padding: 0 5px; }
-  /* the pair "HU | EN" does not fit beside the links and the key at 320 to about 480 px (the row was tuned to the pixel without it): it drops to a row of its own under the key, right-aligned, and the links keep their one row;
-     wider, all three share the row (the two auto margins split the spare room). */
-  .hdr .hr { flex-wrap: wrap; row-gap: 6px; }
+  .nyelv-most, .nyelv-masik { min-width: max-content; padding: 0 6px; }
+  /* the pair "HU | EN" stays one control on the links' row (it does not wrap, clip or drop to a row of its own). Below 480 px the links take 12 px and the header keeps 8 px at the right, which is the room the three Hungarian words and the pair need together. */
   .hdr .hr > .tkey, .hdr .hr > .nyelv { margin-left: auto; }
   .hdr .hr > .nyelv { height: 32px; }
   .hdr .hr > .nyelv .nyelv-masik { position: relative; }
@@ -252,9 +248,13 @@ html:not(.js) .szkey { display: none; }
   .fadat { flex-direction: column; }
   .hdr .lane { justify-self: start; width: 32px; margin-left: 8px; }   /* the mark's box is x 8 to 40, so the lane is at x 24; the content's left edge does not move */
 }
+@media (max-width: 479px) {
+  .hdr .in { padding-right: 8px; }
+  .hdr nav a { padding: 0 1px; font-size: 12px; letter-spacing: 0; } .hdr nav a::after { left: 1px; right: 1px; }
+}
 @media (max-width: 359px) {
-  /* below 360 px the row is the tightest: 2 px of side padding and a font that shrinks a little (12 px at 320, 13 px from 347) keep spare width in the column for a wider font */
-  .hdr nav a { padding: 0 2px; font-size: clamp(12px, 3.75vw, 13px); } .hdr nav a::after { left: 2px; right: 2px; }
+  /* below 360 px the row is the tightest: 1 px of side padding and 11 px type keep the three links and the pair "HU | EN" on one row, with room for a font that draws a little wider */
+  .hdr nav a { padding: 0 1px; font-size: 11px; } .hdr nav a::after { left: 1px; right: 1px; }
   .hdr nav { margin-left: -3px; }
 }
 @media (max-width: 389px) {

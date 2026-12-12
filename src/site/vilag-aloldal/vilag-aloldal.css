@@ -15,12 +15,12 @@
   .al-vilag-var :is(.sin-svg, .gk-svg, .gk-cimke) { transition: opacity .6s ease-out; }
   .al-vilag-var .sin-lista > li { transition: translate .4s ease-out; }
 
-  /* the ground drifts: the two dust layers float up and back at their own paces (the layers reach past the screen, so their edges never show), the bokeh breathes. Slow enough to read as the
-     world's air, not as motion beside the text; the "Mozgás" key stills it with the world (alv-all). */
+  /* the ground drifts: the two dust layers float up and back at their own paces (the layers reach past the screen, so their edges never show), the bokeh breathes. At rest this is a quarter of the
+     earlier pace (41 s, 27 s, 19 s), still moving; the "Mozgás" key stills it with the world (alv-all). */
   .al-vilag-kesz .al-talaj::before, .al-vilag-kesz .al-por { inset: -96px -48px; }
-  .al-vilag-kesz .al-talaj::before { animation: alv-por 41s ease-in-out infinite alternate; }
-  .al-vilag-kesz .al-por { animation: alv-por 27s ease-in-out -11s infinite alternate-reverse; }
-  .al-vilag-kesz .al-talaj::after { animation: alv-boke 19s ease-in-out -6s infinite alternate; }
+  .al-vilag-kesz .al-talaj::before { animation: alv-por 164s ease-in-out infinite alternate; }
+  .al-vilag-kesz .al-por { animation: alv-por 108s ease-in-out -44s infinite alternate-reverse; }
+  .al-vilag-kesz .al-talaj::after { animation: alv-boke 76s ease-in-out -24s infinite alternate; }
   .alv-all .al-talaj::before, .alv-all .al-talaj::after, .alv-all .al-por { animation-play-state: paused; }
 }
 @keyframes alv-por { from { translate: 0 0; } to { translate: -32px -72px; } }

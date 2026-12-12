@@ -185,8 +185,16 @@ if (nyelvFajlok.missing.size > 0) {
   console.error(`Referenced but missing in dist: ${[...nyelvFajlok.missing].map((file) => path.relative(dist, file)).join(', ')}`)
   process.exit(1)
 }
-const allMainJsFiles = [...nyelvFajlok.js].sort()
-const mainAllJsGzip = sum(allMainJsFiles, gzipSize)
+// A performance budget counts what one page loads (web.dev, performance budgets: the limit is for that page's own resources). The standalone demos
+// under /demos/ are other documents. Their scripts stay on disk and a visit to a demo still downloads them; they are not part of a visit to the site,
+// so they are not in the 160 KB main JS line. Nothing else moves: demo stylesheets stay in Other CSS, and deleting a demo does not pass this line.
+const demoRoot = path.join(dist, 'demos') + path.sep
+const isDemoScript = (file) => path.normalize(file).startsWith(demoRoot) && file.endsWith('.js')
+const allReferencedJs = [...nyelvFajlok.js].sort()
+const demoJsFiles = allReferencedJs.filter(isDemoScript)
+const mainJsFiles = allReferencedJs.filter((file) => !isDemoScript(file))
+const mainAllJsGzip = sum(mainJsFiles, gzipSize)
+const demoJsGzip = sum(demoJsFiles, gzipSize)
 
 // Every other stylesheet: per-page and lazily loaded CSS that no other line measures.
 const mainCssSet = new Set([...main.cssFiles].map((file) => path.normalize(file)))
@@ -216,6 +224,10 @@ const extraJs = [...order.entryJs].filter((file) => !sharedJs.has(file) && !(own
 const extraCss = [...order.cssFiles].filter((file) => !main.cssFiles.has(file))
 
 let failed = false
+if (!EN && demoJsFiles.length === 0) {
+  failed = true
+  console.error('Demo scripts under dist/demos/ are missing from the Hungarian pages. They stay served, and they stay out of the main JS budget; do not delete them to pass the line.')
+}
 
 // The world: exactly one JS file of its own per language under dist/vilag/ (the two passes each write one), measured on its own; no page loads it with a tag, and the home page's entry script
 // fetches it by URL (a tag would be a new head tag).
@@ -286,6 +298,7 @@ for (const [label, size, budget] of checks) {
 console.log('')
 printRows('Main entry JS files', mainJsGzip.rows)
 printRows('Main all JS files', mainAllJsGzip.rows)
+printRows('Demo JS under /demos/ (not in Main all JS; a site visit does not download these)', demoJsGzip.rows)
 printRows('Main CSS files', mainCssGzip.rows)
 printRows('Other CSS files (everything except the main page CSS)', otherCssGzip.rows)
 printRows('Main preload fonts', mainPreloadRaw.rows, 'raw')

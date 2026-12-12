@@ -48,7 +48,7 @@ const gorgetesAnimaciok = (page: Page) =>
 test.describe('a phone (390 x 844, touch) that allows motion', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('E1: the first screen plays its pairs once and ends on the live one; the readout is silent meanwhile', async ({ page }) => {
+  test('E1: the first screen plays its pairs once, returns to Honlap and stays; the readout is silent meanwhile', async ({ page }) => {
     await opt(page, { kezdet: 300, kozt: 500 })
     await parNaplo(page)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -56,16 +56,18 @@ test.describe('a phone (390 x 844, touch) that allows motion', () => {
     await expect(html(page)).toHaveClass(osztaly('elo-var'))
     await expect(html(page)).toHaveClass(osztaly('jel-vege'), { timeout: 30_000 })
     await expect.poll(() => par(page), { timeout: 20_000, intervals: [100] }).toBe('gepadat')
+    await expect.poll(() => par(page), { timeout: 10_000, intervals: [100] }).toBe('honlap')
     await expect.poll(() => readoutLive(page), { timeout: 10_000 }).toBe('polite')
-    // what the page showed, from the log: each pair once, in the keys' order, the readout silent from the first change on and speaking again at the live one
+    // what the page showed, from the log: each pair once, in the keys' order, then Honlap again, the readout silent until the play has stopped
     const naplo = await page.evaluate(() => window.__parNaplo ?? [])
     const lathatott = naplo.map((n) => n.par).filter((p, i, a) => p !== a[i - 1])
-    expect(lathatott, 'each pair once, in the keys\' order').toEqual(['honlap', 'rendeles', 'gepkonyv', 'gepadat'])
-    const jatek = naplo.slice(naplo.findIndex((n) => n.par === 'rendeles'), naplo.findIndex((n) => n.par === 'gepadat'))
+    expect(lathatott, 'each pair once, then back to Honlap').toEqual(['honlap', 'rendeles', 'gepkonyv', 'gepadat', 'honlap'])
+    const vege = naplo.findLastIndex((n) => n.par === 'honlap' && n.live === 'polite')
+    const jatek = naplo.slice(naplo.findIndex((n) => n.par === 'rendeles'), vege)
     expect(jatek.length).toBeGreaterThanOrEqual(2)
     expect(jatek.every((n) => n.live === 'off'), 'the readout is silent while the pairs play').toBe(true)
     await page.waitForTimeout(1500)
-    expect(await par(page), 'it ends on the live pair and stays').toBe('gepadat')
+    expect(await par(page), 'it ends on Honlap and stays').toBe('honlap')
   })
 
   test('E2: the first touch ends the self-play for good', async ({ page }) => {

@@ -199,15 +199,15 @@ void main(){
     col = mix(u_hot, vec3(1.0), 0.35) * 2.2 * clean;
     fade = 1.0 - smoothstep(0.99, 1.0, u);
   } else if (md == 3) {   // big soft discs: out-of-focus light in the band
-    float t = u_a.x * 0.03;
+    float t = u_a.x * 0.0075;   // a quarter of 0.03: the soft discs keep drifting, slower, at rest
     P = vec2(h1(id * 5u + 1u) * u_g.z + 0.02 * sin(t + h1(id * 5u + 2u) * 6.28), h1(id * 5u + 3u) * 0.62 + 0.015 * cos(t * 1.3 + h1(id * 5u + 4u) * 6.28));
     col = u_pen * (0.011 + 0.02 * h1(id * 5u + 5u));
     size = 40.0 + 80.0 * h1(id * 5u + 6u);
     bl = 1.0;
   } else {   // fine specks over the whole screen, very dim (the screen is never flat black)
-    float t = u_a.x * 0.01;
+    float t = u_a.x * 0.0025;   // a quarter of 0.01: the fine specks stay alive, slower
     P = vec2(h1(id * 3u + 1u) * u_g.z + 0.01 * sin(t + h1(id * 3u + 2u) * 6.28), h1(id * 3u + 3u) + 0.01 * cos(t + h1(id * 3u + 4u) * 6.28));
-    col = u_pen * 0.28 * (0.4 + 0.6 * h1(id * 3u + 5u)) * (0.6 + 0.4 * sin(u_a.x * 0.8 + h1(id * 3u + 6u) * 40.0));
+    col = u_pen * 0.28 * (0.4 + 0.6 * h1(id * 3u + 5u)) * (0.6 + 0.4 * sin(u_a.x * 0.2 + h1(id * 3u + 6u) * 40.0));
     size = 1.0 + 1.2 * h1(id * 3u + 7u);
     push = 1.0;
   }
