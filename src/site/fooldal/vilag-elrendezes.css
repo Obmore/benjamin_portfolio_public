@@ -830,4 +830,183 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+
+  /* The opening is a split: two equal offers, one screen (the existing doors). The shared line above them is the offer line already on the page.
+     The signal keeps running behind the page; a gap between the two plates is where it shows, so it does not paint across the words. Tokens only. */
+  :root.vilag-var #nyitas {
+    align-content: stretch;
+    padding-block: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :root.vilag-var #nyitas > .in {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  @media (min-width: 700px) {
+    :root.vilag-var:not(.vf-folyam) #nyitas {
+      padding-block-start: 0;
+    }
+
+    :root.vilag-var:not(.vf-folyam) #nyitas > .in {
+      width: calc(100% - max(4.5rem, 6vw));
+      max-width: none;
+    }
+  }
+
+  @media (min-width: 700px) and (orientation: landscape) {
+    :root.vilag-var:not(.vf-folyam) #nyitas,
+    :root.vilag-var.vf-folyam #nyitas {
+      padding-block-start: 0;
+    }
+  }
+
+  @media (orientation: portrait) {
+    :root.vilag-var.vf-folyam #nyitas {
+      padding-block-start: 0;
+    }
+  }
+
+  :root.vilag-var #nyitas .kick,
+  :root.vilag-var #nyitas .h1,
+  :root.vilag-var #nyitas .sub,
+  :root.vilag-var:not(.vf-folyam) #nyitas .kick,
+  :root.vilag-var:not(.vf-folyam) #nyitas .sub,
+  :root.vilag-var.vf-folyam #nyitas .kick,
+  :root.vilag-var.vf-folyam #nyitas .sub {
+    align-self: stretch;
+    max-width: none;
+    margin-block: 0;
+    background: var(--lap);
+    color: var(--tinta);
+  }
+
+  :root.vilag-var:not(.vf-folyam) #nyitas .acts,
+  :root.vilag-var.vf-folyam #nyitas .acts {
+    margin-block: 0;
+    background: transparent;
+  }
+
+  :root.vilag-var #nyitas .kick {
+    padding: 1rem 1.25rem 0.35rem;
+  }
+
+  :root.vilag-var #nyitas .h1 {
+    padding: 0 1.25rem;
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  :root.vilag-var #nyitas .h1 .l,
+  :root.vilag-var #nyitas .h1 .l:first-child {
+    display: inline;
+    white-space: normal;
+  }
+
+  /* The second sentence stays in the paragraph for the page and for assistive technology. On this opening only the offer line is drawn. */
+  :root.vilag-var #nyitas .sub {
+    padding: 0.35rem 1.25rem 0.85rem;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  :root.vilag-var #nyitas .sub b {
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+    line-height: 1.3;
+    font-weight: 650;
+    color: var(--tinta);
+  }
+
+  :root.vilag-var #nyitas .acts {
+    position: static;
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    gap: clamp(12px, 3vw, 64px);
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    justify-self: stretch;
+  }
+
+  :root.vilag-var #nyitas .acts-gomb,
+  :root.vilag-var #nyitas .acts-link {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--lap);
+    color: var(--tinta);
+    box-shadow: none;
+    font-size: clamp(1.75rem, 4vw, 3rem);
+    line-height: 1.1;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    text-align: start;
+  }
+
+  :root.vilag-var #nyitas .acts-gomb::before,
+  :root.vilag-var #nyitas .acts-link::before,
+  :root.vilag-var #nyitas .acts-link::after {
+    display: none;
+  }
+
+  :root.vilag-var #nyitas .jp-nyil {
+    display: inline-grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
+    color: var(--jel);
+  }
+
+  :root.vilag-var #nyitas .acts-gomb:hover,
+  :root.vilag-var #nyitas .acts-link:hover {
+    background: color-mix(in srgb, var(--kezel) 10%, var(--lap));
+    border-color: transparent;
+    color: var(--tinta);
+    box-shadow: none;
+  }
+
+  :root.vilag-var #nyitas .vf-gorgess {
+    margin: 0;
+    padding: 0.5rem 1.25rem 0.85rem;
+    background: var(--lap);
+  }
+
+  @media (max-width: 699px) {
+    :root.vilag-var #nyitas .acts {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+    }
+
+    :root.vilag-var #nyitas .acts-gomb,
+    :root.vilag-var #nyitas .acts-link {
+      min-height: 22svh;
+      font-size: clamp(1.5rem, 7vw, 2rem);
+    }
+  }
 }
