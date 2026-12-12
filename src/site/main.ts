@@ -207,76 +207,37 @@ function hashAzonosito(): string {
   return id
 }
 
-function kapcsolatLatszik(cel: HTMLElement): boolean {
-  const r = cel.getBoundingClientRect()
-  return r.bottom > 0 && r.top < window.innerHeight
-}
-
 /**
- * Takes `#kapcsolat` off the address bar. The section keeps its id and every link keeps its href, so a visit without script still lands on it.
- * `gorget`: an arrival whose browser scroll has not happened yet is aligned once. A click passes false: the browser's own jump is already running
- * (instant, or smooth once `html[data-sima]` is set) and a second scroll would cut it off. The same function is in keret.ts (a shared module would become a shared chunk).
+ * Drops `#kapcsolat` from the address bar. The section keeps its id and every link keeps its href, so a visit without script still lands on it.
+ * The same function is in keret.ts (a shared module would become a shared chunk).
  */
-function kapcsolatHashTorol(gorget: boolean): void {
+function kapcsolatHashTorol(): void {
   if (hashAzonosito() !== 'kapcsolat') return
   const cel = document.getElementById('kapcsolat')
   if (!cel) return
-  // The language pair copies location.hash when it is clicked. The bar no longer has the fragment, so the link carries it itself.
+  // The language pair copies location.hash on click. The bar no longer has the fragment, so the link carries it.
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-nyelv-masik]:not([data-nyelv-fooldal])')) a.hash = '#kapcsolat'
-  const vilag = root.classList.contains('vilag-fooldal')
-  if (gorget && !vilag && !kapcsolatLatszik(cel)) cel.scrollIntoView({ behavior: 'instant' })
-  if (kapcsolatLatszik(cel)) {
-    if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
-    const aktiv = document.activeElement
-    if (aktiv !== cel && (!(aktiv instanceof Node) || !cel.contains(aktiv))) cel.focus({ preventScroll: true })
-  }
+  if (!cel.hasAttribute('tabindex')) cel.tabIndex = -1
+  const aktiv = document.activeElement
+  if (aktiv !== cel && (!(aktiv instanceof Node) || !cel.contains(aktiv))) cel.focus({ preventScroll: true })
   const y = window.scrollY
-  const f = document.activeElement
   history.replaceState(history.state, '', `${location.pathname}${location.search}`)
   if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' })
-  if (f instanceof HTMLElement && document.activeElement !== f) f.focus({ preventScroll: true })
 }
 
-// A click: the world's own hashchange listener scrolls to the stop in this same turn, so the clear waits until that listener has run and the section is in view.
-function kapcsolatKattintas(): void {
+// An arrival keeps the hash until the load (the browser's own jump) and, when the world script is starting, until that script has read it.
+function kapcsolatErkezes(vilagScript: HTMLScriptElement | null): void {
   if (hashAzonosito() !== 'kapcsolat') return
-  const cel = document.getElementById('kapcsolat')
-  if (!cel) return
-  let lezart = false
-  function vege() {
-    if (lezart) return
-    lezart = true
-    window.removeEventListener('scrollend', vege)
-    kapcsolatHashTorol(false)
+  let lap = document.readyState === 'complete'
+  let script = !vilagScript
+  const kesz = () => { if (lap && script) kapcsolatHashTorol() }
+  if (!lap) window.addEventListener('load', () => { lap = true; kesz() }, { once: true })
+  if (vilagScript) {
+    const megjott = () => { script = true; kesz() }
+    vilagScript.addEventListener('load', megjott, { once: true })
+    vilagScript.addEventListener('error', megjott, { once: true })
   }
-  // Already there (the instant jump ran before this event): clear now. A smooth jump is still running: clear when it lands, so replaceState does not cut it off.
-  if (kapcsolatLatszik(cel)) {
-    vege()
-    return
-  }
-  window.addEventListener('scrollend', vege)
-  window.setTimeout(vege, 5000)
-}
-
-// The browser's own jump to a fragment is done by the load event. Clearing earlier can cancel it.
-function mikorBetoltodott(kesz: () => void): void {
-  if (document.readyState === 'complete') kesz()
-  else window.addEventListener('load', kesz, { once: true })
-}
-
-// An arrival (`/#kapcsolat` from another page). The world script reads the hash while it evaluates, so the bar keeps it until that script has run or the page has fallen back to the plain view.
-function kapcsolatFigyel(vilagScript: HTMLScriptElement | null): void {
-  if (hashAzonosito() !== 'kapcsolat') return
-  if (!vilagScript) {
-    mikorBetoltodott(() => kapcsolatHashTorol(true))
-    return
-  }
-  const erkezes = (gorget: boolean) => mikorBetoltodott(() => {
-    if (hashAzonosito() !== 'kapcsolat') return
-    kapcsolatHashTorol(gorget)
-  })
-  vilagScript.addEventListener('load', () => erkezes(!root.classList.contains('vilag-fooldal')), { once: true })
-  window.addEventListener('vilagfooldal:sima', () => erkezes(true), { once: true })
+  kesz()
 }
 // The poster stands where the world does not belong (the head script's rule: reduced motion, or a main pointer that is not a fine, hovering one). A world that gives up after the head script
 // let it in (the download stalled, the quality ladder ran out, the full gate said no) leaves the same page behind, so the visitor on a phone is not left without the opening picture.
@@ -352,11 +313,11 @@ if (vilagEngedelyezett && !simaValasztott) {
     try { init() } catch { if (init === jel) root.classList.remove('jel-var', 'jel-kesz', 'jel-hullam', 'jel-vege') }
   }
 }
-// After a click, or after arriving at /#kapcsolat: the fragment leaves the address bar. The world branch keeps it until vilag-fooldal-futtat.ts has read it.
-kapcsolatFigyel(vilagEngedelyezett && !simaValasztott ? vilagScript : null)
+// After a click, or after arriving at /#kapcsolat: the fragment leaves the address bar. A microtask lets the world's own hashchange listener read the hash first.
+kapcsolatErkezes(vilagEngedelyezett && !simaValasztott ? vilagScript : null)
 window.addEventListener('hashchange', () => {
   horgonyValtas()
-  kapcsolatKattintas()
+  queueMicrotask(kapcsolatHashTorol)
 })
 window.addEventListener('vilagfooldal:igazit', (e: Event) => {
   const id = (e as CustomEvent<{ id?: string }>).detail?.id
