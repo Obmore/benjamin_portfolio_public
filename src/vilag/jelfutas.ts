@@ -42,7 +42,8 @@ export function jelfutasElrendezes(asp: number): JelfutasElrendezes {
   const kh = kw * KERET_ARANY
   const jobb = Math.max(mix(0.05, 0.085, t) * asp, 0.12 * sm(0.58, 0.68, asp)) // from a tablet up the right edge stays free for the chapter rail (its dots and the name of the chapter in view)
   const kx = asp - jobb - kw
-  const yAlap = mix(0.27, 0.31, t)
+  // Wide screens keep the trace in the upper half. A tall screen stacks the two offers, and the seam between them is the middle band, so the trace sits there.
+  const yAlap = mix(0.62, mix(0.27, 0.31, t), sm(0.55, 0.95, asp))
   return {
     x0: -0.03 * asp,
     x1: kx + 0.004,
