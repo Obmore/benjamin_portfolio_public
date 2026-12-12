@@ -54,10 +54,13 @@ test('a page whose other language is not built must not link an alternate for it
   assert.ok(fejHibak(oldal('hu', par.hu), { nyelv: 'hu', ut: par.hu, par: null, site: SITE, kep: '/og.png' }).length > 0)
 })
 
-test('a hand-written legal page needs the canonical and the two hreflang links only', () => {
-  const html = `<html lang="en"><head><link rel="canonical" href="${SITE}/en/imprint/" /><link rel="alternate" hreflang="hu" href="${SITE}/impresszum/" /><link rel="alternate" hreflang="en" href="${SITE}/en/imprint/" /></head><body></body></html>`
-  assert.deepEqual(fejHibak(html, { nyelv: 'en', ut: '/en/imprint/', par: { hu: '/impresszum/', en: '/en/imprint/' }, site: SITE, statikus: true }), [])
-  assert.ok(fejHibak(html, { nyelv: 'en', ut: '/en/imprint/', par: { hu: '/impresszum/', en: '/en/imprint/' }, site: SITE }).length > 0)
+test('a hand-written legal page needs the canonical and the hreflang trio, and no Open Graph', () => {
+  const parok = { hu: '/impresszum/', en: '/en/imprint/' }
+  const html = `<html lang="en"><head><link rel="canonical" href="${SITE}/en/imprint/" /><link rel="alternate" hreflang="hu" href="${SITE}/impresszum/" /><link rel="alternate" hreflang="en" href="${SITE}/en/imprint/" /><link rel="alternate" hreflang="x-default" href="${SITE}/impresszum/" /></head><body></body></html>`
+  const opts = { nyelv: 'en', ut: '/en/imprint/', par: parok, site: SITE, statikus: true }
+  assert.deepEqual(fejHibak(html, opts), [])
+  assert.ok(fejHibak(html.replace(/<link rel="alternate" hreflang="x-default"[^>]*>/, ''), opts).some((h) => h.includes('x-default')))
+  assert.ok(fejHibak(html, { ...opts, statikus: false }).length > 0)
 })
 
 test('fejAdatok reads inLanguage anywhere in the structured data and survives broken JSON', () => {
