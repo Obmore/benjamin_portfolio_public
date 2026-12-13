@@ -449,26 +449,29 @@
   }
 }
 
-/* The exit under the steps: the way on (solid, an arrow) and the way out (dashed, a square) side by side. The way out's note is drawn on the world's line only: the page and the phone show the same sentence once, under the last step. */
+/* The exit under the steps is the line's fork, not a second menu: the way on (a solid rule, an arrow) and the way out (a dashed rule, a square) sit side by side as two short rules. They are not links and they do not grow into buttons. The way out's note is drawn on the world's line only: the page and the phone show the same sentence once, under the last step. */
 :root .vf-megallok .vf-kijarat {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.25rem 0 0;
+  align-items: flex-start;
+  gap: 0.75rem 1.5rem;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 :root .vf-megallok .vf-kijarat li {
   box-sizing: border-box;
-  flex: 1 1 8.5rem;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.875rem;
-  border: 1.5px solid var(--jel);
-  border-radius: 0.75rem;
+  max-width: 100%;
+  min-width: min(100%, 10.5rem);
+  padding: 0.625rem 0.25rem 0;
+  border: 0;
+  border-top: 1.5px solid var(--jel);
+  border-radius: 0;
 }
 
 :root .vf-megallok .vf-kijarat li::before {
@@ -478,8 +481,8 @@
 }
 
 :root .vf-megallok .vf-kijarat li[data-vege='megall'] {
-  border-style: dashed;
-  border-color: var(--tinta-halk);
+  border-top-style: dashed;
+  border-top-color: var(--tinta-halk);
 }
 
 :root .vf-megallok .vf-kijarat li[data-vege='megall']::before {
