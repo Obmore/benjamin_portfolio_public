@@ -206,6 +206,7 @@ test('the plain page shows the four stops as ordinary sections, in order, withou
   for (const el of await page.locator('.vf-megallok [data-vilag-csak]').all()) await expect(el).toBeHidden()
   await expect(page.locator('#vilag-honlap .vf-honlap')).toBeHidden()
   // one card is open (Gépadatok): its mail button is a link. The other three stay shut, and each still shows its try link. The package sentence left this section and stays in Partnerek.
+  await expect(page.locator('#vilag-bemutatok .vf-kartya').first()).toHaveAttribute('id', 'vilag-bemutato-adatgyujto')
   await expect(page.locator('#vilag-bemutato-adatgyujto .vf-cta')).toBeVisible()
   await expect(page.locator('#vilag-bemutato-adatgyujto .vf-kartya-szov')).not.toHaveAttribute('data-zarva')
   for (const id of ['termekoldal-ellenorzo', 'kezikonyv', 'lapszabaszat']) {

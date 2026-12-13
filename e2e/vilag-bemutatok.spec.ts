@@ -108,6 +108,7 @@ test('Bemutatók label: a short docked column with the demos as an accordion, th
   // four rows, each heading a button; the Gépadatok row (the ribbon's own demo) is the one open
   await expect(page.locator(GOMBOK)).toHaveCount(4)
   expect(await nyitottak(page)).toEqual(['adatgyujto'])
+  await expect(page.locator('#vilag-bemutatok .vf-kartya').first()).toHaveAttribute('id', 'vilag-bemutato-adatgyujto')
   await expect(page.locator('#vilag-bemutato-adatgyujto .vf-szakasz-gomb')).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('#vilag-bemutato-kezikonyv .vf-szakasz-gomb')).toHaveAttribute('aria-expanded', 'false')
   // a shut row shows its name and the try link; the sentence, the price and the mail button stay shut. The open row has its sentence and its mail button.

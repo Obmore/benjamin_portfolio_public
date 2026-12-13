@@ -146,7 +146,7 @@ test('panels: the Bemutatók stop shows one card per demo of the build, each wit
   // the new demo's mark is on its heading (the column draws it beside the name); the old demos have none
   assert.equal([...blokk.matchAll(/<h3 data-uj="Új">/g)].length, 1)
   const kartyak = [...blokk.matchAll(/id="vilag-bemutato-([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual(kartyak, [...KARTYA_SORREND], 'the cards of the build, in the cards\' order')
+  assert.deepEqual(kartyak, ['adatgyujto', ...KARTYA_SORREND.filter((id) => id !== 'adatgyujto')], 'this section leads with the open Gépadatok row; /munkaim/ keeps KARTYA_SORREND')
   assert.equal([...blokk.matchAll(/data-esemeny="email"/g)].length, KARTYA_SORREND.length, 'one mail button per card')
   assert.ok(szovegek(blokk).includes(KARTYA_SZOVEG.cim))
   // one row open in the markup (the ribbon's own demo), the others shut, so a page with no script shows the same row

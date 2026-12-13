@@ -14,12 +14,13 @@ const G = KALAND.gepadat
  * mail, one link that opens the demo. The ribbon's own words (what it is, and that its data are simulated) stand under the cards. The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts);
  * `data-cimke-szeles` asks the layer for the wide column the cards need in the narrow band layout; `data-cimke-dokk` is the desktop world's docked column (concept B, owner pick 2026-12-07, "Szalag"): there the
  * cards are the rows of an accordion (src/site/vilag-fooldal/harmonika-lap.ts), the heading the button, the lead a world-only variant without the word "kártya". The new mark of a demo is `data-uj` on its heading (the column draws it beside the name).
- * One row is open in the markup (the demo whose trace the ribbon draws, Gépadatok egy helyen, else the first of the build), the others carry `data-zarva`, so the plain page, the poster and a phone show that without the world's script. A shut row keeps its name and the "Kipróbálom" link; the sentence, the time, the price and the mail button stay in the row for when it opens. The package sentence stays in the Partnerek section.
+ * One row is open in the markup (the demo whose trace the ribbon draws, Gépadatok egy helyen, else the first of the build), and that row is the first of this section, so the first look shows it. The others carry `data-zarva` and keep the cards' own order after it. /munkaim/ keeps `KARTYA_SORREND`. The plain page, the poster and a phone show this without the world's script. A shut row keeps its name and the "Kipróbálom" link; the sentence, the time, the price and the mail button stay in the row for when it opens. The package sentence stays in the Partnerek section.
  */
 export function BemutatokMegallo() {
   const { eles, demok } = useEpites()
   const kartyak = KARTYA_SORREND.filter((id) => demok.includes(id))
   const nyitott = kartyak.includes('adatgyujto') ? 'adatgyujto' : kartyak[0]
+  const sorrend = nyitott ? [nyitott, ...kartyak.filter((id) => id !== nyitott)] : kartyak
   return (
     <section className="vf-megallo" id="vilag-bemutatok" data-vilag-megallo="bemutatok" data-vilag-cim={T.megallo} aria-labelledby="h-vilag-bemutatok">
       <div className="vf-panel vf-cimke vf-bemutatok" data-cimke-szeles="" data-cimke-dokk="">
@@ -31,7 +32,7 @@ export function BemutatokMegallo() {
           </span>
         </p>
         <ul className="vf-kartyak">
-          {kartyak.map((id) => {
+          {sorrend.map((id) => {
             const k = kartyaAdat(id)
             const a = KARTYAK[id]
             const { ido: idoErtek, ar: arErtek } = kartyaErtekek(id, SZEGMENS_IDO[id])
