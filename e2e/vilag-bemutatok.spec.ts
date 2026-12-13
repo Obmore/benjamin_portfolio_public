@@ -110,9 +110,19 @@ test('Bemutatók label: a short docked column with the demos as an accordion, th
   expect(await nyitottak(page)).toEqual(['adatgyujto'])
   await expect(page.locator('#vilag-bemutato-adatgyujto .vf-szakasz-gomb')).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('#vilag-bemutato-kezikonyv .vf-szakasz-gomb')).toHaveAttribute('aria-expanded', 'false')
-  // a shut row shows its heading alone; the open one has its sentence and its buttons, all inside the label
+  // a shut row shows its name and the try link; the sentence, the price and the mail button stay shut. The open row has its sentence and its mail button.
+  await expect(page.locator('#vilag-bemutato-kezikonyv h3')).toBeVisible()
+  await expect(page.locator('#vilag-bemutato-kezikonyv .vf-kartya-akciok .lnk')).toBeVisible()
   await expect(page.locator('#vilag-bemutato-kezikonyv .vf-cta')).toBeHidden()
+  await expect(page.locator('#vilag-bemutato-kezikonyv .vf-adat')).toBeHidden()
   await expect(page.locator('#vilag-bemutato-adatgyujto .vf-cta')).toBeVisible()
+  const proba = await page.locator('#vilag-bemutato-kezikonyv .vf-kartya-akciok .lnk').boundingBox()
+  const cimkeDoboz = await page.locator(CIMKE).boundingBox()
+  expect(proba, 'the shut row\'s try link has a box').not.toBeNull()
+  expect(cimkeDoboz, 'the label has a box').not.toBeNull()
+  expect(proba!.x, 'the try link starts inside the label').toBeGreaterThanOrEqual(cimkeDoboz!.x - 1)
+  expect(proba!.x + proba!.width, 'the try link ends inside the label').toBeLessThanOrEqual(cimkeDoboz!.x + cimkeDoboz!.width + 1)
+  expect(proba!.height, 'the try link keeps a 24 px target').toBeGreaterThanOrEqual(24)
   // the new demo's mark stands at its heading (drawn from `data-uj`), the others have none; the rows are numbered
   const jel = await page.evaluate(() => {
     const uj = document.querySelector('#vilag-bemutato-termekoldal-ellenorzo h3')!
@@ -146,6 +156,8 @@ test('Bemutatók label: a short docked column with the demos as an accordion, th
   const zart = await dobozMegallt(page)
   expect(Math.abs(zart.x - 16)).toBeLessThanOrEqual(1)
   expect(zart.gorget).toBeLessThanOrEqual(1)
-  // the two notes under the rows stay: the ribbon's own sentence and the simulated-data notice
-  await expect(page.locator(`${CIMKE} .vf-jegyzet`).first()).toContainText('Az adatok szimuláltak.')
+  // the note under the rows stays: the simulated-data notice. The package sentence left this stop.
+  await expect(page.locator(`${CIMKE} .vf-jegyzet`)).toHaveCount(1)
+  await expect(page.locator(`${CIMKE} .vf-jegyzet`)).toContainText('Az adatok szimuláltak.')
+  await expect(page.locator('#vilag-bemutatok')).not.toContainText('Egy konkrét feladathoz')
 })

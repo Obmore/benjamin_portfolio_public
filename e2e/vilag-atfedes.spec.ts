@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { JEL } from '../src/content/fooldal'
 import { munkaSetan } from '../src/site/vilag-fooldal/utvonal'
 
 // Overlaps in the world mode (owner reports 2026-12-08: "the hero headline stays under the top bar and the docked Bemutatók column", "the Munkák markers' tags lie on each other"). Two guards, found by an overlap
@@ -99,32 +100,11 @@ test('opening words: whole at the top, gone before the bar and before the Bemuta
     expect(pinned.label, 'the Bemutatók label is pinned').not.toBeNull()
     expect(pinned.lathato).toBeLessThanOrEqual(0.05)
 
-    // the column's closing sentence has even lines (the "Csomagok és árak" link is a 44 px inline box: it used to stretch the line it stood on and leave a gap in the middle of the paragraph);
-    // the link has its own row under the last line and keeps its touch height
-    const zaro = await page.evaluate(() => {
-      const bek = [...document.querySelectorAll<HTMLElement>('.vf-cimke[data-cimke="be"]:not([data-szellem]) .vf-jegyzet')].find((e) => e.querySelector(':scope > .tlnk'))
-      if (!bek) return null
-      const felsok: number[] = []
-      let utolsoAlja = 0
-      for (const n of bek.childNodes) {
-        if (n.nodeType !== Node.TEXT_NODE || !n.nodeValue?.trim()) continue
-        const rg = document.createRange()
-        rg.selectNodeContents(n)
-        for (const r of rg.getClientRects()) {
-          if (r.width < 2) continue
-          felsok.push(Math.round(r.top * 10) / 10)
-          utolsoAlja = Math.max(utolsoAlja, r.bottom)
-        }
-      }
-      const egyedi = [...new Set(felsok)].sort((a, b) => a - b)
-      const l = bek.querySelector(':scope > .tlnk')!.getBoundingClientRect()
-      return { lepesek: egyedi.slice(1).map((v, i) => v - egyedi[i]!), utolsoAlja, linkTeteje: l.top, linkMagas: l.height }
-    })
-    expect(zaro, `${w} x ${h}: the closing sentence is in the label`).not.toBeNull()
-    expect(zaro!.lepesek.length, `${w} x ${h}: the sentence has more than one line`).toBeGreaterThanOrEqual(1)
-    expect(Math.max(...zaro!.lepesek) - Math.min(...zaro!.lepesek), `${w} x ${h}: the sentence's lines are evenly spaced (${zaro!.lepesek.join(', ')})`).toBeLessThanOrEqual(1.5)
-    expect(zaro!.linkTeteje, `${w} x ${h}: the link stands under the last line`).toBeGreaterThanOrEqual(zaro!.utolsoAlja - 1)
-    expect(zaro!.linkMagas, `${w} x ${h}: the link keeps its touch height`).toBeGreaterThanOrEqual(40)
+    // the package sentence left this stop (it stays in Partnerek); the note that remains is the simulated-data notice, with no link in it
+    const zaro = await page.locator('#vilag-bemutatok').innerText()
+    expect(zaro, `${w} x ${h}: the package sentence left the Bemutatók stop`).not.toContain(JEL.partnerek.ajanlat)
+    expect(zaro, `${w} x ${h}: the simulated-data notice stays`).toContain('Az adatok szimuláltak.')
+    await expect(page.locator('#vilag-bemutatok .vf-jegyzet a'), `${w} x ${h}: the note has no link`).toHaveCount(0)
 
     // back to the top: the words are whole again
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))

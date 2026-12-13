@@ -205,8 +205,16 @@ test('the plain page shows the four stops as ordinary sections, in order, withou
   // the parts that only explain the world's picture stay hidden: the Honlap game control and the sentences about the mosaic
   for (const el of await page.locator('.vf-megallok [data-vilag-csak]').all()) await expect(el).toBeHidden()
   await expect(page.locator('#vilag-honlap .vf-honlap')).toBeHidden()
-  // the cards' mail buttons and demo links work as links
-  await expect(page.locator('#vilag-bemutatok .vf-cta').first()).toBeVisible()
+  // one card is open (Gépadatok): its mail button is a link. The other three stay shut, and each still shows its try link. The package sentence left this section and stays in Partnerek.
+  await expect(page.locator('#vilag-bemutato-adatgyujto .vf-cta')).toBeVisible()
+  await expect(page.locator('#vilag-bemutato-adatgyujto .vf-kartya-szov')).not.toHaveAttribute('data-zarva')
+  for (const id of ['termekoldal-ellenorzo', 'kezikonyv', 'lapszabaszat']) {
+    await expect(page.locator(`#vilag-bemutato-${id} .vf-kartya-szov`)).toHaveAttribute('data-zarva', '')
+    await expect(page.locator(`#vilag-bemutato-${id} .vf-cta`)).toBeHidden()
+    await expect(page.locator(`#vilag-bemutato-${id} .vf-kartya-akciok .lnk`)).toBeVisible()
+  }
+  await expect(page.locator('#vilag-bemutatok')).not.toContainText('Egy konkrét feladathoz')
+  await expect(page.locator('#partnerek .offtxt')).toContainText('Egy konkrét feladathoz')
   await expect(page.locator('#munkak')).toBeVisible()
 })
 test('the plain page has no horizontal overflow with the stops at 360, 390 and 768 px', async ({ page }) => {
