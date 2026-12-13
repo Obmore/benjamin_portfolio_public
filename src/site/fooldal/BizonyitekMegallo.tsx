@@ -12,7 +12,7 @@ const B = BIZONYITEK
  * stand on the world's screens as markers, jelolok-lap.ts, so the label is no longer the wide card); the two areas are an accordion there, one open at a time (harmonika-lap.ts). In the docked label the proof list and the
  * word over it are not drawn (owner decision 2026-12-08: the works stand on the world's cards only; vilag-fooldal.css hides them visually, the rows stay in the page for the keyboard and the screen reader and a focused link
  * lights its marker). One area is open in the markup, the first, which the world's accordion already opens. The other carries `data-zarva`: its name and its work links stay on the page, and its two sentences wait.
- * The plain page, the poster and a phone show that without the world's script. The accordion (harmonika-lap.ts) opens the same area and toggles the same attribute. The order of the areas, and the card order of /munkaim/, do not change.
+ * The plain page, the poster and a phone show that without the world's script. The section's closing sentence waits with the shut area, so it does not read as that area's paragraph, and comes back when the area opens. The accordion (harmonika-lap.ts) opens the same area and toggles the same attribute. The order of the areas, and the card order of /munkaim/, do not change.
  */
 export function BizonyitekMegallo() {
   return (

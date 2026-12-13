@@ -243,7 +243,7 @@ test('the plain Munkák stop opens the first area and keeps the other on the pag
   const rejtettMondatok = zart.locator(':scope > p:not(.vf-cimke-szo)')
   await expect(rejtettMondatok).toHaveCount(2)
   for (const mondat of await rejtettMondatok.all()) await expect(mondat).toBeHidden()
-  await expect(page.locator('#vilag-bizonyitek .vf-zaro')).toBeVisible()
+  await expect(page.locator('#vilag-bizonyitek .vf-zaro')).toBeHidden()
 })
 test('the plain page has no horizontal overflow with the stops at 360, 390 and 768 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
