@@ -479,8 +479,12 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   border-color: var(--tinta);
 }
 
-/* Bemutatók rows are shut in the markup and keep their name and try link (megallok.css); this rule is the other stops' accordion, whose headings become buttons before anything is hidden. */
-html.vilag-fooldal [data-zarva]:not(.vf-kartya-szov) > :not(.vf-fejlec) {
+/* Bemutatók rows are shut in the markup and keep their name and try link (megallok.css); this rule does not apply to them. A Munkák area's name stays even before the accordion has made the heading a button. On the touch layout the accordion is not built, so that area also keeps its work links; megallok.css still hides its two sentences. */
+html.vilag-fooldal:not(.vf-folyam) [data-zarva]:not(.vf-kartya-szov) > :not(.vf-fejlec, .vf-terulet-cim) {
+  display: none;
+}
+
+html.vilag-fooldal.vf-folyam [data-zarva]:not(.vf-kartya-szov) > :not(.vf-fejlec, .vf-terulet-cim, .vf-bizonyitekok, .vf-bizonyitekok-szo) {
   display: none;
 }
 

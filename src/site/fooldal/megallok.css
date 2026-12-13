@@ -289,6 +289,20 @@
   font-weight: 600;
 }
 
+/* A shut Munkák area (`data-zarva` is in the markup, so the plain page, the poster and a phone show it with no script): the name and the work links stay; the two sentences of the idea wait until the area opens. The world's accordion (harmonika-lap.ts) opens the same area and toggles the same attribute. The shut area keeps its own height (it does not stretch to the open area beside it). */
+:root .vf-megallok #vilag-bizonyitek .vf-terulet[data-zarva] > p:not(.vf-bizonyitekok-szo) {
+  display: none;
+}
+
+:root .vf-megallok #vilag-bizonyitek .vf-terulet[data-zarva] {
+  align-self: start;
+}
+
+/* The section's closing sentence follows the areas. While the second area is shut, that sentence sits under its links and reads as the area's own paragraph, so it waits with the shut area and comes back when that area opens. */
+:root .vf-megallok #vilag-bizonyitek:has(.vf-terulet:last-child[data-zarva]) .vf-zaro {
+  display: none;
+}
+
 /* The Menetrend stop (it was Bizalom until 2026-12-09): a wide label; the five steps down a thin line, each with its number in a circle (the scene behind the label is the same line of five numbered nodes), the first one filled,
    and under them the exit's two ways (the line forks after the last node); then who it is for and who it is not for side by side from 1000 px, each item with a small square in the data pen (for) or an empty one (not for). */
 :root .vf-megallok .vf-bizalom-listak {
