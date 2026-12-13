@@ -2,8 +2,8 @@ import { JEL } from '@/content/fooldal'
 import { nyelvhatar } from '../utvonal'
 
 /**
- * Partners (a bus with four stations) and the line to the packages page: a section of the plain home page only. The world has no stop for it any more (Látványpékség v1, owner decision 2026-12-03);
- * its line to the packages moved into the Bemutatók stop (src/site/fooldal/BemutatokMegallo.tsx). Hidden in world mode (fooldal/vilag-elrendezes.css).
+ * Partners (a bus with four stations) and the line to the packages page: a section of the plain home page only. The world has no stop for it any more (Látványpékség v1, owner decision 2026-12-03).
+ * The package sentence stays here (it left the Bemutatók stop). Hidden in world mode (fooldal/vilag-elrendezes.css).
  */
 export function Partnerek() {
   const P = JEL.partnerek

@@ -479,7 +479,8 @@ html.vilag-fooldal .vf-terulet[data-emel] {
   border-color: var(--tinta);
 }
 
-html.vilag-fooldal [data-zarva] > :not(.vf-fejlec) {
+/* Bemutatók rows are shut in the markup and keep their name and try link (megallok.css); this rule is the other stops' accordion, whose headings become buttons before anything is hidden. */
+html.vilag-fooldal [data-zarva]:not(.vf-kartya-szov) > :not(.vf-fejlec) {
   display: none;
 }
 
@@ -592,8 +593,8 @@ html.vilag-fooldal [data-zarva][data-emel] {
 }
 
 /* The Bemutatók label in the column (concept B, owner pick 2026-12-07 "Szalag"; the markup is src/site/fooldal/BemutatokMegallo.tsx): the ribbon of the real trace stays the stop's object, the four demos are the rows of an accordion
-   (src/site/vilag-fooldal/harmonika-lap.ts), one open, the others shut to a numbered heading with the new mark of a new demo beside the name (`data-uj` on the heading). The kind line ("Bemutató", "Új") is the page's own and hidden here,
-   the lead is the world's variant (it does not call the rows cards), and the two notes under the rows stay. The card's own frame and padding are the row's here, and the strip of the short layouts (vilag-elrendezes.css) is a plain list. */
+   (src/site/vilag-fooldal/harmonika-lap.ts), one open (the Gépadatok row, already open in the markup), the others shut to a numbered heading with the try link beside it and the new mark of a new demo beside the name (`data-uj` on the heading). The kind line ("Bemutató", "Új") is the page's own and hidden here,
+   the lead is the world's variant (it does not call the rows cards), and the note under the rows stays (what the ribbon is, and that its data are simulated). The package sentence is the Partnerek section's. The card's own frame and padding are the row's here, and the strip of the short layouts (vilag-elrendezes.css) is a plain list. */
 .vf-bev-vilag {
   display: none;
 }
@@ -670,6 +671,31 @@ html.vilag-fooldal [data-zarva][data-emel] {
   padding: 0;
 }
 
+/* A shut row in the column: the try link sits beside the name, so the column stays as short as the heading row. The chevron stays at the end of the name (the heading's own padding); the link is the next cell and keeps its touch height. The row stays the full width of the column (the plain page's align-self is for the card grid). */
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya:has(.vf-kartya-szov[data-zarva]) {
+  align-self: stretch;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov[data-zarva] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75em;
+  row-gap: 0;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov[data-zarva] > h3 {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya-szov[data-zarva] > .vf-kartya-akciok {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+}
+
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat {
   font-size: 0.95em;
   line-height: 1.4;
@@ -687,14 +713,6 @@ html.vilag-fooldal [data-zarva][data-emel] {
 :root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-kartya .vf-adat .lnk {
   justify-self: start;
   min-height: 2.2em;
-}
-
-/* The Bemutatók column's closing sentence ends in the "Csomagok és árak" link. The link is a 44 px high inline-flex box, so the line it stood on grew to 44 px and the last words ("vannak.") hung
-   at the foot of a double-height line, a gap in the middle of the paragraph (the overlap sweep of 2026-12-08, seen by two review models). In the docked column the link has its own row instead: the sentence
-   keeps its even lines and the link keeps its full touch height. */
-:root.vilag-var[data-cimke-oldal] .vf-cimke[data-cimke-dokk][data-cimke='be']:not(#nyitas) .vf-jegyzet > .tlnk {
-  display: flex;
-  width: fit-content;
 }
 
 /* The contact end's ground plate (owner pick 2026-12-07, "Egy lemez", after "the end is still not good": the address stood three times, the card floated over the grid and the page just stopped). The Kapcsolat
