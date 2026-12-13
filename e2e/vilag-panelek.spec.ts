@@ -110,10 +110,11 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
     // the Eset game block (the sentences about the mosaic's size are in it) is shut at first in the world's accordion: opened here, the test is about where the text stands, not about what a visitor has opened
     await page.locator('#vilag-honlap .vf-szakasz-gomb[aria-expanded="false"]').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()))
-    // the Bemutatók rows are the world's accordion, one open at a time: each is opened in turn and its text read (a shut row's text is display: none, not on the screen)
+    // the Bemutatók rows are the world's accordion, one open at a time: each is read while it is open (a shut row's text is display: none, not on the screen). The Gépadatok row starts open, so a click would shut it.
     const sorok: string[] = []
     for (const g of await page.locator('#vilag-bemutatok .vf-szakasz-gomb').all()) {
-      await g.click()
+      if ((await g.getAttribute('aria-expanded')) === 'false') await g.click()
+      await expect(g).toHaveAttribute('aria-expanded', 'true')
       sorok.push(await page.locator('#vilag-bemutatok').evaluate((e) => (e as HTMLElement).innerText.replace(/\s+/g, ' ')))
     }
     const szoveg = await fooSzoveg(page)
