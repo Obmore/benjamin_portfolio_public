@@ -99,6 +99,9 @@ test('panels: the Bizonyíték stop has two areas, each with two proofs that ope
       assert.ok(blokk.includes(`href="${b.href}"`), `${t.id}: ${b.nev} opens on a click`)
     }
   }
+  // one area open in the markup (the first, which the world's accordion opens), the other shut, so a page with no script shows the same area; both areas' words stay in the page
+  const teruletAllapot = [...blokk.matchAll(/<li class="vf-terulet"([^>]*)>/g)].map((m) => m[1].includes('data-zarva'))
+  assert.deepEqual(teruletAllapot, [false, true], 'the first area is open, the other stays shut')
   assert.ok(sz.includes(BIZONYITEK.zaro))
   assert.equal(sz.filter((t) => t === KALAND.gepadat.szimulalt).length, 1, 'the simulated-data notice, once, under the Gépadatok demo')
   assert.ok(BIZONYITEK.teruletek[0].bizonyitekok.some((b) => b.id === 'adatgyujto' && b.szimulalt))

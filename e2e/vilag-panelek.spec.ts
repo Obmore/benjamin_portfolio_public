@@ -219,6 +219,32 @@ test('the plain page shows the four stops as ordinary sections, in order, withou
   await expect(page.locator('#partnerek .offtxt')).toContainText('Egy konkrét feladathoz')
   await expect(page.locator('#munkak')).toBeVisible()
 })
+test('the plain Munkák stop opens the first area and keeps the other on the page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const teruletek = page.locator('#vilag-bizonyitek .vf-terulet')
+  await expect(teruletek).toHaveCount(2)
+  const nyitott = teruletek.first()
+  const zart = teruletek.nth(1)
+  await expect(nyitott).not.toHaveAttribute('data-zarva')
+  await expect(zart).toHaveAttribute('data-zarva', '')
+  await expect(nyitott.locator(':scope > .vf-jegyzet')).toBeVisible()
+  await expect(nyitott.locator('li[data-munka]').first()).toHaveAttribute('data-munka', 'adatgyujto')
+  await expect(zart.locator('h3')).toBeVisible()
+  await expect(zart.locator('li[data-munka]').first()).toHaveAttribute('data-munka', 'lelek-es-nyelv')
+  const linkek = zart.locator('.vf-bizonyitekok a')
+  await expect(linkek).toHaveCount(2)
+  for (const link of await linkek.all()) {
+    await expect(link).toBeVisible()
+    const doboz = await link.boundingBox()
+    expect(doboz?.height ?? 0).toBeGreaterThanOrEqual(24)
+  }
+  const rejtettMondatok = zart.locator(':scope > p:not(.vf-cimke-szo)')
+  await expect(rejtettMondatok).toHaveCount(2)
+  for (const mondat of await rejtettMondatok.all()) await expect(mondat).toBeHidden()
+  await expect(page.locator('#vilag-bizonyitek .vf-zaro')).toBeVisible()
+})
 test('the plain page has no horizontal overflow with the stops at 360, 390 and 768 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const width of [360, 390, 768]) {
