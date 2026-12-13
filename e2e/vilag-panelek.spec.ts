@@ -217,6 +217,16 @@ test('the plain page shows the four stops as ordinary sections, in order, withou
   }
   await expect(page.locator('#vilag-bemutatok')).not.toContainText('Egy konkrét feladathoz')
   await expect(page.locator('#partnerek .offtxt')).toContainText('Egy konkrét feladathoz')
+  // the Példa stop: the result row is open, the challenge and the solution stay shut, and the mail button and the live link stay
+  const sorok = page.locator('#vilag-honlap .vf-sor')
+  await expect(sorok).toHaveCount(3)
+  await expect(sorok.nth(0)).toHaveJSProperty('open', false)
+  await expect(sorok.nth(1)).toHaveJSProperty('open', false)
+  await expect(sorok.nth(2)).toHaveJSProperty('open', true)
+  await expect(sorok.nth(0).locator('p')).toBeHidden()
+  await expect(sorok.nth(2).locator('p')).toBeVisible()
+  await expect(page.locator('#vilag-honlap .vf-cta')).toBeVisible()
+  await expect(page.locator('#vilag-honlap .vf-kartya-akciok .lnk')).toBeVisible()
   await expect(page.locator('#munkak')).toBeVisible()
 })
 test('the plain Munkák stop opens the first area and keeps the other on the page', async ({ page }) => {
