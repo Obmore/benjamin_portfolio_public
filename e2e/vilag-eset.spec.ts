@@ -63,7 +63,12 @@ test('Eset label: a short docked column at every size, the case whole in it, the
     expect(d.w / w).toBeGreaterThan(0.18)
     expect(d.w / w).toBeLessThan(0.3)
     expect(d.gorget, 'no scroll inside the label').toBeLessThanOrEqual(1)
-    // the whole case is in the picture without scrolling: the three rows, the package, the mail button and the live link
+    // the case is in the picture without scrolling: the result row open, the other two shut to their labels, the package, the mail button and the live link
+    await expect(page.locator(`${CIMKE} .vf-sor`)).toHaveCount(3)
+    await expect(page.locator(`${CIMKE} .vf-sor[open]`)).toHaveCount(1)
+    await expect(page.locator(`${CIMKE} .vf-sor[open] p`)).toBeVisible()
+    await expect(page.locator(`${CIMKE} .vf-sor:not([open]) p`)).toHaveCount(2)
+    for (const zart of await page.locator(`${CIMKE} .vf-sor:not([open]) p`).all()) await expect(zart).toBeHidden()
     for (const sel of ['.vf-sorok', '.vf-adat', '.vf-cta', '.vf-kartya-akciok .lnk']) {
       const b = await page.locator(`${CIMKE} ${sel}`).first().boundingBox()
       expect(b, sel).not.toBeNull()

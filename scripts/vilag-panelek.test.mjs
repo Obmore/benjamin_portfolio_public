@@ -77,6 +77,17 @@ test('panels: the Eset stop is the Lélek & Nyelv case in the /munkaim/ page\'s 
     assert.ok(sz.includes(t), `Eset: ${t}`)
   }
   assert.deepEqual(ESET.sorok.map((r) => r.cimke), ['Kihívás', 'Megoldás', 'Eredmény'])
+  // one row open in the markup (the result: the mosaic is the finished site), the other two shut, so a page with no script shows the same row; every sentence stays in the page
+  const sorAllapot = [...blokk.matchAll(/<details class="vf-sor"([^>]*)>([\s\S]*?)<\/details>/g)]
+  assert.equal(sorAllapot.length, ESET.sorok.length, 'one disclosure per row')
+  assert.deepEqual(
+    sorAllapot.map((m) => /\sopen(?:=|>|\s)/.test(m[1] + '>') ),
+    [false, false, true],
+    'the result row is the open one',
+  )
+  for (const [i, r] of ESET.sorok.entries()) {
+    assert.ok(sorAllapot[i][2].includes(r.cimke) && sorAllapot[i][2].includes(r.szoveg), `${r.cimke} stays in its row`)
+  }
   assert.ok(blokk.includes(`href="${levelCim(ESET.level).replace(/&/g, '&amp;')}"`) && blokk.includes('data-esemeny="email"'), 'the mail button writes the package\'s own prefilled mail')
   assert.ok(blokk.includes(`href="${ESET.elo.href}"`) && blokk.includes('rel="noopener"'), 'the live site opens in a new tab')
   assert.ok(blokk.includes('id="vilag-honlap-minta"') && blokk.includes('data-jatek="honlap"'), 'the Honlap game control is still there, with the ids the game and the specs use')

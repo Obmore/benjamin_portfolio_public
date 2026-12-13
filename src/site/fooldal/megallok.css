@@ -174,26 +174,63 @@
   color: var(--jel);
 }
 
-/* The Eset stop (Látványpékség v1, the Honlap stop's id): the case as three rows (a small label over its sentence), the package under it as label and value, the pill and the live-site link in the
-   cards' own action row. The label is the narrow column: the picture beside it is a portrait mosaic. Tokens only. */
+/* The Eset stop (Látványpékség v1, the Honlap stop's id): three rows, the result open and the other two shut in the markup (details, so the plain page, the poster and a phone show it with no script).
+   A shut row keeps its label; the sentence stays in the page and opens with the label. The package under them is label and value, the pill and the live-site link in the cards' own action row.
+   The picture beside the column is the portrait mosaic. The marker sits before the label. Tokens only. No motion. */
 :root .vf-megallok .vf-sorok {
   display: grid;
   gap: 0.5rem;
   margin: 0;
 }
 
-:root .vf-megallok .vf-sorok > div {
-  display: grid;
-  gap: 0.125rem;
+:root .vf-megallok .vf-sorok > .vf-sor {
+  margin: 0;
 }
 
-:root .vf-megallok .vf-sorok dt {
+:root .vf-megallok .vf-sorok summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+  min-height: 1.5rem;
+  font-family: inherit;
+  font-weight: inherit;
+  font-style: inherit;
   font-size: 0.75rem;
   line-height: 1.125rem;
+  text-align: start;
+  cursor: pointer;
+  list-style: none;
 }
 
-:root .vf-megallok .vf-sorok dd {
-  margin: 0;
+:root .vf-megallok .vf-sorok summary::-webkit-details-marker {
+  display: none;
+}
+
+:root .vf-megallok .vf-sorok summary::marker {
+  content: none;
+}
+
+/* The same hairline corner the world's section buttons use, before the word. The lift is theirs too (vilag-fooldal.css .vf-szakasz-gomb): without it the corner sits on the baseline and reads as a tick. Shut points down, open points up. */
+:root .vf-megallok .vf-sorok summary::before {
+  content: '';
+  flex: none;
+  width: 0.45em;
+  height: 0.45em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+:root .vf-megallok .vf-sorok summary:hover {
+  color: var(--tinta);
+}
+
+:root .vf-megallok .vf-sor[open] > summary::before {
+  transform: translateY(-30%) rotate(-135deg);
+}
+
+:root .vf-megallok .vf-sorok .vf-sor > p {
+  margin: 0.125rem 0 0;
   font-size: 0.9375rem;
   line-height: 1.375rem;
 }
@@ -604,7 +641,8 @@
   gap: 0.875rem;
 }
 
-:root:not(.vilag-var) .vf-megallok .vf-sorok dt {
+:root:not(.vilag-var) .vf-megallok .vf-sorok summary {
+  min-height: 2.75rem;
   font-size: 0.75rem;
   line-height: 1.25rem;
 }
