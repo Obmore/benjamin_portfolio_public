@@ -110,6 +110,10 @@ npm run test:e2e   # builds, serves with vite preview, runs Playwright (chromium
 | `check:privacy` | privacy notice source equals the built page |
 | `check:site` | sitemap, one contact address, page-turn opt-in, colours, third-party notices |
 
+Picture proof for a visible change (not a check; `DESIGN.md`, section 7): `node scripts/kepes-bizonyitek.mjs [--elotte URL] PATH...`
+shoots the paths at 1440 px in world mode and as the fallback and at 390 px with touch and as the fallback, and writes a
+contact sheet to `tmp/bizonyitek/index.html` (`--help` lists the options).
+
 `e2e/support/mail-guard.ts` patches every browser context so that no spec can open the operating system's mail client
 through a `mailto:` link.
 
