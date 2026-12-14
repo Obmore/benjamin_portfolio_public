@@ -75,16 +75,21 @@ test('hovering an object lights it, and a click on it opens its part page', asyn
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await megjelent(page)
-  const doboz = await page.locator('.jelenet3d canvas').boundingBox()
-  if (!doboz) throw new Error('no canvas box')
-  // Sweep the canvas until the pointer is over the laptop (the raycast decides; no pixel is read).
+  // Start at the balloon's leader dot, which the scene places on the laptop, and look around it (the raycast decides; no pixel is read).
+  // A sweep of the whole canvas is too slow on a CI runner: every highlight draws a SwiftShader frame.
+  const pontok = await page.locator('.jelenet3d-ballonok .r-ballon-weboldal circle').evaluateAll((k) =>
+    k.map((c) => c.getBoundingClientRect()).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width })),
+  )
+  const pont = pontok.sort((p, q) => p.w - q.w)[0]
+  if (!pont) throw new Error('no balloon dot')
   let talalat: { x: number; y: number } | null = null
-  for (let j = 1; j < 16 && !talalat; j++) {
-    for (let i = 1; i < 20 && !talalat; i++) {
-      const x = doboz.x + (doboz.width * i) / 20
-      const y = doboz.y + (doboz.height * j) / 16
-      await page.mouse.move(x, y)
-      if ((await page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())) === 'weboldal') talalat = { x, y }
+  for (const [dx, dy] of [[0, 0], [0, 12], [12, 12], [-12, 12], [0, 28], [20, 28], [-20, 28], [0, 48], [30, 48], [-30, 48]]) {
+    const x = pont.x + dx
+    const y = pont.y + dy
+    await page.mouse.move(x, y)
+    if ((await page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())) === 'weboldal') {
+      talalat = { x, y }
+      break
     }
   }
   expect(talalat, 'some point of the canvas is over the laptop').not.toBeNull()
