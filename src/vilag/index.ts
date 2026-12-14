@@ -72,8 +72,12 @@ export interface Vilag {
   jelol: (resz: Resz | '') => void
   /** Stop rendering and free the GPU. */
   leall: () => void
-  /** Median frame time of the last 120 frames, ms (for tests and the quality fallback). */
+  /** Median time of the render call over the last 120 drawn frames, ms (CPU side; for tests and the PR's numbers). */
   keretIdo: () => number
+  /** The part lit now ('' for none). */
+  kiemelt: () => Resz | ''
+  /** Frames drawn so far (frames are drawn on demand, so a still scene stops counting). */
+  keretek: () => number
 }
 
 /** Which object is which part. The test board belongs to the instrument. */
@@ -289,11 +293,20 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   meret()
   ballonHely()
+  // Frames are drawn on demand: after a resize or a highlight, and every frame only while the signal dot moves and the scene is on screen.
+  let piszkos = true
+  let latszik = true
   const figyelo = new ResizeObserver(() => {
     meret()
     ballonHely()
+    piszkos = true
   })
   figyelo.observe(tarolo)
+  const lato = new IntersectionObserver((e) => {
+    latszik = e.some((x) => x.isIntersecting)
+    piszkos = true
+  })
+  lato.observe(tarolo)
 
   let kiemelt: Resz | '' = ''
   function jelol(resz: Resz | '') {
@@ -307,6 +320,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       k.el.linewidth = be ? 1.5 : 1.0
     }
     vaszon.style.cursor = resz ? 'pointer' : ''
+    piszkos = true
   }
 
   // The pointer: hovering an object lights it, a click opens its part.
@@ -338,24 +352,33 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const idok: number[] = []
   let elozo = performance.now()
   let t = 0.45
+  let rajzolt = 0
   renderer.setAnimationLoop((most: number) => {
     const dt = Math.min(64, most - elozo)
     elozo = most
-    idok.push(dt)
-    if (idok.length > 120) idok.shift()
-    if (o.mozoghat()) t = (t + dt / 2600) % 1
+    const mozog = latszik && o.mozoghat()
+    if (!mozog && !piszkos) return
+    piszkos = false
+    if (mozog) t = (t + dt / 2600) % 1
     jelPont.position.copy(jelUt.getPointAt(t))
     lampaIrany.value.copy(lampa.position).normalize().transformDirection(kamera.matrixWorldInverse)
+    const kezd = performance.now()
     renderer.render(scene, kamera)
+    idok.push(performance.now() - kezd)
+    if (idok.length > 120) idok.shift()
+    rajzolt++
   })
   jelol('')
 
   return {
     jelol,
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
+    keretek: () => rajzolt,
+    kiemelt: () => kiemelt,
     leall() {
       renderer.setAnimationLoop(null)
       figyelo.disconnect()
+      lato.disconnect()
       renderer.dispose()
       pmrem.dispose()
       vaszon.remove()

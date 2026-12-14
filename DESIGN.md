@@ -8,8 +8,10 @@ the code: the workbench home page as an inline SVG drawing with its sentence and
 (/weboldal/, /mernoki/, /egyedi/, /kapcsolat/), one dark brand, the new header; the old pages and the old 3D world are
 gone. On 2026-12-14 (16:53Z) the owner approved the UI direction **"B · Rajzlap"** (the page is a technical drawing sheet; section 3a),
 and it is in the code: the drawing redrawn in one projection, the parts list as the doors, the cable-marker tags, the title block, the
-offers as specification rows. The 3D scene of section 4 is the next step, with this page as its fallback (its mount point,
-`.jelenet3d`, already sits over the drawing). `jel-tokens.css` still carries the three old palettes (only the dark Aranypor tokens,
+offers as specification rows. The 3D scene of section 4 is in the code too (`src/vilag/index.ts`, model `public/vilag/asztal.glb`
+from `scripts/blender/`): from 1100 px, on a hardware WebGL2 and a 4g-class line, it replaces the drawing's objects in
+`.jelenet3d`, with the SVG drawing as its fallback. Not yet built from section 4: the camera travel and exploded view on a door
+click, and the automatic quality step down (frames are drawn on demand, so a still scene costs nothing). `jel-tokens.css` still carries the three old palettes (only the dark Aranypor tokens,
 the cyan pair and the drawing pens are used); reducing it to one palette is open.
 
 ## 1. The idea in one sentence
@@ -109,8 +111,9 @@ The page is a technical drawing. The approved spec and its pictures live outside
   station.
 - Quality tiers (full, reduced, fallback) with an automatic step down when frame times stay bad.
 - **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same
-  words, no motion and no WebGL. It shows for reduced motion, weak GPUs and software renderers, Save-Data and slow
-  networks, a stalled world download, no script, screen readers and search engines.
+  words, no motion and no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
+  a stalled world download (20 s), screens below 1100 px, no script, screen readers and search engines. Under reduced
+  motion the 3D scene stays, as a still (no signal, no fade).
 
 ## 5. Banned (each of these was tried here or is a known AI look)
 

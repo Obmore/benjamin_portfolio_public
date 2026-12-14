@@ -3,7 +3,7 @@
 Needs Blender's Python module: python -m venv bpyenv && bpyenv/bin/pip install bpy pillow
 (bpy 5.3 wants Python 3.13). Make the textures first (textura.py), then export the model:
 
-  bpyenv/bin/python jelenet.py -- --muszer tex/muszer.png --oszlop tex/oszlop.png \
+  bpyenv/bin/python jelenet.py -- --muszer tex/muszer.png --oszlop tex/oszlop.png --alatet tex/alatet.png \
       --kinezet valos --kepernyo <laptop-screen.png> --ki /dev/null \
       --elrendezes rajz --glb asztal.glb
 

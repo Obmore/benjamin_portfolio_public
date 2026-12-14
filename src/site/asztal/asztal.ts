@@ -41,7 +41,7 @@ try {
 }
 
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
-// Only on the two-column sheet (>= 1100 px), with WebGL2, and not on a saving or slow connection. The SVG drawing is the page until the scene has drawn
+// Only on the two-column sheet (>= 1100 px), with a hardware WebGL2, on a 4g-class line without data saving. The SVG drawing is the page until the scene has drawn
 // its first frame; then the scene fades in over it. Anything that fails, or a scene that is not ready within 20 s, leaves the drawing as it is.
 type Resz = 'weboldal' | 'mernoki' | 'egyedi'
 interface Kapcsolat {
@@ -52,14 +52,34 @@ const tarolo = document.querySelector<HTMLElement>('[data-jelenet3d]')
 const keret = tarolo?.closest<HTMLElement>('.rajz-keret')
 const szeles = matchMedia('(min-width: 1100px)')
 
+/** Software renderers draw every frame on the CPU: too slow, and they heat a laptop. The drawing stays there. */
+const SZOFTVERES = /swiftshader|llvmpipe|softpipe|basic render|warp/i
+/**
+ * The CI hook (as the old world had it): automated browsers keep the drawing unless a test sets `window.__vilagProba` before the page's scripts run;
+ * `{ szoftveres: true }` admits a software renderer. Software frames say nothing about speed or look on a real GPU.
+ */
+interface Proba {
+  szoftveres?: boolean
+}
+
 function kapu(): boolean {
+  const proba = (window as Window & { __vilagProba?: Proba }).__vilagProba
+  if (navigator.webdriver && !proba) return false
   const k = (navigator as Navigator & { connection?: Kapcsolat }).connection
-  if (k?.saveData || (k?.effectiveType && /(^|-)2g$/.test(k.effectiveType))) return false
+  if (k?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches) return false
+  // Only on a 4g-class line (Chromium reports it; elsewhere the 20 s deadline is the guard): the scene is about 0.7 MB.
+  if (k?.effectiveType && k.effectiveType !== '4g') return false
+  let gl: WebGL2RenderingContext | null = null
   try {
-    return !!document.createElement('canvas').getContext('webgl2')
+    gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !proba?.szoftveres })
   } catch {
     return false
   }
+  if (!gl) return false
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return !!proba?.szoftveres || !SZOFTVERES.test(renderer)
 }
 
 async function vilagIndit() {
@@ -69,9 +89,9 @@ async function vilagIndit() {
   const szam = (resz: Resz) => Number(keret.querySelector(`[data-ballon="${resz}"] text`)?.textContent ?? '0')
   const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
   const elakadt = new Promise<null>((ok) => setTimeout(() => ok(null), 20000))
-  const modul = (await import(/* @vite-ignore */ vilagUrl)) as typeof import('../../vilag/index')
-  const vilag = await Promise.race([
-    modul.inditas({
+  const indul = (async () => {
+    const modul = (await import(/* @vite-ignore */ vilagUrl)) as typeof import('../../vilag/index')
+    return modul.inditas({
       tarolo,
       modell: '/vilag/asztal.glb',
       tollak: {
@@ -89,10 +109,14 @@ async function vilagIndit() {
         const a = sorok.find((x) => x.dataset.resz === resz)
         if (a) location.href = a.href
       },
-    }),
-    elakadt,
-  ])
-  if (!vilag) return
+    })
+  })()
+  const vilag = await Promise.race([indul, elakadt])
+  if (!vilag) {
+    // Too late: the drawing stays, and a scene that still arrives is stopped at once.
+    void indul.then((v) => v.leall()).catch(() => undefined)
+    return
+  }
   keret.classList.add('van-3d')
   for (const a of sorok) {
     const resz = a.dataset.resz as Resz
