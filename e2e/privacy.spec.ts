@@ -14,21 +14,21 @@ for (const width of [360, 390, 1024, 1440]) test(`${width}: privacy notice is co
   const normalize = (text: string | null) => text!.replace(/\s+/g, ' ').trim()
   expect(normalize(text)).toBe(normalize(expected))
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  // The page's scripts are its own (the shared head snippet and its modules: the theme storage chunk, then the page module); no third-party or measurement script.
-  expect(await page.locator('script[src]').evaluateAll((els) => els.map((e) => e.getAttribute('src')))).toEqual([expect.stringMatching(/^\/assets\/tema-tar-[\w-]+\.js$/), expect.stringMatching(/^\/assets\/jogi-[\w-]+\.js$/)])
+  // The page's scripts are its own (the page module of the legal pages; one dark brand, no theme module); no third-party or measurement script.
+  expect(await page.locator('script[src]').evaluateAll((els) => els.map((e) => e.getAttribute('src')))).toEqual([expect.stringMatching(/^\/assets\/jogi-[\w-]+\.js$/)])
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ottbenjamin.hu/adatkezeles/')
   await page.screenshot({ path: `tmp/privacy-review/privacy-${width}.png`, fullPage: true })
   await context.close()
 })
 
-test('privacy links work from the home page and the order footer', async ({ page }) => {
+test('privacy links work from the home page and the offer page footer', async ({ page }) => {
   await page.goto('/')
   await page.locator('footer').getByRole('link', { name: 'Adatkezelési tájékoztató' }).click()
   await expect(page).toHaveURL(/\/adatkezeles\/$/)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await page.getByRole('link', { name: 'Ott Benjámin, főoldal' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await page.goto('/megrendeles/')
+  await page.goto('/weboldal/')
   await page.locator('footer').getByRole('link', { name: 'Adatkezelési tájékoztató' }).click()
   await expect(page).toHaveURL(/\/adatkezeles\/$/)
 })

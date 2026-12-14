@@ -228,7 +228,7 @@ const distText = walk(dist, () => true)
     return buf.includes(0) ? '' : buf.toString('utf8')
   })
   .join('\n')
-if (/59[  ]000|59&nbsp;000/.test(distText)) errors.push('dist: must not contain „59 000”')
+if (/59(?:\s|&nbsp;)000/.test(distText)) errors.push('dist: must not contain „59 000”')
 if (distText.includes('alanyi adómentes')) errors.push('dist: must not contain „alanyi adómentes”')
 
 if (errors.length > 0) {

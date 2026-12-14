@@ -96,17 +96,17 @@ test.describe('motion', () => {
     await page.goto('/')
     const futo = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
     await expect.poll(futo).toBeGreaterThan(0)
-    await page.locator('[data-szunet]').click()
+    await page.locator('button[data-szunet]').click()
     await expect(page.locator('.muhely')).toHaveAttribute('data-szunet', 'be')
     await expect.poll(futo).toBe(0)
-    await page.locator('[data-szunet]').click()
+    await page.locator('button[data-szunet]').click()
     await expect.poll(futo).toBeGreaterThan(0)
     await mozgo.close()
 
     const csendes = await browser.newContext({ reducedMotion: 'reduce' })
     const p2 = await csendes.newPage()
     await p2.goto('/')
-    await expect(p2.locator('[data-szunet]')).toBeHidden()
+    await expect(p2.locator('button[data-szunet]')).toBeHidden()
     expect(await p2.evaluate(() => document.getAnimations().length)).toBe(0)
     await csendes.close()
   })
@@ -117,6 +117,19 @@ test.describe('redirects of the old addresses', () => {
     test(`${a.from} goes to ${a.to}`, async ({ page }) => {
       await page.goto(a.from)
       await expect(page).toHaveURL(a.to)
+    })
+  }
+})
+
+test.describe('narrow phones', () => {
+  // The longest words of the titles and the package names are wider than a 280 px screen: the grids keep their columns shrinkable (minmax(0, 1fr)) and the words break there.
+  for (const width of [280, 360]) {
+    test(`at ${width} px no page scrolls sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      for (const ut of ALL_PATHS) {
+        await page.goto(ut)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${ut} at ${width} px`).toBeLessThanOrEqual(0)
+      }
     })
   }
 })

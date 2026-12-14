@@ -10,6 +10,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--papir); color-scheme: dark; }
+/* In-page anchors scroll smoothly once the page has loaded (asztal/jogi.ts sets data-sima on <html> after the load): the jump to a shared link at load stays instant. */
+@media (prefers-reduced-motion: no-preference) { html[data-sima] { scroll-behavior: smooth; } }
 body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
 h1, p, ul { margin: 0; }
 ul[role="list"] { list-style: none; padding: 0; }
@@ -42,6 +44,8 @@ main:focus { outline: none; }
 .mf-kapcsolat { border: 1.5px solid var(--jel); padding: 9px 16px; border-radius: 999px; font-size: 15px; text-decoration: none; white-space: nowrap; }
 .mf-kapcsolat:hover { background: var(--jel); color: var(--jel-tinta); }
 .nyelv { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--tinta-halk); }
+/* each half is a 32 px tall target (WCAG 2.5.8 asks 24 px; the pair stands next to the Kapcsolat button) */
+.nyelv-masik, .nyelv-most { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 24px; }
 .nyelv-masik { text-decoration: none; }
 .nyelv-masik:hover { color: var(--tinta); }
 .nyelv-most { color: var(--tinta); }
@@ -96,6 +100,12 @@ h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 
   .mf-nav { display: none; }
   .mf-marka b { display: none; }
   .mf-kapcsolat { padding: 7px 13px; font-size: 14px; }
+}
+/* The narrowest phones (280-359 px): the mark, the Kapcsolat button and the language pair still fit one row. */
+@media (max-width: 359.98px) {
+  .mf { gap: 8px; padding: 0 10px; }
+  .nyelv { gap: 4px; }
+  .mf-kapcsolat { padding: 6px 10px; font-size: 13px; }
 }
 
 /* ---------- the drawing: strokes and fills by part (rajz.ts) ---------- */

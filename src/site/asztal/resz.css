@@ -13,11 +13,12 @@
 .resz > footer { flex: none; }
 
 /* ---------- the part's sentence and the close-up ---------- */
-.rh { display: grid; gap: 28px; align-items: center; padding: 28px 0 40px; }
+.rh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; padding: 28px 0 40px; }
 .vissza { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 26px; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); text-decoration: none; }
 .vissza:hover { color: var(--tinta); }
 .rh-kicker { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--resz); }
-.resz h1 { font-size: clamp(32px, 4.4vw, 60px); line-height: 1.04; margin: 12px 0 18px; max-width: 16ch; }
+/* A phone fits the longest word of a title on one line (about 11 em in the wide face: "kisvállalkozásoknak."); a narrower screen breaks it, with a hyphen where the browser knows Hungarian. */
+.resz h1 { font-size: clamp(22px, calc((100vw - 40px) / 11), 60px); line-height: 1.04; margin: 12px 0 18px; max-width: 16ch; overflow-wrap: break-word; hyphens: auto; }
 .rh-lead { color: var(--tinta-halk); font-size: 18px; line-height: 1.55; max-width: 46ch; }
 .rh-rajz { min-width: 0; }
 /* the close-up has no hard frame: its edges fade into the paper, as if the light fell only on the object */
@@ -31,7 +32,8 @@
 .rajz[data-fokusz="egyedi"] .r-kabel { opacity: 1; }
 .rajz[data-fokusz] .r-jel { display: none; }
 @media (min-width: 1000px) {
-  .rh { grid-template-columns: 5fr 7fr; gap: 48px; padding: 36px 0 56px; }
+  .rh { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; padding: 36px 0 56px; }
+  .resz h1 { font-size: clamp(32px, 3.6vw, 60px); }
 }
 
 /* ---------- section titles: a drawing's label with its leader line ---------- */
@@ -40,7 +42,7 @@
 .ajanlatok > h2::after, .munkak > h2::after { content: ""; flex: 1; height: 1px; background: var(--oldal); }
 
 /* ---------- an offer: one sheet ---------- */
-.aj { position: relative; display: grid; gap: 22px; margin: 0 0 18px; padding: 30px clamp(20px, 3vw, 36px); background: var(--lap); border: 1px solid var(--oldal); border-radius: 6px; }
+.aj { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; overflow-wrap: break-word; margin: 0 0 18px; padding: 30px clamp(20px, 3vw, 36px); background: var(--lap); border: 1px solid var(--oldal); border-radius: 6px; }
 .aj::before { content: ""; position: absolute; top: -1px; left: clamp(20px, 3vw, 36px); width: 56px; height: 2px; background: var(--resz-sav); }
 .aj h3 { font-stretch: 112%; font-weight: 700; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.12; letter-spacing: -.01em; margin: 6px 0 10px; }
 .aj h4 { font-weight: 700; font-size: 17px; margin: 0 0 4px; }
@@ -58,22 +60,24 @@
 .aj-link:hover { text-decoration-color: var(--tinta); }
 .aj .aj-garancia { margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--tinta-halk); }
 .aj-garancia a { color: var(--tinta-halk); text-underline-offset: 3px; }
-.aj-jobb { display: grid; gap: 14px; align-content: start; font-size: 16px; line-height: 1.6; }
+.aj-jobb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; font-size: 16px; line-height: 1.6; }
 .aj-hos { font-size: 19px; font-weight: 600; line-height: 1.35; }
 .aj-dij { font-weight: 600; }
-.aj-tenyek { display: grid; gap: 16px 28px; }
+.aj-tenyek { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 28px; }
 .aj dd { margin: 0; color: var(--tinta); }
-.aj-lista { list-style: none; padding: 0; display: grid; gap: 4px; }
+.aj-lista { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .aj-lista li { position: relative; padding-left: 18px; }
 .aj-lista li::before { content: "–"; position: absolute; left: 0; color: var(--tinta-halk); }
-.aj-al { padding-top: 14px; border-top: 1px solid var(--oldal); display: grid; gap: 8px; }
-.aj-utana { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--oldal); }
-.aj-utana-ar { white-space: nowrap; color: var(--tinta-halk); font-family: "Martian Mono", ui-monospace, monospace; font-size: 13px; }
+.aj-al { padding-top: 14px; border-top: 1px solid var(--oldal); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.aj-utana { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 14px; border-top: 1px solid var(--oldal); }
+.aj-utana-ar { display: block; color: var(--tinta-halk); font-family: "Martian Mono", ui-monospace, monospace; font-size: 13px; }
 .aj-mondat { color: var(--tinta-halk); font-size: 14px; }
 .nb { white-space: nowrap; }
+/* below 360 px a package name may break: the sheet is narrower than its longest name */
+@media (max-width: 359.98px) { .nb { white-space: normal; } }
 @media (min-width: 900px) {
-  .aj { grid-template-columns: minmax(250px, 4fr) 7fr; gap: 48px; padding: 36px clamp(24px, 3vw, 40px); }
-  .aj-tenyek { grid-template-columns: 1fr 1fr; }
+  .aj { grid-template-columns: minmax(250px, 4fr) minmax(0, 7fr); gap: 48px; padding: 36px clamp(24px, 3vw, 40px); }
+  .aj-tenyek { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .aj-tenyek > div:first-child { grid-column: 1 / -1; }
 }
 

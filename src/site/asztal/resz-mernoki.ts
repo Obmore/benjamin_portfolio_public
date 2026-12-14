@@ -4,7 +4,8 @@
 import meresUrl from '../meres-futtat.ts?worker&url&mernoki'
 
 try {
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
+  if (document.querySelector('[data-esemeny]') || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
     const s = document.createElement('script')
     s.type = 'module'
     s.src = meresUrl

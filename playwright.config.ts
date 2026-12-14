@@ -20,7 +20,7 @@ export default defineConfig({
   webServer: {
     // vite preview only serves an existing build; dist/ is not committed, so a clean checkout needs one.
     command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}/megrendeles/`,
+    url: `http://127.0.0.1:${PORT}/weboldal/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

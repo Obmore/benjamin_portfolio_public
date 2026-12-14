@@ -13,7 +13,7 @@ function hashCel(): { id: string; cel: HTMLElement | null } {
 // (Chromium keeps it with scroll anchoring in most cases; WebKit has none, so the drift stays). Once the page, its scrolling and its fonts are in, re-align it a single time.
 // The home page does not call this (main.ts): its chunk relayouts and plays its own load after the fonts. Not on reload or back/forward:
 // the browser restores the old scroll offset there, which the visitor expects to keep.
-// The page-load jump to a fragment is instant (keret.css: smooth scrolling only under html[data-sima], set after the load), so it is over before the font swap
+// The page-load jump to a fragment is instant (asztal/muhely.css: smooth scrolling only under html[data-sima], set after the load by asztal/jogi.ts), so it is over before the font swap
 // and the target is aligned when this script starts (the first sighting below). The settling logic (scrollend or quiet frames, the sightings during it) covers a
 // browser whose own fragment scroll is still running at the load event.
 // keret.ts starts it through horgony-futtat.ts (a classic script bundled on its own, added only when there is a hash): a behaviour module shared by page entries gets no script tag of its own.
@@ -63,7 +63,7 @@ export async function horgonyUtanBetoltes(): Promise<void> {
     sight()
   }
   window.addEventListener('scroll', onScroll, { passive: true, signal })
-  // The page-load jump is instant (keret.css: smooth scrolling only under `html[data-sima]`, set after the load) and can be over before this script starts, so no scroll event is
+  // The page-load jump is instant (asztal/muhely.css: smooth scrolling only under `html[data-sima]`, set after the load) and can be over before this script starts, so no scroll event is
   // left to see the aligned target: a target that is aligned now is the first sighting.
   sight()
   window.addEventListener('scrollend', () => { inflight = false }, { signal })
