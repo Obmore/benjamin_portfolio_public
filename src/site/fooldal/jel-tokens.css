@@ -22,6 +22,12 @@
 @property --jel-tinta { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --kezel { syntax: '<color>'; inherits: true; initial-value: #888888; }
 @property --be { syntax: '<color>'; inherits: true; initial-value: #888888; }
+@property --cian { syntax: '<color>'; inherits: true; initial-value: #888888; }
+@property --cian-forro { syntax: '<color>'; inherits: true; initial-value: #888888; }
+/* "Éjszakai műhely" (owner decision 2026-12-14, DESIGN.md section 3): the one brand of the new site. The site's pages are always the Aranypor night (the head snippet sets
+   data-tema="sotet" and data-paletta="aranypor" on them, src/site/jel-fej.ts); the cyan pen marks the engineering part, gold the web part. The other palettes and the light
+   sets stay only for the demos until the rebuild removes them. */
+:root{--cian:#6FD3E8;--cian-forro:#BDEFF8;}
 /* Aranypor (the default) */
 :root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--papir:#F5F0E5;--papir-2:#ECE5D6;--lap:#FBF8F0;--oldal:#DCD2BC;--tinta:#1D170E;--tinta-halk:#5A5140;--jel:#A06A00;--jel-forro:#B5790A;--jel-szoveg:#865903;--jel-tinta:#FFFFFF;--kezel:#1D4FA8;--be:#0B7A5A;--grain:var(--grain-l);--gblend:multiply;}
 :root[data-tema="sotet"],:root [data-tema="sotet"]{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-szoveg:#F2B84B;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}
