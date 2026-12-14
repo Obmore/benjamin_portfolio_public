@@ -28,5 +28,11 @@ declare module '*?worker&url&cra' {
   export default src
 }
 
+// The 3D workbench's module URL (vite.config.ts, `vilagUrl()`): /vilag/vilag-<hash>.js in a build, the source file on the dev server.
+declare module 'virtual:vilag-url' {
+  const src: string
+  export default src
+}
+
 // The live build (ELES_BUILD=1) as a constant of the build (vite.config.ts, `define`, in the build and in the embedded render server); src/site/utvonal.ts reads it.
 declare const __ELES__: boolean | undefined

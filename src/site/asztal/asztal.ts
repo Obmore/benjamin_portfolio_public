@@ -4,6 +4,8 @@
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
+// The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
+import vilagUrl from 'virtual:vilag-url'
 
 const lap = document.querySelector<HTMLElement>('.muhely')
 const gomb = document.querySelector<HTMLButtonElement>('[data-szunet]')
@@ -37,3 +39,76 @@ try {
 } catch {
   /* no analytics: the page works the same */
 }
+
+// ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
+// Only on the two-column sheet (>= 1100 px), with WebGL2, and not on a saving or slow connection. The SVG drawing is the page until the scene has drawn
+// its first frame; then the scene fades in over it. Anything that fails, or a scene that is not ready within 20 s, leaves the drawing as it is.
+type Resz = 'weboldal' | 'mernoki' | 'egyedi'
+interface Kapcsolat {
+  saveData?: boolean
+  effectiveType?: string
+}
+const tarolo = document.querySelector<HTMLElement>('[data-jelenet3d]')
+const keret = tarolo?.closest<HTMLElement>('.rajz-keret')
+const szeles = matchMedia('(min-width: 1100px)')
+
+function kapu(): boolean {
+  const k = (navigator as Navigator & { connection?: Kapcsolat }).connection
+  if (k?.saveData || (k?.effectiveType && /(^|-)2g$/.test(k.effectiveType))) return false
+  try {
+    return !!document.createElement('canvas').getContext('webgl2')
+  } catch {
+    return false
+  }
+}
+
+async function vilagIndit() {
+  if (!tarolo || !keret || !szeles.matches || !kapu()) return
+  const stilus = getComputedStyle(document.documentElement)
+  const toll = (nev: string) => stilus.getPropertyValue(nev).trim()
+  const szam = (resz: Resz) => Number(keret.querySelector(`[data-ballon="${resz}"] text`)?.textContent ?? '0')
+  const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
+  const elakadt = new Promise<null>((ok) => setTimeout(() => ok(null), 20000))
+  const modul = (await import(/* @vite-ignore */ vilagUrl)) as typeof import('../../vilag/index')
+  const vilag = await Promise.race([
+    modul.inditas({
+      tarolo,
+      modell: '/vilag/asztal.glb',
+      tollak: {
+        papir: toll('--papir'),
+        tinta: toll('--tinta'),
+        halvany: toll('--rajz-cimke'),
+        sraff: toll('--rajz-sraff'),
+        arany: toll('--jel'),
+        aranyForro: toll('--jel-forro'),
+        cian: toll('--cian'),
+      },
+      ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki'), egyedi: szam('egyedi') },
+      mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be',
+      valaszt: (resz) => {
+        const a = sorok.find((x) => x.dataset.resz === resz)
+        if (a) location.href = a.href
+      },
+    }),
+    elakadt,
+  ])
+  if (!vilag) return
+  keret.classList.add('van-3d')
+  for (const a of sorok) {
+    const resz = a.dataset.resz as Resz
+    a.addEventListener('pointerenter', () => vilag.jelol(resz))
+    a.addEventListener('pointerleave', () => vilag.jelol(''))
+    a.addEventListener('focus', () => vilag.jelol(resz))
+    a.addEventListener('blur', () => vilag.jelol(''))
+  }
+  ;(window as unknown as { __vilag?: unknown }).__vilag = vilag
+}
+
+function inditKesobb() {
+  const ri = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback
+  const futtat = () => void vilagIndit().catch(() => undefined)
+  if (ri) ri(futtat, { timeout: 1500 })
+  else setTimeout(futtat, 300)
+}
+if (document.readyState === 'complete') inditKesobb()
+else addEventListener('load', inditKesobb, { once: true })

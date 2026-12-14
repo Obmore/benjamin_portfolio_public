@@ -15,6 +15,7 @@ What the site ships or copies from elsewhere, with its source and licence. The t
 
 | Item | Version | Licence | Where |
 | --- | --- | --- | --- |
+| three.js | 0.187.0 | MIT. Copyright © 2010-2026 three.js authors | the home page's 3D workbench (`src/vilag/`, built as `dist/vilag/vilag-<hash>.js`, loaded only on wide screens with WebGL2) |
 | Zdog | 1.1.3 | MIT | the Rollin dock scene (`src/rollin/scene.ts`, started by `src/rollin/rollin-futtat.ts`) on /munkaim/ |
 
 ## Pictures of other people's work

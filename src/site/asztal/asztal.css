@@ -47,7 +47,13 @@
   .hos { grid-column: 1; grid-row: 1; padding-top: 26px; }
   .tetelek { grid-column: 1; grid-row: 2; align-self: start; margin-top: 34px; }
   .rajz-keret { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-self: end; width: 100%; max-width: 880px; margin: -30px -10px 0 0; }
-  .jelenet3d { display: block; position: absolute; inset: 0; }
+  .jelenet3d { display: block; position: absolute; inset: 0; pointer-events: none; }
+  /* the 3D scene (src/vilag/index.ts): once its first frame is drawn, it takes the drawing's place; the dimension line of the sheet stays */
+  .van-3d .jelenet3d { pointer-events: auto; }
+  .jelenet3d-vaszon { display: block; width: 100%; height: 100%; opacity: 0; }
+  .jelenet3d-ballonok { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; }
+  .van-3d .jelenet3d-vaszon, .van-3d .jelenet3d-ballonok { opacity: 1; }
+  .van-3d .rajz > :not(.r-meret):not(defs):not(style) { visibility: hidden; }
 }
 
 /* ---------- the flowing page, under 1100 px (tablet, phone) ---------- */
@@ -86,4 +92,9 @@
     76%, 100% { offset-distance: 100%; opacity: 0; }
   }
   .ajto a .cimke { transition: translate .15s ease; }
+}
+
+/* the drawing gives way to the 3D scene with a short cross-fade, only where motion is allowed */
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity .6s ease; }
 }
