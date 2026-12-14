@@ -190,12 +190,9 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
           <button type="button" className="szunet" aria-pressed="false" aria-label={S.nev} data-szunet="">
             <Kapcsolo />
             <span className="szunet-felirat">{S.felirat}</span>
-            <code className="szunet-be" aria-hidden="true">
-              {S.be}
-            </code>
-            <code className="szunet-ki" aria-hidden="true">
-              {S.szunet}
-            </code>
+            {/* the state's code is drawn by CSS from data-kod: the button's name stays "Mozgás: szünet" and its state is aria-pressed, so no visible text may be missing from the name */}
+            <code className="szunet-be" aria-hidden="true" data-kod={S.be} />
+            <code className="szunet-ki" aria-hidden="true" data-kod={S.szunet} />
           </button>
         </div>
       )}

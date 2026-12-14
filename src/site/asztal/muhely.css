@@ -216,6 +216,7 @@ h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 
 /* The motion control (WCAG 2.2.2): a toggle button with the schematic switch; closed (gold segment) "BE" while the signal moves, open (the lever up) "SZÜNET" when pressed. */
 .szunet { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--tinta-halk); font-family: var(--font-sans); font-size: 14px; cursor: pointer; }
 .szunet:hover { color: var(--tinta); }
+.szunet code[data-kod]::before { content: attr(data-kod); }
 .szunet code { font-size: 10px; letter-spacing: .04em; color: var(--tinta); }
 .kapcsolo { flex: none; }
 .kapcsolo-vezetek { stroke: var(--tinta-halk); stroke-width: 1.4; }
