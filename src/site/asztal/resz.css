@@ -14,9 +14,10 @@
 
 /* ---------- the part's sentence and the close-up ---------- */
 .rh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; padding: 28px 0 40px; }
-.vissza { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 26px; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); text-decoration: none; }
+/* Fixed line boxes in the mono face: a block-level flex has no strut, so the late web font cannot move the title (CLS). */
+.vissza { display: flex; width: fit-content; line-height: 16px; gap: 8px; align-items: center; margin-bottom: 26px; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); text-decoration: none; }
 .vissza:hover { color: var(--tinta); }
-.rh-kicker { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--resz); }
+.rh-kicker { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--resz); }
 /* A phone fits the longest word of a title on one line (about 11 em in the wide face: "kisvállalkozásoknak."); a narrower screen breaks it, with a hyphen where the browser knows Hungarian. */
 .resz h1 { font-size: clamp(22px, calc((100vw - 40px) / 11), 60px); line-height: 1.04; margin: 12px 0 18px; max-width: 16ch; overflow-wrap: break-word; hyphens: auto; }
 .rh-lead { color: var(--tinta-halk); font-size: 18px; line-height: 1.55; max-width: 46ch; }

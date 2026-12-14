@@ -6,7 +6,7 @@
 @import "./muhely.css";
 
 /* ---------- the first screen: the sentence ---------- */
-.hos-kicker { font-size: 12px; color: var(--jel); }
+.hos-kicker { font-size: 12px; line-height: 1.4; color: var(--jel); }
 .hos h1 span { display: block; }
 .hos-lead { color: var(--tinta-halk); line-height: 1.5; }
 
