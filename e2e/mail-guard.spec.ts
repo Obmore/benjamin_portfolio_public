@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 
 type Guarded = { __mailGuard?: boolean; __seen?: boolean[] }
 
-const PAGE = '/megrendeles/'
+const PAGE = '/kapcsolat/'
 const ANCHOR = '<a id="m" href="mailto:nobody@example.invalid"><span id="inner">write</span></a>'
 
 test('the default page carries the mail guard', async ({ page }) => {
@@ -78,7 +78,7 @@ test('a link that is not a mailto link is left alone by the guard', async ({ pag
 test('a context without JavaScript is announced, not guarded (it logs a warning and only reads static pages)', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
-  await page.goto('/')
+  await page.goto('/kapcsolat/')
   expect(await page.locator('a[href^="mailto:"]').count()).toBeGreaterThan(0) // present, never clicked
   await context.close()
 })

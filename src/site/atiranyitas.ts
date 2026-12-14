@@ -71,11 +71,11 @@ export function atiranyitasHibak(lista: readonly Atiranyitas[]): string[] {
 export function atiranyitasOldal(a: Atiranyitas, ertekek: PalettaErtekek): string {
   const [ut] = szetvalaszt(a.to)
   return `<!doctype html>
-<html lang="hu">
+<html lang="${a.nyelv ?? 'hu'}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <meta name="robots" content="noindex" />
     <meta http-equiv="refresh" content="0; url=${atiranyitasHtml(a.to)}" />
     <link rel="canonical" href="${ATIRANYITAS_HELYE}${atiranyitasHtml(ut)}" />
@@ -88,7 +88,7 @@ export function atiranyitasOldal(a: Atiranyitas, ertekek: PalettaErtekek): strin
     </script>
   </head>
   <body>
-    <p><a href="${atiranyitasHtml(a.to)}">${atiranyitasHtml(a.link)}</a></p>
+    <p><a href="${atiranyitasHtml(a.to)}"${a.nyelv === 'en' && !a.to.startsWith('/en/') ? ' hreflang="hu"' : ''}>${atiranyitasHtml(a.link)}</a></p>
   </body>
 </html>
 `

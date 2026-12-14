@@ -76,7 +76,7 @@ test('the real index.html preloads resolve to files in public/ and are all count
 })
 
 test('every page template preloads the same two Archivo files, so no page draws ő or ű in the fallback font (the legal pages too)', () => {
-  for (const file of ['index.html', 'megrendeles/index.html', 'munkaim/index.html', 'impresszum/index.html', 'adatkezeles/index.html', 'aszf/index.html', 'en/imprint/index.html']) {
+  for (const file of ['index.html', 'weboldal/index.html', 'mernoki/index.html', 'egyedi/index.html', 'kapcsolat/index.html', 'impresszum/index.html', 'adatkezeles/index.html', 'aszf/index.html', 'en/imprint/index.html']) {
     assert.deepEqual(preloadedFonts(read(file)), ['/fonts/archivo-latin.woff2', '/fonts/archivo-latin-ext.woff2'], file)
   }
 })
@@ -147,7 +147,7 @@ test('build-fonts.mjs hard-fails on a missing Hungarian letter and ships only Ar
 })
 
 test('no site stylesheet or template refers to DM Sans or JetBrains Mono any more', () => {
-  for (const file of ['src/site/fonts.css', 'src/site/jogi.css', 'src/site/keret.css', 'index.html']) {
+  for (const file of ['src/site/fonts.css', 'src/site/asztal/muhely.css', 'src/site/asztal/jogi.css', 'index.html']) {
     assert.doesNotMatch(read(file), /DM Sans|JetBrains|dm-sans|jetbrains/, file)
   }
 })

@@ -78,12 +78,12 @@ forPalettes((palette) => {
   }
 })
 
-// The text selection (src/site/keret.css): the signal pen at N % over the page, the ink as its text colour. The share N is read from the rule, so changing it re-runs this test with the new value;
+// The text selection (src/site/asztal/muhely.css): the signal pen at N % over the page, the ink as its text colour. The share N is read from the rule, so changing it re-runs this test with the new value;
 // the pen is composited over the paper and over the light sheet (a panel), in sRGB as the browser mixes it.
-const keretForras = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
+const keretForras = fs.readFileSync(path.join(root, 'src/site/asztal/muhely.css'), 'utf8')
 const selectionRule = /::selection\s*\{\s*background:\s*color-mix\(in srgb,\s*var\(--jel\)\s*(\d+)%,\s*transparent\);\s*color:\s*var\(--tinta\);\s*\}/.exec(keretForras)
 test('the selection rule is the signal pen over transparent under the ink, from tokens only', () => {
-  assert.ok(selectionRule, 'keret.css has the ::selection rule in this exact form')
+  assert.ok(selectionRule, 'muhely.css has the ::selection rule in this exact form')
   const share = Number(selectionRule[1])
   assert.ok(share >= 20 && share <= 60, `${share} % is a tint, not a fill`)
 })
@@ -190,133 +190,13 @@ forPalettes((palette) => {
   })
 })
 
-// S11 (Rétegek): the depth face of a sheet n levels behind the front is color-mix(in oklab, --lap (100% - n * step), target): the target is --papir in the dark theme (30 % a level) and --tinta in the light (9 %), declared in
-// src/site/retegek/retegek.css. --tinta-halk reads on both faces (n = 1, 2) in both themes at 4.5 or more.
-const retegekCss = fs.readFileSync(path.join(root, 'src/site/retegek/retegek.css'), 'utf8')
-const srgb = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const unsrgb = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)
-const toOklab = (hex) => {
-  const [r, g, b] = [0, 1, 2].map((i) => srgb(parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255))
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
-}
-const fromOklab = ([L, a, b]) => {
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
-  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
-  const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
-  return '#' + rgb.map((c) => Math.round(Math.min(1, Math.max(0, unsrgb(c))) * 255).toString(16).padStart(2, '0')).join('')
-}
-const mixOklab = (a, b, pa) => { const A = toOklab(a), B = toOklab(b); return fromOklab(A.map((v, i) => v * pa + B[i] * (1 - pa))) }
-const DEPTH = { light: { target: 'tinta', step: 0.09 }, dark: { target: 'papir', step: 0.3 } }
-test('S11: the depth mix declared in retegek.css is the ruled one (dark: --papir, 30 %; light: --tinta, 9 %)', () => {
-  assert.match(retegekCss, /:root \{[^}]*--mixt: var\(--tinta\); --mixp: 9%;/)
-  assert.match(retegekCss, /:root\[data-tema="sotet"\] \{ --mixt: var\(--papir\); --mixp: 30%; \}/)
-  assert.match(retegekCss, /color-mix\(in oklab, var\(--lap\) calc\(100% - var\(--n\) \* var\(--mixp\)\), var\(--mixt\)\)/)
-})
-forPalettes((palette) => {
-  for (const theme of ['light', 'dark']) {
-    for (const n of [1, 2]) {
-      test(`S11 (${palette}, ${theme}): --tinta-halk on the depth face of level ${n} is at least 4.5`, () => {
-        const face = mixOklab(jelToken(theme, 'lap', palette), jelToken(theme, DEPTH[theme].target, palette), 1 - n * DEPTH[theme].step)
-        const ratio = contrast(jelToken(theme, 'tinta-halk', palette), face)
-        assert.ok(ratio >= 4.5, `${face}: ${ratio.toFixed(2)}`)
-      })
-    }
-  }
-})
-
-// The subpages' ground (src/site/aloldal/aloldal.css, concept B 2026-12-07; it replaced the /munkaim/ halo of UI PR 1): the signal pen's glow over the paper, with the bokeh discs of
-// the same sheet on top. Text stands anywhere on it, so the soft ink, the ink, the link blue and the accent word (the pen as large type, 3:1) are held on the strongest face: the glow
-// at its full strength over the darker paper of the two, with the densest disc stacked on it, in both themes of every palette.
-const munkaimCss = fs.readFileSync(path.join(root, 'src/site/munkaim.css'), 'utf8')
-const aloldalCss = fs.readFileSync(path.join(root, 'src/site/aloldal/aloldal.css'), 'utf8')
-const talajSzam = (rule, name) => {
-  const m = new RegExp(`${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{[^}]*--${name}: ([.\\d]+)%?;`).exec(aloldalCss)
-  assert.ok(m, `${rule} sets --${name} in aloldal.css`)
-  return Number(m[1])
-}
-const talaj = Object.fromEntries(['light', 'dark'].map((theme) => {
-  const rule = theme === 'light' ? ':root' : ':root[data-tema="sotet"]'
-  return [theme, { izzas: talajSzam(rule, 'vk-izzas') / 100, boke: talajSzam(rule, 'vk-boke') }]
-}))
-const over = (fg, bg, alpha) => '#' + [0, 1, 2].map((i) => Math.round(parseInt(fg.slice(1 + i * 2, 3 + i * 2), 16) * alpha + parseInt(bg.slice(1 + i * 2, 3 + i * 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('')
-test('ground: the glow is drawn from the theme number, the system dark rule repeats the stored dark choice, and the bokeh discs are at most 14 %', () => {
-  assert.match(aloldalCss, /color-mix\(in srgb, var\(--jel\) var\(--vk-izzas\), transparent\)/)
-  for (const name of ['vk-izzas', 'vk-boke']) assert.equal(talajSzam(':root:not([data-tema])', name), talajSzam(':root[data-tema="sotet"]', name), name)
-  // every disc of the ground's ::after (both lists: the wide and the upright screen), the pen's share of each
-  const discs = [...aloldalCss.matchAll(/\.al-talaj::after \{[^}]*\}/g)].flatMap((m) => [...m[0].matchAll(/radial-gradient\(circle [^,]+, color-mix\(in srgb, var\(--jel\) ([.\d]+)%, transparent\)/g)].map((d) => Number(d[1])))
-  assert.ok(discs.length >= 10, `the discs are found (${discs.length})`)
-  assert.ok(Math.max(...discs) <= 14, `max ${Math.max(...discs)} %`)
-})
-forPalettes((palette) => {
-  for (const theme of ['light', 'dark']) {
-    for (const [label, fg, min] of [['soft ink', 'tinta-halk', 4.5], ['ink', 'tinta', 4.5], ['link blue', 'kezel', 4.5], ['the signal pen (the accent word, large type)', 'jel', 3]]) {
-      test(`ground (${palette}, ${theme}): ${label} on the strongest face of the ground is at least ${min}`, () => {
-        const jel = jelToken(theme, 'jel', palette)
-        const face = over(jel, over(jel, jelToken(theme, 'papir-2', palette), talaj[theme].izzas), 0.14 * talaj[theme].boke)
-        const ratio = contrast(jelToken(theme, fg, palette), face)
-        assert.ok(ratio >= min, `${face}: ${ratio.toFixed(2)}`)
-      })
-    }
-  }
-})
-test('UI 1: the solid link pill is the sheet colour on the blue pen (the same pair as link blue on the sheet), in both themes of every palette', () => {
-  forPalettes((palette) => { for (const theme of ['light', 'dark']) assert.ok(contrast(jelToken(theme, 'lap', palette), jelToken(theme, 'kezel', palette)) >= 4.5, `${palette} ${theme}`) })
-  assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
-})
-
-test('the signal pen as small text: the opening\'s kicker, the stops\' numbers and the bar\'s menu hover use --jel-szoveg (--jel is held at 3:1, for pens and large type), and in a dark theme the two are the same colour', () => {
-  const css = (file) => fs.readFileSync(path.join(root, file), 'utf8')
-  const rule = (file, selector) => {
-    const text = css(file)
-    const start = text.indexOf(selector)
-    assert.ok(start >= 0, `${selector} is in ${file}`)
-    return text.slice(start, text.indexOf('}', start))
-  }
-  assert.match(rule('src/site/fooldal/vilag-elrendezes.css', ':root.vilag-var #nyitas .kick {'), /color: var\(--jel-szoveg\);/)
-  assert.match(rule('src/site/fooldal/megallok.css', "content: '0' counter(terulet) / '';"), /color: var\(--jel-szoveg\);/)
-  assert.match(rule('src/site/vilag-fooldal/vilag-fooldal.css', "content: '0' counter(bemutato) / '';"), /color: var\(--jel-szoveg\);/)
-  assert.match(css('src/site/vilag-sav/sav.css'), /\.vsav-menu nav a:hover, \.vsav-menu nav a:focus-visible \{ color: var\(--jel-szoveg\); \}/)
-  forPalettes((palette) => {
-    assert.equal(jelToken('dark', 'jel-szoveg', palette), jelToken('dark', 'jel', palette), `${palette} dark`)
-    assert.notEqual(jelToken('light', 'jel-szoveg', palette), jelToken('light', 'jel', palette), `${palette} light: a further step than the pen`)
-  })
-})
-
-test('the demo card\'s call to action is the signal pen with its own ink (--jel-tinta on --jel, in the contrast pairs above) and keeps the blue pill rule for a link to a page of this site', () => {
-  const cardsCss = fs.readFileSync(path.join(root, 'src/site/elemek/bemutato-kartyak.css'), 'utf8')
-  assert.match(cardsCss, /\.bk-akciok \.mb-cta-teli \{ background: var\(--jel\); border-color: var\(--jel\); color: var\(--jel-tinta\); \}/)
-  assert.match(munkaimCss, /\.mb-cta-teli \{ background: var\(--kezel\); color: var\(--lap\); \}/)
-})
-
-// The "Téma" key and the menu's rows (src/site/keret.css, src/site/tema-menu.css) take the hover face color-mix(in oklch, --kezel 12%, --lap). Their label (--tinta) reads on it at 4.5 or more, in both
-// themes of every palette; the legends (--tinta-halk) stand on the plain sheet. The oklab mix stands in for the oklch one: both mix the lightness linearly, which is what the contrast follows (the
-// hue path differs, the luminance by well under a step).
-const keretCss = fs.readFileSync(path.join(root, 'src/site/keret.css'), 'utf8')
-const menuCss = fs.readFileSync(path.join(root, 'src/site/tema-menu.css'), 'utf8')
-test('menu: the key and the rows declare the ruled hover face (--kezel 12 % into --lap)', () => {
-  assert.ok(keretCss.includes('.szkey:hover, .tkey:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }'))
-  assert.ok(menuCss.includes('.tmenu-o:hover { background: color-mix(in oklch, var(--kezel) 12%, var(--lap)); }'))
-})
-forPalettes((palette) => {
-  for (const theme of ['light', 'dark']) {
-    test(`menu (${palette}, ${theme}): --tinta on the hover face is at least 4.5, and the legend's --tinta-halk on the sheet`, () => {
-      const face = mixOklab(jelToken(theme, 'kezel', palette), jelToken(theme, 'lap', palette), 0.12)
-      assert.ok(contrast(jelToken(theme, 'tinta', palette), face) >= 4.5, `${face}: ${contrast(jelToken(theme, 'tinta', palette), face).toFixed(2)}`)
-      assert.ok(contrast(jelToken(theme, 'tinta-halk', palette), jelToken(theme, 'lap', palette)) >= 4.5)
-    })
-  }
-})
-
-// The scrollbars (src/site/keret.css, owner pick 2026-12-09, "B Jelvonal"): the thumb is the soft ink (--tinta-halk, a UI part: read at 4.5 against the page and the sheet), the track clear, and where the parts are drawn the held thumb
+// The scrollbars (src/site/asztal/muhely.css, owner pick 2026-12-09, "B Jelvonal"): the thumb is the soft ink (--tinta-halk, a UI part: read at 4.5 against the page and the sheet), the track clear, and where the parts are drawn the held thumb
 // is the signal pen (--jel, 3:1 on the page and the sheet: JEL_PAIRS above). The standard `scrollbar-color` is the bar of every browser; the ::-webkit-scrollbar parts are drawn only where the head snippet has measured a classic bar of the
 // browser's own (html[data-sav], src/site/jel-fej.ts) and only at that measured width (var(--sav)), so no size of a bar, and so no width of the page, ever changes (a 12 px part bar had moved the WebKit specs at 430, 727 and 1180 px).
 // The rules are read here, so the colours cannot move to a token this file does not hold to its ratio, and no other size creeps in.
 test('scrollbars: the thumb is --tinta-halk on a clear track, from tokens only, and the bar keeps its size', () => {
-  assert.match(keretCss, /:root:has\(\.jel-oldal\) \{ scrollbar-color: var\(--tinta-halk\) transparent; \}/)
+  const keretCss = keretForras
+  assert.match(keretCss, /:root:has\(\.muhely-oldal\) \{ scrollbar-color: var\(--tinta-halk\) transparent; \}/)
   const rules = keretCss.replace(/\/\*[\s\S]*?\*\//g, '')
   assert.ok(!/scrollbar-(width|gutter)/.test(rules), 'no scrollbar-width or scrollbar-gutter (the bar\'s size, and so the page\'s width, stays the browser\'s)')
   // every ::-webkit-scrollbar part sits in the one gated block, under the measured classic bar, in forced colours not at all
@@ -334,7 +214,7 @@ test('scrollbars: the thumb is --tinta-halk on a clear track, from tokens only, 
   const szabalyok = [...blokk.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }))
   assert.ok(szabalyok.length > 0)
   for (const { sel, body } of szabalyok) {
-    for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^(?:html\[data-sav\]|:where\(html\[data-sav\], html\[data-sav\] \.jel-oldal \*\))/, `under the measured bar only: ${s.trim()}`)
+    for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^(?:html\[data-sav\]|:where\(html\[data-sav\], html\[data-sav\] \.muhely-oldal \*\))/, `under the measured bar only: ${s.trim()}`)
     for (const [, prop, ertek] of body.matchAll(/(?:^|;)\s*((?:min-|max-)?(?:width|height))\s*:\s*([^;]+)/g)) {
       if (prop === 'width' || prop === 'height') assert.equal(ertek.trim(), 'var(--sav)', `${sel}: the part's ${prop} is the measured width of the browser's own bar`)
     }

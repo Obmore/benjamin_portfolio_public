@@ -80,24 +80,24 @@ test.describe('/cra-elozures/', () => {
     await expect(masik).toHaveAttribute('href', '/en/')
     await expect(masik).toHaveAttribute('data-nyelv-fooldal', '')
     expect((await request.get('/en/cra-elozures/')).status()).toBe(404)
-    for (const url of ['/en/', '/en/works/', '/en/packages/', '/en/imprint/']) {
+    for (const url of ['/en/', '/en/website/', '/en/engineering/', '/en/custom/', '/en/contact/', '/en/imprint/']) {
       await page.goto(url)
       await expect(page.locator('a[href="/cra-elozures/"]'), url).toHaveCount(0)
       await expect(page.locator('[data-csak-hu]'), url).toHaveCount(0)
     }
   })
 
-  test('the entry links: the footer of every Hungarian page and the packages page lead here; on this page the footer entry is plain text', async ({ page }) => {
-    for (const url of ['/', '/megrendeles/', '/munkaim/', '/impresszum/', '/aszf/', '/adatkezeles/']) {
+  test('the entry links: the footer of every Hungarian page and the engineering page lead here; on this page the footer entry is plain text', async ({ page }) => {
+    for (const url of ['/', '/weboldal/', '/mernoki/', '/egyedi/', '/kapcsolat/', '/impresszum/', '/aszf/', '/adatkezeles/']) {
       await page.goto(url)
       await expect(page.locator('footer a[href="/cra-elozures/"]'), url).toHaveCount(1)
     }
-    await page.goto('/megrendeles/')
+    await page.goto('/mernoki/')
     await expect(page.locator('main a[href="/cra-elozures/"]')).toHaveCount(1)
     await goto(page)
     await expect(page.locator('footer a[href="/cra-elozures/"]')).toHaveCount(0)
     await expect(page.locator('footer [aria-current="page"]')).toHaveCount(1)
-    await page.goto('/megrendeles/')
+    await page.goto('/mernoki/')
     await page.locator('footer a[href="/cra-elozures/"]').click()
     await expect(page).toHaveURL(new RegExp(`${PATH}$`))
   })

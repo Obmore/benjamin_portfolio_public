@@ -1,12 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ATIRANYITASOK } from '../src/content/atiranyitasok.ts'
+import { atiranyitasokEpitesre } from '../src/content/atiranyitasok.ts'
 import { atiranyitasHtml, atiranyitasVisszaesesiSzkript, csereKifejezes } from '../src/site/atiranyitas.ts'
 import { VART_MODULOK, ellenorizChunkok, ellenorizModulSzkriptek, ellenorizNyelviModulok } from './lib/modul-szkriptek.mjs'
 import { PAROK, angolElo } from '../src/content/en/nyelvek.ts'
 import { OLDALAK, oldalElo } from '../src/content/oldalak.ts'
 import { walk } from './lib/walk.mjs'
+
+// The redirect list as this build wrote it (the old English addresses fall back to / while the English home page is not live: atiranyitasokEpitesre).
+const ATIRANYITASOK = atiranyitasokEpitesre(angolElo('fooldal', process.env.ELES_BUILD === '1'))
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -38,7 +41,7 @@ const notFound = read(notFoundPath)
 
 // One generated stub per entry of src/content/atiranyitasok.ts, and no other stub (every built page that refreshes is on the list).
 if (!fs.existsSync(dist)) errors.push('dist/ is missing. Run npm run build first.')
-for (const { from, to, cim, link } of ATIRANYITASOK) {
+for (const { from, to, cim, link, nyelv } of ATIRANYITASOK) {
   const label = `redirect ${from}`
   const stub = read(path.join(dist, from.slice(1), 'index.html'))
   const [target] = to.split('#')
@@ -49,7 +52,9 @@ for (const { from, to, cim, link } of ATIRANYITASOK) {
   mustInclude(label, stub, `<link rel="canonical" href="https://ottbenjamin.hu${atiranyitasHtml(target)}" />`)
   mustInclude(label, stub, `location.replace(${csereKifejezes(to)})`)
   mustInclude(label, stub, `<title>${atiranyitasHtml(cim)}</title>`)
-  mustInclude(label, stub, `<a href="${atiranyitasHtml(to)}">${atiranyitasHtml(link)}</a>`)
+  // An English stub that leads to a Hungarian page says so (hreflang="hu"), as every link that leaves the language does (check:nyelv).
+  const kilep = nyelv === 'en' && !to.startsWith('/en/') ? ' hreflang="hu"' : ''
+  mustInclude(label, stub, `<a href="${atiranyitasHtml(to)}"${kilep}>${atiranyitasHtml(link)}</a>`)
   mustInclude(label, stub, 'data-jel-fej')
   if (count(stub, /rel="canonical"/g) !== 1) errors.push(`${label}: canonical must appear exactly once`)
   if (count(stub, /<form\b|<style\b|<link rel="stylesheet"/gi) !== 0) errors.push(`${label}: must not contain a form or a stylesheet`)
@@ -64,28 +69,25 @@ for (const { from, to, cim, link } of ATIRANYITASOK) {
 
 if (notFound) {
   mustInclude('404', notFound, '<meta name="robots" content="noindex" />')
-  mustInclude('404', notFound, '<meta name="color-scheme" content="light dark" />')
+  mustInclude('404', notFound, '<meta name="color-scheme" content="dark" />')
   mustInclude('404', notFound, 'Ez az oldal nem található.')
   mustInclude('404', notFound, 'This page could not be found.')
   mustInclude('404', notFound, 'href="/"')
-  // The e-mail address is the footer's (the shared footer); nowhere else on the page.
-  {
-    const address = 'ott.benjamin.ev@ottbenjamin.hu'
-    const footer = notFound.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? ''
-    if (count(notFound, new RegExp(address.replace(/\./g, '\\.'), 'g')) !== count(footer, new RegExp(address.replace(/\./g, '\\.'), 'g')) || !footer.includes(address)) errors.push('404: the e-mail address must appear only inside the footer')
-  }
+  // The way to write is the header's Kapcsolat button (the contact page holds the address); the page itself prints no e-mail address.
+  mustInclude('404', notFound, 'href="/kapcsolat/"')
+  if (count(notFound, /ott\.benjamin\.ev@ottbenjamin\.hu/g) !== 0) errors.push('404: the e-mail address belongs on the contact page, not on the 404 page')
   mustInclude('404', notFound, 'Vissza a főoldalra')
   // The fallback for spellings no stub covers (other case, accented, no trailing slash) is generated from the same list.
   mustInclude('404', notFound, atiranyitasVisszaesesiSzkript(ATIRANYITASOK))
   // Hand-written literals, so that a bug shared by the generator and its expectation cannot pass: the table of the fallback and the exact stub expression.
-  mustInclude('404', notFound, '"/rendeles/":"/megrendeles/"')
-  mustInclude('404', notFound, '"/megrendelés/":"/megrendeles/"')
+  mustInclude('404', notFound, '"/rendeles/":"/weboldal/"')
+  mustInclude('404', notFound, '"/megrendelés/":"/weboldal/"')
   mustInclude('404', notFound, "location.replace((i < 0 ? t : t.slice(0, i)) + location.search + (i < 0 ? location.hash : t.slice(i)))")
-  mustInclude('/megrendelo/ stub', read(path.join(dist, 'megrendelo/index.html')), 'location.replace("/megrendeles/" + location.search + location.hash)')
-  // An entry whose target carries a hash sends the visitor to that hash (an old incoming hash has no target on the new page); the query is still carried.
-  mustInclude('/gepkonyv/ stub', read(path.join(dist, 'gepkonyv/index.html')), 'location.replace("/megrendeles/" + location.search + "#szolgaltatas-gepkonyv")')
-  // The shared header links the packages page ("Csomagok"); the page itself does not (the typo redirect is a script).
-  mustNotInclude('404', notFound, 'href="/megrendeles"')
+  mustInclude('/megrendelo/ stub', read(path.join(dist, 'megrendelo/index.html')), 'location.replace("/weboldal/" + location.search + location.hash)')
+  // The old service addresses land on the part page that offers them, with no hash in the address (the owner's rule, 2026-12-10).
+  mustInclude('/gepkonyv/ stub', read(path.join(dist, 'gepkonyv/index.html')), 'location.replace("/mernoki/" + location.search + location.hash)')
+  // The old offer page is a redirect now: nothing links it (the typo redirect is a script).
+  mustNotInclude('404', notFound, 'href="/megrendeles')
   mustNotInclude('404', notFound, '<form')
   mustNotInclude('404', notFound, '<input')
   mustNotInclude('404', notFound, '<textarea')

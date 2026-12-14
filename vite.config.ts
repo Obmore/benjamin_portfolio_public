@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build as viteBuild, createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
+import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
@@ -9,7 +9,7 @@ import { LAPCSERE_BEKAPCSOLAS, withLapcsereBekapcsolas } from './src/site/lapcse
 import { jelFejResz, palettaErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
-import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
+import { atiranyitasokEpitesre } from './src/content/atiranyitasok.ts'
 import { OLDALAK, STATIKUS_OLDALAK, oldalElo } from './src/content/oldalak.ts'
 import { OLDALAK as OLDALAK_EN, STATIKUS_OLDALAK as STATIKUS_EN } from './src/content/en/oldalak.ts'
 import { PAROK, angolElo } from './src/content/en/nyelvek.ts'
@@ -20,6 +20,8 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const SITE = 'https://ottbenjamin.hu'
 // Éles build: a Deploy workflow állítja (ELES_BUILD=1). A helyőrző-kapu leállítja a buildet, ha egy oldalon „[KÉRDÉS: …]” maradt.
 const ELES = elesBuild()
+// The redirect list of this build: the old English addresses fall back to the Hungarian home page while the English home page is not approved (ANGOL_ELES.fooldal).
+const ATIRANYITASOK_EPITES = atiranyitasokEpitesre(angolElo('fooldal', ELES))
 
 /** The paper and chrome colours of both themes, read from the token file (the only place the palette is declared). */
 const temaErtekekFajlbol = (gyoker: string) => palettaErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'))
@@ -129,7 +131,7 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         // the shared header and footer of the hand-written pages (legal pages, 404). <!--oldal:id--> : a whole page rendered from its React component.
         let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true)) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
-        if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK))
+        if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
         const keretek = [...ki.matchAll(/<!--keret:([a-z:]+)-->/g)]
         const jel = ki.match(/<!--oldal:(\w+)-->/)
         if (!jel && keretek.length === 0) return ki
@@ -145,89 +147,6 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       beagyazott = null
       // Ha az indítás hibázott, azt a renderelés már jelentette; itt csak a zárás a dolgunk.
       await (await szerver?.catch(() => null))?.close()
-    },
-  }
-}
-
-/** Stamps the page's own module script (the entry the build or the dev server put in the head) with data-jel-modul on the home page and on a subpage with the live world: their head snippets react to a failure of that script only. */
-function jelModul(): Plugin {
-  return {
-    name: 'jel-modul',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html) {
-        // the home page (its "jel-var" wait) and a subpage with the live world (its "al-vilag-var" layout): each head script ends its wait when this script fails
-        if (!html.includes("classList.add('jel-var')") && !html.includes("classList.add('al-vilag-var')")) return html
-        let stamped = false
-        const ki = html.replace(/<script type="module"([^>]*) src="(?!\/@vite\/)([^"]+)"([^>]*)>/, (_m, a: string, src: string, b: string) => {
-          stamped = true
-          return `<script type="module"${a} src="${src}"${b} data-jel-modul>`
-        })
-        if (!stamped) throw new Error('jelModul: a page with a waiting head script has no module script to stamp')
-        return ki
-      },
-    },
-  }
-}
-
-/**
- * The adventure world (src/vilag/) is built here as ONE self-contained ES module of its own, `vilag/vilag-<hash>.js` in the output, from a build of its own that no page entry shares
- * anything with: no shared chunk, no new head tag, no script on any page, and nothing counted in the pages' `allJs` (the files are outside `assets/`; scripts/check-budgets.mjs measures them against
- * their own budget). The world home page's script (src/site/vilag-fooldal/vilag-fooldal.ts) links it by URL in JS (`virtual:vilag-url`), still with no tag and no shared chunk.
- * The module has no top-level side effect: fetching it into the HTTP cache creates nothing, and `keszit()` / `elokeszit()` are the two stages that start it.
- */
-let vilagFajl: string | null = null
-function vilag(kiegeszito: Plugin[]): Plugin {
-  let kimenet: { fileName: string; code: string } | null = null
-  return {
-    name: 'vilag-csomag',
-    apply: 'build',
-    async buildStart() {
-      const eredmeny = await viteBuild({
-        configFile: false,
-        root,
-        logLevel: 'warn',
-        plugins: kiegeszito,
-        define: { __ELES__: JSON.stringify(ELES) },
-        resolve: { alias: { '@': path.resolve(root, 'src') } },
-        build: {
-          write: false,
-          minify: true,
-          lib: { entry: path.resolve(root, 'src/vilag/index.ts'), formats: ['es'], fileName: () => 'vilag/vilag-[hash].js' },
-          rollupOptions: { output: { entryFileNames: 'vilag/vilag-[hash].js', codeSplitting: false } },
-        },
-      })
-      const kimenetek = (Array.isArray(eredmeny) ? eredmeny : [eredmeny]).flatMap((r) => ('output' in r ? r.output : []))
-      const fajlok = kimenetek.filter((o) => o.type === 'chunk')
-      if (kimenetek.length !== 1 || fajlok.length !== 1) throw new Error(`vilag: expected exactly one file, got ${kimenetek.map((o) => o.fileName).join(', ')}`)
-      kimenet = { fileName: fajlok[0].fileName, code: fajlok[0].code }
-      vilagFajl = kimenet.fileName
-    },
-    generateBundle() {
-      if (!kimenet) throw new Error('vilag: the world was not built')
-      this.emitFile({ type: 'asset', fileName: kimenet.fileName, source: kimenet.code })
-    },
-  }
-}
-
-function vilagUrl(): Plugin {
-  let command: 'build' | 'serve' | null = null
-  let base = '/'
-  return {
-    name: 'vilag-url',
-    configResolved(config) {
-      command = config.command
-      base = config.base
-    },
-    resolveId(id) {
-      if (id === 'virtual:vilag-url') return '\0virtual:vilag-url'
-    },
-    load(id) {
-      if (id !== '\0virtual:vilag-url') return
-      if (command === null) throw new Error('vilagUrl: virtual:vilag-url was loaded before configResolved ran')
-      if (command === 'serve') return 'export default "/src/vilag/index.ts"'
-      if (!vilagFajl) throw new Error('vilagUrl: virtual:vilag-url was loaded before vilag() built the world file')
-      return `export default ${JSON.stringify(base + vilagFajl)}`
     },
   }
 }
@@ -279,19 +198,19 @@ function kimenet(angol: boolean): Plugin {
         if (!angol) {
           this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
           // One static redirect stub per entry of src/content/atiranyitasok.ts.
-          const hibak = atiranyitasHibak(ATIRANYITASOK)
+          const hibak = atiranyitasHibak(ATIRANYITASOK_EPITES)
           // Compared the way the 404 fallback compares: NFC and case-insensitive.
           const egyseges = (s: string) => s.normalize('NFC').toLowerCase().replaceAll('\\', '/')
           const foglalt = new Set(Object.keys(bundle).map(egyseges))
           const publikus = fs.existsSync(path.join(root, 'public')) ? fs.readdirSync(path.join(root, 'public'), { recursive: true, encoding: 'utf8' }).map(egyseges) : []
-          for (const a of ATIRANYITASOK) {
+          for (const a of ATIRANYITASOK_EPITES) {
             const fajl = egyseges(`${a.from.slice(1)}index.html`)
             // A stub must not replace a real page, an HTML entry or a file the public/ folder would copy to the same place.
             if (foglalt.has(fajl) || publikus.includes(fajl) || publikus.includes(egyseges(a.from.slice(1, -1)))) hibak.push(`from ${a.from} collides with a page, an HTML entry or a file under public/`)
           }
           if (hibak.length) this.error(`src/content/atiranyitasok.ts:\n- ${hibak.join('\n- ')}`)
           const ertekek = temaErtekekFajlbol(root)
-          for (const a of ATIRANYITASOK) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
+          for (const a of ATIRANYITASOK_EPITES) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
         }
         if (!ELES) return
         const fajlok = Object.values(bundle)
@@ -408,8 +327,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/',
     appType: 'mpa',
-    plugins: [...csere, react(), oldalak(csere), jelModul(), lapcsere(angol), pricePlaceholders(), kimenet(angol), vilag(csere), vilagUrl(), githubPagesPreview()],
-    worker: { plugins: () => [...csere, vilagUrl()] },
+    plugins: [...csere, react(), oldalak(csere), lapcsere(angol), pricePlaceholders(), kimenet(angol), githubPagesPreview()],
+    worker: { plugins: () => [...csere] },
     ...(angol ? { publicDir: false as const } : {}),
     define: { __ELES__: JSON.stringify(ELES) },
     resolve: {

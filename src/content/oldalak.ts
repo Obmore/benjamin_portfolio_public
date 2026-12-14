@@ -2,7 +2,7 @@
 
 import { CRA_ELOZURES_ELES } from './beallitasok.ts'
 
-export type OldalId = 'fooldal' | 'munkaim' | 'csomagok' | 'craElozures'
+export type OldalId = 'fooldal' | 'weboldal' | 'mernoki' | 'egyedi' | 'kapcsolat' | 'craElozures'
 
 export interface Oldal {
   id: OldalId
@@ -16,10 +16,12 @@ export interface Oldal {
 
 export const OLDALAK: readonly Oldal[] = [
   { id: 'fooldal', utvonal: '/', sablon: 'index.html' },
-  // Munkák és évek (Benjámin jóváhagyott iránya, 2026-11-05; a /tapasztalat/ ebbe olvadt „Évek” szakaszként, PR 7): a főmenü „Munkák” linkje, a régi /tapasztalat/ és /cv/ címe átirányítás (src/content/atiranyitasok.ts). A négy régi ajánlatoldal (termékleírás, gépkönyv, lapszabászat, bemutatkozó oldal) a /megrendeles/ egy-egy paneljébe olvadt.
-  { id: 'munkaim', utvonal: '/munkaim/', sablon: 'munkaim/index.html' },
-  // A csomagok és árak oldala (főmenü): a régi, kézzel írt /megrendeles/ helyett React-oldal az új oldalkeretben (Benjámin döntése, 2026-11-05).
-  { id: 'csomagok', utvonal: '/megrendeles/', sablon: 'megrendeles/index.html' },
+  // Az új oldal három része és a kapcsolat (Benjámin döntése, 2026-12-14, „B · Műhelyasztal”, DESIGN.md): valódi útvonalak, # nélkül. A régi /munkaim/ és /megrendeles/ címe átirányítás
+  // (src/content/atiranyitasok.ts): a munkák a részek oldalára, a csomagok a weboldal és a mérnöki részre kerültek.
+  { id: 'weboldal', utvonal: '/weboldal/', sablon: 'weboldal/index.html' },
+  { id: 'mernoki', utvonal: '/mernoki/', sablon: 'mernoki/index.html' },
+  { id: 'egyedi', utvonal: '/egyedi/', sablon: 'egyedi/index.html' },
+  { id: 'kapcsolat', utvonal: '/kapcsolat/', sablon: 'kapcsolat/index.html' },
   // CRA-előszűrés: csak magyarul (nincs angol iker), és az éles kapu (CRA_ELOZURES_ELES) dönti el, hogy az éles build tartalmazza-e.
   { id: 'craElozures', utvonal: '/cra-elozures/', sablon: 'cra-elozures/index.html', eles: CRA_ELOZURES_ELES },
 ]

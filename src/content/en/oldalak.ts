@@ -13,8 +13,10 @@ export interface Oldal extends Omit<HuOldal, 'id'> {
 // answers in the language of the build.
 export const OLDALAK: readonly Oldal[] = [
   { id: 'fooldal', utvonal: '/en/', sablon: 'en/index.html' },
-  { id: 'munkaim', utvonal: '/en/works/', sablon: 'en/works/index.html' },
-  { id: 'csomagok', utvonal: '/en/packages/', sablon: 'en/packages/index.html' },
+  { id: 'weboldal', utvonal: '/en/website/', sablon: 'en/website/index.html' },
+  { id: 'mernoki', utvonal: '/en/engineering/', sablon: 'en/engineering/index.html' },
+  { id: 'egyedi', utvonal: '/en/custom/', sablon: 'en/custom/index.html' },
+  { id: 'kapcsolat', utvonal: '/en/contact/', sablon: 'en/contact/index.html' },
 ]
 
 /** The English imprint: a hand-written page (en/imprint/index.html) of the English pass; it and the Hungarian /impresszum/ point at each other. */

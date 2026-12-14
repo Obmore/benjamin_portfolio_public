@@ -1,0 +1,127 @@
+/* The part pages and the contact page of the new site (src/site/asztal/Reszek.tsx, DESIGN.md). They share the home page's base, header, drawing and footer (asztal.css) and add:
+   the part's sentence beside the close-up of its object, and the offers as sheets. One accent rules a page: gold on /weboldal/ and /kapcsolat/, cyan on /mernoki/, the gold-to-cyan
+   gradient only on the bars of /egyedi/. Body text is ink or soft ink; buttons are gold everywhere. */
+
+@import "./muhely.css";
+
+.resz { --resz: var(--jel); --resz-sav: var(--jel); }
+.resz-mernoki { --resz: var(--cian); --resz-sav: var(--cian); }
+.resz-egyedi { --resz-sav: linear-gradient(90deg, var(--jel), var(--cian)); }
+.resz { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.resz .mf { position: relative; }
+.resz > main { flex: 1 0 auto; width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 3.4vw, 48px) 72px; }
+.resz > footer { flex: none; }
+
+/* ---------- the part's sentence and the close-up ---------- */
+.rh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; padding: 28px 0 40px; }
+/* Fixed line boxes in the mono face: a block-level flex has no strut, so the late web font cannot move the title (CLS). */
+.vissza { display: flex; width: fit-content; line-height: 16px; gap: 8px; align-items: center; margin-bottom: 26px; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); text-decoration: none; }
+.vissza:hover { color: var(--tinta); }
+.rh-kicker { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--resz); }
+/* A phone fits the longest word of a title on one line (about 11 em in the wide face: "kisvállalkozásoknak."); a narrower screen breaks it, with a hyphen where the browser knows Hungarian. */
+.resz h1 { font-size: clamp(22px, calc((100vw - 40px) / 11), 60px); line-height: 1.04; margin: 12px 0 18px; max-width: 16ch; overflow-wrap: break-word; hyphens: auto; }
+.rh-lead { color: var(--tinta-halk); font-size: 18px; line-height: 1.55; max-width: 46ch; }
+.rh-rajz { min-width: 0; }
+/* the close-up has no hard frame: its edges fade into the paper, as if the light fell only on the object */
+.rh-rajz .rajz { -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, var(--tinta) 58%, transparent 100%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, var(--tinta) 58%, transparent 100%); }
+.rh-rajz .rajz { width: 100%; height: auto; }
+/* The close-up: the object of this part stays, the others that the frame cuts into fade back. */
+.rajz[data-fokusz] [data-targy], .rajz[data-fokusz] .r-kabel { opacity: .18; }
+.rajz[data-fokusz="weboldal"] [data-targy="weboldal"],
+.rajz[data-fokusz="mernoki"] [data-targy="mernoki"],
+.rajz[data-fokusz="egyedi"] [data-targy="egyedi"],
+.rajz[data-fokusz="egyedi"] .r-kabel { opacity: 1; }
+.rajz[data-fokusz] .r-jel { display: none; }
+@media (min-width: 1000px) {
+  .rh { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; padding: 36px 0 56px; }
+  .resz h1 { font-size: clamp(32px, 3.6vw, 60px); }
+}
+
+/* ---------- section titles: a drawing's label with its leader line ---------- */
+.ajanlatok, .munkak { padding-top: 28px; }
+.ajanlatok > h2, .munkak > h2 { display: flex; align-items: center; gap: 16px; margin: 0 0 22px; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); }
+.ajanlatok > h2::after, .munkak > h2::after { content: ""; flex: 1; height: 1px; background: var(--oldal); }
+
+/* ---------- an offer: one sheet ---------- */
+.aj { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; overflow-wrap: break-word; margin: 0 0 18px; padding: 30px clamp(20px, 3vw, 36px); background: var(--lap); border: 1px solid var(--oldal); border-radius: 6px; }
+.aj::before { content: ""; position: absolute; top: -1px; left: clamp(20px, 3vw, 36px); width: 56px; height: 2px; background: var(--resz-sav); }
+.aj h3 { font-stretch: 112%; font-weight: 700; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.12; letter-spacing: -.01em; margin: 6px 0 10px; }
+.aj h4 { font-weight: 700; font-size: 17px; margin: 0 0 4px; }
+.aj p, .aj ul, .aj dl { margin: 0; }
+.aj-kinek, .aj-cimke, .aj dt { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+.aj-kinek { color: var(--resz); }
+.aj-cimke, .aj dt { color: var(--tinta-halk); margin-bottom: 6px; }
+.aj-ar { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 15px; color: var(--tinta-halk); }
+.aj-ar b { font-weight: 500; font-size: 22px; color: var(--tinta); }
+.aj-afa { font-family: "Martian Mono", ui-monospace, monospace; font-size: 10.5px; letter-spacing: .04em; color: var(--tinta-halk); white-space: nowrap; }
+.aj .aj-gombok { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 20px; }
+.gomb { display: inline-block; padding: 12px 20px; border-radius: 999px; background: var(--jel); color: var(--jel-tinta); font-weight: 600; font-size: 15px; line-height: 1.2; text-decoration: none; }
+.gomb:hover { background: var(--jel-forro); }
+.aj-link { color: var(--tinta); font-weight: 600; font-size: 15px; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--tinta-halk); }
+.aj-link:hover { text-decoration-color: var(--tinta); }
+.aj .aj-garancia { margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--tinta-halk); }
+.aj-garancia a { color: var(--tinta-halk); text-underline-offset: 3px; }
+.aj-jobb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; font-size: 16px; line-height: 1.6; }
+.aj-hos { font-size: 19px; font-weight: 600; line-height: 1.35; }
+.aj-dij { font-weight: 600; }
+.aj-tenyek { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 28px; }
+.aj dd { margin: 0; color: var(--tinta); }
+.aj-lista { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.aj-lista li { position: relative; padding-left: 18px; }
+.aj-lista li::before { content: "–"; position: absolute; left: 0; color: var(--tinta-halk); }
+.aj-al { padding-top: 14px; border-top: 1px solid var(--oldal); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.aj-utana { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 14px; border-top: 1px solid var(--oldal); }
+.aj-utana-ar { display: block; color: var(--tinta-halk); font-family: "Martian Mono", ui-monospace, monospace; font-size: 13px; }
+.aj-mondat { color: var(--tinta-halk); font-size: 14px; }
+.nb { white-space: nowrap; }
+/* below 360 px a package name may break: the sheet is narrower than its longest name */
+@media (max-width: 359.98px) { .nb { white-space: normal; } }
+@media (min-width: 900px) {
+  .aj { grid-template-columns: minmax(250px, 4fr) minmax(0, 7fr); gap: 48px; padding: 36px clamp(24px, 3vw, 40px); }
+  .aj-tenyek { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .aj-tenyek > div:first-child { grid-column: 1 / -1; }
+}
+
+.feltetelek { max-width: 78ch; margin-top: 26px; display: grid; gap: 10px; font-size: 13.5px; line-height: 1.6; color: var(--tinta-halk); }
+.feltetelek a { color: var(--tinta-halk); text-underline-offset: 3px; }
+
+/* ---------- works ---------- */
+.munkak { margin-top: 40px; }
+.munka { display: grid; gap: 22px; margin-bottom: 18px; padding: 24px; background: var(--lap); border: 1px solid var(--oldal); border-radius: 6px; }
+.munka-kep { margin: 0; }
+.munka-kep img { display: block; width: 100%; height: auto; border-radius: 3px; border: 1px solid var(--oldal); }
+.munka-kep figcaption { margin-top: 8px; font-size: 12px; color: var(--tinta-halk); }
+.munka-szoveg { display: grid; gap: 12px; align-content: start; font-size: 16px; line-height: 1.6; }
+.munka h3 { font-stretch: 112%; font-weight: 700; font-size: 24px; margin: 0; }
+.munka p, .munka dl { margin: 0; }
+.munka .aj-tenyek { gap: 12px; }
+.munka dt { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); margin-bottom: 4px; }
+.munka dd { margin: 0; }
+.munka-sor, .munka-tech { color: var(--tinta-halk); font-size: 14px; }
+.munka .aj-kinek { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--resz); }
+@media (min-width: 900px) {
+  .munka { grid-template-columns: 6fr 5fr; gap: 40px; padding: 32px; }
+  .munka-sajat { grid-template-columns: 1fr; }
+}
+
+/* ---------- the contact page ---------- */
+.kapcs { padding: 28px 0 24px; }
+.kapcs h1 { max-width: 20ch; }
+.kapcs h2 { font-stretch: 112%; font-weight: 700; font-size: 22px; margin: 0 0 12px; }
+.kapcs-racs { display: grid; gap: 40px; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--oldal); }
+.kapcs-racs p { margin: 0 0 16px; }
+.kapcs-racs .kapcs-email { display: grid; gap: 6px; margin: 28px 0 18px; }
+.kapcs-email .aj-cimke { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); }
+.kapcs-email a { font-stretch: 112%; font-weight: 700; font-size: clamp(19px, 2.6vw, 30px); color: var(--tinta); text-decoration-color: var(--jel); text-decoration-thickness: 2px; text-underline-offset: 6px; overflow-wrap: anywhere; }
+.kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
+.kapcs-partnerek { display: grid; gap: 10px; font-size: 17px; }
+.kapcs-partnerek li { padding-bottom: 10px; border-bottom: 1px solid var(--oldal); }
+@media (min-width: 900px) {
+  .kapcs-racs { grid-template-columns: 7fr 4fr; gap: 64px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vissza span, .aj-link span { display: inline-block; transition: translate .2s ease; }
+  .vissza:hover span { translate: -3px 0; }
+  .aj-link:hover span { translate: 3px 0; }
+}

@@ -52,16 +52,11 @@ test('a shared chunk named after a standalone module, a helper chunk or a missin
   assert.equal(ellenorizChunkok(fixture({}, ['main-Ab12Cd34.js']), ['horgony']).length, 1)
 })
 
-test('the masolo, meres, rollin, retegek, mikro and vilag-aloldal standalone scripts are covered by the default table', () => {
-  const all = ['horgony-futtat-Ab12Cd34.js', 'masolo-futtat-Ab12Cd34.js', 'meres-futtat-Ab12Cd34.js', 'rollin-futtat-Ab12Cd34.js', 'retegek-futtat-Ab12Cd34.js', 'mikro-futtat-Ab12Cd34.js', 'vilag-aloldal-futtat-Ab12Cd34.js']
+test('the horgony and meres standalone scripts are covered by the default table', () => {
+  const all = ['horgony-futtat-Ab12Cd34.js', 'meres-futtat-Ab12Cd34.js']
   assert.deepEqual(ellenorizChunkok(fixture({}, all)), [])
-  assert.equal(ellenorizChunkok(fixture({}, [...all, 'masolo-Zz99Yy88.js'])).length, 1)
+  // a chunk named after a standalone module (it was shared between entries) or a missing own file fails
   assert.equal(ellenorizChunkok(fixture({}, [...all, 'meres-Zz99Yy88.js'])).length, 1)
-  // the Rollin scene must stay one file of its own: a chunk named after it (mount-*.js is the old dynamic-import shape) or a missing file fails
-  assert.equal(ellenorizChunkok(fixture({}, [...all, 'rollin-Zz99Yy88.js'])).length, 1)
-  assert.equal(ellenorizChunkok(fixture({}, [...all, 'retegek-Zz99Yy88.js'])).length, 1)
-  assert.equal(ellenorizChunkok(fixture({}, [...all, 'mikro-Zz99Yy88.js'])).length, 1)
-  // the subpage world controller is one script of its own on /megrendeles/ (and later /munkaim/): a page entry must not pull it in as a shared chunk
-  assert.equal(ellenorizChunkok(fixture({}, [...all, 'vilag-aloldal-Zz99Yy88.js'])).length, 1)
-  assert.equal(ellenorizChunkok(fixture({}, all.slice(0, 6))).length, 1)
+  assert.equal(ellenorizChunkok(fixture({}, [...all, 'horgony-Zz99Yy88.js'])).length, 1)
+  assert.equal(ellenorizChunkok(fixture({}, ['horgony-futtat-Ab12Cd34.js'])).length, 1)
 })

@@ -25,30 +25,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+// 2026-12-14: the old 3D world (six stops) left with the rebuild ("B · Műhelyasztal", DESIGN.md); its specs went with it. The hardening specs are the only ones left in the
+// project, one group. The new world (the workbench in WebGL) adds its specs here, in groups by measured time as described above.
 export const WORLD_GROUPS = {
-  1: ['e2e/vilag-fooldal.spec.ts', 'e2e/vilag-jelolok-erkezes.spec.ts'],
-  2: [
-    'e2e/vilag-jatek.spec.ts',
-    'e2e/vilag-jelfutas.spec.ts',
-    'e2e/vilag-poszter.spec.ts',
-    'e2e/vilag-toltes-fokusz.spec.ts',
-    'e2e/vilag-telefon.spec.ts',
-    // two 11-minute tests on the CI runner (a per-frame log of a whole wheel route at two sizes): in group 5 they took it past its 25-minute limit
-    'e2e/vilag-jelolok-nyugalom.spec.ts',
-  ],
-  3: ['e2e/vilag-jelolok-bizalom.spec.ts', 'e2e/vilag-atfedes.spec.ts', 'e2e/vilag-sav.spec.ts', 'e2e/vilag-kapcsolat.spec.ts', 'e2e/vilag-apro.spec.ts', 'e2e/vilag-mikro.spec.ts', 'e2e/vilag-nyelv.spec.ts'],
-  4: ['e2e/vilag-jelolok.spec.ts', 'e2e/vilag.spec.ts', 'e2e/vilag-folyam.spec.ts', 'e2e/vilag-aloldal.spec.ts'],
-  5: [
-    'e2e/vilag-bemutatok.spec.ts',
-    'e2e/vilag-eset.spec.ts',
-    'e2e/vilag-panelek.spec.ts',
-    'e2e/hardening-a11y.spec.ts',
-    'e2e/hardening-halozat.spec.ts',
-    'e2e/vilag-atmenet.spec.ts',
-    'e2e/vilag-hatter.spec.ts',
-    'e2e/vilag-hud.spec.ts',
-    'e2e/vilag-uveg.spec.ts',
-  ],
+  1: ['e2e/hardening-a11y.spec.ts', 'e2e/hardening-halozat.spec.ts'],
 }
 
 // The world spec files of e2e/, as `e2e/<name>` (the same rule as WORLD_SPECS in playwright.config.ts; scripts/e2e-matrix.test.mjs keeps the two equal).

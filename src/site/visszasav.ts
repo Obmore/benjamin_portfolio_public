@@ -13,18 +13,18 @@ import { PALETTAK, PALETTA_ALAP } from './tema-kulcs.ts'
 export interface DemoSav {
   /** The link's label (existing copy). */
   felirat: string
-  /** Where it goes: the demo's plate on /megrendeles/ (the target the demo's own back link had), or the home page. */
+  /** Where it goes: the part page that offers this kind of work (/mernoki/ or /weboldal/), or the home page. */
   cel: string
   /** One link around mark and label (a demo with no plate of its own), instead of the mark's own link plus the label's link. */
   egy?: boolean
 }
 
 export const DEMO_SAV: Record<string, DemoSav> = {
-  adatgyujto: { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-adatok' },
-  kezikonyv: { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-gepkonyv' },
-  lapszabaszat: { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-lapszabaszat' },
+  adatgyujto: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/' },
+  kezikonyv: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/' },
+  lapszabaszat: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/' },
   tudaslap: { felirat: 'Ott Benjámin főoldala', cel: '/', egy: true },
-  'termekoldal-ellenorzo': { felirat: 'Vissza az ajánlathoz', cel: '/megrendeles/#szolgaltatas-termekleiras' },
+  'termekoldal-ellenorzo': { felirat: 'Vissza az ajánlathoz', cel: '/weboldal/' },
 }
 
 const JELOLO = 'data-ob-sav'

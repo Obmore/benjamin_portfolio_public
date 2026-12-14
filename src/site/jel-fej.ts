@@ -102,27 +102,25 @@ export function palettaErtekek(css: string): PalettaErtekek {
  * wider. The box is not under the parts' rules, so the measure is the browser's own bar again after a zoom (the resolution changes, it is re-measured).
  * Written on one line: the snippet is copied into every page as it is, and the privacy notice has a size check (scripts/check-privacy.mjs).
  */
-function temaSzkript(ertekek: PalettaErtekek, metak: boolean): string {
-  const papir = JSON.stringify(Object.fromEntries(PALETTAK.map((p) => [p, { sotet: ertekek[p].sotet.papir, vilagos: ertekek[p].vilagos.papir }])))
+function temaSzkript(metak: boolean): string {
   return `<script>
       (function () {
         var r = document.documentElement
-        r.classList.add('js')
-        var t = null, p = null
-        try { t = localStorage.getItem('${TEMA_KULCS}'); p = localStorage.getItem('${PALETTA_KULCS}') } catch (e) {}
-        var tarolt = ${JSON.stringify(TEMA_ERTEKEK)}.indexOf(t) >= 0
-        if (!tarolt) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'sotet' : 'vilagos'
-        if (${JSON.stringify(PALETTAK)}.indexOf(p) < 0) p = '${PALETTA_ALAP}'
-        r.setAttribute('data-tema', t)
-        r.setAttribute('data-paletta', p)${
+        r.classList.add('js')${
           metak
             ? `
-        if (tarolt || p !== '${PALETTA_ALAP}') {
-          var c = ${papir}[p]
-          ;[].forEach.call(document.querySelectorAll('meta[name="theme-color"][media]'), function (m) {
-            m.setAttribute('content', c[tarolt ? t : /dark/.test(m.getAttribute('media')) ? 'sotet' : 'vilagos'])
-          })
-        }
+        r.setAttribute('data-tema', 'sotet')
+        r.setAttribute('data-paletta', '${PALETTA_ALAP}')`
+            : `
+        var t = null, p = null
+        try { t = localStorage.getItem('${TEMA_KULCS}'); p = localStorage.getItem('${PALETTA_KULCS}') } catch (e) {}
+        if (${JSON.stringify(TEMA_ERTEKEK)}.indexOf(t) < 0) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'sotet' : 'vilagos'
+        if (${JSON.stringify(PALETTAK)}.indexOf(p) < 0) p = '${PALETTA_ALAP}'
+        r.setAttribute('data-tema', t)
+        r.setAttribute('data-paletta', p)`
+        }${
+          metak
+            ? `
         try{if(CSS.supports('selector(::-webkit-scrollbar)')){var s=function(){var d=document.createElement('div');d.style.cssText='position:absolute;width:99px;height:9px;overflow:scroll;visibility:hidden';r.appendChild(d);var w=d.offsetWidth-d.clientWidth;r.removeChild(d);w>0?r.style.setProperty('--sav',w+'px'):r.style.removeProperty('--sav');r.toggleAttribute('data-sav',w>0)},z=function(){matchMedia('(resolution:'+devicePixelRatio+'dppx)').addEventListener('change',function(){s();z()},{once:true})};s();z()}}catch(e){}`
             : ''
         }
@@ -132,11 +130,7 @@ function temaSzkript(ertekek: PalettaErtekek, metak: boolean): string {
 
 /** The two theme-color metas with their media queries, in the paper colour of each theme of the default palette. */
 function temaMetak(ertekek: PalettaErtekek): string {
-  const alap = ertekek[PALETTA_ALAP]
-  return [
-    `<meta name="theme-color" content="${alap.vilagos.papir}" media="(prefers-color-scheme: light)" />`,
-    `<meta name="theme-color" content="${alap.sotet.papir}" media="(prefers-color-scheme: dark)" />`,
-  ].join('\n    ')
+  return `<meta name="theme-color" content="${ertekek[PALETTA_ALAP].sotet.papir}" />`
 }
 
 const FEJ_VEGE = /<\/head>/i
@@ -144,7 +138,7 @@ const JELZO = 'data-jel-fej'
 
 /** The shared head: the theme-color metas (site pages only: a demo keeps its own) and the theme snippet. */
 export function jelFejResz(ertekek: PalettaErtekek, oldal: boolean): string {
-  const szkript = temaSzkript(ertekek, oldal).replace('<script>', `<script ${JELZO}>`)
+  const szkript = temaSzkript(oldal).replace('<script>', `<script ${JELZO}>`)
   return (oldal ? `${temaMetak(ertekek)}\n    ` : '') + szkript
 }
 

@@ -6,27 +6,28 @@ import { NYELVEK, nyelviFajlok, nyelviOldalak } from './nyelv-nezet.mjs'
 // The one place that says which local module scripts each built page carries (in document order, names without Vite's content hash).
 // A page that is not listed expects none (demos, redirect stubs): a new page or entry module is added here, in the same change that adds it.
 const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum']
+const RESZ_OLDALAK = ['weboldal', 'mernoki', 'egyedi', 'kapcsolat']
 export const VART_MODULOK = new Map([
-  // The home page's entry is built as fooldal-<hash>.js (the entry's key).
+  // The home page (the workbench): its entry is built as fooldal-<hash>.js (the entry's key).
   ['index.html', ['fooldal']],
-  ...JOGI_OLDALAK.map((p) => [p.endsWith('.html') ? p : `${p}/index.html`, ['tema-tar', 'jogi']]),
-  // The page entry appends the theme key, the contact end and the analytics as scripts of their own (`?worker&url&megr`): the head carries the entry only.
-  ['megrendeles/index.html', ['csomagok']],
-  // /munkaim/ (with the former /tapasztalat/ as its "Évek" section): the entry appends the same three standalone scripts and the Rollin scene as a fourth one, appended near the block (`?worker&url&munk`).
-  ['munkaim/index.html', ['munkaim']],
-  // /cra-elozures/ (Hungarian only, built where its gate is open: src/content/oldalak.ts): the entry appends the theme key and the analytics as scripts of their own (`?worker&url&cra`).
+  // The legal pages: the entry (src/site/asztal/jogi.ts) is the only module script; there is no theme module any more (one dark brand).
+  ...JOGI_OLDALAK.map((p) => [p.endsWith('.html') ? p : `${p}/index.html`, ['jogi']]),
+  // The three part pages and the contact page: each entry appends the analytics as a script of its own (`?worker&url&<page>`), the head carries the entry only.
+  ...RESZ_OLDALAK.map((p) => [`${p}/index.html`, [p]]),
+  // /cra-elozures/ (Hungarian only, built where its gate is open: src/content/oldalak.ts): the entry appends the legal pages' script and the analytics as scripts of their own (`?worker&url&cra`).
   ['cra-elozures/index.html', ['craElozures']],
-  // The English pages (the second build pass, `vite build --mode en`): the same entries, named `en-<page>` after the pass's entry keys. The English imprint is a legal page: its head carries the entry
-  // only, and the theme module is a modulepreload there (the English pass shares it between its own entries, the Hungarian legal pages list it as a tag).
+  // The English pages (the second build pass, `vite build --mode en`): the same entries, named `en-<page>` after the pass's entry keys.
   ['en/index.html', ['en-fooldal']],
-  ['en/works/index.html', ['en-munkaim']],
-  ['en/packages/index.html', ['en-csomagok']],
+  ['en/website/index.html', ['en-weboldal']],
+  ['en/engineering/index.html', ['en-mernoki']],
+  ['en/custom/index.html', ['en-egyedi']],
+  ['en/contact/index.html', ['en-kapcsolat']],
   ['en/imprint/index.html', ['en-imprint']],
 ])
 
 // Standalone modules (src/site/<name>-futtat.ts, started by a loader as a script of their own): each is bundled once, as `<name>-futtat-<hash>.js`, and never as a shared chunk named after the module.
 // A module shared by page entries would become a chunk with a script tag in every page that uses it; the pages' script lists above are fixed.
-export const ONALLO_MODULOK = ['horgony', 'masolo', 'meres', 'rollin', 'retegek', 'mikro', 'vilag-aloldal']
+export const ONALLO_MODULOK = ['horgony', 'meres']
 // Chunks that only exist when a module is shared or dynamically imported across entries.
 const TILOS_CHUNKOK = [/^preload-helper(?:-|\.)/, /^rolldown-runtime(?:-|\.)/]
 

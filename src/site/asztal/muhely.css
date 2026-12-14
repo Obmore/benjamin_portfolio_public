@@ -1,0 +1,147 @@
+/* The shared base of the new site (concept "B · Műhelyasztal", DESIGN.md): the one dark brand's tokens (src/site/fooldal/jel-tokens.css: the Aranypor night and the engineering
+   cyan, --cian), the type, the header, the footer and the workbench drawing's strokes. The home page (asztal.css), the part pages (resz.css) and the legal pages (jogi.css) import it. */
+
+@import "../fonts.css";
+@import "../lapcsere.css";
+@import "../fooldal/jel-tokens.css";
+
+@font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0150-0151, U+0170-0171; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--papir); color-scheme: dark; }
+/* In-page anchors scroll smoothly once the page has loaded (asztal/jogi.ts sets data-sima on <html> after the load): the jump to a shared link at load stays instant. */
+@media (prefers-reduced-motion: no-preference) { html[data-sima] { scroll-behavior: smooth; } }
+body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
+h1, p, ul { margin: 0; }
+ul[role="list"] { list-style: none; padding: 0; }
+a { color: inherit; }
+main:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--jel); outline-offset: 3px; border-radius: 2px; }
+.ugras { position: absolute; top: -120px; left: 12px; z-index: 50; padding: 10px 14px; background: var(--lap); color: var(--tinta); font-weight: 600; }
+.ugras:focus { top: 8px; }
+
+/* The type: Archivo wide and bold for headings and door titles, Martian Mono for labels. */
+.hos-kicker, .ajto-resz, .mf-link, .nyelv, .szunet { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- the header (DESIGN.md, section 2): mark and name, three parts, one contact button, HU | EN ---------- */
+.mf { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 28px; height: 76px; padding: 0 clamp(18px, 3.4vw, 48px); }
+.mf-marka { display: flex; align-items: center; gap: 12px; margin-right: auto; text-decoration: none; }
+.mf-marka b { font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.ob-jelvonal { display: block; flex: none; }
+.obj-zaj { fill: none; stroke: var(--cian); stroke-width: 1.6; }
+.obj-belyeg { fill: var(--tinta); }
+.obj-betu { fill: var(--papir); }
+.obj-tiszta, .obj-csomo { fill: none; stroke: var(--jel); stroke-width: 1.6; }
+.obj-mag { fill: var(--jel); }
+.mf-nav { display: flex; gap: 26px; }
+.mf-link { display: flex; align-items: center; gap: 8px; font-size: 12px; text-decoration: none; color: var(--tinta-halk); }
+.mf-link i { width: 7px; height: 7px; border-radius: 50%; }
+.mf-weboldal i { background: var(--jel); }
+.mf-mernoki i { background: var(--cian); }
+.mf-egyedi i { background: linear-gradient(90deg, var(--jel), var(--cian)); }
+.mf-link:hover, .mf-link[aria-current="page"] { color: var(--tinta); }
+.mf-kapcsolat { border: 1.5px solid var(--jel); padding: 9px 16px; border-radius: 999px; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.mf-kapcsolat:hover { background: var(--jel); color: var(--jel-tinta); }
+.nyelv { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--tinta-halk); }
+/* each half is a 32 px tall target (WCAG 2.5.8 asks 24 px; the pair stands next to the Kapcsolat button) */
+.nyelv-masik, .nyelv-most { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 24px; }
+.nyelv-masik { text-decoration: none; }
+.nyelv-masik:hover { color: var(--tinta); }
+.nyelv-most { color: var(--tinta); }
+.nyelv-vonal { width: 1px; height: 12px; background: var(--oldal); }
+
+h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 1.06; margin: 14px 0 16px; text-wrap: balance; }
+
+/* ---------- selection and scrollbars: carried over from the old shared layer (the owner's picks of 2026-12-09), now on the one dark brand ---------- */
+/* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
+:root:has(.muhely-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
+
+/* The scrollbars (owner pick 2026-12-09, "B Jelvonal"; built as the browser's own bar in the palette's colours, see below): the soft ink as the stroke on a clear rail, so the bar takes the palette and the theme with the tokens (the thumb is
+   --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs). Only `scrollbar-color` is set, in Chrome, Safari and Firefox alike, and it is inherited, so a scrolling card has it too: it changes the colours and not the size,
+   not whether a bar is an overlay (macOS) or a classic one, so no breakpoint of the page moves. Left out: `scrollbar-width: thin` (it changes the width of a classic bar, and so the page's width) and the ::-webkit-scrollbar parts (a hairline
+   rail, the signal pen on a held thumb), which were built first and taken out: they make every bar a classic 12 px bar and so move the breakpoints (the WebKit specs at 430, 727 and 1180 px failed), and gating them by `min-width` feeds back
+   (the bar takes 12 px, the measured width drops below the gate, the bar goes, and so on: the WebKit job did not end).
+   The 404 page, a page shorter than a window, always shows its track (a short page stood 7 px further right than the others, which scroll; `scrollbar-gutter: stable` would do it for every page, but a browser that hides its bars still
+   keeps the width of a custom bar, which moved every page in the tests). */
+:root:has(.muhely-oldal) { scrollbar-color: var(--tinta-halk) transparent; }
+:root:has(.hiba) { overflow-y: scroll; }
+/* The Jelvonal itself where the browser draws a classic bar anyway (2026-12-09, "the scrollbar stayed stock in Brave and Edge": Chromium on Windows took the two colours, but kept its own bar, arrows and all, so it still read as the
+   system's): the head snippet (src/site/jel-fej.ts) measures the browser's own bar and, only when it takes room (Windows, Linux, a Mac set to always show bars), puts `data-sav` and its width `--sav` on <html>. Here the parts draw the
+   approved look at exactly that width, so no page, breakpoint or card moves (an overlay bar, a phone, a headless test browser: no attribute, the colours above stay): a hairline rail of the soft ink, the soft ink as a short
+   pen on it, the signal pen (--jel, 3:1 and more on the page and the sheet, scripts/tokens-contrast.test.mjs) wider once the thumb is hovered or held (3 and 9 px on a 15 px bar; on a bar that zoom has made narrower they shrink to it, never past it), no arrows (a card's rail stops one bar-width short of its ends, so the pen stays clear of the rounded corners). Chromium draws the parts only where `scrollbar-color` is `auto`, so
+   it is reset here. Not in forced colours: the system's bar stays there. A browser setting that turns custom bars off (Edge) falls back to the system's bar of the same width. `html`, not `:root`: Chromium does not match a `:root` ancestor
+   when it styles an element's bar by `:vertical` / `:horizontal` (the card's pen stayed the full width of the bar). One :where() for the page's bar and the boxes' bars: a list would be split into twice the rules by the minifier. */
+@supports selector(::-webkit-scrollbar) {
+  @media (forced-colors: none) {
+    html[data-sav]:has(.muhely-oldal) { scrollbar-color: auto; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar { width: var(--sav); height: var(--sav); background: transparent; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-track:vertical { background: linear-gradient(to right, transparent calc(50% - .5px), color-mix(in srgb, var(--tinta-halk) 40%, transparent) 0 calc(50% + .5px), transparent 0); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-track:horizontal { background: linear-gradient(to bottom, transparent calc(50% - .5px), color-mix(in srgb, var(--tinta-halk) 40%, transparent) 0 calc(50% + .5px), transparent 0); }
+    html[data-sav] .muhely-oldal *::-webkit-scrollbar-track:vertical { margin-block: var(--sav); }
+    html[data-sav] .muhely-oldal *::-webkit-scrollbar-track:horizontal { margin-inline: var(--sav); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb { background: var(--tinta-halk) padding-box; border: 0 solid transparent; border-radius: var(--sav); min-height: 40px; min-width: 40px; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:vertical { border-width: 2px calc(max(0px, var(--sav) - 3px) / 2); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:horizontal { border-width: calc(max(0px, var(--sav) - 3px) / 2) 2px; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:hover { background-color: var(--jel); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:active { background-color: var(--jel); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:vertical:hover { border-width: 2px calc(max(0px, var(--sav) - 9px) / 2); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:vertical:active { border-width: 2px calc(max(0px, var(--sav) - 9px) / 2); }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:horizontal:hover { border-width: calc(max(0px, var(--sav) - 9px) / 2) 2px; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-thumb:horizontal:active { border-width: calc(max(0px, var(--sav) - 9px) / 2) 2px; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-button { display: none; }
+    :where(html[data-sav], html[data-sav] .muhely-oldal *)::-webkit-scrollbar-corner { background: transparent; }
+  }
+}
+
+/* the header on a tablet or phone: the mark, the contact button and HU | EN; the parts are the doors and the way back */
+@media (max-width: 1099.98px) {
+  .mf { gap: 14px; height: 60px; }
+  .mf-nav { display: none; }
+  .mf-marka b { display: none; }
+  .mf-kapcsolat { padding: 7px 13px; font-size: 14px; }
+}
+/* The narrowest phones (280-359 px): the mark, the Kapcsolat button and the language pair still fit one row. */
+@media (max-width: 359.98px) {
+  .mf { gap: 8px; padding: 0 10px; }
+  .nyelv { gap: 4px; }
+  .mf-kapcsolat { padding: 6px 10px; font-size: 13px; }
+}
+
+/* ---------- the drawing: strokes and fills by part (rajz.ts) ---------- */
+.rajz { display: block; width: 100%; height: auto; }
+.r-arany { stroke: var(--jel); }
+.r-cian { stroke: var(--cian); }
+.r-cian-forro { stroke: var(--cian-forro); }
+.r-hib { stroke: url(#r-hib); }
+.r-lap { fill: var(--papir); fill-opacity: .88; }
+.r-izzo { filter: url(#r-izzas); }
+.r-kep { opacity: .9; }
+.r-kepkeret { opacity: .55; }
+.r-pont-arany { fill: var(--jel); stroke: none; }
+.r-pont-cian { fill: var(--cian); stroke: none; }
+.r-stop-arany { stop-color: var(--jel); }
+.r-stop-cian { stop-color: var(--cian); }
+.r-stop-ures { stop-color: var(--tinta); stop-opacity: 0; }
+.r-stop-felig { stop-color: var(--tinta); stop-opacity: .55; }
+.r-stop-teli { stop-color: var(--tinta); stop-opacity: .9; }
+.r-stop-papir0 { stop-color: var(--papir); stop-opacity: 0; }
+.r-stop-papir85 { stop-color: var(--papir); stop-opacity: .85; }
+.r-stop-papir95 { stop-color: var(--papir); stop-opacity: .95; }
+.r-also { fill: url(#r-also); }
+.r-alatet { fill: var(--oldal); }
+.r-fenyfolt-arany { fill: var(--jel); opacity: .07; filter: url(#r-puha); }
+.r-fenyfolt-cian { fill: var(--cian); opacity: .07; filter: url(#r-puha); }
+.r-kabel { fill: none; stroke-width: 2.2; }
+/* The two signal dots. Without motion they rest on their cables (the concept's still); with motion each rides its cable (offset-path is the cable's own path, rajz.ts KABEL). */
+.r-jel-arany { fill: var(--jel-forro); filter: url(#r-izzas); transform: translate(590px, 676px); }
+.r-jel-cian { fill: var(--cian-forro); filter: url(#r-izzas); transform: translate(930px, 704px); }
+
+/* ---------- the footer ---------- */
+.ml { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding: 28px clamp(18px, 3.4vw, 48px) 36px; border-top: 1px solid var(--oldal); color: var(--tinta-halk); font-size: 13px; }
+.ml ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+/* each footer link is a 24 px tall target (WCAG 2.5.8): the wrapped rows on a phone keep them apart */
+.ml a, .ml li > span { display: inline-flex; align-items: center; min-height: 24px; }
+.ml a { color: var(--tinta-halk); text-underline-offset: 3px; }
+.ml a:hover { color: var(--tinta); }
+

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PAROK } from '../src/content/en/nyelvek'
 import { EN_PATHS } from './pages'
 
-// The language pair "HU | EN" on the plain pages (the world's bar has its own spec, vilag-nyelv.spec.ts): where it leads, that the #fragment goes with it, that nothing is stored for it,
+// The language pair "HU | EN" in the workbench header: where it leads, that nothing is stored for it, that the legal pages carry the #fragment over, that it fits the header,
 // and that an English page reads English (the preview build has every English page; the live build is checked by scripts/check-nyelv.mjs).
 
 const MAGYAR_SZO = /[\p{L}]*[áéíóöőúüű][\p{L}]*/giu
@@ -43,31 +43,21 @@ test.describe('the language pair', () => {
   }
 
   test('the current language is plain text, not a link, and the other one is reachable by keyboard', async ({ page }) => {
-    await page.goto('/munkaim/')
+    await page.goto('/weboldal/')
     const nyelv = csoport(page)
     await expect(nyelv).toHaveAttribute('role', 'group')
     await expect(nyelv.locator('a')).toHaveCount(1)
     await nyelv.getByRole('link', { name: 'EN – English' }).focus()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL((u) => u.pathname === '/en/works/')
+    await expect(page).toHaveURL((u) => u.pathname === '/en/website/')
   })
 
-  test('arriving at #kapcsolat shows the section, and the language link does not keep that fragment', async ({ page }) => {
-    // The address bar drops #kapcsolat (src/site/keret.ts). The HU|EN link is not given the fragment back, so a later switch follows the bar.
-    await page.goto('/megrendeles/#kapcsolat')
-    await expect.poll(() => page.evaluate(() => location.hash), { timeout: 15_000 }).toBe('')
-    await expect(page.locator('#kapcsolat')).toBeVisible()
-    const en = csoport(page).getByRole('link', { name: 'EN – English' })
-    await expect(en).not.toHaveAttribute('href', /#/)
-    await en.click()
-    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/' && u.hash === '')
-  })
-
-  test('a fragment other than #kapcsolat goes with the switch', async ({ page }) => {
-    await page.goto('/megrendeles/#szolgaltatas-bemutatkozo')
+  test('on a legal page a fragment goes with the switch, both ways', async ({ page }) => {
+    await page.goto('/impresszum/#top')
     await csoport(page).getByRole('link', { name: 'EN – English' }).click()
-    await expect(page).toHaveURL((u) => u.pathname === '/en/packages/' && u.hash === '#szolgaltatas-bemutatkozo')
-    await expect(page.locator('#szolgaltatas-bemutatkozo')).toBeVisible()
+    await expect(page).toHaveURL((u) => u.pathname === '/en/imprint/' && u.hash === '#top')
+    await csoport(page).getByRole('link', { name: 'HU – magyar' }).click()
+    await expect(page).toHaveURL((u) => u.pathname === '/impresszum/' && u.hash === '#top')
   })
 
   test('a page without an English counterpart leads to the English home page and leaves the fragment behind', async ({ page }) => {
@@ -78,15 +68,15 @@ test.describe('the language pair', () => {
     await expect(page).toHaveURL((u) => u.pathname === '/en/' && u.hash === '')
   })
 
-  test('the choice is a link and nothing else: no cookie, and no storage key but the theme keys', async ({ page, context }) => {
-    await page.goto('/munkaim/')
+  test('the choice is a link and nothing else: no cookie and no storage key', async ({ page, context }) => {
+    await page.goto('/mernoki/')
     const kulcsok = () => page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage).sort(), cookie: document.cookie }))
     const elotte = await kulcsok()
     await csoport(page).getByRole('link', { name: 'EN – English' }).click()
-    await expect(page).toHaveURL((u) => u.pathname === '/en/works/')
+    await expect(page).toHaveURL((u) => u.pathname === '/en/engineering/')
     const utana = await kulcsok()
     expect(utana).toEqual(elotte)
-    expect(utana.cookie).toBe('')
+    expect(utana).toEqual({ local: [], session: [], cookie: '' })
     expect((await context.cookies()).map((c) => c.name)).toEqual([])
   })
 
@@ -114,26 +104,27 @@ test.describe('the English pages', () => {
     })
   }
 
-  test('the English packages page shows its prices in forints, with the same amounts as the Hungarian page', async ({ page }) => {
+  test('the English offer pages show their prices in forints, with the same amounts as the Hungarian pages', async ({ page }) => {
     const ertekek = async (ut: string, re: RegExp) => {
       await page.goto(ut)
-      const szoveg = (await page.locator('main').innerText()).replace(/[  ]/g, ' ')
+      const szoveg = (await page.locator('main').innerText()).replace(/[\u00a0\u202f]/g, ' ')
       return [...szoveg.matchAll(re)].map((m) => Number(m[1].replace(/\D/g, ''))).sort((a, b) => a - b)
     }
-    const hu = await ertekek('/megrendeles/', /(\d{1,3}(?: \d{3})*) Ft/g)
-    const en = await ertekek('/en/packages/', /\bHUF (\d{1,3}(?:,\d{3})*)(?!\d)/g)
-    expect(en.length).toBeGreaterThan(5)
-    expect(en).toEqual(hu)
-    await page.goto('/en/packages/')
-    const szoveg = await page.locator('main').innerText()
-    expect(szoveg).not.toMatch(/\bFt\b|€|\bEUR\b/)
+    for (const [hu, en] of [['/weboldal/', '/en/website/'], ['/mernoki/', '/en/engineering/']] as const) {
+      const huArak = await ertekek(hu, /(\d{1,3}(?: \d{3})*) Ft/g)
+      const enArak = await ertekek(en, /\bHUF (\d{1,3}(?:,\d{3})*)(?!\d)/g)
+      expect(enArak.length, en).toBeGreaterThan(3)
+      expect(enArak, en).toEqual(huArak)
+      await page.goto(en)
+      expect(await page.locator('main').innerText(), en).not.toMatch(/\bFt\b|€|\bEUR\b/)
+    }
   })
 
-  test('the English packages foot says in which language the quote and the terms are; it keeps two paragraphs and the one link', async ({ page }) => {
-    await page.goto('/en/packages/')
-    await expect(page.locator('.cs-lab p')).toHaveCount(2)
-    await expect(page.locator('.cs-lab p').nth(1)).toContainText('I write quotes and correspond in English if you prefer; the terms are available in Hungarian only.')
-    await expect(page.locator('.cs-lab a')).toHaveCount(1)
+  test('the English terms foot says in which language the quote and the terms are; it keeps two paragraphs and the one link', async ({ page }) => {
+    await page.goto('/en/website/')
+    await expect(page.locator('.feltetelek p')).toHaveCount(2)
+    await expect(page.locator('.feltetelek p').nth(1)).toContainText('I write quotes and correspond in English if you prefer; the terms are available in Hungarian only.')
+    await expect(page.locator('.feltetelek a')).toHaveCount(1)
   })
 
   test('the English pages do not scroll sideways at the narrowest phone width', async ({ page }) => {
@@ -146,127 +137,58 @@ test.describe('the English pages', () => {
 })
 
 test.describe('the language pair fits the header at phone and tablet widths', () => {
-  for (const [w, h] of [[320, 640], [360, 740], [390, 800], [480, 800], [600, 800], [727, 800], [824, 800], [1280, 800]] as const) {
-    for (const ut of ['/', '/en/', '/munkaim/', '/en/works/']) {
-      test(`${ut} at ${w} px: the pair is inside the screen and the links keep one row`, async ({ page }) => {
+  for (const [w, h] of [[280, 640], [320, 640], [360, 740], [390, 800], [600, 800], [824, 800], [1099, 800], [1100, 800], [1280, 800]] as const) {
+    for (const ut of ['/', '/en/', '/weboldal/', '/en/website/', '/impresszum/']) {
+      test(`${ut} at ${w} px: the pair is inside the screen, one row, and each half a 32 px target`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h })
         await page.goto(ut)
+        await page.evaluate(() => document.fonts.ready)
         const adat = await page.evaluate(() => {
           const n = document.querySelector<HTMLElement>('header .nyelv')!.getBoundingClientRect()
-          const links = [...document.querySelectorAll<HTMLElement>('header nav a')].map((a) => a.getBoundingClientRect())
-          return { left: n.left, right: n.right, vw: window.innerWidth, h: n.height, tops: new Set(links.map((r) => Math.round(r.top))).size, sw: document.documentElement.scrollWidth }
+          const felek = [...document.querySelectorAll<HTMLElement>('header .nyelv-most, header .nyelv-masik')].map((e) => e.getBoundingClientRect())
+          const kapcsolat = document.querySelector<HTMLElement>('header .mf-kapcsolat')!.getBoundingClientRect()
+          return { left: n.left, right: n.right, vw: window.innerWidth, sorok: new Set(felek.map((r) => Math.round(r.top))).size, minH: Math.min(...felek.map((r) => r.height)), kapcsolatJobb: kapcsolat.right, sw: document.documentElement.scrollWidth }
         })
         expect(adat.left).toBeGreaterThanOrEqual(0)
         expect(adat.right).toBeLessThanOrEqual(adat.vw)
-        expect(adat.h).toBeGreaterThanOrEqual(32)
+        expect(adat.sorok).toBe(1)
+        expect(adat.minH).toBeGreaterThanOrEqual(32)
+        expect(adat.kapcsolatJobb, 'the Kapcsolat button stands left of the pair').toBeLessThanOrEqual(adat.left)
         expect(adat.sw).toBeLessThanOrEqual(adat.vw)
-        // the plain header's links stay on one row (the subpage bar lays its links out on its own second row at phone widths, and is not measured here)
-        if (ut === '/' || ut === '/en/') expect(adat.tops).toBe(1)
       })
     }
   }
 })
 
-/** The operable blue (--kezel) as the three channels a screenshot can be compared with. */
-async function kezelSzin(page: Page): Promise<number[]> {
-  const szin = await page.evaluate(() => {
-    const i = document.createElement('i')
-    i.style.color = 'var(--kezel)'
-    document.body.append(i)
-    const c = getComputedStyle(i).color
-    i.remove()
-    return c
-  })
-  return (szin.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
-}
-
-/** One pixel of a screenshot, as red, green, blue. */
-async function keppont(page: Page, x: number, y: number): Promise<number[]> {
-  const kep = (await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).toString('base64')
-  return page.evaluate(async (adat) => {
-    const img = new Image()
-    img.src = `data:image/png;base64,${adat}`
-    await img.decode()
-    const c = new OffscreenCanvas(1, 1).getContext('2d')!
-    c.drawImage(img, 0, 0)
-    return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3)
-  }, kep)
-}
-
-const kozel = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) <= 12)
-
-test.describe('the language pair focus ring and the one line at 320 px', () => {
-  for (const scheme of ['light', 'dark'] as const) {
-    for (const mozgas of ['no-preference', 'reduce'] as const) {
-      test(`the keyboard ring is the operable blue around the whole pair (${scheme}, ${mozgas})`, async ({ browser }) => {
-        const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: 390, height: 800 } })
-        const page = await ctx.newPage()
-        await page.emulateMedia({ reducedMotion: mozgas, colorScheme: scheme })
-        // The subpage pill clips a ring drawn on the half (overflow: hidden). The home header does not. Both must show the group's ring.
-        for (const ut of ['/impresszum/', '/en/imprint/', '/']) {
-          await page.goto(ut)
-          await page.evaluate(() => document.fonts.ready)
-          await page.evaluate((s) => document.documentElement.setAttribute('data-tema', s === 'dark' ? 'sotet' : 'vilagos'), scheme)
-          const link = page.locator('header .nyelv a.nyelv-masik')
-          await link.evaluate((e) => (e as HTMLElement).focus({ focusVisible: true }))
-          await expect.poll(() => link.evaluate((e) => e.matches(':focus-visible'))).toBe(true)
-          const gyuru = await page.locator('header .nyelv').evaluate((e) => {
-            const s = getComputedStyle(e)
-            return { stilus: s.outlineStyle, szel: s.outlineWidth, tav: s.outlineOffset }
-          })
-          expect(gyuru, ut).toEqual({ stilus: 'solid', szel: '3px', tav: '3px' })
-          const token = await kezelSzin(page)
-          const doboz = (await page.locator('header .nyelv').boundingBox())!
-          // The ring sits 3 px outside the pair and is 3 px thick: a pixel about 4 px past the middle of the right edge is the ring, not the page.
-          const x = Math.round(doboz.x + doboz.width + 4)
-          const y = Math.round(doboz.y + doboz.height / 2)
-          const pont = await keppont(page, x, y)
-          expect(kozel(pont, token), `${ut} ${scheme}: the pixel above the pair (${pont}) is the operable blue (${token})`).toBe(true)
-        }
-        await ctx.close()
-      })
-    }
+test.describe('the language pair focus ring', () => {
+  for (const mozgas of ['no-preference', 'reduce'] as const) {
+    test(`the keyboard ring is the brand's gold line around the other language (${mozgas})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, reducedMotion: mozgas })
+      const page = await ctx.newPage()
+      for (const ut of ['/impresszum/', '/en/imprint/', '/', '/weboldal/']) {
+        await page.goto(ut)
+        const link = page.locator('header .nyelv a.nyelv-masik')
+        await link.evaluate((e) => (e as HTMLElement).focus({ focusVisible: true }))
+        await expect.poll(() => link.evaluate((e) => e.matches(':focus-visible'))).toBe(true)
+        const gyuru = await link.evaluate((e) => {
+          const s = getComputedStyle(e)
+          const i = document.createElement('i')
+          i.style.color = 'var(--jel)'
+          document.body.append(i)
+          const jel = getComputedStyle(i).color
+          i.remove()
+          return { stilus: s.outlineStyle, szel: parseFloat(s.outlineWidth), azonos: s.outlineColor === jel }
+        })
+        expect(gyuru.stilus, ut).toBe('solid')
+        expect(gyuru.szel, ut).toBeGreaterThanOrEqual(2)
+        expect(gyuru.azonos, `${ut}: the ring is the gold signal colour`).toBe(true)
+      }
+      await ctx.close()
+    })
   }
-
-  test('at 320 px HU and EN stay on one line, and on a subpage the pair stays on the name row', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 })
-    for (const ut of ['/', '/en/', '/impresszum/', '/en/imprint/', '/munkaim/', '/en/works/', '/megrendeles/', '/en/packages/']) {
-      await page.goto(ut)
-      await page.evaluate(() => document.fonts.ready)
-      const m = await page.evaluate(() => {
-        const felek = [...document.querySelectorAll<HTMLElement>('header .nyelv-most, header .nyelv-masik')].map((e) => e.getBoundingClientRect())
-        const n = document.querySelector('header .nyelv')!.getBoundingClientRect()
-        const kulcs = document.querySelector('.tkey')!.getBoundingClientRect()
-        return {
-          sorok: new Set(felek.map((r) => Math.round(r.top))).size,
-          magas: n.height,
-          ugyanott: Math.abs(n.top - kulcs.top) < 2,
-          tul: document.documentElement.scrollWidth - innerWidth,
-        }
-      })
-      expect(m.sorok, `${ut}: HU and EN on one line`).toBe(1)
-      expect(m.magas, `${ut}: the pair is one row tall`).toBeLessThanOrEqual(44.5)
-      expect(m.tul, `${ut}: no sideways scroll`).toBeLessThanOrEqual(0)
-      // The home row cannot hold the links, the 44 px key and the pair together (the links keep their row). A subpage's name row can.
-      if (ut !== '/' && ut !== '/en/') expect(m.ugyanott, `${ut}: the pair stays on the name's row`).toBe(true)
-    }
-  })
 })
 
 test.describe('the language switch keeps the section', () => {
-  test('an existing section anchor stays with the switch, both ways', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    for (const [hu, en, id] of [['/munkaim/', '/en/works/', '#evek'], ['/', '/en/', '#munkak']] as const) {
-      await page.goto(`${hu}${id}`)
-      await csoport(page).getByRole('link', { name: 'EN – English' }).click()
-      await expect(page).toHaveURL((u) => u.pathname === en && u.hash === id)
-      await expect(page.locator(id)).toBeVisible()
-      await csoport(page).getByRole('link', { name: 'HU – magyar' }).click()
-      await expect(page).toHaveURL((u) => u.pathname === hu && u.hash === id)
-      await expect(page.locator(id)).toBeVisible()
-    }
-  })
-
   test('the imprint has no section anchor to invent, so the switch adds none', async ({ page }) => {
     for (const ut of ['/impresszum/', '/en/imprint/']) {
       await page.goto(ut)

@@ -2,17 +2,19 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { ATIRANYITASOK } from '../src/content/atiranyitasok.ts'
+import { RESZEK } from '../src/content/reszek.ts'
 import { atiranyitasVisszaesesiSzkript } from '../src/site/atiranyitas.ts'
 
-const ORDER_URL = /https?:\/\/127\.0\.0\.1:\d+\/megrendeles\/(?:\?.*)?(?:#.*)?$/
+// The old offer page and its spellings land on the web part page (/weboldal/), the old engineering service addresses on /mernoki/.
+const partUrl = (id: 'weboldal' | 'mernoki') => new RegExp(`https?:\\/\\/127\\.0\\.0\\.1:\\d+\\/${id}\\/(?:\\?.*)?(?:#.*)?$`)
 
 function dist(...parts: string[]) {
   return path.join(process.cwd(), 'dist', ...parts)
 }
 
-async function waitForOrder(page: Page) {
-  await page.waitForURL(ORDER_URL)
-  await expect(page.locator('h1')).toHaveText('Csomagok és árak')
+async function waitForPart(page: Page, id: 'weboldal' | 'mernoki' = 'weboldal') {
+  await page.waitForURL(partUrl(id))
+  await expect(page.locator('h1')).toHaveText(RESZEK[id].h1)
 }
 
 test.describe('static GitHub Pages helpers', () => {
@@ -21,10 +23,10 @@ test.describe('static GitHub Pages helpers', () => {
     expect(notFound).toContain('Ez az oldal nem található.')
     expect(notFound).toContain(atiranyitasVisszaesesiSzkript(ATIRANYITASOK))
     // Hand-written literals, independent of the generator.
-    expect(notFound).toContain('"/rendeles/":"/megrendeles/"')
-    expect(fs.readFileSync(dist('megrendelo/index.html'), 'utf8')).toContain('location.replace("/megrendeles/" + location.search + location.hash)')
-    // An entry whose target carries a hash sends the visitor to that hash; the query is still carried.
-    expect(fs.readFileSync(dist('gepkonyv/index.html'), 'utf8')).toContain('location.replace("/megrendeles/" + location.search + "#szolgaltatas-gepkonyv")')
+    expect(notFound).toContain('"/rendeles/":"/weboldal/"')
+    expect(fs.readFileSync(dist('megrendelo/index.html'), 'utf8')).toContain('location.replace("/weboldal/" + location.search + location.hash)')
+    // No target carries a hash any more (the owner's rule, 2026-12-10: no # in the addresses); the visitor's query and hash are carried.
+    expect(fs.readFileSync(dist('gepkonyv/index.html'), 'utf8')).toContain('location.replace("/mernoki/" + location.search + location.hash)')
     expect(notFound).toContain('(i < 0 ? location.hash : t.slice(i))')
     for (const { from, to, cim, link } of ATIRANYITASOK) {
       const stub = fs.readFileSync(dist(from.slice(1), 'index.html'), 'utf8')
@@ -35,7 +37,7 @@ test.describe('static GitHub Pages helpers', () => {
     }
   })
 
-  for (const { from, to } of ATIRANYITASOK) {
+  for (const { from, to, link } of ATIRANYITASOK) {
     const [toPath, toHash = ''] = to.split('#')
     // The target's own hash wins over an old incoming one (it has no target on the new page); a target without a hash keeps the visitor's.
     const expectedHash = toHash ? `#${toHash}` : '#kapcsolat-email'
@@ -72,7 +74,7 @@ test.describe('static GitHub Pages helpers', () => {
       })
       await page.goto(from, { waitUntil: 'domcontentloaded' })
       expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(from)
-      await page.getByRole('link', { name: /^Tovább a / }).click()
+      await page.getByRole('link', { name: link }).click()
       await expect.poll(() => landed(page)).toBe(true)
       if (toHash) expect(new URL(page.url()).hash).toBe(`#${toHash}`)
       await context.close()
@@ -83,25 +85,25 @@ test.describe('static GitHub Pages helpers', () => {
   // spelling written with a combining accent. (A case-insensitive file system, Windows, finds the stub for a case variant itself and answers 200.)
   const caseInsensitiveFs = fs.existsSync(dist('MEGRENDELO'))
   for (const start of ['/Megrendelo/', '/RENDELES', '/MegrendelÉs/', '/megrendelés/']) {
-    test(`${start} is served as 404.html and lands on /megrendeles/ with the query and the hash kept`, async ({ page }) => {
+    test(`${start} is served as 404.html and lands on /weboldal/ with the query and the hash kept`, async ({ page }) => {
       test.skip(caseInsensitiveFs && /[A-Z]/.test(start), 'a case-insensitive file system finds the stub itself')
       const initial = await page.goto(`${start}?ref=card#kapcsolat-email`, { waitUntil: 'domcontentloaded' })
       expect(initial?.status(), `${start} is served as 404.html`).toBe(404)
-      await waitForOrder(page)
+      await waitForPart(page)
       expect(new URL(page.url()).search).toBe('?ref=card')
       expect(new URL(page.url()).hash).toBe('#kapcsolat-email')
     })
   }
 
-  // The same fallback for the four merged offer addresses: it keeps the query and sends the visitor to the panel's hash, not to the old incoming one.
-  for (const [start, hash] of [['/Gepkonyv/', '#szolgaltatas-gepkonyv'], ['/TERMEKLEIRAS', '#szolgaltatas-termekleiras'], ['/Lapszabaszat/', '#szolgaltatas-lapszabaszat'], ['/Bemutatkozo-Oldal/', '#szolgaltatas-bemutatkozo']] as const) {
-    test(`${start} is served as 404.html and lands on its panel with the query kept and the old hash dropped`, async ({ page }) => {
+  // The same fallback for the four old service addresses: each lands on the part page that offers it, with the query and the hash kept.
+  for (const [start, id] of [['/Gepkonyv/', 'mernoki'], ['/TERMEKLEIRAS', 'weboldal'], ['/Lapszabaszat/', 'mernoki'], ['/Bemutatkozo-Oldal/', 'weboldal']] as const) {
+    test(`${start} is served as 404.html and lands on /${id}/ with the query and the hash kept`, async ({ page }) => {
       test.skip(caseInsensitiveFs, 'a case-insensitive file system finds the stub itself')
-      const initial = await page.goto(`${start}?ref=card#demo`, { waitUntil: 'domcontentloaded' })
+      const initial = await page.goto(`${start}?ref=card#top`, { waitUntil: 'domcontentloaded' })
       expect(initial?.status(), `${start} is served as 404.html`).toBe(404)
-      await waitForOrder(page)
+      await waitForPart(page, id)
       expect(new URL(page.url()).search).toBe('?ref=card')
-      expect(new URL(page.url()).hash).toBe(hash)
+      expect(new URL(page.url()).hash).toBe('#top')
     })
   }
 
@@ -118,10 +120,10 @@ test.describe('static GitHub Pages helpers', () => {
       'href',
       '/',
     )
-    // The header's "Csomagok" goes to the packages page; nothing in the page itself does.
-    // (the 404's own stack holds the header's three links with their targets, 36 N3: Szabály's rows)
-    await expect(page.locator('main a[href="/megrendeles/"]:not(.rt-uta a), main a[href="/megrendeles"]')).toHaveCount(0)
-    await expect(page.locator('form, textarea, select, input:not(.tmenu *)'), 'no form (the theme menu\'s radios are the only inputs)').toHaveCount(0)
+    // The way on is the header (the part pages and the Kapcsolat button); nothing links the old offer page, and there is no form.
+    await expect(page.locator('a[href^="/megrendeles"]')).toHaveCount(0)
+    await expect(page.locator('header a[href="/kapcsolat/"]')).toHaveCount(1)
+    await expect(page.locator('form, textarea, select, input'), 'no form').toHaveCount(0)
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
 
     const pageOrigin = new URL(page.url()).origin
@@ -131,16 +133,14 @@ test.describe('static GitHub Pages helpers', () => {
     expect(external, 'no third-party requests').toEqual([])
   })
 
-  test('404 follows the system theme: dark when the browser prefers dark, light otherwise', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await page.goto('/nincs-ilyen', { waitUntil: 'domcontentloaded' })
+  test('404 is dark whatever the system prefers (one dark brand, DESIGN.md)', async ({ page }) => {
     const channels = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.slice(0, 3).map(Number))
-    const dark = await channels()
-    expect(Math.max(...dark), 'a dark ground').toBeLessThan(80)
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toMatch(/dark/)
-    await page.emulateMedia({ colorScheme: 'light' })
-    await page.goto('/nincs-ilyen', { waitUntil: 'domcontentloaded' })
-    expect(Math.min(...(await channels())), 'a light ground').toBeGreaterThan(200)
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/nincs-ilyen', { waitUntil: 'domcontentloaded' })
+      expect(Math.max(...(await channels())), `a dark ground (${colorScheme})`).toBeLessThan(80)
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
+    }
   })
 
   test('404 is readable at 360, 390 and 1440', async ({ page }) => {
@@ -172,11 +172,11 @@ test.describe('static GitHub Pages helpers', () => {
     }
   })
 
-  test('screenshot /megrendelo/ landing on /megrendeles/', async ({ page }) => {
+  test('screenshot /megrendelo/ landing on /weboldal/', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const response = await page.goto('/megrendelo', { waitUntil: 'networkidle' })
     expect(response?.status()).toBe(200)
-    await waitForOrder(page)
+    await waitForPart(page)
     await page.screenshot({
       path: test.info().outputPath('megrendelo_redirect_landing_1440.png'),
       fullPage: true,
