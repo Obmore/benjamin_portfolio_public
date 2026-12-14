@@ -139,7 +139,9 @@ h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 
 
 /* ---------- the footer ---------- */
 .ml { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding: 28px clamp(18px, 3.4vw, 48px) 36px; border-top: 1px solid var(--oldal); color: var(--tinta-halk); font-size: 13px; }
-.ml ul { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.ml ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+/* each footer link is a 24 px tall target (WCAG 2.5.8): the wrapped rows on a phone keep them apart */
+.ml a, .ml li > span { display: inline-flex; align-items: center; min-height: 24px; }
 .ml a { color: var(--tinta-halk); text-underline-offset: 3px; }
 .ml a:hover { color: var(--tinta); }
 

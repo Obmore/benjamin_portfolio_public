@@ -71,7 +71,7 @@ test.describe('the workbench home page', () => {
   test('the pause control of the moving signal (WCAG 2.2.2) is reachable by keyboard and stops the motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
-    const szunet = page.locator('[data-szunet]')
+    const szunet = page.locator('button[data-szunet]')
     await expect(szunet).toBeVisible()
     let elerve = false
     for (let i = 0; i < 40 && !elerve; i++) {

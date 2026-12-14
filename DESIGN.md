@@ -3,10 +3,11 @@
 How the site should look and move, and how a coding agent proves that it does. Read it before any visible change.
 `README.md` lists the code rules that `npm run check` enforces; this file covers what no check can see.
 
-**Status.** The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand). The code still shows the
-previous design (three palettes, six stops) until the rebuild lands. Every new visible change follows this file, not
-the old pages. Where this file and the old code disagree, this file wins for new work; do not "fix" old pages toward it
-outside a task that asks for it.
+**Status.** The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand). The first rebuild step is in
+the code: the workbench home page as an inline SVG drawing with its sentence and three doors, the part pages
+(/weboldal/, /mernoki/, /egyedi/, /kapcsolat/), one dark brand, the new header; the old pages and the old 3D world are
+gone. The 3D scene of section 4 is the next step, with this page as its fallback. `jel-tokens.css` still carries the
+three old palettes (only the dark Aranypor tokens and the cyan pair are used); reducing it to one palette is open.
 
 ## 1. The idea in one sentence
 

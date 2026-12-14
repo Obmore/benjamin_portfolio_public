@@ -21,7 +21,6 @@
     "check:site": "node scripts/check-site.mjs",
     "check:nyelv": "node scripts/check-nyelv.mjs",
     "test:e2e": "playwright test",
-    "vitals": "node scripts/web-vitals.mjs",
     "check": "npm run lint && npm run test:scripts && npm run build && npm run check:size && npm run check:hardening && npm run check:motion && npm run check:megrendeles && npm run check:cra && npm run check:static && npm run check:privacy && npm run check:site && npm run check:nyelv"
   },
   "dependencies": {
