@@ -3,85 +3,11 @@
    Two layouts: from 1100 px wide the stage is the design board itself (1440 x 900, scaled with container units, so the doors stand under their objects); narrower, the page flows:
    the sentence, the drawing, the doors as a list. */
 
-@import "../fonts.css";
-@import "../lapcsere.css";
-@import "../fooldal/jel-tokens.css";
-
-@font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin.woff2") format("woff2"); }
-@font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0150-0151, U+0170-0171; }
-
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--papir); color-scheme: dark; }
-body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
-h1, p, ul { margin: 0; }
-ul[role="list"] { list-style: none; padding: 0; }
-a { color: inherit; }
-main:focus { outline: none; }
-:focus-visible { outline: 2px solid var(--jel); outline-offset: 3px; border-radius: 2px; }
-.ugras { position: absolute; top: -120px; left: 12px; z-index: 50; padding: 10px 14px; background: var(--lap); color: var(--tinta); font-weight: 600; }
-.ugras:focus { top: 8px; }
-
-/* The type: Archivo wide and bold for headings and door titles, Martian Mono for labels. */
-.hos-kicker, .ajto-resz, .mf-link, .nyelv, .szunet { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
-
-/* ---------- the header (DESIGN.md, section 2): mark and name, three parts, one contact button, HU | EN ---------- */
-.mf { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 28px; height: 76px; padding: 0 clamp(18px, 3.4vw, 48px); }
-.mf-marka { display: flex; align-items: center; gap: 12px; margin-right: auto; text-decoration: none; }
-.mf-marka b { font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
-.ob-jelvonal { display: block; flex: none; }
-.obj-zaj { fill: none; stroke: var(--cian); stroke-width: 1.6; }
-.obj-belyeg { fill: var(--tinta); }
-.obj-betu { fill: var(--papir); }
-.obj-tiszta, .obj-csomo { fill: none; stroke: var(--jel); stroke-width: 1.6; }
-.obj-mag { fill: var(--jel); }
-.mf-nav { display: flex; gap: 26px; }
-.mf-link { display: flex; align-items: center; gap: 8px; font-size: 12px; text-decoration: none; color: var(--tinta-halk); }
-.mf-link i { width: 7px; height: 7px; border-radius: 50%; }
-.mf-weboldal i { background: var(--jel); }
-.mf-mernoki i { background: var(--cian); }
-.mf-egyedi i { background: linear-gradient(90deg, var(--jel), var(--cian)); }
-.mf-link:hover, .mf-link[aria-current="page"] { color: var(--tinta); }
-.mf-kapcsolat { border: 1.5px solid var(--jel); padding: 9px 16px; border-radius: 999px; font-size: 15px; text-decoration: none; white-space: nowrap; }
-.mf-kapcsolat:hover { background: var(--jel); color: var(--jel-tinta); }
-.nyelv { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--tinta-halk); }
-.nyelv-masik { text-decoration: none; }
-.nyelv-masik:hover { color: var(--tinta); }
-.nyelv-most { color: var(--tinta); }
-.nyelv-vonal { width: 1px; height: 12px; background: var(--oldal); }
-
-/* ---------- the drawing: strokes and fills by part (rajz.ts) ---------- */
-.rajz { display: block; width: 100%; height: auto; }
-.r-arany { stroke: var(--jel); }
-.r-cian { stroke: var(--cian); }
-.r-cian-forro { stroke: var(--cian-forro); }
-.r-hib { stroke: url(#r-hib); }
-.r-lap { fill: var(--papir); fill-opacity: .88; }
-.r-izzo { filter: url(#r-izzas); }
-.r-kep { opacity: .9; }
-.r-kepkeret { opacity: .55; }
-.r-pont-arany { fill: var(--jel); stroke: none; }
-.r-pont-cian { fill: var(--cian); stroke: none; }
-.r-stop-arany { stop-color: var(--jel); }
-.r-stop-cian { stop-color: var(--cian); }
-.r-stop-ures { stop-color: var(--tinta); stop-opacity: 0; }
-.r-stop-felig { stop-color: var(--tinta); stop-opacity: .55; }
-.r-stop-teli { stop-color: var(--tinta); stop-opacity: .9; }
-.r-stop-papir0 { stop-color: var(--papir); stop-opacity: 0; }
-.r-stop-papir85 { stop-color: var(--papir); stop-opacity: .85; }
-.r-stop-papir95 { stop-color: var(--papir); stop-opacity: .95; }
-.r-also { fill: url(#r-also); }
-.r-alatet { fill: var(--oldal); }
-.r-fenyfolt-arany { fill: var(--jel); opacity: .07; filter: url(#r-puha); }
-.r-fenyfolt-cian { fill: var(--cian); opacity: .07; filter: url(#r-puha); }
-.r-kabel { fill: none; stroke-width: 2.2; }
-/* The two signal dots. Without motion they rest on their cables (the concept's still); with motion each rides its cable (offset-path is the cable's own path, rajz.ts KABEL). */
-.r-jel-arany { fill: var(--jel-forro); filter: url(#r-izzas); transform: translate(590px, 676px); }
-.r-jel-cian { fill: var(--cian-forro); filter: url(#r-izzas); transform: translate(930px, 704px); }
+@import "./muhely.css";
 
 /* ---------- the first screen: the sentence ---------- */
 .hos-kicker { font-size: 12px; color: var(--jel); }
-h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 1.06; margin: 14px 0 16px; text-wrap: balance; }
-h1 span { display: block; }
+.hos h1 span { display: block; }
 .hos-lead { color: var(--tinta-halk); line-height: 1.5; }
 
 /* ---------- the doors ---------- */
@@ -110,7 +36,7 @@ h1 span { display: block; }
   .rajz { height: 100%; }
   .hos { position: absolute; left: 3.33cqw; top: 7.78cqw; z-index: 2; max-width: 83cqw; }
   .hos-kicker { font-size: .83cqw; }
-  h1 { font-size: 3.33cqw; margin: .97cqw 0 1.1cqw; }
+  .hos h1 { font-size: 3.33cqw; margin: .97cqw 0 1.1cqw; }
   .hos-lead { font-size: 1.25cqw; }
   .ajtok { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
   .ajto { position: absolute; top: 50.7cqw; width: 23.6cqw; pointer-events: auto; }
@@ -129,13 +55,9 @@ h1 span { display: block; }
 
 /* ---------- the flowing page, under 1100 px (tablet, phone) ---------- */
 @media (max-width: 1099.98px) {
-  .mf { gap: 14px; height: 60px; }
-  .mf-nav { display: none; }
-  .mf-marka b { display: none; }
-  .mf-kapcsolat { padding: 7px 13px; font-size: 14px; }
   .szinpad { padding: 92px 18px 72px; }
   .hos-kicker { font-size: 10.5px; }
-  h1 { font-size: clamp(26px, 7vw, 44px); line-height: 1.08; }
+  .hos h1 { font-size: clamp(26px, 7vw, 44px); line-height: 1.08; }
   .hos-lead { font-size: 16px; }
   .rajz-keret { margin: 8px -18px 0; overflow: hidden; }
   .rajz { width: 118%; max-width: none; margin-left: -9%; margin-top: -28%; margin-bottom: -13%; }
@@ -149,17 +71,11 @@ h1 span { display: block; }
   .szunet { position: static; margin-top: 12px; }
 }
 
-/* ---------- the footer ---------- */
-.ml { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding: 28px clamp(18px, 3.4vw, 48px) 36px; border-top: 1px solid var(--oldal); color: var(--tinta-halk); font-size: 13px; }
-.ml ul { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.ml a { color: var(--tinta-halk); text-underline-offset: 3px; }
-.ml a:hover { color: var(--tinta); }
-
 /* ---------- motion: only where the visitor allows it ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .r-jel-arany, .r-jel-cian { transform: none; offset-rotate: 0deg; animation: r-fut 4.2s cubic-bezier(.45, 0, .55, 1) infinite; }
-  .r-jel-arany { offset-path: path("M778,652 C 740,640 700,636 660,640 C 610,690 560,670 520,650"); animation-delay: 1.9s; }
-  .r-jel-cian { offset-path: path("M1050,705 C 990,720 860,700 778,652"); }
+  .szinpad .r-jel-arany, .szinpad .r-jel-cian { transform: none; offset-rotate: 0deg; animation: r-fut 4.2s cubic-bezier(.45, 0, .55, 1) infinite; }
+  .szinpad .r-jel-arany { offset-path: path("M778,652 C 740,640 700,636 660,640 C 610,690 560,670 520,650"); animation-delay: 1.9s; }
+  .szinpad .r-jel-cian { offset-path: path("M1050,705 C 990,720 860,700 778,652"); }
   .muhely[data-szunet="be"] .r-jel { animation-play-state: paused; }
   @keyframes r-fut {
     0% { offset-distance: 0%; opacity: 0; }

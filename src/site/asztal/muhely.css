@@ -1,0 +1,94 @@
+/* The shared base of the new site (concept "B · Műhelyasztal", DESIGN.md): the one dark brand's tokens (src/site/fooldal/jel-tokens.css: the Aranypor night and the engineering
+   cyan, --cian), the type, the header, the footer and the workbench drawing's strokes. The home page (asztal.css), the part pages (resz.css) and the legal pages (jogi.css) import it. */
+
+@import "../fonts.css";
+@import "../lapcsere.css";
+@import "../fooldal/jel-tokens.css";
+
+@font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0150-0151, U+0170-0171; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--papir); color-scheme: dark; }
+body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
+h1, p, ul { margin: 0; }
+ul[role="list"] { list-style: none; padding: 0; }
+a { color: inherit; }
+main:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--jel); outline-offset: 3px; border-radius: 2px; }
+.ugras { position: absolute; top: -120px; left: 12px; z-index: 50; padding: 10px 14px; background: var(--lap); color: var(--tinta); font-weight: 600; }
+.ugras:focus { top: 8px; }
+
+/* The type: Archivo wide and bold for headings and door titles, Martian Mono for labels. */
+.hos-kicker, .ajto-resz, .mf-link, .nyelv, .szunet { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- the header (DESIGN.md, section 2): mark and name, three parts, one contact button, HU | EN ---------- */
+.mf { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 28px; height: 76px; padding: 0 clamp(18px, 3.4vw, 48px); }
+.mf-marka { display: flex; align-items: center; gap: 12px; margin-right: auto; text-decoration: none; }
+.mf-marka b { font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.ob-jelvonal { display: block; flex: none; }
+.obj-zaj { fill: none; stroke: var(--cian); stroke-width: 1.6; }
+.obj-belyeg { fill: var(--tinta); }
+.obj-betu { fill: var(--papir); }
+.obj-tiszta, .obj-csomo { fill: none; stroke: var(--jel); stroke-width: 1.6; }
+.obj-mag { fill: var(--jel); }
+.mf-nav { display: flex; gap: 26px; }
+.mf-link { display: flex; align-items: center; gap: 8px; font-size: 12px; text-decoration: none; color: var(--tinta-halk); }
+.mf-link i { width: 7px; height: 7px; border-radius: 50%; }
+.mf-weboldal i { background: var(--jel); }
+.mf-mernoki i { background: var(--cian); }
+.mf-egyedi i { background: linear-gradient(90deg, var(--jel), var(--cian)); }
+.mf-link:hover, .mf-link[aria-current="page"] { color: var(--tinta); }
+.mf-kapcsolat { border: 1.5px solid var(--jel); padding: 9px 16px; border-radius: 999px; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.mf-kapcsolat:hover { background: var(--jel); color: var(--jel-tinta); }
+.nyelv { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--tinta-halk); }
+.nyelv-masik { text-decoration: none; }
+.nyelv-masik:hover { color: var(--tinta); }
+.nyelv-most { color: var(--tinta); }
+.nyelv-vonal { width: 1px; height: 12px; background: var(--oldal); }
+
+h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 1.06; margin: 14px 0 16px; text-wrap: balance; }
+
+/* the header on a tablet or phone: the mark, the contact button and HU | EN; the parts are the doors and the way back */
+@media (max-width: 1099.98px) {
+  .mf { gap: 14px; height: 60px; }
+  .mf-nav { display: none; }
+  .mf-marka b { display: none; }
+  .mf-kapcsolat { padding: 7px 13px; font-size: 14px; }
+}
+
+/* ---------- the drawing: strokes and fills by part (rajz.ts) ---------- */
+.rajz { display: block; width: 100%; height: auto; }
+.r-arany { stroke: var(--jel); }
+.r-cian { stroke: var(--cian); }
+.r-cian-forro { stroke: var(--cian-forro); }
+.r-hib { stroke: url(#r-hib); }
+.r-lap { fill: var(--papir); fill-opacity: .88; }
+.r-izzo { filter: url(#r-izzas); }
+.r-kep { opacity: .9; }
+.r-kepkeret { opacity: .55; }
+.r-pont-arany { fill: var(--jel); stroke: none; }
+.r-pont-cian { fill: var(--cian); stroke: none; }
+.r-stop-arany { stop-color: var(--jel); }
+.r-stop-cian { stop-color: var(--cian); }
+.r-stop-ures { stop-color: var(--tinta); stop-opacity: 0; }
+.r-stop-felig { stop-color: var(--tinta); stop-opacity: .55; }
+.r-stop-teli { stop-color: var(--tinta); stop-opacity: .9; }
+.r-stop-papir0 { stop-color: var(--papir); stop-opacity: 0; }
+.r-stop-papir85 { stop-color: var(--papir); stop-opacity: .85; }
+.r-stop-papir95 { stop-color: var(--papir); stop-opacity: .95; }
+.r-also { fill: url(#r-also); }
+.r-alatet { fill: var(--oldal); }
+.r-fenyfolt-arany { fill: var(--jel); opacity: .07; filter: url(#r-puha); }
+.r-fenyfolt-cian { fill: var(--cian); opacity: .07; filter: url(#r-puha); }
+.r-kabel { fill: none; stroke-width: 2.2; }
+/* The two signal dots. Without motion they rest on their cables (the concept's still); with motion each rides its cable (offset-path is the cable's own path, rajz.ts KABEL). */
+.r-jel-arany { fill: var(--jel-forro); filter: url(#r-izzas); transform: translate(590px, 676px); }
+.r-jel-cian { fill: var(--cian-forro); filter: url(#r-izzas); transform: translate(930px, 704px); }
+
+/* ---------- the footer ---------- */
+.ml { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding: 28px clamp(18px, 3.4vw, 48px) 36px; border-top: 1px solid var(--oldal); color: var(--tinta-halk); font-size: 13px; }
+.ml ul { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.ml a { color: var(--tinta-halk); text-underline-offset: 3px; }
+.ml a:hover { color: var(--tinta); }
+

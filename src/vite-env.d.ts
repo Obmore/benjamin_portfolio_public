@@ -1,5 +1,27 @@
 /// <reference types="vite/client" />
 
+// The new site's pages (src/site/asztal/): each page entry bundles the analytics on its own (a query of its own), so that no chunk is shared between the pages.
+declare module '*?worker&url&asztal' {
+  const src: string
+  export default src
+}
+declare module '*?worker&url&weboldal' {
+  const src: string
+  export default src
+}
+declare module '*?worker&url&mernoki' {
+  const src: string
+  export default src
+}
+declare module '*?worker&url&egyedi' {
+  const src: string
+  export default src
+}
+declare module '*?worker&url&kapcsolat' {
+  const src: string
+  export default src
+}
+
 // The shared layer's copy of the "Rétegek" script URL (src/site/keret.ts): a different query keeps the URL module out of a chunk shared with main.ts.
 declare module '*?worker&url&keret' {
   const src: string

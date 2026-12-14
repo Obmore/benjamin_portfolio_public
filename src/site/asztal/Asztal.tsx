@@ -1,19 +1,19 @@
 import { ASZTAL, type AjtoId } from '@/content/asztal'
 import { VALLALKOZO } from '@/content/alapadatok'
-import { KERET } from '@/content/keret'
-import type { OldalId } from '@/content/oldalak'
+import { CRA_LINKEK } from '@/content/cra-elozures'
+import { KERET, type LablecKulcs } from '@/content/keret'
 import { OB_UT } from '../ob-jel'
 import { NyelvValto } from '../fooldal/NyelvValto'
-import { utvonal } from '../utvonal'
+import { MAGYAR_NAV } from '@/content/en/nyelvek'
+import { cel, utvonal } from '../utvonal'
+import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { asztalRajz } from './rajz'
 
 // The new home page (concept "B · Műhelyasztal", DESIGN.md): the header, one sentence of real text, the workbench drawing and the three doors. Everything is static HTML built here;
 // the page script (src/site/asztal/asztal.ts) only runs the pause key of the signal. The same markup is the plain fallback: no WebGL, nothing hidden behind a script.
 
-/**
- * Where each door leads. The three part pages come in the next step of this change; until then the doors go to the pages that hold that content today.
- */
-const CEL: Record<AjtoId, OldalId> = { weboldal: 'csomagok', mernoki: 'csomagok', egyedi: 'munkaim' }
+/** The laptop screen's picture: a real site we made (the Lélek & Nyelv client work, shown with the client's consent: src/content/munkak.ts). */
+export const KEPERNYO = '/work/lelek-es-nyelv.webp'
 
 /** The OB stamp with the signal line ("Jelvonal", the brand's mark): a raw cyan signal enters, the clean gold one leaves and ends in a node. */
 export function ObJelvonal() {
@@ -37,9 +37,11 @@ export function ObJelvonal() {
   )
 }
 
-/** The header of the new site: the mark and name, the three parts, one highlighted contact button, HU | EN (DESIGN.md, section 2). No theme key, no side rail. */
-export function MuhelyFejlec({ lap }: { lap: string }) {
+/** The header of the new site: the mark and name, the three parts, one highlighted contact button, HU | EN (DESIGN.md, section 2). No theme key, no side rail.
+ * `lap`: this page's own address (the language switch needs it); `aktualis`: the part (or the contact page) that this page is, marked `aria-current`. */
+export function MuhelyFejlec({ lap, aktualis }: { lap: string; aktualis?: AjtoId | 'kapcsolat' }) {
   const ajto = (id: AjtoId) => ASZTAL.ajtok.find((a) => a.id === id)!
+  const most = (id: AjtoId | 'kapcsolat') => (aktualis === id ? { 'aria-current': 'page' as const } : {})
   return (
     <>
       <a className="ugras" href="#tartalom">
@@ -52,19 +54,28 @@ export function MuhelyFejlec({ lap }: { lap: string }) {
         </a>
         <nav className="mf-nav" aria-label={KERET.fonav}>
           {(['weboldal', 'mernoki', 'egyedi'] as const).map((id) => (
-            <a key={id} className={`mf-link mf-${id}`} href={utvonal(CEL[id])}>
+            <a key={id} className={`mf-link mf-${id}`} {...hivatkozas(id)} {...most(id)}>
               <i aria-hidden="true" />
-              {ajto(id).resz}
+              {cel(id).hu ? MAGYAR_NAV[id] : ajto(id).resz}
             </a>
           ))}
         </nav>
-        <a className="mf-kapcsolat" href={`mailto:${VALLALKOZO.email}`}>
-          {ASZTAL.fejlec.kapcsolat}
+        <a className="mf-kapcsolat" {...hivatkozas('kapcsolat')} {...most('kapcsolat')}>
+          {cel('kapcsolat').hu ? MAGYAR_NAV.kapcsolat : ASZTAL.fejlec.kapcsolat}
         </a>
         <NyelvValto lap={lap} />
       </header>
     </>
   )
+}
+
+/**
+ * A link to a page by id. In the live English build a page the owner has not approved yet is not built: the link then goes to the Hungarian page and says so (`hrefLang`, and the header's
+ * words in Hungarian with `lang`: see `cel`).
+ */
+function hivatkozas(id: Parameters<typeof cel>[0]): { href: string; hrefLang?: 'hu'; lang?: 'hu' } {
+  const c = cel(id)
+  return c.hu ? { href: c.href, hrefLang: 'hu', lang: 'hu' } : { href: c.href }
 }
 
 /** The three doors: two equal ones by the visitor's situation, the hybrid a smaller one between them. */
@@ -73,7 +84,7 @@ function Ajtok() {
     <ul className="ajtok" role="list">
       {ASZTAL.ajtok.map((a) => (
         <li key={a.id} className={`ajto ajto-${a.id}`}>
-          <a href={utvonal(CEL[a.id])}>
+          <a href={cel(a.id).href} {...(cel(a.id).hu ? { hrefLang: 'hu' } : {})}>
             <span className="ajto-sav" aria-hidden="true" />
             <span className="ajto-resz">{a.resz}</span>
             <span className="ajto-cim">
@@ -87,9 +98,10 @@ function Ajtok() {
   )
 }
 
-/** The footer: the legal links and the provider's name (the imprint holds the rest). */
-function MuhelyLablec() {
+/** The footer: the legal links and the provider's name (the imprint holds the rest). `aktualis`: the legal page that this page is, plain text there. */
+export function MuhelyLablec({ aktualis }: { aktualis?: LablecKulcs | 'cra' } = {}) {
   const L = KERET.lablec
+  const { eles } = useEpites()
   return (
     <footer className="ml">
       <p className="ml-nev">{VALLALKOZO.jogiNev}</p>
@@ -97,11 +109,29 @@ function MuhelyLablec() {
         <ul role="list">
           {L.lista.map((b) => (
             <li key={b.kulcs}>
-              <a href={b.href} {...(b.hrefLang ? { hrefLang: b.hrefLang } : {})}>
-                {b.felirat}
-              </a>
+              {b.kulcs === aktualis ? (
+                <span aria-current="page">{b.felirat}</span>
+              ) : (
+                <a href={b.href} {...(b.hrefLang ? { hrefLang: b.hrefLang } : {})}>
+                  {b.felirat}
+                </a>
+              )}
             </li>
           ))}
+          {/* The Hungarian-only CRA pre-screening, where this build has it; marked data-csak-hu (the language check leaves it out of the pair comparison). */}
+          {craOldalVan(eles) && (
+            <li data-csak-hu="">
+              {aktualis === 'cra' ? (
+                <span aria-current="page">
+                  <ErtekJel ertek={CRA_LINKEK.lablec} />
+                </span>
+              ) : (
+                <a href={utvonal('craElozures')}>
+                  <ErtekJel ertek={CRA_LINKEK.lablec} />
+                </a>
+              )}
+            </li>
+          )}
         </ul>
       </nav>
     </footer>
@@ -123,7 +153,7 @@ export function Asztal({ lap }: { lap: string }) {
             </h1>
             <p className="hos-lead">{ASZTAL.lead}</p>
           </div>
-          <div className="rajz-keret" dangerouslySetInnerHTML={{ __html: asztalRajz({ kep: '/work/lelek-es-nyelv.webp', cim: ASZTAL.rajzAlt }) }} />
+          <div className="rajz-keret" dangerouslySetInnerHTML={{ __html: asztalRajz({ kep: KEPERNYO, cim: ASZTAL.rajzAlt }) }} />
           <Ajtok />
           <button type="button" className="szunet" aria-pressed="false" data-szunet="" data-megallit={ASZTAL.szunet.megallit} data-indit={ASZTAL.szunet.indit} hidden>
             {ASZTAL.szunet.megallit}

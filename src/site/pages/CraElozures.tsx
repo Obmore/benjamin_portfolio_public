@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 import { VALLALKOZO } from '@/content/alapadatok'
 import { CRA_OLDAL } from '@/content/cra-elozures'
-import { PorSav } from '../aloldal/Vilagkep'
-import { JelFejlec } from '../fooldal/Fejlec'
-import { JelLablec } from '../fooldal/Lablec'
+import { MuhelyFejlec, MuhelyLablec } from '../asztal/Asztal'
 import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal } from '../util'
 
@@ -29,15 +27,14 @@ export function CraElozures() {
   const O = CRA_OLDAL
   const M = O.minta
   return (
-    <div className="page al" id="top">
-      <JelFejlec keret={{ oldal: 'aloldal', lap: utvonal('craElozures'), sajatKapcsolat: true }} />
+    <div className="muhely jogi" id="top">
+      <MuhelyFejlec lap={utvonal('craElozures')} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
         <section className="ph" aria-labelledby="h1">
           <div className="in">
             <h1 className="ph-h1 cra-h1" id="h1">
               {O.cim}
             </h1>
-            <PorSav />
           </div>
         </section>
         <section className="pr">
@@ -125,7 +122,7 @@ export function CraElozures() {
           </div>
         </section>
       </main>
-      <JelLablec aloldal aktualis="cra" />
+      <MuhelyLablec aktualis="cra" />
     </div>
   )
 }

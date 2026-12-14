@@ -19,10 +19,13 @@ export const ANALITIKA: Analitika | null = {
 // Az angol oldalak éles kapuja (Benjámin döntése, 2026-12-08: az angol szöveget oldalanként ő hagyja jóvá). Az előnézeti build mindegyiket tartalmazza;
 // az éles build (ELES_BUILD=1) csak a `true` oldalakat építi, és csak azokra mutat nyelvváltó, hreflang és sitemap-sor. Egy oldalt akkor kapcsolj `true`-ra,
 // ha Benjámin az angol szövegét jóváhagyta. Az impresszum angol változata régóta él, ezért `true`.
+// Az új oldal rész-oldalai (2026-12-14) zárva indulnak: az angol szövegük vázlat, amíg Benjámin jóvá nem hagyja.
 export const ANGOL_ELES = {
   fooldal: true,
-  munkaim: true,
-  csomagok: true,
+  weboldal: false,
+  mernoki: false,
+  egyedi: false,
+  kapcsolat: false,
   imprint: true,
 } as const satisfies Record<string, boolean>
 export type AngolOldalId = keyof typeof ANGOL_ELES

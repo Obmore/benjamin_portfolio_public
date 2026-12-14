@@ -111,12 +111,24 @@ export const KABEL = {
 } as const
 
 /**
+ * The part pages' close-ups: the same board seen from near its object ("the camera travels to the object", DESIGN.md section 4), as a viewBox on the same geometry.
+ * The other objects that the frame cuts into are faded by CSS (`data-fokusz`).
+ */
+export const KOZELI = {
+  weboldal: [110, 380, 560, 350],
+  mernoki: [880, 360, 520, 360],
+  egyedi: [560, 420, 400, 300],
+} as const satisfies Record<string, readonly [number, number, number, number]>
+
+/**
  * The whole drawing. `kep` is the laptop screen's picture (a URL), `cim` the drawing's accessible name. The two signal dots ride the cables only where motion is allowed
  * (asztal.css, inside prefers-reduced-motion: no-preference); elsewhere they rest at their midpoints, as in the concept's still.
+ * `kozeli`: a part page's close-up of one object (KOZELI) instead of the whole board.
  */
-export function asztalRajz({ kep, cim }: { kep: string; cim: string }): string {
+export function asztalRajz({ kep, cim, kozeli }: { kep: string; cim: string; kozeli?: keyof typeof KOZELI }): string {
   const t = (xy: readonly [number, number]) => `translate(${xy[0]},${xy[1]})`
-  return `<svg class="rajz" viewBox="0 0 ${RAJZ_W} ${RAJZ_H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${cim.replace(/"/g, '&quot;')}" focusable="false">
+  const nezet = kozeli ? KOZELI[kozeli].join(' ') : `0 0 ${RAJZ_W} ${RAJZ_H}`
+  return `<svg class="rajz"${kozeli ? ` data-fokusz="${kozeli}"` : ''} viewBox="${nezet}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${cim.replace(/"/g, '&quot;')}" focusable="false">
 <defs>
 <filter id="r-izzas" filterUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="r-puha" filterUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000"><feGaussianBlur stdDeviation="22"/></filter>

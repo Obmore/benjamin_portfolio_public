@@ -2,22 +2,18 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SITE_URL, TELEFON, VALLALKOZO } from '@/content/alapadatok'
 import { CRA_META } from '@/content/cra-elozures'
-import { CSOMAGOK_META } from '@/content/csomagok'
-import { JEL, META } from '@/content/fooldal'
+import { ASZTAL } from '@/content/asztal'
 import { isKerdes } from '@/content/kerdes'
-import { MUNKAIM_META } from '@/content/munkaim'
 import { NYELV } from '@/content/nyelv'
 import { OLDALAK, type OldalId } from '@/content/oldalak'
 import { KERET } from '@/content/keret'
+import { RESZEK } from '@/content/reszek'
 import { PAROK, angolElo } from '@/content/en/nyelvek'
-import { PorSav } from './aloldal/Vilagkep'
-import { JelFejlec } from './fooldal/Fejlec'
-import { JelLablec, type LablecAktualis } from './fooldal/Lablec'
-import { Hiba404 } from './retegek/Hiba'
-import { Csomagok } from './pages/Csomagok'
+import type { LablecKulcs } from '@/content/keret'
+import { MuhelyFejlec, MuhelyLablec } from './asztal/Asztal'
 import { CraElozures } from './pages/CraElozures'
 import { Fooldal } from './pages/Fooldal'
-import { Munkaim } from './pages/Munkaim'
+import { Egyedi, Kapcsolat, Mernoki, Weboldal } from './asztal/Reszek'
 import { kotojelesekEgyben } from './kotojeles'
 import { cel } from './utvonal'
 import { EpitesContext, type Epites } from './util'
@@ -32,13 +28,15 @@ interface OldalTartalom {
   elem: ReactElement
 }
 
-/** Az og.png minden oldalon ugyanaz, ezért az alt szövege is közös. A képen a nyitás saját szavai állnak (scripts/og-kep.mjs olvassa őket a lapból), az alt ugyanezekből készül. */
-const OG_KEP_ALT = `${JEL.kicker}: ${JEL.h1.sorok.join(' ')} ${JEL.alcim.elso}`
+/** Az og.png minden oldalon ugyanaz, ezért az alt szövege is közös: a főoldal nyitó szavai (a kép a nyitás szavait mutatja, scripts/og-kep.mjs). */
+const OG_KEP_ALT = `${ASZTAL.kicker}: ${ASZTAL.h1.join(' ')}`
 
 const TARTALMAK: Record<OldalId, OldalTartalom> = {
-  fooldal: { cim: META.cim, leiras: META.leiras, elem: <Fooldal /> },
-  munkaim: { cim: MUNKAIM_META.cim, leiras: MUNKAIM_META.leiras, elem: <Munkaim /> },
-  csomagok: { cim: CSOMAGOK_META.cim, leiras: CSOMAGOK_META.leiras, elem: <Csomagok /> },
+  fooldal: { cim: ASZTAL.meta.cim, leiras: ASZTAL.meta.leiras, elem: <Fooldal /> },
+  weboldal: { cim: RESZEK.weboldal.meta.cim, leiras: RESZEK.weboldal.meta.leiras, elem: <Weboldal /> },
+  mernoki: { cim: RESZEK.mernoki.meta.cim, leiras: RESZEK.mernoki.meta.leiras, elem: <Mernoki /> },
+  egyedi: { cim: RESZEK.egyedi.meta.cim, leiras: RESZEK.egyedi.meta.leiras, elem: <Egyedi /> },
+  kapcsolat: { cim: RESZEK.kapcsolat.meta.cim, leiras: RESZEK.kapcsolat.meta.leiras, elem: <Kapcsolat /> },
   craElozures: { cim: CRA_META.cim, leiras: CRA_META.leiras, elem: <CraElozures /> },
 }
 
@@ -65,7 +63,7 @@ function strukturaltAdat(utvonal: string, nev: string, leiras: string) {
       '@type': 'ProfessionalService',
       '@id': `${SITE_URL}/#szolgaltatas`,
       name: VALLALKOZO.jogiNev,
-      description: META.leiras,
+      description: ASZTAL.meta.leiras,
       url: `${SITE_URL}/`,
       email: VALLALKOZO.email,
       ...(telefon ? { telephone: telefon } : {}),
@@ -146,17 +144,15 @@ export function renderOldal(id: string, epites: Epites): Megjelenitett {
 }
 
 /**
- * The shared header and footer for the pages built from hand-written templates (the legal pages and 404). The template holds a marker
- * <!--keret:fejlec:hu--> or <!--keret:lablec:hu:impresszum--> (language, and for the footer the entry that is the page itself; without it no entry is); <!--keret:porsav--> is the world's still
- * under the heading. The language in the marker must be the language of the build (the English pass builds the English templates), so a template cannot say one language and get the other's words.
+ * The shared header and footer for the pages built from hand-written templates (the legal pages and 404): the new site's header and footer (src/site/asztal/Asztal.tsx). The template holds a marker
+ * <!--keret:fejlec:hu--> or <!--keret:lablec:hu:impresszum--> (language, and for the footer the entry that is the page itself; without it no entry is).
+ * The language in the marker must be the language of the build (the English pass builds the English templates), so a template cannot say one language and get the other's words.
  * `oldal` is the page's own address (the language switch needs it), `eles` the live build.
  */
 export function renderKeret(jel: string, beallitas: { eles: boolean; oldal: string } = { eles: false, oldal: '' }): string {
   const [mit, nyelv, aktualis] = jel.split(':')
-  if (mit === 'retegek' && nyelv === 'hiba') return kotojelesekEgyben(renderToStaticMarkup(<Hiba404 />))   // the 404's stack
-  if (mit === 'porsav' && nyelv === undefined) return renderToStaticMarkup(<PorSav />)   // the still under a legal page's or the 404's heading (src/site/aloldal/Vilagkep.tsx)
-  if (mit === 'csomagoklink' && nyelv === 'en' && NYELV === 'en') {   // the English imprint's related link: the English packages page, or (live build, page not approved yet) the Hungarian one, said so
-    const c = cel('csomagok')
+  if (mit === 'csomagoklink' && nyelv === 'en' && NYELV === 'en') {   // the English imprint's related link: the English website page, or (live build, page not approved yet) the Hungarian one, said so
+    const c = cel('weboldal')
     return renderToStaticMarkup(
       <li>
         <a className="lnk tlnk" href={c.href} {...(c.hu ? { hrefLang: 'hu' } : {})}>
@@ -168,11 +164,7 @@ export function renderKeret(jel: string, beallitas: { eles: boolean; oldal: stri
   if (nyelv !== 'hu' && nyelv !== 'en') throw new Error("Ismeretlen keret-jelölő: " + jel)
   if (nyelv !== NYELV) throw new Error(`keret-jelölő: "${jel}" says ${nyelv}, but this build is ${NYELV}`)
   const elem =
-    mit === 'fejlec' ? (
-      <JelFejlec keret={{ oldal: 'aloldal', lap: beallitas.oldal }} />
-    ) : mit === 'lablec' ? (
-      <JelLablec aloldal aktualis={(aktualis || null) as LablecAktualis} />
-    ) : null
+    mit === 'fejlec' ? <MuhelyFejlec lap={beallitas.oldal} /> : mit === 'lablec' ? <MuhelyLablec {...(aktualis ? { aktualis: aktualis as LablecKulcs } : {})} /> : null
   if (!elem) throw new Error("Ismeretlen keret-jelölő: " + jel)
   return kotojelesekEgyben(renderToStaticMarkup(<EpitesContext.Provider value={{ eles: beallitas.eles, demok: [], ev: new Date().getFullYear() }}>{elem}</EpitesContext.Provider>))
 }
