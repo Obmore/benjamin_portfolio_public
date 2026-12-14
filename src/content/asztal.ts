@@ -1,5 +1,5 @@
 // The words of the new home page, the night workbench (concept "B · Műhelyasztal", approved by the owner on 2026-12-14; DESIGN.md).
-// DRAFT: the words are the concept's draft, shown on the preview only; the owner approves the final wording before the page goes live.
+// The words below were approved by the owner on 2026-12-14 ("jóváhagyom!" on the open points of the rebuild PR).
 // The engineering door's list is the owner's choice of 2026-12-14 ("Mehet így"): QR manual, order form, machine data, automation, CRA pre-screening.
 // The English twin is src/content/en/asztal.ts.
 

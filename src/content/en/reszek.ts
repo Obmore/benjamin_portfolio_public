@@ -1,7 +1,7 @@
 import type * as HU from '../reszek'
 import type { Iker } from '../iker'
 
-// English twin of ../reszek.ts. DRAFT for the owner's approval: not live until he approves the English pages (ANGOL_ELES).
+// English twin of ../reszek.ts. Approved by the owner on 2026-12-14 (ANGOL_ELES open for the four part pages).
 
 export const RESZEK: Iker<typeof HU.RESZEK> = {
   vissza: 'Back to the workbench',

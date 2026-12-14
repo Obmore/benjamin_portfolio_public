@@ -1,5 +1,5 @@
 // The words of the three part pages and the contact page of the new site (concept "B · Műhelyasztal", approved by the owner on 2026-12-14; DESIGN.md).
-// DRAFT: the page titles, the first sentences and the section names below are drafts, shown on the preview only; the owner approves them before the pages go live.
+// The page titles, the first sentences and the section names below were approved by the owner on 2026-12-14.
 // Everything else on these pages is the already approved wording, read from where it lives: the packages (src/content/szegmensek/*.ts, src/content/belepok.ts),
 // the further services (src/content/csomagok.ts), the works (src/content/munkak.ts). Prices only from src/data/pricing.ts.
 // The engineering list is the owner's choice of 2026-12-14 ("Mehet így"): QR manual, order form, machine data in Python, automation, CRA pre-screening.

@@ -171,14 +171,12 @@ if (main) {
 }
 
 // No built page except the redirect stubs links an old offer address (the old service pages and the old offer page).
-// One exception, on purpose: the terms (ÁSZF, a contract text) still link "a csomagok és árak oldala" at /megrendeles/, which now redirects to /weboldal/. Changing contract wording
-// is the owner's decision (open since 2026-12-14); until then the redirect keeps the link working.
 const OLD_PAGES = ['/termekleiras/', '/gepkonyv/', '/lapszabaszat/', '/bemutatkozo-oldal/', '/megrendeles/', '/munkaim/', '/en/packages/', '/en/works/']
 for (const file of walk(dist, (f) => f.endsWith('.html') && !path.relative(dist, f).startsWith('demos'))) {
   const html = fs.readFileSync(file, 'utf8')
   const rel = path.relative(dist, file).replaceAll('\\', '/')
   if (/http-equiv="refresh"/.test(html)) continue
-  for (const old of OLD_PAGES) if (html.includes(`href="${old}`) && !(rel === 'aszf/index.html' && old === '/megrendeles/')) errors.push(`${rel}: links the old address ${old}; point it at the part page that offers it`)
+  for (const old of OLD_PAGES) if (html.includes(`href="${old}`)) errors.push(`${rel}: links the old address ${old}; point it at the part page that offers it`)
 }
 
 // The page texts live in the content files and the page components: no typed amount there, every {ar:key} placeholder names a pricing.ts amount, and the

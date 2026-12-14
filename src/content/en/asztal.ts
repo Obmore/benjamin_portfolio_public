@@ -1,7 +1,7 @@
 import type * as HU from '../asztal'
 import type { Iker } from '../iker'
 
-// English twin of ../asztal.ts. DRAFT for the owner's approval: not live until he approves the English home page (ANGOL_ELES).
+// English twin of ../asztal.ts. Approved by the owner on 2026-12-14 (ANGOL_ELES.fooldal).
 export type { Ajto, AjtoId } from '../asztal'
 
 export const ASZTAL: Iker<typeof HU.ASZTAL> = {
