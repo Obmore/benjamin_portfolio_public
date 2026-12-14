@@ -1,12 +1,9 @@
 /* The legal pages (/impresszum/, /aszf/, /adatkezeles/, /en/imprint/) and 404 on the new site's base (muhely.css, DESIGN.md): the shared header and footer, the page title, prose at
-   about 66 characters, the provider's fact rows. One dark brand on screen; printed, a contract is black on white. */
+   about 66 characters, the provider's fact rows (sans labels, as on the drawing sheet). One dark brand on screen; printed, a contract is black on white. */
 
 @import "./muhely.css";
 
-.jogi { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
-.jogi > main { flex: 1 0 auto; width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 3.4vw, 48px) 72px; }
-.jogi > footer { flex: none; }
-.jogi .mf { position: relative; }
+.jogi > main { max-width: 1240px; margin: 0 auto; padding: 0 var(--szel) 72px; }
 .jogi .mono { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: .9em; }
 .jogi .nb { white-space: nowrap; }
 
@@ -41,14 +38,14 @@
 /* the provider's fact rows, parted by hairlines; the mail address never breaks */
 .tenyek > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; align-items: baseline; padding: 12px 0; }
 .tenyek > div + div { border-top: 1px solid var(--oldal); }
-.tenyek dt { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); }
+.tenyek dt { font-size: 14px; font-weight: 600; color: var(--tinta-halk); }
 .tenyek dd { margin: 0; min-width: 0; }
 
 /* 404: the fault lamp and its label over the title */
 .hiba { padding: 44px 0 24px; }
 .hiba-sor { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-.hiba-lampa { width: 10px; height: 10px; border-radius: 50%; background: var(--jel); box-shadow: 0 0 10px var(--jel); }
-.hiba-jel { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-halk); }
+.hiba-lampa { width: 10px; height: 10px; border-radius: 50%; background: var(--jel); }
+.hiba-jel { font-size: 15px; color: var(--tinta-halk); }
 .hiba-en { margin-top: 14px; color: var(--tinta-halk); }
 .hiba-vissza { margin-top: 26px; }
 .hiba-vissza a { color: var(--tinta); text-decoration-color: var(--jel); text-underline-offset: 4px; }
@@ -63,5 +60,5 @@
 @media print {
   html, body.muhely-oldal { background: none; color: initial; }
   .jogi * { color: initial; }
-  .ugras, header, footer { display: none; }
+  .ugras, .lapkeret, header, footer { display: none; }
 }

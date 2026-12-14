@@ -235,3 +235,30 @@ forPalettes((palette) => {
     })
   }
 })
+
+// The drawing sheet's pens ("B · Rajzlap", the owner-approved UI spec of 2026-12-14), from the always-on rule of jel-tokens.css: the small labels (--rajz-cimke: zone numbers,
+// table heads, codes) read as text on the paper and the second paper; the hatching (--rajz-sraff) is a graphic on the paper; the cyan tag's text (--cian-tinta) reads on --cian.
+const RAJZ_SEL = ':root{--cian:'
+function rajzToken(name) {
+  const block = '--cian:' + ruleBlock(RAJZ_SEL, 'the always-on pen rule (--cian, the drawing pens)')
+  const match = new RegExp(`--${name}:(#[0-9a-f]{6});`, 'i').exec(block)
+  assert.ok(match, `--${name} is a #rrggbb token in the always-on rule of jel-tokens.css`)
+  return match[1].toLowerCase()
+}
+test('the drawing pens carry the approved values', () => {
+  assert.equal(rajzToken('rajz-cimke'), '#8a7d66')
+  assert.equal(rajzToken('rajz-sraff'), '#6d5f48')
+  assert.equal(rajzToken('cian-tinta'), '#04161b')
+})
+for (const [label, fg, bg, min] of [
+  ['the drawing labels on paper', () => rajzToken('rajz-cimke'), () => jelToken('dark', 'papir'), 4.5],
+  ['the drawing labels on the second paper', () => rajzToken('rajz-cimke'), () => jelToken('dark', 'papir-2'), 4.5],
+  ['the hatching on paper (a graphic)', () => rajzToken('rajz-sraff'), () => jelToken('dark', 'papir'), 3],
+  ['the cyan tag: its text on the cyan pen', () => rajzToken('cian-tinta'), () => rajzToken('cian'), 4.5],
+  ['the cyan pen on paper (a graphic)', () => rajzToken('cian'), () => jelToken('dark', 'papir'), 3],
+]) {
+  test(`contrast (the drawing sheet): ${label} is at least ${min}`, () => {
+    const ratio = contrast(fg(), bg())
+    assert.ok(ratio >= min, `${fg()} on ${bg()} is ${ratio.toFixed(2)}`)
+  })
+}

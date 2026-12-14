@@ -37,5 +37,12 @@ export const KERET = {
     ado: 'Adószám',
     jogi: 'Jogi információk és további oldalak',
     fel: 'Az elejére',
+    /**
+     * The footer as a drawing's title block ("B · Rajzlap" UI, owner-approved 2026-12-14): the cells' captions (drafts, not yet approved; shown in capitals by the stylesheet)
+     * and the sheet number of the five workbench pages ("Lap 1 / 5"; the legal pages carry none).
+     */
+    fejlec: { keszitette: 'Készítette', jelmondat: 'Jelmondat', lapok: 'Lapok', lap: 'Lap' },
   },
+  /** The slogan (approved): the title block's motto and the drawing's dimension line under the desk. */
+  jelmondat: 'A jeltől a böngészőig.',
 }

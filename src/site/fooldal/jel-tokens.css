@@ -27,7 +27,10 @@
 /* "Éjszakai műhely" (owner decision 2026-12-14, DESIGN.md section 3): the one brand of the new site. The site's pages are always the Aranypor night (the head snippet sets
    data-tema="sotet" and data-paletta="aranypor" on them, src/site/jel-fej.ts); the cyan pen marks the engineering part, gold the web part. The other palettes and the light
    sets stay only for the demos until the rebuild removes them. */
-:root{--cian:#6FD3E8;--cian-forro:#BDEFF8;}
+/* The drawing sheet's pens ("B · Rajzlap", owner-approved UI spec of 2026-12-14): --cian-tinta is the text on a cyan cable-marker tag (10.71:1 on --cian); --rajz-cimke the
+   drawing's small labels (zone numbers, table heads, codes: 4.90:1 on paper, 4.66:1 on the second paper; never on --lap); --rajz-sraff the 45° hatching of the drawn objects'
+   side faces (3.18:1 on paper, a graphic). scripts/tokens-contrast.test.mjs reads them from this rule. */
+:root{--cian:#6FD3E8;--cian-forro:#BDEFF8;--cian-tinta:#04161B;--rajz-cimke:#8A7D66;--rajz-sraff:#6D5F48;}
 /* Aranypor (the default) */
 :root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--papir:#F5F0E5;--papir-2:#ECE5D6;--lap:#FBF8F0;--oldal:#DCD2BC;--tinta:#1D170E;--tinta-halk:#5A5140;--jel:#A06A00;--jel-forro:#B5790A;--jel-szoveg:#865903;--jel-tinta:#FFFFFF;--kezel:#1D4FA8;--be:#0B7A5A;--grain:var(--grain-l);--gblend:multiply;}
 :root[data-tema="sotet"],:root [data-tema="sotet"]{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-szoveg:#F2B84B;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}

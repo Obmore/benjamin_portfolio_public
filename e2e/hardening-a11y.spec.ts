@@ -25,6 +25,24 @@ for (const utvonal of ALL_PATHS) {
   }
 }
 
+// The runs above use reduced motion, where the home page has no motion control; this one shows it (the title block's switch), in both of its states.
+for (const ut of ['/', '/en/']) {
+  for (const nezet of NEZETEK) {
+    test(`axe (WCAG 2.2 AA tags): ${ut} at ${nezet.nev} with motion allowed, the motion control on and paused`, async ({ page }) => {
+      await page.setViewportSize({ width: nezet.width, height: nezet.height })
+      await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+      await page.goto(ut)
+      const szunet = page.locator('button[data-szunet]')
+      await expect(szunet).toBeVisible()
+      for (let i = 0; i < 2; i++) {
+        const result = await new AxeBuilder({ page }).withTags(CIMKEK).analyze()
+        expect(result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
+        await szunet.click()
+      }
+    })
+  }
+}
+
 test.describe('reflow and zoom', () => {
   for (const utvonal of ALL_PATHS) {
     test(`${utvonal}: no horizontal scroll at 320 px (WCAG 1.4.10) and at 200 % text size (1.4.4)`, async ({ page }) => {

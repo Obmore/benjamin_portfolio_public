@@ -33,7 +33,7 @@ The switch is the pair `HU | EN` in the header (`NyelvValto`): plain links, no s
 
 | Address | Source | Entry script |
 | --- | --- | --- |
-| `/` (the workbench: the sentence and three doors) | `index.html`, `src/site/asztal/Asztal.tsx`, `rajz.ts`, `src/content/asztal.ts` | `src/site/asztal/asztal.ts` |
+| `/` (the workbench drawing sheet: the sentence, the parts list as the three doors, the drawing) | `index.html`, `src/site/asztal/Asztal.tsx`, `rajz.ts`, `src/content/asztal.ts` | `src/site/asztal/asztal.ts` |
 | `/weboldal/`, `/mernoki/`, `/egyedi/`, `/kapcsolat/` (the three parts and the contact page) | their `index.html`, `src/site/asztal/Reszek.tsx`, `src/content/reszek.ts` (offers from `belepok.ts`, `szegmensek/`, `csomagok.ts`) | `src/site/asztal/resz-<id>.ts` |
 | `/en/`, `/en/website/`, `/en/engineering/`, `/en/custom/`, `/en/contact/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
 | `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
@@ -58,7 +58,7 @@ src/
 │   │               the shared sheet (muhely.css) and the page sheets (asztal.css, resz.css, jogi.css)
 │   ├── fooldal/    jel-tokens.css (the only colour literals) and the language switch
 │   └── pages/      the CRA pre-screening page
-e2e/           Playwright specs (chromium; the hardening specs in their own `vilag` project, where the 3D world specs will go) and their helpers
+e2e/           Playwright specs (chromium; the hardening and 3D world specs in their own `vilag` project) and their helpers
 scripts/       build checks, their tests (`*.test.mjs`), the font generator and the picture proof
 docs/          see "Other" below
 ```
@@ -67,7 +67,7 @@ docs/          see "Other" below
 
 - **Prices have one source**, `src/data/pricing.ts`. Static pages use `{{huf:…}}` and `{{vat}}` placeholders; never type an
   amount into HTML or content (`e2e/customer-site.spec.ts`, `check:megrendeles`).
-- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` holds colour literals (the site uses its dark Aranypor tokens and the cyan pair; `DESIGN.md`); every
+- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` holds colour literals (the site uses its dark Aranypor tokens, the cyan pair and the drawing pens `--rajz-cimke`, `--rajz-sraff`, `--cian-tinta`; `DESIGN.md`); every
   other stylesheet uses `var(--…)`. `check:site` also limits hex colours in all other sources to the palette in
   `scripts/color-allowlist.json`.
 - **Only real, sourced values** appear in a drawing or a number: each is a demo's own data or computation, with the file
@@ -132,7 +132,7 @@ official Playwright container whose image tag must match `@playwright/test` in `
   `www.ottbenjamin.hu`, and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
   must set `globalPrivacyControl`, or it counts as a visitor.
 - **One dark brand** (decided 2026-12-14, `DESIGN.md`): no theme or palette picker and no light theme on screen; `src/site/jel-fej.ts` puts `data-tema="sotet"` on `<html>` before the first paint (the demos keep their own theme handling). The legal pages have a light print view.
-- **Home page:** the workbench drawing (inline SVG, `rajz.ts`) with one sentence of real text and three doors; the signal along the cable moves only under `prefers-reduced-motion: no-preference`, with a permanent "Mozgás: szünet" key. The old 3D world was removed in the rebuild; the new 3D scene is the next step and keeps this page as its fallback.
+- **Home page:** a technical drawing sheet ("B · Rajzlap", `DESIGN.md` 3a): the drawing (inline SVG, `rajz.ts`) beside one sentence of real text and the parts list (the three doors, each row with `data-resz`); the signal dot along the probe cable moves only under `prefers-reduced-motion: no-preference`, and the title block (the footer) then shows the motion control, a toggle button (`aria-pressed`). The 3D scene (`src/vilag/index.ts`, three.js, model `public/vilag/asztal.glb` made by `scripts/blender/`) mounts in `.jelenet3d` over the drawing's box from 1100 px, on a hardware WebGL2 and a 4g-class line, after the page's load and idle time; it is one self-contained file under `dist/vilag/` (`vilag()` in `vite.config.ts`). Anything else keeps the drawing. Automated browsers keep the drawing unless a test sets `window.__vilagProba` (`{ szoftveres: true }` admits SwiftShader); `e2e/vilag-muhely3d.spec.ts` covers the gate, the highlight and the still scene.
 - **Link preview and icons:** `public/og.png` and `og-en.png` (1200 x 630) are the home page's own first screen, without the header's links: after a change of the home page's words or drawing serve a build (`npx vite preview --port 4173`) and run `CHROMIUM=<browser binary> node scripts/og-kep.mjs`, look at both pictures and commit them. `public/apple-touch-icon.png`, `public/favicon.ico` (16, 32 and 48 px; the fallback for browsers without SVG favicons, such as Safari up to 18, which requests it by itself, so the head has no tag for it) and `public/favicon.svg` use the night tokens. The favicon is edited by hand: the two colours, the OB glyph (the path with `id="ob"`), and the signal line that ends in a node under it.
 - **Third-party material and licences:** `docs/THIRD_PARTY.md`, served as `public/third-party-notices.txt`.
 - **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement; Hungarian and English (decided 2026-12-08), English text approved page by page.

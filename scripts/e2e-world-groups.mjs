@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 2026-12-14: the old 3D world (six stops) left with the rebuild ("B · Műhelyasztal", DESIGN.md); its specs went with it. The hardening specs are the only ones left in the
 // project, one group. The new world (the workbench in WebGL) adds its specs here, in groups by measured time as described above.
 export const WORLD_GROUPS = {
-  1: ['e2e/hardening-a11y.spec.ts', 'e2e/hardening-halozat.spec.ts'],
+  1: ['e2e/hardening-a11y.spec.ts', 'e2e/hardening-halozat.spec.ts', 'e2e/vilag-muhely3d.spec.ts'],
 }
 
 // The world spec files of e2e/, as `e2e/<name>` (the same rule as WORLD_SPECS in playwright.config.ts; scripts/e2e-matrix.test.mjs keeps the two equal).

@@ -1,88 +1,100 @@
-/* The new home page, the night workbench (concept "B · Műhelyasztal", DESIGN.md). One dark brand: the tokens of src/site/fooldal/jel-tokens.css (the Aranypor night and the
-   engineering cyan, --cian). Gold marks the web part, cyan the engineering part, the gold-to-cyan gradient the custom system. Body text is ink or soft ink only.
-   Two layouts: from 1100 px wide the stage is the design board itself (1440 x 900, scaled with container units, so the doors stand under their objects); narrower, the page flows:
-   the sentence, the drawing, the doors as a list. */
+/* The home page as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md). One dark brand: the tokens of src/site/fooldal/jel-tokens.css.
+   From 1100 px: the left column (about 560 px) holds the name line, the sentence and the parts list (the doors); the right column holds the drawing, and over the same box the
+   mount point of the 3D scene (.jelenet3d, empty until the scene comes). Narrower, the page flows: the sentence, the drawing about 300 px wide at the right, the parts list.
+   Gold marks the web part, cyan the engineering part, ink the hybrid. Body text is ink or soft ink only. */
 
 @import "./muhely.css";
 
-/* ---------- the first screen: the sentence ---------- */
-.hos-kicker { font-size: 12px; line-height: 1.4; color: var(--jel); }
+/* ---------- the sentence ---------- */
+.hos-elo { font-size: 15px; line-height: 1.4; color: var(--tinta-halk); }
+.hos-elo b { color: var(--tinta); font-weight: 600; }
+.hos h1 { font-size: 44px; line-height: 1.06; font-stretch: 108%; letter-spacing: -.012em; margin: 18px 0 0; overflow-wrap: break-word; }
 .hos h1 span { display: block; }
-.hos-lead { color: var(--tinta-halk); line-height: 1.5; }
+.hos-lead { margin-top: 16px; font-size: 17px; line-height: 1.45; color: var(--tinta-halk); }
 
-/* ---------- the doors ---------- */
-.ajto a { display: block; text-decoration: none; }
-.ajto-sav { display: block; height: 2px; width: 56px; margin-bottom: 14px; }
-.ajto-weboldal .ajto-sav { background: var(--jel); }
-.ajto-mernoki .ajto-sav { background: var(--cian); }
-.ajto-egyedi .ajto-sav { background: linear-gradient(90deg, var(--jel), var(--cian)); width: 40px; }
-.ajto-resz { display: block; font-size: 11px; }
-.ajto-weboldal .ajto-resz { color: var(--jel); }
-.ajto-mernoki .ajto-resz { color: var(--cian); }
-.ajto-cim { display: block; font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; margin: 8px 0 6px; }
-.ajto-cim span { font-weight: 400; }
-.ajto-leiras { display: block; color: var(--tinta-halk); line-height: 1.45; }
+/* ---------- the parts list: the doors (54 px balloon | title and line | the part's tag) ---------- */
+.tetelek { border-top: 1.5px solid var(--tinta); }
+.tetelek-fej { display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--oldal); font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); }
+.ajto a { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; min-height: 44px; padding: 16px 0; border-bottom: 1px solid var(--oldal); text-decoration: none; }
+.ballon { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 13px; line-height: 1; }
+.ajto-weboldal .ballon { color: var(--jel); }
+.ajto-mernoki .ballon { color: var(--cian); }
+.ajto-egyedi .ballon { color: var(--tinta); }
+.ajto-szoveg { min-width: 0; }
+.ajto-cim { display: block; font-size: 25px; line-height: 1.15; font-stretch: 110%; font-weight: 700; letter-spacing: -.01em; overflow-wrap: break-word; }
+.ajto-leiras { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--tinta-halk); }
+/* the hybrid: a smaller row */
+.ajto-egyedi a { padding: 11px 0; }
+.ajto-egyedi .ajto-cim { font-size: 18px; }
+.ajto-egyedi .ajto-leiras { font-size: 14px; }
+.ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 3px; font-size: 11px; }
+/* the row's tag: the part's colour, its code and an arrow */
+.cimke-kicsi { min-height: 34px; font-size: 13px; }
+.ajto-mernoki .cimke { background: var(--cian); color: var(--cian-tinta); }
+.ajto-egyedi .cimke { background: var(--tinta); color: var(--papir); }
 .ajto a:hover .ajto-cim { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.ajto a:hover .cimke { translate: 3px 0; }
+/* the focus ring goes around the whole row (the tag's clip-path would cut it) */
+.ajto a:focus-visible { outline: 1.5px dashed var(--jel); outline-offset: 5px; border-radius: 0; }
 
-/* The pause key of the signal (WCAG 2.2.2): shown by the page script only where the signal moves. */
-.szunet { position: absolute; right: clamp(18px, 3.4vw, 48px); bottom: 18px; z-index: 4; padding: 8px 12px; font-size: 10px; color: var(--tinta-halk); background: var(--papir); border: 1px solid var(--oldal); border-radius: 999px; cursor: pointer; }
-.szunet:hover { color: var(--tinta); border-color: var(--tinta-halk); }
+/* the 3D scene's mount point: over the drawing's box from 1100 px, nothing below */
+.rajz-keret { position: relative; }
+.jelenet3d { display: none; }
 
-/* ---------- the stage: the design board, from 1100 px ---------- */
-.szinpad { position: relative; }
+/* ---------- the sheet from 1100 px: two columns ---------- */
 @media (min-width: 1100px) {
-  .szinpad { container-type: inline-size; width: min(100%, calc(100svh * 1.6)); max-width: 1920px; aspect-ratio: 1440 / 900; margin: 0 auto; }
-  .rajz-keret { position: absolute; inset: 0; }
-  .rajz { height: 100%; }
-  .hos { position: absolute; left: 3.33cqw; top: 7.78cqw; z-index: 2; max-width: 83cqw; }
-  .hos-kicker { font-size: .83cqw; }
-  .hos h1 { font-size: 3.33cqw; margin: .97cqw 0 1.1cqw; }
-  .hos-lead { font-size: 1.25cqw; }
-  .ajtok { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .ajto { position: absolute; top: 50.7cqw; width: 23.6cqw; pointer-events: auto; }
-  .ajto-weboldal { left: 13.2cqw; }
-  .ajto-mernoki { left: 64.6cqw; }
-  .ajto-egyedi { left: 43.06cqw; top: 51.25cqw; width: 15.3cqw; text-align: center; }
-  .ajto-egyedi .ajto-sav { margin: 0 auto .83cqw; }
-  .ajto-sav { margin-bottom: .97cqw; }
-  .ajto-resz { font-size: .76cqw; }
-  .ajto-egyedi .ajto-resz { font-size: .69cqw; }
-  .ajto-cim { font-size: 1.6cqw; white-space: nowrap; margin: .56cqw 0 .42cqw; }
-  .ajto-egyedi .ajto-cim { font-size: 1.18cqw; white-space: normal; }
-  .ajto-leiras { font-size: 1.04cqw; }
-  .ajto-egyedi .ajto-leiras { font-size: .9cqw; }
+  .szinpad { display: grid; grid-template-columns: 560px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 28px; padding: 44px var(--szel) 28px; }
+  .hos { grid-column: 1; grid-row: 1; padding-top: 26px; }
+  .tetelek { grid-column: 1; grid-row: 2; align-self: start; margin-top: 34px; }
+  .rajz-keret { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-self: end; width: 100%; max-width: 880px; margin: -30px -10px 0 0; }
+  .jelenet3d { display: block; position: absolute; inset: 0; pointer-events: none; }
+  /* the 3D scene (src/vilag/index.ts): once its first frame is drawn, it takes the drawing's place; the dimension line of the sheet stays */
+  .van-3d .jelenet3d { pointer-events: auto; }
+  .jelenet3d-vaszon { display: block; width: 100%; height: 100%; opacity: 0; }
+  .jelenet3d-ballonok { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; }
+  .van-3d .jelenet3d-vaszon, .van-3d .jelenet3d-ballonok { opacity: 1; }
+  .van-3d .rajz > :not(.r-meret):not(defs):not(style) { visibility: hidden; }
 }
 
 /* ---------- the flowing page, under 1100 px (tablet, phone) ---------- */
 @media (max-width: 1099.98px) {
-  .szinpad { padding: 92px 18px 72px; }
-  .hos-kicker { font-size: 10.5px; }
-  .hos h1 { font-size: clamp(22px, 7vw, 44px); line-height: 1.08; overflow-wrap: break-word; hyphens: auto; }
-  .hos-lead { font-size: 16px; }
-  .rajz-keret { margin: 8px -18px 0; overflow: hidden; }
-  .rajz { width: 118%; max-width: none; margin-left: -9%; margin-top: -28%; margin-bottom: -13%; }
-  .ajtok { display: grid; gap: 0; }
-  .ajto { border-top: 1px solid var(--oldal); padding: 18px 0; }
-  .ajto-sav { margin-bottom: 10px; }
-  .ajto-egyedi { order: 3; }
-  .ajto-cim { font-size: 21px; }
-  .ajto-egyedi .ajto-cim { font-size: 17px; }
+  .szinpad { display: flex; flex-direction: column; padding: 22px var(--szel) 8px; }
+  .hos-elo { font-size: 14px; }
+  .hos h1 { font-size: clamp(22px, 7.7vw, 44px); line-height: 1.1; margin-top: 12px; hyphens: auto; }
+  .hos-lead { font-size: 16px; margin-top: 10px; }
+  .rajz-keret { width: clamp(280px, 56vw, 560px); max-width: 100%; margin: 4px 0 0 auto; }
+  .r-meret { display: none; }
+  .tetelek { margin-top: 6px; }
+  .tetelek-fej { display: none; }
+  .ajto a { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 10px; padding: 14px 0; }
+  .ballon { width: 28px; height: 28px; font-size: 12px; }
+  .ajto-cim { font-size: 20px; }
   .ajto-leiras { font-size: 14px; }
-  .szunet { position: static; margin-top: 12px; }
+  .ajto-egyedi .ajto-cim { font-size: 18px; }
+  .ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 1px; }
+  /* the title block's top rule closes the list */
+  .szinpad { padding-bottom: 0; }
+  .ajto:last-child a { border-bottom: 0; }
+  /* codes are hidden on a phone; the tag keeps the arrow */
+  .cimke-kicsi { min-height: 30px; padding: 0 10px 0 22px; }
+  .cimke-kicsi code { display: none; }
+  .cimke-kicsi::before { left: 8px; width: 6px; height: 6px; margin-top: -3px; }
 }
 
-/* ---------- motion: only where the visitor allows it ---------- */
+/* ---------- motion: only where the visitor allows it. The one moving thing is the signal dot along the probe cable (its path is the cable's own, from rajz.ts). ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .szinpad .r-jel-arany, .szinpad .r-jel-cian { transform: none; offset-rotate: 0deg; animation: r-fut 4.2s cubic-bezier(.45, 0, .55, 1) infinite; }
-  .szinpad .r-jel-arany { offset-path: path("M778,652 C 740,640 700,636 660,640 C 610,690 560,670 520,650"); animation-delay: 1.9s; }
-  .szinpad .r-jel-cian { offset-path: path("M1050,705 C 990,720 860,700 778,652"); }
+  .szinpad .r-jel { transform: none; offset-path: var(--jel-ut); offset-rotate: 0deg; animation: r-fut 3.6s cubic-bezier(.45, 0, .55, 1) infinite; }
   .muhely[data-szunet="be"] .r-jel { animation-play-state: paused; }
   @keyframes r-fut {
     0% { offset-distance: 0%; opacity: 0; }
     8% { opacity: 1; }
-    48% { offset-distance: 100%; opacity: 1; }
-    52%, 100% { offset-distance: 100%; opacity: 0; }
+    70% { offset-distance: 100%; opacity: 1; }
+    76%, 100% { offset-distance: 100%; opacity: 0; }
   }
-  .ajto a .ajto-cim span[aria-hidden] { display: inline-block; transition: translate .2s ease; }
-  .ajto a:hover .ajto-cim span[aria-hidden] { translate: 4px 0; }
+  .ajto a .cimke { transition: translate .15s ease; }
+}
+
+/* the drawing gives way to the 3D scene with a short cross-fade, only where motion is allowed */
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity .6s ease; }
 }

@@ -9,7 +9,12 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     kiprobal: 'Try it',
     utana: 'After that',
     havi: 'Monthly',
+    // Drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved.
+    poz: 'Pos.',
+    tartalmazza: 'Contains',
+    nemTartalmazza: 'Does not contain:',
   },
+  reszlet: 'Detail',
   weboldal: {
     meta: {
       cim: 'Websites for small businesses – Benjámin Ott',
@@ -18,7 +23,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     kicker: 'Website',
     h1: 'Websites for small businesses.',
     lead: 'An introduction site, product texts and hosting at fixed prices. If you need something custom, we first talk through what you need.',
-    rajzAlt: 'The workbench laptop; its screen shows a website I made.',
+    rajzAlt: 'The workbench laptop; its screen shows a website being built.',
     ajanlatokCim: 'Packages and prices',
     munkakCim: 'Work',
   },
@@ -43,7 +48,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     kicker: 'Custom system',
     h1: 'Device and software in one.',
     lead: 'When the task reaches from the device to the web interface, I think it through as one. The Rollin charging and docking station was such a task.',
-    rajzAlt: 'The workbench charging pillar: both cables run into it.',
+    rajzAlt: 'The workbench charging pillar, cabled to the laptop.',
     peldaCim: 'Example',
     ajanlatCim: 'How it starts',
     ajanlatSzoveg:

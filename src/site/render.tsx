@@ -29,7 +29,7 @@ interface OldalTartalom {
 }
 
 /** Az og.png minden oldalon ugyanaz, ezért az alt szövege is közös: a főoldal nyitó szavai (a kép a nyitás szavait mutatja, scripts/og-kep.mjs). */
-const OG_KEP_ALT = `${ASZTAL.kicker}: ${ASZTAL.h1.join(' ')}`
+const OG_KEP_ALT = `${ASZTAL.kicker.nev} · ${ASZTAL.kicker.foglalkozas}: ${ASZTAL.h1.join(' ')}`
 
 const TARTALMAK: Record<OldalId, OldalTartalom> = {
   fooldal: { cim: ASZTAL.meta.cim, leiras: ASZTAL.meta.leiras, elem: <Fooldal /> },
