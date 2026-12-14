@@ -13,6 +13,8 @@ export interface Ajto {
   cim: string
   /** One line of what is behind the door. */
   leiras: string
+  /** The door's code on its cable-marker tag and on its part's offers (W-01.1, …): a drawing's position code (draft of the "B · Rajzlap" UI, 2026-12-14). */
+  kod: string
 }
 
 export const ASZTAL = {
@@ -21,19 +23,26 @@ export const ASZTAL = {
     leiras:
       'Weboldalak kisvállalkozásoknak és mérnöki megoldások műszaki cégeknek: digitális gépkönyv, rendelőlap, gépadat, automatizálás. Ott Benjámin villamosmérnök.',
   },
-  kicker: 'Ott Benjámin · villamosmérnök',
+  /** The line over the sentence: the name in bold, then the trade ("B · Rajzlap": sentence case, no uppercase kicker; the words are the approved kicker's). */
+  kicker: { nev: 'Ott Benjámin', foglalkozas: 'villamosmérnök' },
   /** The first screen's sentence, in two lines: the one piece of real text a visitor reads at once. */
   h1: ['Weboldalak kisvállalkozásoknak.', 'Mérnöki megoldások műszaki cégeknek.'] as const,
   lead: 'Válassza ki, melyik az Öné.',
   ajtok: [
-    { id: 'weboldal', resz: 'Weboldal', cim: 'Weboldalt szeretnék', leiras: 'Bemutatkozó oldal, termékleírás, üzemeltetés. Munkák és fix árak.' },
-    { id: 'egyedi', resz: 'Egyedi rendszer', cim: 'Eszköz és szoftver egyben', leiras: 'mint a Rollin állomásai' },
-    { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Gépkönyv, rendelőlap, gépadat, automatizálás, CRA‑előszűrés.' },
+    { id: 'weboldal', resz: 'Weboldal', cim: 'Weboldalt szeretnék', leiras: 'Bemutatkozó oldal, termékleírás, üzemeltetés. Munkák és fix árak.', kod: 'W-01' },
+    { id: 'egyedi', resz: 'Egyedi rendszer', cim: 'Eszköz és szoftver egyben', leiras: 'mint a Rollin állomásai', kod: 'E-03' },
+    { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Gépkönyv, rendelőlap, gépadat, automatizálás, CRA‑előszűrés.', kod: 'M-02' },
   ] as const satisfies readonly Ajto[],
+  /** The parts list's head row over the doors (a drawing's parts list; draft of the "B · Rajzlap" UI, 2026-12-14, not yet approved). Shown in capitals by the stylesheet. */
+  tetelek: { tetel: 'Tétel', megnevezes: 'Megnevezés' },
   /** The header: the home link's name, the navigation's name, the highlighted contact button. */
-  fejlec: { kapcsolat: 'Kapcsolat' },
-  /** The pause of the signal on the cable (WCAG 2.2.2): its name in both states. */
-  szunet: { megallit: 'Mozgás: szünet', indit: 'Mozgás: indítás' },
+  /** `kod`: the contact tag's code (draft of the "B · Rajzlap" UI, 2026-12-14). */
+  fejlec: { kapcsolat: 'Kapcsolat', kod: 'K-00' },
+  /**
+   * The pause of the signal on the cable (WCAG 2.2.2), the title block's left cell: a toggle button whose accessible name stays `nev` (approved) and whose pressed state is the pause.
+   * Visible: the schematic switch, `felirat` and the state's code, `be` or `szunet` (drafts of the "B · Rajzlap" UI, 2026-12-14).
+   */
+  szunet: { nev: 'Mozgás: szünet', felirat: 'Mozgás', be: 'BE', szunet: 'SZÜNET' },
   /** The drawing's text alternative: what the picture shows, for a screen reader (the picture itself is decoration beside the doors, which carry the meaning). */
   rajzAlt: 'Éjszakai műhelyasztal: egy laptop, egy töltőoszlop és egy mérőműszer, kábellel összekötve.',
 } as const

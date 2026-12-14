@@ -16,7 +16,16 @@ export const RESZEK = {
     utana: 'Utána',
     /** A monthly fee in the steps after a package: "Havi" before the amount (never "/ hó" after it). */
     havi: 'Havi',
+    /**
+     * The offer as a drawing's specification row ("B · Rajzlap" UI, owner-approved 2026-12-14): the contents table's head (shown in capitals by the stylesheet) and the label of its
+     * last row, which lists what the package does not contain. Drafts, not yet approved; the rows themselves are the approved package texts.
+     */
+    poz: 'Poz.',
+    tartalmazza: 'Tartalmazza',
+    nemTartalmazza: 'Nem tartalmazza:',
   },
+  /** A section's heading is a drawing's detail mark: "Részlet A · Csomagok és árak" (the word is a draft of the "B · Rajzlap" UI, 2026-12-14; the section names are approved). */
+  reszlet: 'Részlet',
   weboldal: {
     meta: {
       cim: 'Weboldal kisvállalkozásoknak – Ott Benjámin',
@@ -25,7 +34,8 @@ export const RESZEK = {
     kicker: 'Weboldal',
     h1: 'Weboldalak kisvállalkozásoknak.',
     lead: 'Bemutatkozó oldal, termékleírás és üzemeltetés fix áron. Ha egyedi megoldás kell, előbb megbeszéljük, mire van szüksége.',
-    rajzAlt: 'A műhelyasztal laptopja; a képernyőjén egy általam készített weboldal.',
+    // Draft (2026-12-14): the laptop's screen now shows a website being built (the owner's choice of screen), no longer a finished client site.
+    rajzAlt: 'A műhelyasztal laptopja; a képernyőjén egy készülő weboldal.',
     ajanlatokCim: 'Csomagok és árak',
     munkakCim: 'Munkák',
   },
@@ -50,7 +60,8 @@ export const RESZEK = {
     kicker: 'Egyedi rendszer',
     h1: 'Eszköz és szoftver egyben.',
     lead: 'Ha a feladat az eszköztől a webes felületig ér, egyben gondolom végig. Ilyen volt a Rollin töltő- és dokkolóállomása.',
-    rajzAlt: 'A műhelyasztal töltőoszlopa: mindkét kábel ide fut be.',
+    // Draft (2026-12-14): in the new drawing one cable joins the pillar to the laptop; the probe cable runs from the test board to the instrument.
+    rajzAlt: 'A műhelyasztal töltőoszlopa, kábellel a laptophoz kötve.',
     peldaCim: 'Példa',
     ajanlatCim: 'Hogyan indul',
     ajanlatSzoveg:

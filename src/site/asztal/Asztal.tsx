@@ -1,4 +1,4 @@
-import { ASZTAL, type AjtoId } from '@/content/asztal'
+import { ASZTAL, type Ajto, type AjtoId } from '@/content/asztal'
 import { VALLALKOZO } from '@/content/alapadatok'
 import { CRA_LINKEK } from '@/content/cra-elozures'
 import { KERET, type LablecKulcs } from '@/content/keret'
@@ -7,13 +7,31 @@ import { NyelvValto } from '../fooldal/NyelvValto'
 import { MAGYAR_NAV } from '@/content/en/nyelvek'
 import { cel, utvonal } from '../utvonal'
 import { ErtekJel, craOldalVan, useEpites } from '../util'
-import { asztalRajz } from './rajz'
+import { asztalRajz, type KOZELI } from './rajz'
 
-// The new home page (concept "B · Műhelyasztal", DESIGN.md): the header, one sentence of real text, the workbench drawing and the three doors. Everything is static HTML built here;
-// the page script (src/site/asztal/asztal.ts) only runs the pause key of the signal. The same markup is the plain fallback: no WebGL, nothing hidden behind a script.
+// The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
+// the parts list (the three doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
+// runs the motion control of the signal. The same markup is the plain fallback of the 3D scene: no WebGL, nothing hidden behind a script.
 
-/** The laptop screen's picture: a real site we made (the Lélek & Nyelv client work, shown with the client's consent: src/content/munkak.ts). */
-export const KEPERNYO = '/work/lelek-es-nyelv.webp'
+/**
+ * The laptop screen's picture: "Weboldal készül" (a website being built: its code on the left, the page on the right), the owner's choice of screen on 2026-12-14. Rendered from the
+ * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől.") are drafts, not approved copy.
+ */
+export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
+
+/** The parts in the parts list's order: the two main doors first, the hybrid smaller and last. Their numbers (1, 2, 3) are the header's, the list's and the drawing's balloons. */
+const SORREND = ['weboldal', 'mernoki', 'egyedi'] as const satisfies readonly AjtoId[]
+export const SZAMOK = Object.fromEntries(SORREND.map((id, i) => [id, i + 1])) as Record<AjtoId, number>
+const ajto = (id: AjtoId): Ajto => ASZTAL.ajtok.find((a) => a.id === id)!
+
+/** The five workbench sheets and their numbers in the title block ("Lap 1 / 5"); the legal pages carry no sheet number. */
+export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, egyedi: 4, kapcsolat: 5 } as const
+const LAPOK_SZAMA = Object.keys(LAPOK).length
+
+/** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
+export function rajz(cim: string, kozeli?: keyof typeof KOZELI): string {
+  return asztalRajz({ kep: KEPERNYO, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK, ...(kozeli ? { kozeli } : {}) })
+}
 
 /** The OB stamp with the signal line ("Jelvonal", the brand's mark): a raw cyan signal enters, the clean gold one leaves and ends in a node. */
 export function ObJelvonal() {
@@ -37,31 +55,57 @@ export function ObJelvonal() {
   )
 }
 
-/** The header of the new site: the mark and name, the three parts, one highlighted contact button, HU | EN (DESIGN.md, section 2). No theme key, no side rail.
- * `lap`: this page's own address (the language switch needs it); `aktualis`: the part (or the contact page) that this page is, marked `aria-current`. */
+/** The sheet's frame on a desktop: a hairline 12 px inside the page's edge, zone numbers 1–8 along the top and letters A–D down the left. Decoration only. */
+function LapKeret() {
+  return (
+    <div className="lapkeret" aria-hidden="true">
+      <div className="lapkeret-f">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+          <span key={n}>{n}</span>
+        ))}
+      </div>
+      <div className="lapkeret-b">
+        {['A', 'B', 'C', 'D'].map((b) => (
+          <span key={b}>{b}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The header: the mark and name, the three parts as plain sentence-case links with their small numbers, the contact page as a gold cable-marker tag (code K-00), HU · EN
+ * (DESIGN.md, section 2). It also draws the sheet's frame. `lap`: this page's own address (the language switch needs it); `aktualis`: the part (or the contact page) that this
+ * page is, marked `aria-current`.
+ */
 export function MuhelyFejlec({ lap, aktualis }: { lap: string; aktualis?: AjtoId | 'kapcsolat' }) {
-  const ajto = (id: AjtoId) => ASZTAL.ajtok.find((a) => a.id === id)!
   const most = (id: AjtoId | 'kapcsolat') => (aktualis === id ? { 'aria-current': 'page' as const } : {})
   return (
     <>
       <a className="ugras" href="#tartalom">
         {KERET.ugras}
       </a>
+      <LapKeret />
       <header className="mf fejlec" data-fejlec="">
         <a className="mf-marka" href={cel('fooldal').href} {...(cel('fooldal').hu ? { hrefLang: 'hu' as const } : {})} aria-label={KERET.fooldal}>
           <ObJelvonal />
           <b>{VALLALKOZO.nev}</b>
         </a>
         <nav className="mf-nav" aria-label={KERET.fonav}>
-          {(['weboldal', 'mernoki', 'egyedi'] as const).map((id) => (
+          {SORREND.map((id) => (
             <a key={id} className={`mf-link mf-${id}`} {...hivatkozas(id)} {...most(id)}>
-              <i aria-hidden="true" />
+              <span className="mf-szam" aria-hidden="true">
+                {SZAMOK[id]}
+              </span>
               {cel(id).hu ? MAGYAR_NAV[id] : ajto(id).resz}
             </a>
           ))}
         </nav>
-        <a className="mf-kapcsolat" {...hivatkozas('kapcsolat')} {...most('kapcsolat')}>
-          {cel('kapcsolat').hu ? MAGYAR_NAV.kapcsolat : ASZTAL.fejlec.kapcsolat}
+        <a className="mf-kapcsolat cimke-a" {...hivatkozas('kapcsolat')} {...most('kapcsolat')}>
+          <span className="cimke">
+            <code aria-hidden="true">{ASZTAL.fejlec.kod}</code>
+            {cel('kapcsolat').hu ? MAGYAR_NAV.kapcsolat : ASZTAL.fejlec.kapcsolat}
+          </span>
         </a>
         <NyelvValto lap={lap} />
       </header>
@@ -78,74 +122,150 @@ function hivatkozas(id: Parameters<typeof cel>[0]): { href: string; hrefLang?: '
   return c.hu ? { href: c.href, hrefLang: 'hu', lang: 'hu' } : { href: c.href }
 }
 
-/** The three doors: two equal ones by the visitor's situation, the hybrid a smaller one between them. */
+/**
+ * The doors as the drawing's parts list: a row per part (54 px balloon | title and line | the part's tag with its code), the two main doors first, the hybrid smaller and last.
+ * The balloons carry the drawing's numbers; each row says its part (`data-resz`) for the 3D scene.
+ */
 function Ajtok() {
   return (
-    <ul className="ajtok" role="list">
-      {ASZTAL.ajtok.map((a) => (
-        <li key={a.id} className={`ajto ajto-${a.id}`}>
-          <a href={cel(a.id).href} {...(cel(a.id).hu ? { hrefLang: 'hu' } : {})}>
-            <span className="ajto-sav" aria-hidden="true" />
-            <span className="ajto-resz">{a.resz}</span>
-            <span className="ajto-cim">
-              {a.cim} <span aria-hidden="true">→</span>
-            </span>
-            <span className="ajto-leiras">{a.leiras}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div className="tetelek">
+      <p className="tetelek-fej" aria-hidden="true">
+        <span>{ASZTAL.tetelek.tetel}</span>
+        <span>{ASZTAL.tetelek.megnevezes}</span>
+      </p>
+      <ul className="ajtok" role="list">
+        {SORREND.map((id) => {
+          const a = ajto(id)
+          return (
+            <li key={id} className={`ajto ajto-${id}`}>
+              <a href={cel(id).href} data-resz={id} {...(cel(id).hu ? { hrefLang: 'hu' } : {})}>
+                <span className="ballon" aria-hidden="true">
+                  {SZAMOK[id]}
+                </span>
+                <span className="ajto-szoveg">
+                  <span className="ajto-cim">{a.cim}</span>
+                  <span className="ajto-leiras">{a.leiras}</span>
+                </span>
+                <span className="cimke cimke-kicsi" aria-hidden="true">
+                  <code>{a.kod}</code>
+                  <span className="cimke-nyil">→</span>
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
-/** The footer: the legal links and the provider's name (the imprint holds the rest). `aktualis`: the legal page that this page is, plain text there. */
-export function MuhelyLablec({ aktualis }: { aktualis?: LablecKulcs | 'cra' } = {}) {
+/** The motion control's schematic switch: closed (a gold segment, motion on) or open (the lever up, paused); the stylesheet shows the one that fits `aria-pressed`. */
+function Kapcsolo() {
+  return (
+    <svg className="kapcsolo" width="46" height="18" viewBox="0 0 46 18" aria-hidden="true" focusable="false">
+      <line className="kapcsolo-vezetek" x1="0" y1="12" x2="11.6" y2="12" />
+      <circle className="kapcsolo-pont" cx="14" cy="12" r="2.4" />
+      <line className="kapcsolo-zart" x1="16.4" y1="12" x2="30.6" y2="12" />
+      <line className="kapcsolo-nyitott" x1="16" y1="11" x2="30" y2="2" />
+      <circle className="kapcsolo-pont" cx="33" cy="12" r="2.4" />
+      <line className="kapcsolo-vezetek" x1="35.4" y1="12" x2="46" y2="12" />
+    </svg>
+  )
+}
+
+/**
+ * The footer as the drawing's title block: the motion control (only where something moves), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
+ * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the five workbench pages); `mozgas`: whether the page has the moving signal and so its control.
+ * The control is a real toggle button (`aria-pressed`: paused), hidden until the page script has seen that motion is allowed (src/site/asztal/asztal.ts).
+ */
+export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: LablecKulcs | 'cra'; lap?: number; mozgas?: boolean } = {}) {
   const L = KERET.lablec
+  const F = L.fejlec
+  const S = ASZTAL.szunet
   const { eles } = useEpites()
   return (
     <footer className="ml">
-      <p className="ml-nev" lang="hu">{VALLALKOZO.jogiNev}</p>
-      <nav aria-label={L.jogi}>
-        <ul role="list">
-          {L.lista.map((b) => (
-            <li key={b.kulcs}>
-              {b.kulcs === aktualis ? (
-                <span aria-current="page">{b.felirat}</span>
-              ) : (
-                <a href={b.href} {...(b.hrefLang ? { hrefLang: b.hrefLang } : {})}>
-                  {b.felirat}
-                </a>
+      {mozgas && (
+        <div className="ml-mozgas" data-mozgas-cella="" hidden>
+          <button type="button" className="szunet" aria-pressed="false" aria-label={S.nev} data-szunet="">
+            <Kapcsolo />
+            <span className="szunet-felirat">{S.felirat}</span>
+            <code className="szunet-be" aria-hidden="true">
+              {S.be}
+            </code>
+            <code className="szunet-ki" aria-hidden="true">
+              {S.szunet}
+            </code>
+          </button>
+        </div>
+      )}
+      <div className="ml-tabla">
+        <div className="ml-cella ml-keszitette">
+          <span className="ml-cimke">{F.keszitette}</span>
+          <p className="ml-nev" lang="hu">
+            {VALLALKOZO.jogiNev}
+          </p>
+        </div>
+        <div className="ml-cella ml-jelmondat">
+          <span className="ml-cimke">{F.jelmondat}</span>
+          <p>{KERET.jelmondat}</p>
+        </div>
+        <div className="ml-cella ml-lapok">
+          <span className="ml-cimke">{F.lapok}</span>
+          <nav aria-label={L.jogi}>
+            <ul role="list">
+              {L.lista.map((b) => (
+                <li key={b.kulcs}>
+                  {b.kulcs === aktualis ? (
+                    <span aria-current="page">{b.felirat}</span>
+                  ) : (
+                    <a href={b.href} {...(b.hrefLang ? { hrefLang: b.hrefLang } : {})}>
+                      {b.felirat}
+                    </a>
+                  )}
+                </li>
+              ))}
+              {/* The Hungarian-only CRA pre-screening, where this build has it; marked data-csak-hu (the language check leaves it out of the pair comparison). */}
+              {craOldalVan(eles) && (
+                <li data-csak-hu="">
+                  {aktualis === 'cra' ? (
+                    <span aria-current="page">
+                      <ErtekJel ertek={CRA_LINKEK.lablec} />
+                    </span>
+                  ) : (
+                    <a href={utvonal('craElozures')}>
+                      <ErtekJel ertek={CRA_LINKEK.lablec} />
+                    </a>
+                  )}
+                </li>
               )}
-            </li>
-          ))}
-          {/* The Hungarian-only CRA pre-screening, where this build has it; marked data-csak-hu (the language check leaves it out of the pair comparison). */}
-          {craOldalVan(eles) && (
-            <li data-csak-hu="">
-              {aktualis === 'cra' ? (
-                <span aria-current="page">
-                  <ErtekJel ertek={CRA_LINKEK.lablec} />
-                </span>
-              ) : (
-                <a href={utvonal('craElozures')}>
-                  <ErtekJel ertek={CRA_LINKEK.lablec} />
-                </a>
-              )}
-            </li>
-          )}
-        </ul>
-      </nav>
+            </ul>
+          </nav>
+        </div>
+        {lap !== undefined && (
+          <div className="ml-cella ml-lap">
+            <span className="ml-cimke">{F.lap}</span>
+            <p>
+              {lap} / {LAPOK_SZAMA}
+            </p>
+          </div>
+        )}
+      </div>
     </footer>
   )
 }
 
 export function Asztal({ lap }: { lap: string }) {
+  const K = ASZTAL.kicker
   return (
     <div className="muhely" id="top">
       <MuhelyFejlec lap={lap} />
       <main id="tartalom" tabIndex={-1}>
         <section className="szinpad" aria-labelledby="nyito-cim">
           <div className="hos">
-            <p className="hos-kicker">{ASZTAL.kicker}</p>
+            <p className="hos-elo">
+              <b>{K.nev}</b>, {K.foglalkozas}
+            </p>
             <h1 id="nyito-cim">
               {ASZTAL.h1.map((sor) => (
                 <span key={sor}>{sor}</span>
@@ -153,14 +273,12 @@ export function Asztal({ lap }: { lap: string }) {
             </h1>
             <p className="hos-lead">{ASZTAL.lead}</p>
           </div>
-          <div className="rajz-keret" dangerouslySetInnerHTML={{ __html: asztalRajz({ kep: KEPERNYO, cim: ASZTAL.rajzAlt }) }} />
+          {/* The drawing, and over the same box the mount point of the 3D scene that comes next (empty here; shown from 1100 px). */}
+          <div className="rajz-keret" dangerouslySetInnerHTML={{ __html: rajz(ASZTAL.rajzAlt) + '<div class="jelenet3d" data-jelenet3d="" aria-hidden="true"></div>' }} />
           <Ajtok />
-          <button type="button" className="szunet" aria-pressed="false" data-szunet="" data-megallit={ASZTAL.szunet.megallit} data-indit={ASZTAL.szunet.indit} hidden>
-            {ASZTAL.szunet.megallit}
-          </button>
         </section>
       </main>
-      <MuhelyLablec />
+      <MuhelyLablec lap={LAPOK.fooldal} mozgas />
     </div>
   )
 }

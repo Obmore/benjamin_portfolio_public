@@ -12,15 +12,52 @@ import { GEPKONYV } from '@/content/szegmensek/gepkonyv'
 import { LAPSZABASZAT } from '@/content/szegmensek/lapszabaszat'
 import { TERMEKLEIRAS } from '@/content/szegmensek/termekleiras'
 import type { Szegmens } from '@/content/szegmensek/tipus'
-import type { AjtoId } from '@/content/asztal'
+import { ASZTAL, type AjtoId } from '@/content/asztal'
 import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
-import { KEPERNYO, MuhelyFejlec, MuhelyLablec } from './Asztal'
-import { asztalRajz } from './rajz'
+import { LAPOK, MuhelyFejlec, MuhelyLablec, rajz } from './Asztal'
 
-// The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) of the new site (concept "B · Műhelyasztal", DESIGN.md): the header, a way back to the workbench,
-// the part's sentence beside the close-up of its object on the board, then the offers as sheets. The words are the approved ones from where they live; only the page sentences are new
-// (src/content/reszek.ts, drafts). Everything is static HTML; the page script only adds the analytics.
+// The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
+// 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail ("Részlet A · …") and each
+// offer as a specification row (no rounded card): position code and audience, name, price between two hairlines, the request tag and a secondary link on the left; the lead and the
+// contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels are drafts
+// (src/content/reszek.ts). Everything is static HTML; the page script only adds the analytics.
+
+/** A part's code (W-01, M-02, E-03; the contact page K-00), and an offer's position code under it (W-01.1, W-01.2, …). Drafts of the "B · Rajzlap" UI. */
+const KOD = { ...(Object.fromEntries(ASZTAL.ajtok.map((a) => [a.id, a.kod])) as Record<AjtoId, string>), kapcsolat: ASZTAL.fejlec.kod }
+const poz = (resz: AjtoId, n: number) => `${KOD[resz]}.${n}`
+
+/** A section's heading as the drawing's detail mark: the detail balloon (a letter) and "Részlet A · <the section's name>". */
+function ReszletCim({ id, betu, cim }: { id: string; betu: string; cim: string }) {
+  return (
+    <h2 id={id} className="reszlet-cim">
+      <svg className="reszlet-ballon" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+        <circle cx="15" cy="15" r="13" />
+        <text x="15" y="16">
+          {betu}
+        </text>
+      </svg>
+      <span>
+        {RESZEK.reszlet} {betu} · {cim}
+      </span>
+    </h2>
+  )
+}
+
+/**
+ * The request button as a cable-marker tag in the part's colour with the offer's code; the link itself is the focus ring's wrapper (the tag's clip-path would cut an outline).
+ * The code is drawn by CSS from `data-kod` (muhely.css): it is decoration, and a button with an accessible name of its own (`cimke`) must not show text that its name lacks.
+ */
+function Gomb({ href, kod, felirat, esemeny, cimke }: { href: string; kod: string; felirat: string; esemeny: string; cimke?: string }) {
+  return (
+    <a className="gomb cimke-a" href={href} data-esemeny={esemeny} {...(cimke ? { 'aria-label': cimke } : {})}>
+      <span className="cimke">
+        <code aria-hidden="true" data-kod={kod} />
+        {felirat}
+      </span>
+    </a>
+  )
+}
 
 const kulso = (href: string) => /^https?:\/\//.test(href)
 
@@ -46,6 +83,15 @@ function Lista({ elemek }: { elemek: readonly (string | { kerdes: string } | nul
   )
 }
 
+/** The part's code and name over its title (sans, sentence case: no uppercase kicker). */
+function ReszElo({ resz, nev }: { resz: AjtoId | 'kapcsolat'; nev: string }) {
+  return (
+    <p className="rh-elo">
+      <code aria-hidden="true">{KOD[resz]}</code> {nev}
+    </p>
+  )
+}
+
 /** The way back and the part's sentence beside the close-up of its object. */
 function ReszHos({ resz, kicker, h1, lead, rajzAlt }: { resz: AjtoId; kicker: string; h1: string; lead: string; rajzAlt: string }) {
   return (
@@ -54,22 +100,59 @@ function ReszHos({ resz, kicker, h1, lead, rajzAlt }: { resz: AjtoId; kicker: st
         <a className="vissza" href={utvonal('fooldal')}>
           <span aria-hidden="true">←</span> {RESZEK.vissza}
         </a>
-        <p className="rh-kicker">{kicker}</p>
+        <ReszElo resz={resz} nev={kicker} />
         <h1 id="h1">{h1}</h1>
         <p className="rh-lead">{lead}</p>
       </div>
-      <div className="rh-rajz" dangerouslySetInnerHTML={{ __html: asztalRajz({ kep: KEPERNYO, cim: rajzAlt, kozeli: resz }) }} />
+      <div className="rh-rajz" dangerouslySetInnerHTML={{ __html: rajz(rajzAlt, resz) }} />
     </section>
   )
 }
 
-/** The price line: the amount from pricing.ts, its suffix and the VAT mark. */
+/** The price line: the amount from pricing.ts between two hairlines, its VAT mark under it; or "Egyedi ajánlat" where the offer has no amount. */
 function Ar({ szoveg }: { szoveg: string | undefined }) {
   if (szoveg === undefined) return <p className="aj-ar">{CSOMAGOK_OLDAL.egyediAjanlat}</p>
   return (
-    <p className="aj-ar">
-      <b>{arakkal(szoveg)}</b> <span className="aj-afa">{AFA}</span>
-    </p>
+    <>
+      <p className="aj-ar">
+        <b>{arakkal(szoveg)}</b>
+      </p>
+      <p className="aj-afa">{AFA}</p>
+    </>
+  )
+}
+
+/** The contents table of a package: a numbered row per item it contains, the last row what it does not contain (soft ink). */
+function Tartalom({ tartalmaz, nem }: { tartalmaz: readonly (string | { kerdes: string } | null)[]; nem: readonly string[] }) {
+  const A = RESZEK.ajanlat
+  const sorok = tartalmaz.filter((e) => e !== null)
+  return (
+    <table className="aj-tabla">
+      <thead>
+        <tr>
+          <th scope="col">{A.poz}</th>
+          <th scope="col">{A.tartalmazza}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorok.map((e, i) => (
+          <tr key={i}>
+            <td className="aj-tabla-poz">.{i + 1}</td>
+            <td>{isKerdes(e) ? <ErtekJel ertek={e} /> : e}</td>
+          </tr>
+        ))}
+        {nem.length > 0 && (
+          <tr className="aj-tabla-nem">
+            <td className="aj-tabla-poz" aria-hidden="true">
+              –
+            </td>
+            <td>
+              {A.nemTartalmazza} {nem.join(', ')}
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
   )
 }
 
@@ -77,7 +160,7 @@ function Ar({ szoveg }: { szoveg: string | undefined }) {
  * An entry package as one sheet: who it is for, its name and price, the request button and the first-part promise on the left; what it contains, what it does not, what it needs and when it is
  * ready on the right. `arasLepcsok`: whether the priced steps after the package (hosting) stand here too; on the web page hosting has a sheet of its own.
  */
-function Csomag({ adat, arasLepcsok }: { adat: Szegmens; arasLepcsok: boolean }) {
+function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boolean; kod: string }) {
   const { demok } = useEpites()
   const { belepo, hos, lepcsok, demo } = adat
   const ar = belepo.ar
@@ -94,16 +177,17 @@ function Csomag({ adat, arasLepcsok }: { adat: Szegmens; arasLepcsok: boolean })
   return (
     <article className="aj" id={adat.id} aria-labelledby={`${adat.id}-cim`}>
       <div className="aj-bal">
-        <p className="aj-kinek">{hos.kinek}</p>
+        <p className="aj-kinek">
+          <code aria-hidden="true">{kod}</code> {hos.kinek}
+        </p>
         <h3 id={`${adat.id}-cim`}>{belepo.nev}</h3>
         <p className="aj-ar">
           <b>{huf(ar.osszeg)}</b>
-          {ar.utotag} <span className="aj-afa">{AFA}</span>
+          <span className="aj-utotag">{ar.utotag}</span>
         </p>
+        <p className="aj-afa">{AFA}</p>
         <p className="aj-gombok">
-          <a className="gomb" href={mailto(adat.kapcsolat.level)} data-esemeny="fo-gomb">
-            {hos.gomb.felirat}
-          </a>
+          <Gomb href={mailto(adat.kapcsolat.level)} kod={kod} felirat={hos.gomb.felirat} esemeny="fo-gomb" />
           {link && (
             <a
               className="aj-link"
@@ -122,20 +206,9 @@ function Csomag({ adat, arasLepcsok }: { adat: Szegmens; arasLepcsok: boolean })
       </div>
       <div className="aj-jobb">
         <p className="aj-hos">{hos.cim}</p>
-        <p>{belepo.leiras}</p>
+        <p className="aj-lead">{belepo.leiras}</p>
+        <Tartalom tartalmaz={belepo.tartalmaz} nem={belepo.nemTartalmaz} />
         <dl className="aj-tenyek">
-          <div>
-            <dt>{T.tartalmaz}</dt>
-            <dd>
-              <Lista elemek={belepo.tartalmaz} />
-            </dd>
-          </div>
-          <div>
-            <dt>{T.nemTartalmaz}</dt>
-            <dd>
-              <Lista elemek={belepo.nemTartalmaz} />
-            </dd>
-          </div>
           <div>
             <dt>{T.kell}</dt>
             <dd>
@@ -204,16 +277,17 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
 }
 
 /** A further service as one sheet: the name and the price (or "Egyedi ajánlat") on the left, its text and its nested rows on the right. `demo`: a demo of the same kind of work. */
-function SzolgaltatasLap({ s, demo }: { s: Szolgaltatas; demo?: { href: string; nev: string } }) {
+function SzolgaltatasLap({ s, demo, kod }: { s: Szolgaltatas; demo?: { href: string; nev: string }; kod: string }) {
   return (
     <article className="aj" id={s.id} aria-labelledby={`${s.id}-cim`}>
       <div className="aj-bal">
+        <p className="aj-kinek">
+          <code aria-hidden="true">{kod}</code>
+        </p>
         <h3 id={`${s.id}-cim`}>{s.cim}</h3>
         <Ar szoveg={s.ar} />
         <p className="aj-gombok">
-          <a className="gomb" href={mailto(szolgaltatasLevel(s.cim))} data-esemeny="email" aria-label={`${s.gomb} – ${s.cim}`}>
-            {s.gomb}
-          </a>
+          <Gomb href={mailto(szolgaltatasLevel(s.cim))} kod={kod} felirat={s.gomb} esemeny="email" cimke={`${s.gomb} – ${s.cim}`} />
           {demo && (
             <a className="aj-link" href={demo.href} data-esemeny="demo" aria-label={`${RESZEK.ajanlat.kiprobal} – ${demo.nev}`}>
               {RESZEK.ajanlat.kiprobal} <span aria-hidden="true">→</span>
@@ -330,7 +404,7 @@ function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: s
       <main id="tartalom" tabIndex={-1}>
         {children}
       </main>
-      <MuhelyLablec />
+      <MuhelyLablec lap={LAPOK[resz]} />
     </div>
   )
 }
@@ -341,15 +415,15 @@ export function Weboldal() {
     <ReszOldal resz="weboldal" lap={utvonal('weboldal')}>
       <ReszHos resz="weboldal" kicker={R.kicker} h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
-        <h2 id="ajanlatok-cim">{R.ajanlatokCim}</h2>
-        <Csomag adat={BEMUTATKOZO} arasLepcsok={false} />
-        <Csomag adat={TERMEKLEIRAS} arasLepcsok={false} />
-        <SzolgaltatasLap s={szolgaltatas('egyedi')} />
-        <SzolgaltatasLap s={szolgaltatas('uzemeltetes')} />
+        <ReszletCim id="ajanlatok-cim" betu="A" cim={R.ajanlatokCim} />
+        <Csomag adat={BEMUTATKOZO} arasLepcsok={false} kod={poz('weboldal', 1)} />
+        <Csomag adat={TERMEKLEIRAS} arasLepcsok={false} kod={poz('weboldal', 2)} />
+        <SzolgaltatasLap s={szolgaltatas('egyedi')} kod={poz('weboldal', 3)} />
+        <SzolgaltatasLap s={szolgaltatas('uzemeltetes')} kod={poz('weboldal', 4)} />
         <Feltetelek />
       </section>
       <section className="munkak" aria-labelledby="munkak-cim">
-        <h2 id="munkak-cim">{R.munkakCim}</h2>
+        <ReszletCim id="munkak-cim" betu="B" cim={R.munkakCim} />
         <MunkaLap m={munka('lelek-es-nyelv')} />
         <article className="munka munka-sajat" aria-labelledby="munka-sajat">
           <div className="munka-szoveg">
@@ -373,16 +447,19 @@ export function Mernoki() {
     <ReszOldal resz="mernoki" lap={utvonal('mernoki')}>
       <ReszHos resz="mernoki" kicker={R.kicker} h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
-        <h2 id="ajanlatok-cim">{R.ajanlatokCim}</h2>
-        <Csomag adat={GEPKONYV} arasLepcsok />
-        <Csomag adat={LAPSZABASZAT} arasLepcsok />
-        <SzolgaltatasLap s={szolgaltatas('rendelolap')} />
-        <SzolgaltatasLap s={szolgaltatas('adatok')} {...(adatgyujto ? { demo: adatgyujto } : {})} />
-        <SzolgaltatasLap s={szolgaltatas('automatizalas')} />
+        <ReszletCim id="ajanlatok-cim" betu="A" cim={R.ajanlatokCim} />
+        <Csomag adat={GEPKONYV} arasLepcsok kod={poz('mernoki', 1)} />
+        <Csomag adat={LAPSZABASZAT} arasLepcsok kod={poz('mernoki', 2)} />
+        <SzolgaltatasLap s={szolgaltatas('rendelolap')} kod={poz('mernoki', 3)} />
+        <SzolgaltatasLap s={szolgaltatas('adatok')} kod={poz('mernoki', 4)} {...(adatgyujto ? { demo: adatgyujto } : {})} />
+        <SzolgaltatasLap s={szolgaltatas('automatizalas')} kod={poz('mernoki', 5)} />
         {/* The Hungarian-only CRA pre-screening: only where this build has the page; marked data-csak-hu for the language check. */}
         {craOldalVan(eles) && (
           <article className="aj aj-cra" id="cra" aria-labelledby="cra-cim" data-csak-hu="">
             <div className="aj-bal">
+              <p className="aj-kinek">
+                <code aria-hidden="true">{poz('mernoki', 6)}</code>
+              </p>
               <h3 id="cra-cim">{R.craCim}</h3>
             </div>
             <div className="aj-jobb">
@@ -407,18 +484,19 @@ export function Egyedi() {
     <ReszOldal resz="egyedi" lap={utvonal('egyedi')}>
       <ReszHos resz="egyedi" kicker={R.kicker} h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
       <section className="munkak" aria-labelledby="pelda-cim">
-        <h2 id="pelda-cim">{R.peldaCim}</h2>
+        <ReszletCim id="pelda-cim" betu="A" cim={R.peldaCim} />
         <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
       </section>
       <section className="ajanlatok" aria-labelledby="indul-cim">
-        <h2 id="indul-cim">{R.ajanlatCim}</h2>
+        <ReszletCim id="indul-cim" betu="B" cim={R.ajanlatCim} />
         <article className="aj" aria-labelledby="indul-cim">
           <div className="aj-bal">
+            <p className="aj-kinek">
+              <code aria-hidden="true">{poz('egyedi', 1)}</code>
+            </p>
             <p className="aj-ar">{CSOMAGOK_OLDAL.egyediAjanlat}</p>
             <p className="aj-gombok">
-              <a className="gomb" href={mailto(szolgaltatasLevel(R.kicker))} data-esemeny="email">
-                {szolgaltatas('egyedi').gomb}
-              </a>
+              <Gomb href={mailto(szolgaltatasLevel(R.kicker))} kod={poz('egyedi', 1)} felirat={szolgaltatas('egyedi').gomb} esemeny="email" />
             </p>
           </div>
           <div className="aj-jobb">
@@ -440,7 +518,7 @@ export function Kapcsolat() {
         <a className="vissza" href={utvonal('fooldal')}>
           <span aria-hidden="true">←</span> {RESZEK.vissza}
         </a>
-        <p className="rh-kicker">{R.kicker}</p>
+        <ReszElo resz="kapcsolat" nev={R.kicker} />
         <h1 id="h1">{R.h1}</h1>
         <div className="kapcs-racs">
           <div>
