@@ -127,21 +127,6 @@
   min-height: 44px;
 }
 
-/* A shut Bemutatók row (data-zarva is in the markup, so the plain page, the poster and a phone show it with no script): the name, the kind line and the try link stay; the sentence, the time, the price and the mail button wait until the row opens. The world's accordion (harmonika-lap.ts) opens the same row and toggles the same attribute. The shut card keeps its own height (it does not stretch to the open card beside it) and the try link stays under the name. */
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] > p:not(.vf-fajta),
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] > .vf-adat,
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] .vf-cta {
-  display: none;
-}
-
-:root .vf-megallok #vilag-bemutatok .vf-kartya:has(.vf-kartya-szov[data-zarva]) {
-  align-self: start;
-}
-
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] .vf-kartya-akciok {
-  margin-block-start: 0;
-}
-
 :root .vf-megallok .vf-cta {
   display: inline-flex;
   align-items: center;

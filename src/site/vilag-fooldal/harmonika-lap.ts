@@ -1,8 +1,7 @@
 // The sections of a docked label as an accordion (owner pick 2026-12-07, concept B "Jelölők a világban", step 2 and after): in the world's docked column (cimkek-lap.ts, `data-cimke-dokk`) one section is
-// open at a time and the others stand as their headings, so the column stays short and the world keeps the screen. The markup is the page's own (src/site/fooldal/*Megallo.tsx). This module makes each section's
-// heading a button (`aria-expanded`) and sets `data-zarva` on the sections that are shut, which the stylesheet hides. It is built with the label layer on a pointer-and-hover screen only. The Bemutatók rows
-// already carry `data-zarva` in the markup (the Gépadatok row open, the others shut, the try link still shown), so the plain page, the poster and the touch layout show that without this module; the other stops'
-// sections are open in the markup and stay open there. Destroying the accordion puts every section back to the state the markup had. Pointing at a shut section's heading still points at its works in the world
+// open at a time and the others stand as their headings alone, so the column stays short and the world keeps the screen. The markup is the page's own (src/site/fooldal/*Megallo.tsx: every section's words are
+// in it, open); this module only makes each section's heading a button (`aria-expanded`) and sets `data-zarva` on the sections that are shut, which the world's stylesheet hides. It is built with the label layer
+// on a pointer-and-hover screen only; the plain page and the touch layout never get it, so there every section stays open as before. Pointing at a shut section's heading still points at its works in the world
 // (jelolok-lap.ts reads the whole block), and a marker of a shut section's part lights its heading.
 /** A stop with sections: its blocks in the label, the heading of each (a direct child of the block) and the block open at first. */
 interface Harmonika {
@@ -29,7 +28,7 @@ const HARMONIKAK: readonly Harmonika[] = [
 ]
 
 export interface HarmonikaReteg {
-  /** Takes the buttons out and puts each section back to the state the markup had. */
+  /** Opens every section again and takes the buttons out. */
   megsemmisit(): void
 }
 
@@ -37,7 +36,7 @@ export interface HarmonikaReteg {
 export function harmonikakEpit(): HarmonikaReteg {
   const ac = new AbortController()
   const { signal } = ac
-  const gombok: { gomb: HTMLButtonElement; cim: HTMLElement; blokk: HTMLElement; zarvaIndul: boolean }[] = []
+  const gombok: { gomb: HTMLButtonElement; cim: HTMLElement; blokk: HTMLElement }[] = []
 
   for (const h of HARMONIKAK) {
     const blokkok = [...document.querySelectorAll<HTMLElement>(`[data-vilag-megallo="${h.megallo}"] ${h.blokk}`)]
@@ -61,7 +60,7 @@ export function harmonikakEpit(): HarmonikaReteg {
       cim.append(gomb)
       cim.classList.add('vf-fejlec')
       gomb.addEventListener('click', () => allit(blokk.hasAttribute('data-zarva') ? blokk : null), { signal })
-      const g = { gomb, cim, blokk, zarvaIndul: blokk.hasAttribute('data-zarva') }
+      const g = { gomb, cim, blokk }
       sajat.push(g)
       gombok.push(g)
     }
@@ -76,7 +75,7 @@ export function harmonikakEpit(): HarmonikaReteg {
         g.cim.append(...g.gomb.childNodes)
         g.gomb.remove()
         g.cim.classList.remove('vf-fejlec')
-        g.blokk.toggleAttribute('data-zarva', g.zarvaIndul)
+        g.blokk.removeAttribute('data-zarva')
       }
       gombok.length = 0
     },
