@@ -149,8 +149,8 @@ export function jsMagyarLiteralok(js, engedely = JS_ENGEDELY, szavak = ENGEDELYE
 
 // ---- Two pages of one pair ----------------------------------------------------------------------------------------------------------------------------------------------------
 
-/** An entry of a page that exists in the Hungarian build only (a link to a Hungarian-only page): an `li` or a `p` marked `data-csak-hu`. */
-const HU_CSAK = /<(li|p)\b[^>]*\bdata-csak-hu\b[^>]*>[\s\S]*?<\/\1>/g
+/** An entry of a page that exists in the Hungarian build only (a link to a Hungarian-only page, or the sheet that offers it): an `li`, a `p` or an `article` marked `data-csak-hu`. */
+const HU_CSAK = /<(li|p|article)\b[^>]*\bdata-csak-hu\b[^>]*>[\s\S]*?<\/\1>/g
 
 /** The entries marked `data-csak-hu` in a page: an English page must have none (the marker belongs to links that exist in the Hungarian build only). */
 export function huCsakElemek(html) {

@@ -8,6 +8,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
   ajanlat: {
     kiprobal: 'Try it',
     utana: 'After that',
+    havi: 'Monthly',
   },
   weboldal: {
     meta: {

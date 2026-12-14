@@ -73,18 +73,17 @@ for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\
   if (/"(?:offers|price|priceCurrency|makesOffer)"/.test(m[1])) hibaz(oldal.utvonal, 'the structured data must carry no offer or price')
 }
 
-// scripts: one local module script, the entry; it appends the theme key and the analytics as standalone files, and no HTML tag names them
+// scripts: one local module script, the entry; it appends the legal pages' script (src/site/asztal/jogi.ts) and the analytics as standalone files, and no HTML tag names them
 const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1])
 const kulso = scripts.filter((a) => /\bsrc="/.test(a))
 if (kulso.length !== 1 || !/type="module"/.test(kulso[0]) || /src="https?:/.test(kulso[0]) || !/src="\/assets\/craElozures-[\w-]+\.js"/.test(kulso[0])) hibaz(oldal.utvonal, `expected exactly one local module script (the page's own entry), found ${JSON.stringify(kulso)}`)
 const belepo = /src="\/assets\/(craElozures-[\w-]+\.js)"/.exec(html)?.[1]
 const belepoForras = belepo && fs.existsSync(path.join(dist, 'assets', belepo)) ? fs.readFileSync(path.join(dist, 'assets', belepo), 'utf8') : ''
-for (const mod of ['keret', 'meres-futtat']) {
+for (const mod of ['jogi', 'meres-futtat']) {
   const epitett = new RegExp(`assets/(${mod}-[\\w-]+\\.js)`).exec(belepoForras)?.[1]
   if (!epitett || !fs.existsSync(path.join(dist, 'assets', epitett))) hibaz(oldal.utvonal, `the page entry must load the standalone ${mod} script (a built file under dist/assets)`)
   else if (html.includes(epitett)) hibaz(oldal.utvonal, `${epitett} must be appended by the entry, not named in the HTML`)
 }
-for (const mod of ['masolo-futtat', 'vilag-aloldal-futtat', 'mikro-futtat']) if (new RegExp(`assets/${mod}-[\\w-]+\\.js`).test(belepoForras)) hibaz(oldal.utvonal, `the page entry must not load ${mod} (no contact field, no world, no price animation here)`)
 must(!/\/assets\/fooldal-/.test(html), 'must not load the home page entry')
 
 // contact: the one address, no form, no phone link

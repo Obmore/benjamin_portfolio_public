@@ -104,7 +104,7 @@ export function MuhelyLablec({ aktualis }: { aktualis?: LablecKulcs | 'cra' } = 
   const { eles } = useEpites()
   return (
     <footer className="ml">
-      <p className="ml-nev">{VALLALKOZO.jogiNev}</p>
+      <p className="ml-nev" lang="hu">{VALLALKOZO.jogiNev}</p>
       <nav aria-label={L.jogi}>
         <ul role="list">
           {L.lista.map((b) => (

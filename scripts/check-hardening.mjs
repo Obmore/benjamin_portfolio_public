@@ -3,6 +3,7 @@
 //   1. the FIRST LOAD of the home page as a whole (HTML + entry scripts + stylesheets + preloaded fonts, all gzip level 9 except fonts raw) and its estimated time on slow-network models;
 //   2. what a visitor downloads when the world opens (first load + world JS + world assets);
 //   3. the world is not in the first load (no tag under /vilag/ in any built page, and the entry script names the connection rules it must keep).
+// Since the workbench rebuild (2026-12-14) there is no world file; rows 2-3 read zero until the new 3D scene is built, and come into force with it.
 // The limits below are guide marks just above the values measured in stage 6 (see HARDENING_LIMITS). A row over its mark WARNS, it does not fail (owner, 2026-11-30: a spectacular site
 // is the goal, sizes are weighed, not obeyed). What fails is functional: the world must not be in the first load, and the connection rules (saveData, effectiveType) must stay in the code.
 // `--json` prints the rows as JSON, `--report-only` never fails (for the manual look before stage 6 starts).
@@ -126,7 +127,8 @@ function ellenoriz() {
   const elsoUrlek = [...scripts, ...styles, ...fonts].map((f) => '/' + path.relative(dist, f).split(path.sep).join('/'))
   const vilagBent = vilagAzElsoBetoltesben(elsoUrlek)
   if (vilagBent.length) problemak.push(`the first load of / contains world files: ${vilagBent.join(', ')}`)
-  if (vilagJs.length !== 1) problemak.push(`the ${EN ? 'English' : 'Hungarian'} pages name ${vilagJs.length} world files (vilag-<hash>.js), expected exactly one`)
+  // The old world was removed with the workbench rebuild (2026-12-14); until the new 3D scene comes back the pages name none. When it does: at most one per language, and the rules below hold.
+  if (vilagJs.length > 1) problemak.push(`the ${EN ? 'English' : 'Hungarian'} pages name ${vilagJs.length} world files (vilag-<hash>.js), expected at most one`)
   for (const oldal of nyelviOldalak(dist, NYELV)) {
     if (/<(?:script|link)\b[^>]*\/vilag\//i.test(fs.readFileSync(oldal, 'utf8'))) problemak.push(`${path.relative(dist, oldal)} links the world with a tag`)
   }

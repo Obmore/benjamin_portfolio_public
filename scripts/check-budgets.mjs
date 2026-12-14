@@ -4,7 +4,7 @@ import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { walk } from './lib/walk.mjs'
 import { appendedScripts } from './lib/megrendeles-szabaly.mjs'
-import { NYELVEK, nyelviFajlok, nyelviOldalak } from './lib/nyelv-nezet.mjs'
+import { NYELVEK, nyelviFajlok } from './lib/nyelv-nezet.mjs'
 
 // One language per run: `node scripts/check-budgets.mjs [hu|en]` (default hu; `npm run check:size` runs both). The site is built in two passes into one dist/ (the Hungarian pages, then the pages
 // under /en/), so "everything under assets/" would add the two passes' copies: every row is the files ONE language's pages load (scripts/lib/nyelv-nezet.mjs), and the budgets are the same
@@ -19,16 +19,19 @@ const elotag = EN ? '[en] ' : ''
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
 const mainRel = EN ? 'en/index.html' : 'index.html'
-const orderRel = EN ? 'en/packages/index.html' : 'megrendeles/index.html'
+// The offer page measured on its own: /weboldal/ (the part page with the most sheets and prices; the other part pages share its stylesheet and load the same kind of entry).
+const orderRel = EN ? 'en/website/index.html' : 'weboldal/index.html'
 const legalRel = EN ? 'en/imprint/index.html' : 'aszf/index.html'
-const orderName = EN ? '/en/packages/' : '/megrendeles/'
-const orderEntry = EN ? 'en-csomagok-' : 'csomagok-'
+const orderName = EN ? '/en/website/' : '/weboldal/'
+const orderEntry = EN ? 'en-weboldal-' : 'weboldal-'
+// The part pages' one shared stylesheet (src/site/asztal/resz.css, built as resz-*.css).
+const pageSheet = 'resz-'
 const mainHtmlPath = path.join(dist, mainRel)
 const orderHtmlPath = path.join(dist, orderRel)
 
 // Gzip budgets (level 9) for JS and CSS, raw bytes for fonts. They WARN, they do not fail (owner, 2026-11-30: a spectacular site is the goal, the numbers are weighed, not obeyed):
 // a row over its budget prints OVER and a warning, and the PR says why the growth is worth it. What still fails the check are the structural rules below (missing files, exactly one
-// world file, no tag under /vilag/, the /megrendeles/ stylesheet and font rules): they keep the plain page first and the world lazy, which is functional, not a size.
+// the offer page's stylesheet and font rules): they keep the page's own files apart, which is functional, not a size.
 const MAIN_BUDGETS = {
   entryJs: 76900,
   allJs: 160 * 1024,
@@ -41,18 +44,14 @@ const MAIN_BUDGETS = {
   preloadFonts: 74 * 1024,
 }
 
-// The adventure world (src/vilag/): ONE lazy file `vilag/vilag-<hash>.js` of its own, outside `assets/` and so outside `allJs`, with a budget of its own.
-// Owner's frame (2026-11-25): 250 KB gzip for the JS and 2 MB raw for every other file under vilag/ (textures, models, audio: none today). A warning since 2026-11-30, like the rest.
-const WORLD_BUDGETS = {
-  js: 250 * 1024,
-  assets: 2 * 1024 * 1024,
-}
+// The old adventure world (src/vilag/) was removed with the workbench rebuild (2026-12-14). The owner's frame for a world (250 KB gzip JS, 2 MB other files, 2026-11-25)
+// comes back with the new 3D scene, as rows of its own here.
 
 const ORDER_BUDGETS = {
   js: 15 * 1024,
   css: 10 * 1024,
   pageCss: 7.5 * 1024, // 2 KB -> 7.5 KB, TEMPORARY (owner, 2026-11-18: "Ideiglenes emelés"): the one page sheet carries the shared sheets it imports (measured 6.96 KB); to be cut back or restructured in PR 9.
-  // 60 KB -> 74 KB, TEMPORARY: /megrendeles/ preloads the same two files as the home page (see MAIN_BUDGETS).
+  // 60 KB -> 74 KB, TEMPORARY: the offer page preloads the same two files as the home page (see MAIN_BUDGETS).
   preloadFonts: 74 * 1024,
 }
 
@@ -131,10 +130,10 @@ function printRows(title, rows, unit = 'gzip') {
   for (const row of rows) console.log(`  ${row.file}: ${kb(row.size)} ${unit}`)
 }
 
-// The live build (ELES_BUILD=1) builds only the English pages the owner has approved (src/content/beallitasok.ts, ANGOL_ELES): until the English home page and the packages page are both in, there is
+// The live build (ELES_BUILD=1) builds only the English pages the owner has approved (src/content/beallitasok.ts, ANGOL_ELES): until the English home page and the website page are both in, there is
 // nothing to budget for the English pages, and the Hungarian budgets above are the whole check.
 if (EN && process.env.ELES_BUILD === '1' && !(fs.existsSync(mainHtmlPath) && fs.existsSync(orderHtmlPath))) {
-  console.log('Budget check (English pages): skipped, the English home page and packages page are not part of this live build.')
+  console.log('Budget check (English pages): skipped, the English home page and website page are not part of this live build.')
   process.exit(0)
 }
 if (!fs.existsSync(mainHtmlPath)) {
@@ -154,19 +153,16 @@ const order = collectFromHtml(orderHtml, orderHtmlPath)
 
 const mainJsGzip = sum([...main.entryJs], gzipSize)
 const mainCssGzip = sum([...main.cssFiles], gzipSize)
-// The scripts the page really loads: its entry plus every standalone script the entry appends (keret, masolo-futtat, meres-futtat). They are found from the built entry's own
+// The scripts the page really loads: its entry plus every standalone script the entry appends (meres-futtat). They are found from the built entry's own
 // references (absolute "/assets/x.js" and relative "./x.js", "../assets/x.js" strings, static and dynamic imports), followed transitively, never by name; every file counts once.
-// The traversal stops at dist/vilag/ and files under dist/vilag/ are dropped here: the world is measured on its own below.
-const worldDir = path.join(dist, 'vilag')
-const withoutWorld = (files) => files.filter((file) => !path.normalize(file).startsWith(worldDir + path.sep))
 const scriptIo = {
-  read: (file) => (path.normalize(file).startsWith(worldDir + path.sep) ? '' : fs.readFileSync(file, 'utf8')),
+  read: (file) => fs.readFileSync(file, 'utf8'),
   exists: (file) => fs.existsSync(file),
 }
 const orderOwnEntries = [...order.entryJs].filter((file) => path.basename(file).startsWith(orderEntry))
 let orderAppended = []
 try {
-  orderAppended = withoutWorld(appendedScripts(orderOwnEntries, dist, scriptIo))
+  orderAppended = appendedScripts(orderOwnEntries, dist, scriptIo)
 } catch (error) {
   console.error(`${orderName}: ${error.message}`)
   process.exit(1)
@@ -206,9 +202,9 @@ const fontsRaw = sum(fontFiles, fileSize)
 const mainPreloadRaw = sum([...main.preloadFonts], fileSize)
 const orderPreloadRaw = sum([...order.preloadFonts], fileSize)
 
-// Since PR 6 /megrendeles/ is a page of the shared layer (like the legal pages): one entry of its own (src/site/megrendeles.ts, built as csomagok-*.js) and
+// The offer page is a page of the shared layer (like the legal pages): one entry of its own (src/site/asztal/resz-weboldal.ts, built as weboldal-*.js) and
 // shared modules only, judged by the built files' identity: every other JS file it loads must be one that the home page or a legal page (/aszf/) loads too.
-// No home chunk. Its stylesheet is one page sheet named csomagok-*.css (it carries the shared sheets it imports).
+// No home chunk. Its stylesheet is the part pages' one sheet, resz-*.css (it carries the shared sheets it imports).
 const legalHtmlPath = path.join(dist, legalRel)
 if (!fs.existsSync(legalHtmlPath)) {
   console.error(`dist/${legalRel} missing. Run npm run build first.`)
@@ -229,28 +225,6 @@ if (!EN && demoJsFiles.length === 0) {
   console.error('Demo scripts under dist/demos/ are missing from the Hungarian pages. They stay served, and they stay out of the main JS budget; do not delete them to pass the line.')
 }
 
-// The world: exactly one JS file of its own per language under dist/vilag/ (the two passes each write one), measured on its own; no page loads it with a tag, and the home page's entry script
-// fetches it by URL (a tag would be a new head tag).
-const worldFiles = walk(worldDir, () => true)
-const allWorldJs = worldFiles.filter((file) => /^vilag-[\w-]{8}\.js$/.test(path.basename(file)))
-const worldJs = allWorldJs.filter((file) => nyelvFajlok.world.has(path.normalize(file)))
-if (allWorldJs.length !== NYELVEK.length) {
-  failed = true
-  console.error(`dist/vilag: expected exactly one vilag-<hash>.js per language (${NYELVEK.length}), found ${allWorldJs.length}`)
-}
-if (worldJs.length !== 1) {
-  failed = true
-  console.error(`${EN ? 'English' : 'Hungarian'} pages: expected exactly one vilag-<hash>.js named by their scripts, found ${worldJs.length}`)
-}
-const worldJsGzip = sum(worldJs, gzipSize)
-const worldAssetsRaw = sum(worldFiles.filter((file) => !allWorldJs.includes(file)), fileSize)
-for (const page of nyelviOldalak(dist, NYELV)) {
-  if (/<(?:script|link)\b[^>]*\/vilag\//i.test(fs.readFileSync(page, 'utf8'))) {
-    failed = true
-    console.error(`${path.relative(dist, page)}: loads the world with a tag; it must be fetched and started by a script, never linked from the head`)
-  }
-}
-
 if (extraJs.length > 0) {
   failed = true
   console.error(
@@ -258,11 +232,11 @@ if (extraJs.length > 0) {
   )
 }
 
-const pageCssOk = extraCss.length === 1 && path.basename(extraCss[0]).startsWith(orderEntry)
+const pageCssOk = extraCss.length === 1 && path.basename(extraCss[0]).startsWith(pageSheet)
 if (!pageCssOk) {
   failed = true
   console.error(
-    `${orderName} must add exactly one page stylesheet named ${orderEntry}*.css to the main CSS, found: ${
+    `${orderName} must add exactly one page stylesheet named ${pageSheet}*.css to the main CSS, found: ${
       extraCss.map((file) => path.relative(dist, file)).join(', ') || '(none)'
     }`,
   )
@@ -277,11 +251,9 @@ const checks = [
   [elotag + 'Fonts total (raw)', fontsRaw.total, MAIN_BUDGETS.fonts],
   [elotag + 'Main preload fonts (raw)', mainPreloadRaw.total, MAIN_BUDGETS.preloadFonts],
   [elotag + orderName + ' JS (gzip)', orderJsGzip.total, ORDER_BUDGETS.js],
-  [elotag + `${orderName} page stylesheet ${orderEntry}*.css (gzip)`, pageCssGzip.total, ORDER_BUDGETS.pageCss],
+  [elotag + `${orderName} page stylesheet ${pageSheet}*.css (gzip)`, pageCssGzip.total, ORDER_BUDGETS.pageCss],
   [elotag + orderName + ' CSS (gzip)', orderCssGzip.total, ORDER_BUDGETS.css],
   [elotag + orderName + ' preload fonts (raw)', orderPreloadRaw.total, ORDER_BUDGETS.preloadFonts],
-  [elotag + 'World JS vilag/vilag-*.js (gzip, outside allJs)', worldJsGzip.total, WORLD_BUDGETS.js],
-  [elotag + 'World other files vilag/ (raw)', worldAssetsRaw.total, WORLD_BUDGETS.assets],
 ]
 
 console.log(`\nBudget check, ${EN ? 'English' : 'Hungarian'} pages (gzip level 9 for JS/CSS, raw bytes for fonts)\n`)
@@ -305,8 +277,6 @@ printRows('Main preload fonts', mainPreloadRaw.rows, 'raw')
 printRows(`${orderName} JS files`, orderJsGzip.rows)
 printRows(`${orderName} CSS files`, orderCssGzip.rows)
 printRows(`${orderName} preload fonts`, orderPreloadRaw.rows, 'raw')
-printRows('World JS (outside allJs)', worldJsGzip.rows)
-printRows('World other files', worldAssetsRaw.rows, 'raw')
 printRows('Font files', fontsRaw.rows, 'raw')
 
 if (![...order.preloadFonts].some((file) => file.endsWith('archivo-latin.woff2'))) {

@@ -116,6 +116,13 @@ test('an entry marked data-csak-hu is left out of the tag sequence and found for
   assert.notEqual(elsoElteres(vazSorozat(hu.replace(' data-csak-hu=""', '')), vazSorozat(en)), null)
 })
 
+test('a whole sheet marked data-csak-hu (an article with its inner paragraphs) is left out as one entry', () => {
+  const hu = '<body><main><article id="a"><p>x</p></article><article id="cra" data-csak-hu=""><div><h3>CRA</h3><p>y <a href="/cra-elozures/">z</a></p></div></article></main></body>'
+  const en = '<body><main><article id="a"><p>x</p></article></main></body>'
+  assert.equal(elsoElteres(vazSorozat(hu), vazSorozat(en)), null)
+  assert.equal(huCsakElemek(hu).length, 1)
+})
+
 test('English amounts are read with a no-break space and commas, and "Ft" or a euro sign is a problem', () => {
   const html = '<p>HUF 149,000 one-off fee</p><p>from HUF 4,900 per month</p><p>HUF&nbsp;49,000</p><script>var x="HUF 1"</script>'
   assert.deepEqual(angolOsszegek(html), [149000, 4900, 49000])

@@ -158,8 +158,8 @@ function Csomag({ adat, arasLepcsok }: { adat: Szegmens; arasLepcsok: boolean })
                 {l.ar && !isKerdes(l.ar) && (
                   <span className="aj-utana-ar">
                     {' '}
-                    {huf(l.ar.osszeg)}
-                    {l.ar.utotag} {AFA}
+                    {/* A monthly fee is written with "Havi" before the amount, never with "/ hó" after it (check:megrendeles, FORBIDDEN_HOURLY). */}
+                    {l.ar.utotag.trim() === '/ hó' ? `${RESZEK.ajanlat.havi} ${huf(l.ar.osszeg)}` : `${huf(l.ar.osszeg)}${l.ar.utotag}`} {AFA}
                   </span>
                 )}
               </p>

@@ -173,7 +173,7 @@ for (const f of htmlFajlok(path.join(dist, 'en'))) {
   }
 }
 
-// 10. an English page carries no entry that exists in the Hungarian build only (`data-csak-hu`: the links to the Hungarian-only CRA page)
+// 10. an English page carries no entry that exists in the Hungarian build only (`data-csak-hu`: the links to the Hungarian-only CRA page and the CRA sheet of /mernoki/)
 for (const f of htmlFajlok(path.join(dist, 'en'))) {
   const elemek = huCsakElemek(fs.readFileSync(f, 'utf8'))
   if (elemek.length > 0) hibaz(rel(f), `an English page must not carry a Hungarian-only entry (data-csak-hu): ${elemek[0]}`)

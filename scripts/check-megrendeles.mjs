@@ -1,3 +1,6 @@
+// The offer pages' check (`npm run check:megrendeles`), over dist/ after `npm run build`.
+// Since the workbench rebuild (2026-12-14) the offers live on two part pages instead of the old /megrendeles/ page: /weboldal/ (the web offers) and /mernoki/ (the engineering ones);
+// /egyedi/ and /kapcsolat/ carry no amount. The old addresses are redirect stubs (src/content/atiranyitasok.ts, checked by check-static-pages.mjs).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,8 +10,8 @@ import { walk } from './lib/walk.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
-const mainPath = path.join(dist, 'index.html')
-const orderPath = path.join(dist, 'megrendeles/index.html')
+const SITE = 'https://ottbenjamin.hu'
+const EMAIL = 'ott.benjamin.ev@ottbenjamin.hu'
 
 const errors = []
 
@@ -19,10 +22,6 @@ function read(filePath) {
   }
   return fs.readFileSync(filePath, 'utf8')
 }
-
-const main = read(mainPath)
-const order = read(orderPath)
-const EMAIL = 'ott.benjamin.ev@ottbenjamin.hu'
 
 function mustInclude(label, html, snippet) {
   if (!html.includes(snippet)) errors.push(`${label}: missing ${JSON.stringify(snippet)}`)
@@ -36,19 +35,9 @@ function count(html, re) {
   return [...html.matchAll(re)].length
 }
 
-if (main) {
-  mustInclude('main', main, '<link rel="canonical" href="https://ottbenjamin.hu/" />')
-  mustInclude('main', main, '<meta property="og:url" content="https://ottbenjamin.hu/" />')
-  mustInclude('main', main, '<title>Ott Benjámin – egyedi weboldal és műszaki szoftver</title>')
-  mustNotInclude('main', main, 'VITE_SHOW_ORDER_LINK')
-  // Since 2026-11-16 the home page is the signal-path page (direction D): it links the package page exactly once (the "Csomagok és
-  // árak" line of the partners section) and has no price list of its own (the prices live on /megrendeles/).
-  // Since PR 4 the shared header's "Csomagok" link is the second one. Since Látványpékség v1 (2026-12-03) the world's Bemutatók stop carries the same line under its cards (hidden in the plain page): the third.
-  if (count(main, /href="\/megrendeles\/"/g) !== 3) errors.push('main: must link /megrendeles/ exactly three times (the header, the partners section and the Bemutatók stop)')
-  mustNotInclude('main', main, '59 000')
-  // No CV, career timeline or technology list on the site (owner's decision, 2026-11-04).
-  mustNotInclude('main', main, '/cv/')
-  mustNotInclude('main', main, 'Önéletrajz')
+const bodyOf = (html) => {
+  const stripped = html.replace(/<script[\s\S]*?<\/script>/g, '')
+  return stripped.slice(stripped.indexOf('<body'))
 }
 
 // The package amounts and the thresholds come from src/data/pricing.ts only (parsed here, so this file types no amount).
@@ -60,134 +49,146 @@ const THRESHOLDS = readNumbers(block('THRESHOLDS'))
 if (Object.keys(AMOUNTS).length === 0) errors.push('pricing.ts: could not read AMOUNTS')
 if (!('depositFrom' in THRESHOLDS)) errors.push('pricing.ts: could not read THRESHOLDS.depositFrom')
 
-// Each package price in its places (spec 19 P1): the price key and how many times the page shows it. The threshold is not here: it is told by its place.
-const PLACES = { productDescriptionsTrial: 1, machineManualEntry: 1, orderForm: 1, orderFormSheet: 2, introSite: 1, hosting: 2, hostingWithEdits: 1, craPrescreen: 0 } // craPrescreen: shown on /cra-elozures/ only, never here
-const ANCHORS = [
-  'belepo-csomagok',
-  'szolgaltatas-termekleiras',
-  'szolgaltatas-gepkonyv',
-  'szolgaltatas-lapszabaszat',
-  'szolgaltatas-bemutatkozo',
-  'egyeb-szolgaltatasok',
-  'szolgaltatas-rendelolap',
-  'szolgaltatas-automatizalas',
-  'szolgaltatas-adatok',
-  'szolgaltatas-egyedi',
-  'szolgaltatas-uzemeltetes',
-  'kapcsolat',
-  'kapcsolat-email',
-]
-const OLD_PAGES = ['/termekleiras/', '/gepkonyv/', '/lapszabaszat/', '/bemutatkozo-oldal/']
-
-if (order) {
-  // The package page is public and indexable.
-  mustNotInclude('megrendeles', order, '<meta name="robots"')
-  mustInclude('megrendeles', order, '<link rel="canonical" href="https://ottbenjamin.hu/megrendeles/" />')
-  mustInclude('megrendeles', order, '<meta property="og:url" content="https://ottbenjamin.hu/megrendeles/" />')
-  mustInclude('megrendeles', order, '<title>Csomagok és árak – Ott Benjámin</title>')
-  if (count(order, /rel="canonical"/g) !== 1) errors.push('megrendeles: canonical must appear exactly once')
-  if (count(order, /property="og:url"/g) !== 1) errors.push('megrendeles: og:url must appear exactly once')
-
-  // The head (title, description, structured data) carries no amount.
-  const head = order.slice(0, order.indexOf('<body'))
-  if (/\d(?:[\d\s .]|&nbsp;)*(?:&nbsp;|[\s ])?Ft\b/.test(head)) errors.push('megrendeles: the head (meta, JSON-LD) must not carry an amount')
-
-  // One business address, no other one, no form; the address is the shared contact end's field.
-  const addresses = [...order.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map((m) => m[0])
-  if (addresses.length === 0) errors.push('megrendeles: no e-mail address found')
-  for (const address of new Set(addresses)) {
-    if (address !== EMAIL) errors.push(`megrendeles: unexpected e-mail address ${JSON.stringify(address)}`)
-  }
-  mustInclude('megrendeles', order, `id="kapcsolat-email" href="mailto:${EMAIL}"`)
-  mustInclude('megrendeles', order, 'href="/adatkezeles/"')
-  mustNotInclude('megrendeles', order, '<form')
-  mustNotInclude('megrendeles', order, 'id="mg-')
-  mustNotInclude('megrendeles', order, 'data-subject')
-  mustNotInclude('megrendeles', order, 'class="mg-')
-
-  // Every anchor exactly once (old links, the demo strips and the redirect list use them).
-  for (const id of ANCHORS) {
-    const n = count(order, new RegExp(`\\bid="${id}"`, 'g'))
-    if (n !== 1) errors.push(`megrendeles: id="${id}" must appear exactly once, found ${n}`)
-  }
-
-  // The shared layer: the shared header and footer, the shared contact end with its module, the page chrome.
-  mustInclude('megrendeles', order, '<footer class="tsec foot">')
-  mustInclude('megrendeles', order, 'data-fejlec')
-  // The shared header marks this page current (the shared header's current-page input, since A2).
-  mustInclude('megrendeles', order, 'href="/megrendeles/" aria-current="page"')
-  mustInclude('megrendeles', order, '<body class="jel-oldal">')
-  mustInclude('megrendeles', order, 'data-cimmezo=""')
-  // "Levelet írok" opens the mail with the approved subject "Megrendelés" (CSOMAGOK_KAPCSOLAT.targy); "Kapcsolat" in the header stays on this page.
-  mustInclude('megrendeles', order, 'subject=Megrendel%C3%A9s')
-  mustInclude('megrendeles', order, 'href="#kapcsolat"')
-
-  // No foreign scripts: one local module script (the page's own entry), the head snippet, structured data. Its preloads are the shared layer's modules only.
-  const scripts = [...order.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1])
-  const external = scripts.filter((attrs) => /\bsrc="/.test(attrs))
-  if (external.length !== 1 || !/type="module"/.test(external[0]) || /src="https?:/.test(external[0]) || !/src="\/assets\/csomagok-[\w-]+\.js"/.test(external[0])) {
-    errors.push(`megrendeles: expected exactly one local module script (the page's own entry), found ${JSON.stringify(external)}`)
-  }
-  if (/\/assets\/fooldal-/.test(order)) errors.push('megrendeles: must not load the main entry')
-  // The shared behaviour (theme key, contact end, analytics) is three standalone scripts of the page's own entry (`?worker&url&megr`, built on their own): the entry names each built file,
-  // and no HTML script tag or preload names them (no shared chunk, no new head tag).
-  const entryFile = /src="\/assets\/(csomagok-[\w-]+\.js)"/.exec(order)?.[1]
-  const entrySource = entryFile && fs.existsSync(path.join(dist, 'assets', entryFile)) ? fs.readFileSync(path.join(dist, 'assets', entryFile), 'utf8') : ''
-  for (const mod of ['keret', 'masolo-futtat', 'meres-futtat']) {
-    const built = new RegExp(`assets/(${mod}-[\\w-]+\\.js)`).exec(entrySource)?.[1]
-    if (!built || !fs.existsSync(path.join(dist, 'assets', built))) errors.push(`megrendeles: the page entry must load the standalone ${mod} script (a built file under dist/assets)`)
-    else if (order.includes(built)) errors.push(`megrendeles: ${built} must be appended by the entry, not named in the HTML`)
-  }
-
-  // Amounts: only pricing.ts amounts, each in its places, each with its own „AAM (áfamentes)” label; the threshold once, only in the foot.
-  const stripped = order.replace(/<script[\s\S]*?<\/script>/g, '')
-  const body = stripped.slice(stripped.indexOf('<body'))
-  const foots = [...body.matchAll(/<div class="cs-lab" data-lab="">([\s\S]*?)<\/div>/g)]
-  if (foots.length !== 1) errors.push(`megrendeles: the table's foot (div.cs-lab) must appear exactly once, found ${foots.length}`)
-  const foot = foots[0]?.[1] ?? ''
-  const outside = foots[0] ? body.replace(foots[0][0], '') : body
-  // Every amount outside the foot, in any grouping a browser renders (space-likes, entities, dot, comma, none): each must be in the one rendered grouping and match the per-value counts.
-  const expected = {}
-  for (const [key, n] of Object.entries(PLACES)) {
-    if (!(key in AMOUNTS)) errors.push(`megrendeles: check names a price key that pricing.ts lacks: ${key}`)
-    else expected[AMOUNTS[key]] = (expected[AMOUNTS[key]] ?? 0) + n
-  }
-  errors.push(...amountProblems(outside, expected, 'megrendeles (outside the foot)'))
-  if (Object.keys(AMOUNTS).some((k) => !(k in PLACES))) errors.push('megrendeles: pricing.ts has an amount the check has no places for')
-  // Inside the foot: exactly the threshold, once, followed by "-os", no AAM mark; found by its element, not by its value (149 000 is also two package prices).
-  errors.push(...amountProblems(foot, { [THRESHOLDS.depositFrom]: 1 }, 'megrendeles (the foot must show the deposit threshold exactly once and nothing else)'))
-  if (!foot.includes(`<span class="cs-nb">${grouped(THRESHOLDS.depositFrom)}-os</span>`)) errors.push('megrendeles: the threshold with its "-os" must stand in one no-break span')
-  if (foot.includes('AAM')) errors.push('megrendeles: the foot must carry no AAM mark')
-  if (count(foot, /<a\b/g) !== 1 || !foot.includes('<a class="cs-aszf" href="/aszf/#elso-resz">ÁSZF</a>')) errors.push('megrendeles: the foot must hold exactly one link, "ÁSZF" to /aszf/#elso-resz')
-  const labels = count(body, /AAM \(áfamentes\)/g)
-  if (labels !== 9) errors.push(`megrendeles: „AAM (áfamentes)” must appear exactly 9 times (one per price place), found ${labels}`)
-  const shownAll = foundAmounts(outside).length
-  if (shownAll !== 9) errors.push(`megrendeles: 9 price places expected outside the foot, found ${shownAll}`)
-  // The three services without an amount say "Egyedi ajánlat" in their price cell, nowhere else.
-  const egyedi = count(body, /Egyedi ajánlat/g)
-  const cells = count(body, /<td class="cs-ar" role="cell">Egyedi ajánlat<\/td><td class="cs-afa" role="cell"><\/td>/g)
-  if (egyedi !== 3 || cells !== 3) errors.push(`megrendeles: "Egyedi ajánlat" must stand exactly in the three amount-less price cells, found ${egyedi} (${cells} in a cell)`)
-  mustNotInclude('megrendeles', order, '59 000')
-  mustNotInclude('megrendeles', order, '59\u00a0000')
-  mustNotInclude('megrendeles', order, 'alanyi adómentes')
-  mustNotInclude('megrendeles', order, 'Opció: üzemeltetés')
-  if (FORBIDDEN_HOURLY.test(order)) errors.push('megrendeles: must not carry the hourly price "4 900 Ft/hó" (any space-like grouping)')
-  mustNotInclude('megrendeles', order, 'Két munkanapon')
+// Each page: its price places (the price key and how many times the page shows it, each with its own „AAM (áfamentes)” label), the sheets every old link and the redirect list
+// may land on (each id exactly once), how many offers say "Egyedi ajánlat" instead of an amount, and whether the terms' foot (the deposit threshold, the link to the terms) stands under them.
+// craPrescreen is shown on /cra-elozures/ only (check-cra-elozures.mjs).
+const PAGES = {
+  weboldal: {
+    places: { introSite: 1, productDescriptionsTrial: 1, hosting: 1, hostingWithEdits: 1 },
+    ids: ['bemutatkozo', 'termekleiras', 'egyedi', 'uzemeltetes'],
+    custom: 1,
+    foot: true,
+  },
+  mernoki: {
+    // hosting twice: the manual's yearly upkeep after delivery and the order form's hosting on request; orderFormSheet twice: the board-cutting order form and the order form from the client's own sheet.
+    places: { machineManualEntry: 1, hosting: 2, orderFormSheet: 2, orderForm: 1 },
+    ids: ['gepkonyv', 'lapszabaszat', 'rendelolap', 'adatok', 'automatizalas'],
+    custom: 2,
+    foot: true,
+  },
+  egyedi: { places: {}, ids: [], custom: 1, foot: false },
+  kapcsolat: { places: {}, ids: [], custom: 0, foot: false },
+}
+const shownSomewhere = new Set(Object.values(PAGES).flatMap((p) => Object.keys(p.places)))
+for (const key of Object.keys(AMOUNTS)) {
+  if (key !== 'craPrescreen' && !shownSomewhere.has(key)) errors.push(`pricing.ts: the amount ${key} has no place on the offer pages; add it to PAGES here`)
 }
 
-// No built page except the redirect stubs links an old offer address (P8).
+for (const [id, page] of Object.entries(PAGES)) {
+  const label = `/${id}/`
+  const html = read(path.join(dist, id, 'index.html'))
+  if (!html) continue
+
+  // Public and indexable, one canonical address, a title.
+  mustNotInclude(label, html, '<meta name="robots"')
+  mustInclude(label, html, `<link rel="canonical" href="${SITE}/${id}/" />`)
+  mustInclude(label, html, `<meta property="og:url" content="${SITE}/${id}/" />`)
+  if (count(html, /rel="canonical"/g) !== 1) errors.push(`${label}: canonical must appear exactly once`)
+  if (!/<title>[^<]{10,}<\/title>/.test(html)) errors.push(`${label}: no title`)
+  // The head (title, description, structured data) carries no amount.
+  const head = html.slice(0, html.indexOf('<body'))
+  if (/\d(?:[\d\s .]|&nbsp;)*(?:&nbsp;|[\s ])?Ft\b/.test(head)) errors.push(`${label}: the head (meta, JSON-LD) must not carry an amount`)
+
+  // The shared layer: the workbench header with this page current (the contact page is the header's button), the footer, the dark brand.
+  mustInclude(label, html, '<body class="muhely-oldal">')
+  mustInclude(label, html, '<footer class="ml">')
+  mustInclude(label, html, `href="/${id}/" aria-current="page"`)
+  mustInclude(label, html, 'href="/adatkezeles/"')
+
+  // One business address, no other one, no form; every mail link opens a letter with a subject (the approved subject lines of the content files).
+  const addresses = [...html.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map((m) => m[0])
+  if (addresses.length === 0) errors.push(`${label}: no e-mail address found`)
+  for (const address of new Set(addresses)) if (address !== EMAIL) errors.push(`${label}: unexpected e-mail address ${JSON.stringify(address)}`)
+  for (const m of html.matchAll(/href="mailto:([^"]*)"/g)) {
+    if (!m[1].startsWith(`${EMAIL}?subject=`)) errors.push(`${label}: a mail link without a subject: ${m[0].slice(0, 80)}`)
+  }
+  mustNotInclude(label, html, '<form')
+  if (id === 'kapcsolat') mustInclude(label, html, 'subject=Megrendel%C3%A9s')
+
+  // No foreign scripts: one local module script, the page's own entry; it appends the analytics as a standalone file (`?worker&url&<page>`) that no HTML tag names.
+  const external = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((attrs) => /\bsrc="/.test(attrs))
+  if (external.length !== 1 || !/type="module"/.test(external[0]) || !new RegExp(`src="/assets/${id}-[\\w-]+\\.js"`).test(external[0])) {
+    errors.push(`${label}: expected exactly one local module script (the page's own entry), found ${JSON.stringify(external)}`)
+  }
+  if (/\/assets\/fooldal-/.test(html)) errors.push(`${label}: must not load the home page entry`)
+  const entryFile = new RegExp(`src="/assets/(${id}-[\\w-]+\\.js)"`).exec(html)?.[1]
+  const entrySource = entryFile && fs.existsSync(path.join(dist, 'assets', entryFile)) ? fs.readFileSync(path.join(dist, 'assets', entryFile), 'utf8') : ''
+  const meres = /assets\/(meres-futtat-[\w-]+\.js)/.exec(entrySource)?.[1]
+  if (!meres || !fs.existsSync(path.join(dist, 'assets', meres))) errors.push(`${label}: the page entry must load the standalone meres-futtat script (a built file under dist/assets)`)
+  else if (html.includes(meres)) errors.push(`${label}: ${meres} must be appended by the entry, not named in the HTML`)
+
+  // Every sheet id exactly once.
+  for (const sheet of page.ids) {
+    const n = count(html, new RegExp(`\\bid="${sheet}"`, 'g'))
+    if (n !== 1) errors.push(`${label}: id="${sheet}" must appear exactly once, found ${n}`)
+  }
+
+  // Amounts: only pricing.ts amounts, each in its places, each with its own „AAM (áfamentes)” label; the threshold once, only in the terms' foot.
+  const body = bodyOf(html)
+  const foots = [...body.matchAll(/<div class="feltetelek">([\s\S]*?)<\/div>/g)]
+  if (foots.length !== (page.foot ? 1 : 0)) errors.push(`${label}: the terms' foot (div.feltetelek) must appear ${page.foot ? 'exactly once' : 'nowhere'}, found ${foots.length}`)
+  const foot = foots[0]?.[1] ?? ''
+  const outside = foots[0] ? body.replace(foots[0][0], '') : body
+  const expected = {}
+  let places = 0
+  for (const [key, n] of Object.entries(page.places)) {
+    if (!(key in AMOUNTS)) errors.push(`${label}: the check names a price key that pricing.ts lacks: ${key}`)
+    else expected[AMOUNTS[key]] = (expected[AMOUNTS[key]] ?? 0) + n
+    places += n
+  }
+  errors.push(...amountProblems(outside, expected, `${label} (outside the terms' foot)`))
+  const shown = foundAmounts(outside).length
+  if (shown !== places) errors.push(`${label}: ${places} price places expected outside the terms' foot, found ${shown}`)
+  const labels = count(body, /AAM \(áfamentes\)/g)
+  if (labels !== places) errors.push(`${label}: „AAM (áfamentes)” must appear exactly ${places} times (one per price place), found ${labels}`)
+  if (page.foot) {
+    // The threshold: exactly once, in the foot, with "-os", no AAM mark; found by its element, not by its value (149 000 is also two package prices).
+    errors.push(...amountProblems(foot, { [THRESHOLDS.depositFrom]: 1 }, `${label} (the terms' foot must show the deposit threshold exactly once and nothing else)`))
+    if (!foot.includes(`${grouped(THRESHOLDS.depositFrom)}-os`)) errors.push(`${label}: the threshold must be followed by "-os"`)
+    if (foot.includes('AAM')) errors.push(`${label}: the terms' foot must carry no AAM mark`)
+    if (count(foot, /<a\b/g) !== 1 || !foot.includes('href="/aszf/#elso-resz"')) errors.push(`${label}: the terms' foot must hold exactly one link, to /aszf/#elso-resz`)
+  }
+  // The offers without an amount say "Egyedi ajánlat" in their price line, nowhere else.
+  const custom = count(body, /Egyedi ajánlat/g)
+  const customLines = count(body, /<p class="aj-ar">Egyedi ajánlat<\/p>/g)
+  if (custom !== page.custom || customLines !== page.custom) errors.push(`${label}: "Egyedi ajánlat" must stand exactly in ${page.custom} amount-less price line(s), found ${custom} (${customLines} in a price line)`)
+
+  mustNotInclude(label, html, 'alanyi adómentes')
+  if (FORBIDDEN_HOURLY.test(html)) errors.push(`${label}: must not carry the hourly price "4 900 Ft/hó" (any space-like grouping)`)
+  mustNotInclude(label, html, 'Két munkanapon')
+}
+
+// The home page names no amount (the doors lead to the offers), and links every part page and the contact page.
+const main = read(path.join(dist, 'index.html'))
+if (main) {
+  mustInclude('main', main, `<link rel="canonical" href="${SITE}/" />`)
+  mustInclude('main', main, `<meta property="og:url" content="${SITE}/" />`)
+  if (foundAmounts(bodyOf(main)).length !== 0) errors.push('main: the home page must show no amount (the prices live on the part pages)')
+  for (const id of Object.keys(PAGES)) if (!main.includes(`href="/${id}/"`)) errors.push(`main: must link /${id}/`)
+  // No CV, career timeline or technology list on the site (owner's decision, 2026-11-04).
+  mustNotInclude('main', main, '/cv/')
+  mustNotInclude('main', main, 'Önéletrajz')
+}
+
+// No built page except the redirect stubs links an old offer address (the old service pages and the old offer page).
+// One exception, on purpose: the terms (ÁSZF, a contract text) still link "a csomagok és árak oldala" at /megrendeles/, which now redirects to /weboldal/. Changing contract wording
+// is the owner's decision (open since 2026-12-14); until then the redirect keeps the link working.
+const OLD_PAGES = ['/termekleiras/', '/gepkonyv/', '/lapszabaszat/', '/bemutatkozo-oldal/', '/megrendeles/', '/munkaim/', '/en/packages/', '/en/works/']
 for (const file of walk(dist, (f) => f.endsWith('.html') && !path.relative(dist, f).startsWith('demos'))) {
   const html = fs.readFileSync(file, 'utf8')
   const rel = path.relative(dist, file).replaceAll('\\', '/')
-  const stub = /http-equiv="refresh"/.test(html)
-  if (!stub) for (const old of OLD_PAGES) if (html.includes(`href="${old}`)) errors.push(`${rel}: links the old offer address ${old}; point it at the panel on /megrendeles/`)
+  if (/http-equiv="refresh"/.test(html)) continue
+  for (const old of OLD_PAGES) if (html.includes(`href="${old}`) && !(rel === 'aszf/index.html' && old === '/megrendeles/')) errors.push(`${rel}: links the old address ${old}; point it at the part page that offers it`)
 }
 
-// The page texts live in the content files and the page component: no typed amount there, every {ar:key} placeholder names a pricing.ts amount, and the
+// The page texts live in the content files and the page components: no typed amount there, every {ar:key} placeholder names a pricing.ts amount, and the
 // threshold placeholder {kuszob:…} stands only in the one foot field (CSOMAGOK_LAB.fizetes).
 const sources = [
   'src/content/csomagok.ts',
-  'src/site/pages/Csomagok.tsx',
+  'src/content/reszek.ts',
+  'src/content/asztal.ts',
+  'src/site/asztal/Reszek.tsx',
+  'src/site/asztal/Asztal.tsx',
   'src/content/belepok.ts',
   ...fs.readdirSync(path.join(root, 'src/content/szegmensek')).filter((n) => n.endsWith('.ts') && n !== 'tipus.ts').map((n) => `src/content/szegmensek/${n}`),
 ]
@@ -207,52 +208,33 @@ for (const file of sources) {
     if (file !== 'src/content/csomagok.ts' || !lab.includes(m[0])) errors.push(`${file}: {kuszob:…} is allowed only in the foot field CSOMAGOK_LAB.fizetes`)
   }
 }
-if (kuszobDb !== 1) errors.push(`sources: the threshold placeholder must be used exactly once (the table's foot), found ${kuszobDb}`)
+if (kuszobDb !== 1) errors.push(`sources: the threshold placeholder must be used exactly once (the terms' foot), found ${kuszobDb}`)
 
+// The page content is prerendered into the HTML; the client scripts carry no prices.
 const assetsDir = path.join(dist, 'assets')
 if (fs.existsSync(assetsDir)) {
-  const allJs = fs
-    .readdirSync(assetsDir)
-    .filter((name) => name.endsWith('.js'))
-    .map((name) => fs.readFileSync(path.join(assetsDir, name), 'utf8'))
-    .join('\n')
-  mustNotInclude('js', allJs, 'VITE_SHOW_ORDER_LINK')
-  mustNotInclude('js', allJs, 'SHOW_ORDER_LINK')
-  mustNotInclude('js', allJs, '59 000')
-  mustNotInclude('js', allJs, '59000')
-  mustNotInclude('js', allJs, 'Bemutatkozó oldal vállalkozásoknak')
-  // The page content is prerendered into the HTML; the client script carries no prices.
   for (const name of fs.readdirSync(assetsDir).filter((file) => file.endsWith('.js'))) {
-    const typedPrice = typedAmount(fs.readFileSync(path.join(assetsDir, name), 'utf8'))
+    const source = fs.readFileSync(path.join(assetsDir, name), 'utf8')
+    const typedPrice = typedAmount(source)
     if (typedPrice) errors.push(`dist/assets/${name}: must not contain a typed price ${JSON.stringify(typedPrice)}`)
+    if (source.includes('SHOW_ORDER_LINK')) errors.push(`dist/assets/${name}: must not contain SHOW_ORDER_LINK`)
   }
-  mustNotInclude('js', allJs, 'Az e-mail-cím a vágólapra került.')
-  // The removed e-mail composer and flow animation must not come back.
-  mustNotInclude('js', allJs, 'mg-service')
-  mustNotInclude('js', allJs, 'data-flow-step')
 }
 
-function textContent(filePath) {
-  const buf = fs.readFileSync(filePath)
-  if (buf.includes(0)) return ''
-  return buf.toString('utf8')
-}
-
+// Wording that must not come back anywhere in the build: the old price and the wrong VAT wording.
 const distText = walk(dist, () => true)
-  .map((filePath) => textContent(filePath))
+  .map((filePath) => {
+    const buf = fs.readFileSync(filePath)
+    return buf.includes(0) ? '' : buf.toString('utf8')
+  })
   .join('\n')
-const distNormalized = distText.replaceAll(' ', ' ').replaceAll('&nbsp;', ' ')
-if ((distNormalized.match(/59 000/g) ?? []).length !== 0) {
-  errors.push('dist: must not contain „59 000”')
-}
-if ((distText.match(/alanyi adómentes/g) ?? []).length !== 0) {
-  errors.push('dist: must not contain „alanyi adómentes”')
-}
+if (/59[  ]000|59&nbsp;000/.test(distText)) errors.push('dist: must not contain „59 000”')
+if (distText.includes('alanyi adómentes')) errors.push('dist: must not contain „alanyi adómentes”')
 
 if (errors.length > 0) {
-  console.error('Megrendelés page check failed:\n')
+  console.error('Offer pages check failed:\n')
   for (const error of errors) console.error(`- ${error}`)
   process.exit(1)
 }
 
-console.log('Megrendelés page check passed.')
+console.log(`Offer pages check passed (${Object.keys(PAGES).map((id) => `/${id}/`).join(', ')}).`)

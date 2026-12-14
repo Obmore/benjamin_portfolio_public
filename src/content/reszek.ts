@@ -14,6 +14,8 @@ export const RESZEK = {
     kiprobal: 'Kipróbálom',
     /** The line before the steps after the entry package. */
     utana: 'Utána',
+    /** A monthly fee in the steps after a package: "Havi" before the amount (never "/ hó" after it). */
+    havi: 'Havi',
   },
   weboldal: {
     meta: {
