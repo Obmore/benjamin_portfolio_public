@@ -110,11 +110,10 @@ test('wide screen: stops in order, one fact once, opaque panels with contrast, g
     for (const d of await page.locator('.vf-reszlet').all()) await d.evaluate((e) => ((e as HTMLDetailsElement).open = true))
     // the Eset game block (the sentences about the mosaic's size are in it) is shut at first in the world's accordion: opened here, the test is about where the text stands, not about what a visitor has opened
     await page.locator('#vilag-honlap .vf-szakasz-gomb[aria-expanded="false"]').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()))
-    // the Bemutatók rows are the world's accordion, one open at a time: each is read while it is open (a shut row's text is display: none, not on the screen). The Gépadatok row starts open, so a click would shut it.
+    // the Bemutatók rows are the world's accordion, one open at a time: each is opened in turn and its text read (a shut row's text is display: none, not on the screen)
     const sorok: string[] = []
     for (const g of await page.locator('#vilag-bemutatok .vf-szakasz-gomb').all()) {
-      if ((await g.getAttribute('aria-expanded')) === 'false') await g.click()
-      await expect(g).toHaveAttribute('aria-expanded', 'true')
+      await g.click()
       sorok.push(await page.locator('#vilag-bemutatok').evaluate((e) => (e as HTMLElement).innerText.replace(/\s+/g, ' ')))
     }
     const szoveg = await fooSzoveg(page)
@@ -206,54 +205,9 @@ test('the plain page shows the four stops as ordinary sections, in order, withou
   // the parts that only explain the world's picture stay hidden: the Honlap game control and the sentences about the mosaic
   for (const el of await page.locator('.vf-megallok [data-vilag-csak]').all()) await expect(el).toBeHidden()
   await expect(page.locator('#vilag-honlap .vf-honlap')).toBeHidden()
-  // one card is open (Gépadatok): its mail button is a link. The other three stay shut, and each still shows its try link. The package sentence left this section and stays in Partnerek.
-  await expect(page.locator('#vilag-bemutatok .vf-kartya').first()).toHaveAttribute('id', 'vilag-bemutato-adatgyujto')
-  await expect(page.locator('#vilag-bemutato-adatgyujto .vf-cta')).toBeVisible()
-  await expect(page.locator('#vilag-bemutato-adatgyujto .vf-kartya-szov')).not.toHaveAttribute('data-zarva')
-  for (const id of ['termekoldal-ellenorzo', 'kezikonyv', 'lapszabaszat']) {
-    await expect(page.locator(`#vilag-bemutato-${id} .vf-kartya-szov`)).toHaveAttribute('data-zarva', '')
-    await expect(page.locator(`#vilag-bemutato-${id} .vf-cta`)).toBeHidden()
-    await expect(page.locator(`#vilag-bemutato-${id} .vf-kartya-akciok .lnk`)).toBeVisible()
-  }
-  await expect(page.locator('#vilag-bemutatok')).not.toContainText('Egy konkrét feladathoz')
-  await expect(page.locator('#partnerek .offtxt')).toContainText('Egy konkrét feladathoz')
-  // the Példa stop: the result row is open, the challenge and the solution stay shut, and the mail button and the live link stay
-  const sorok = page.locator('#vilag-honlap .vf-sor')
-  await expect(sorok).toHaveCount(3)
-  await expect(sorok.nth(0)).toHaveJSProperty('open', false)
-  await expect(sorok.nth(1)).toHaveJSProperty('open', false)
-  await expect(sorok.nth(2)).toHaveJSProperty('open', true)
-  await expect(sorok.nth(0).locator('p')).toBeHidden()
-  await expect(sorok.nth(2).locator('p')).toBeVisible()
-  await expect(page.locator('#vilag-honlap .vf-cta')).toBeVisible()
-  await expect(page.locator('#vilag-honlap .vf-kartya-akciok .lnk')).toBeVisible()
+  // the cards' mail buttons and demo links work as links
+  await expect(page.locator('#vilag-bemutatok .vf-cta').first()).toBeVisible()
   await expect(page.locator('#munkak')).toBeVisible()
-})
-test('the plain Munkák stop opens the first area and keeps the other on the page', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
-  const teruletek = page.locator('#vilag-bizonyitek .vf-terulet')
-  await expect(teruletek).toHaveCount(2)
-  const nyitott = teruletek.first()
-  const zart = teruletek.nth(1)
-  await expect(nyitott).not.toHaveAttribute('data-zarva')
-  await expect(zart).toHaveAttribute('data-zarva', '')
-  await expect(nyitott.locator(':scope > .vf-jegyzet')).toBeVisible()
-  await expect(nyitott.locator('li[data-munka]').first()).toHaveAttribute('data-munka', 'adatgyujto')
-  await expect(zart.locator('h3')).toBeVisible()
-  await expect(zart.locator('li[data-munka]').first()).toHaveAttribute('data-munka', 'lelek-es-nyelv')
-  const linkek = zart.locator('.vf-bizonyitekok a')
-  await expect(linkek).toHaveCount(2)
-  for (const link of await linkek.all()) {
-    await expect(link).toBeVisible()
-    const doboz = await link.boundingBox()
-    expect(doboz?.height ?? 0).toBeGreaterThanOrEqual(24)
-  }
-  const rejtettMondatok = zart.locator(':scope > p:not(.vf-cimke-szo)')
-  await expect(rejtettMondatok).toHaveCount(2)
-  for (const mondat of await rejtettMondatok.all()) await expect(mondat).toBeHidden()
-  await expect(page.locator('#vilag-bizonyitek .vf-zaro')).toBeHidden()
 })
 test('the plain page has no horizontal overflow with the stops at 360, 390 and 768 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

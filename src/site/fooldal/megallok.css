@@ -127,21 +127,6 @@
   min-height: 44px;
 }
 
-/* A shut Bemutatók row (data-zarva is in the markup, so the plain page, the poster and a phone show it with no script): the name, the kind line and the try link stay; the sentence, the time, the price and the mail button wait until the row opens. The world's accordion (harmonika-lap.ts) opens the same row and toggles the same attribute. The shut card keeps its own height (it does not stretch to the open card beside it) and the try link stays under the name. */
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] > p:not(.vf-fajta),
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] > .vf-adat,
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] .vf-cta {
-  display: none;
-}
-
-:root .vf-megallok #vilag-bemutatok .vf-kartya:has(.vf-kartya-szov[data-zarva]) {
-  align-self: start;
-}
-
-:root .vf-megallok #vilag-bemutatok .vf-kartya-szov[data-zarva] .vf-kartya-akciok {
-  margin-block-start: 0;
-}
-
 :root .vf-megallok .vf-cta {
   display: inline-flex;
   align-items: center;
@@ -174,63 +159,26 @@
   color: var(--jel);
 }
 
-/* The Eset stop (Látványpékség v1, the Honlap stop's id): three rows, the result open and the other two shut in the markup (details, so the plain page, the poster and a phone show it with no script).
-   A shut row keeps its label; the sentence stays in the page and opens with the label. The package under them is label and value, the pill and the live-site link in the cards' own action row.
-   The picture beside the column is the portrait mosaic. The marker sits before the label. Tokens only. No motion. */
+/* The Eset stop (Látványpékség v1, the Honlap stop's id): the case as three rows (a small label over its sentence), the package under it as label and value, the pill and the live-site link in the
+   cards' own action row. The label is the narrow column: the picture beside it is a portrait mosaic. Tokens only. */
 :root .vf-megallok .vf-sorok {
   display: grid;
   gap: 0.5rem;
   margin: 0;
 }
 
-:root .vf-megallok .vf-sorok > .vf-sor {
-  margin: 0;
+:root .vf-megallok .vf-sorok > div {
+  display: grid;
+  gap: 0.125rem;
 }
 
-:root .vf-megallok .vf-sorok summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5ch;
-  min-height: 1.5rem;
-  font-family: inherit;
-  font-weight: inherit;
-  font-style: inherit;
+:root .vf-megallok .vf-sorok dt {
   font-size: 0.75rem;
   line-height: 1.125rem;
-  text-align: start;
-  cursor: pointer;
-  list-style: none;
 }
 
-:root .vf-megallok .vf-sorok summary::-webkit-details-marker {
-  display: none;
-}
-
-:root .vf-megallok .vf-sorok summary::marker {
-  content: none;
-}
-
-/* The same hairline corner the world's section buttons use, before the word. The lift is theirs too (vilag-fooldal.css .vf-szakasz-gomb): without it the corner sits on the baseline and reads as a tick. Shut points down, open points up. */
-:root .vf-megallok .vf-sorok summary::before {
-  content: '';
-  flex: none;
-  width: 0.45em;
-  height: 0.45em;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: translateY(-70%) rotate(45deg);
-}
-
-:root .vf-megallok .vf-sorok summary:hover {
-  color: var(--tinta);
-}
-
-:root .vf-megallok .vf-sor[open] > summary::before {
-  transform: translateY(-30%) rotate(-135deg);
-}
-
-:root .vf-megallok .vf-sorok .vf-sor > p {
-  margin: 0.125rem 0 0;
+:root .vf-megallok .vf-sorok dd {
+  margin: 0;
   font-size: 0.9375rem;
   line-height: 1.375rem;
 }
@@ -324,20 +272,6 @@
 :root .vf-megallok .vf-zaro {
   margin-block-start: 0.25rem;
   font-weight: 600;
-}
-
-/* A shut Munkák area (`data-zarva` is in the markup, so the plain page, the poster and a phone show it with no script): the name and the work links stay; the two sentences of the idea wait until the area opens. The world's accordion (harmonika-lap.ts) opens the same area and toggles the same attribute. The shut area keeps its own height (it does not stretch to the open area beside it). */
-:root .vf-megallok #vilag-bizonyitek .vf-terulet[data-zarva] > p:not(.vf-bizonyitekok-szo) {
-  display: none;
-}
-
-:root .vf-megallok #vilag-bizonyitek .vf-terulet[data-zarva] {
-  align-self: start;
-}
-
-/* The section's closing sentence follows the areas. While the second area is shut, that sentence sits under its links and reads as the area's own paragraph, so it waits with the shut area and comes back when that area opens. */
-:root .vf-megallok #vilag-bizonyitek:has(.vf-terulet:last-child[data-zarva]) .vf-zaro {
-  display: none;
 }
 
 /* The Menetrend stop (it was Bizalom until 2026-12-09): a wide label; the five steps down a thin line, each with its number in a circle (the scene behind the label is the same line of five numbered nodes), the first one filled,
@@ -486,29 +420,26 @@
   }
 }
 
-/* The exit under the steps is the line's fork, not a second menu: the way on (a solid rule, an arrow) and the way out (a dashed rule, a square) sit side by side as two short rules. They are not links and they do not grow into buttons. The way out's note is drawn on the world's line only: the page and the phone show the same sentence once, under the last step. */
+/* The exit under the steps: the way on (solid, an arrow) and the way out (dashed, a square) side by side. The way out's note is drawn on the world's line only: the page and the phone show the same sentence once, under the last step. */
 :root .vf-megallok .vf-kijarat {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.75rem 1.5rem;
-  margin: 0.75rem 0 0;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 :root .vf-megallok .vf-kijarat li {
   box-sizing: border-box;
-  flex: 0 0 auto;
+  flex: 1 1 8.5rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  max-width: 100%;
-  min-width: min(100%, 10.5rem);
-  padding: 0.625rem 0.25rem 0;
-  border: 0;
-  border-top: 1.5px solid var(--jel);
-  border-radius: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1.5px solid var(--jel);
+  border-radius: 0.75rem;
 }
 
 :root .vf-megallok .vf-kijarat li::before {
@@ -518,8 +449,8 @@
 }
 
 :root .vf-megallok .vf-kijarat li[data-vege='megall'] {
-  border-top-style: dashed;
-  border-top-color: var(--tinta-halk);
+  border-style: dashed;
+  border-color: var(--tinta-halk);
 }
 
 :root .vf-megallok .vf-kijarat li[data-vege='megall']::before {
@@ -641,8 +572,7 @@
   gap: 0.875rem;
 }
 
-:root:not(.vilag-var) .vf-megallok .vf-sorok summary {
-  min-height: 2.75rem;
+:root:not(.vilag-var) .vf-megallok .vf-sorok dt {
   font-size: 0.75rem;
   line-height: 1.25rem;
 }

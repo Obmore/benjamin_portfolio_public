@@ -22,7 +22,7 @@ const HONLAP_GOMB = '#vilag-honlap-minta'
 const HONLAP_KIIRAS = '[data-jatek="honlap"] output'
 const HONLAP_KEP = '#vilag-honlap .vf-kep img'
 const HONLAP_KERET = '#vilag-honlap .vf-kep-keret'
-const HONLAP_RESZLET = '#vilag-honlap .vf-reszlet'
+const HONLAP_RESZLET = '#vilag-honlap details'
 const KAPCSOLAT_LINK = '#kapcsolat .cmz-linkek a[data-esemeny="email"]'
 const HO = MINTAK.honlap
 const SORREND = honlapSorrend(honlapRGBA(), HO.racs.oszlop, HO.racs.sor)

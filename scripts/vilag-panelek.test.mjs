@@ -24,7 +24,6 @@ const { MEGALLOK, PANEL_JOVAHAGYOTT, PANEL_UJ_SZOVEGEK } = await server.ssrLoadM
 const { BIZALOM, BIZONYITEK, ESET, PORTRE } = await server.ssrLoadModule('/src/content/hat-megallo.ts')
 const { levelCim } = await server.ssrLoadModule('/src/content/alapadatok.ts')
 const { KARTYA_SORREND, KARTYA_SZOVEG } = await server.ssrLoadModule('/src/content/bemutatok.ts')
-const { JEL } = await server.ssrLoadModule('/src/content/fooldal.ts')
 const { VilagMegallok } = await server.ssrLoadModule('/src/site/fooldal/VilagMegallok.tsx')
 const { EpitesContext } = await server.ssrLoadModule('/src/site/util.tsx')
 const UTVONAL = await server.ssrLoadModule('/src/site/vilag-fooldal/utvonal.ts')
@@ -77,17 +76,6 @@ test('panels: the Eset stop is the Lélek & Nyelv case in the /munkaim/ page\'s 
     assert.ok(sz.includes(t), `Eset: ${t}`)
   }
   assert.deepEqual(ESET.sorok.map((r) => r.cimke), ['Kihívás', 'Megoldás', 'Eredmény'])
-  // one row open in the markup (the result: the mosaic is the finished site), the other two shut, so a page with no script shows the same row; every sentence stays in the page
-  const sorAllapot = [...blokk.matchAll(/<details class="vf-sor"([^>]*)>([\s\S]*?)<\/details>/g)]
-  assert.equal(sorAllapot.length, ESET.sorok.length, 'one disclosure per row')
-  assert.deepEqual(
-    sorAllapot.map((m) => /\sopen(?:=|>|\s)/.test(m[1] + '>') ),
-    [false, false, true],
-    'the result row is the open one',
-  )
-  for (const [i, r] of ESET.sorok.entries()) {
-    assert.ok(sorAllapot[i][2].includes(r.cimke) && sorAllapot[i][2].includes(r.szoveg), `${r.cimke} stays in its row`)
-  }
   assert.ok(blokk.includes(`href="${levelCim(ESET.level).replace(/&/g, '&amp;')}"`) && blokk.includes('data-esemeny="email"'), 'the mail button writes the package\'s own prefilled mail')
   assert.ok(blokk.includes(`href="${ESET.elo.href}"`) && blokk.includes('rel="noopener"'), 'the live site opens in a new tab')
   assert.ok(blokk.includes('id="vilag-honlap-minta"') && blokk.includes('data-jatek="honlap"'), 'the Honlap game control is still there, with the ids the game and the specs use')
@@ -110,9 +98,6 @@ test('panels: the Bizonyíték stop has two areas, each with two proofs that ope
       assert.ok(blokk.includes(`href="${b.href}"`), `${t.id}: ${b.nev} opens on a click`)
     }
   }
-  // one area open in the markup (the first, which the world's accordion opens), the other shut, so a page with no script shows the same area; both areas' words stay in the page
-  const teruletAllapot = [...blokk.matchAll(/<li class="vf-terulet"([^>]*)>/g)].map((m) => m[1].includes('data-zarva'))
-  assert.deepEqual(teruletAllapot, [false, true], 'the first area is open, the other stays shut')
   assert.ok(sz.includes(BIZONYITEK.zaro))
   assert.equal(sz.filter((t) => t === KALAND.gepadat.szimulalt).length, 1, 'the simulated-data notice, once, under the Gépadatok demo')
   assert.ok(BIZONYITEK.teruletek[0].bizonyitekok.some((b) => b.id === 'adatgyujto' && b.szimulalt))
@@ -160,21 +145,9 @@ test('panels: the Bemutatók stop shows one card per demo of the build, each wit
   // the new demo's mark is on its heading (the column draws it beside the name); the old demos have none
   assert.equal([...blokk.matchAll(/<h3 data-uj="Új">/g)].length, 1)
   const kartyak = [...blokk.matchAll(/id="vilag-bemutato-([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual(kartyak, ['adatgyujto', ...KARTYA_SORREND.filter((id) => id !== 'adatgyujto')], 'this section leads with the open Gépadatok row; /munkaim/ keeps KARTYA_SORREND')
+  assert.deepEqual(kartyak, [...KARTYA_SORREND], 'the cards of the build, in the cards\' order')
   assert.equal([...blokk.matchAll(/data-esemeny="email"/g)].length, KARTYA_SORREND.length, 'one mail button per card')
   assert.ok(szovegek(blokk).includes(KARTYA_SZOVEG.cim))
-  // one row open in the markup (the ribbon's own demo), the others shut, so a page with no script shows the same row
-  const sorAllapot = (id) => {
-    const m = blokk.match(new RegExp(`id="vilag-bemutato-${id}">([\\s\\S]*?)</li>`))
-    assert.ok(m, id)
-    const div = m[1].match(/<div class="vf-kartya-szov"([^>]*)>/)
-    assert.ok(div, `${id}: the row`)
-    return div[1].includes('data-zarva')
-  }
-  assert.equal(sorAllapot('adatgyujto'), false, 'the Gépadatok row is the open one')
-  for (const id of KARTYA_SORREND) if (id !== 'adatgyujto') assert.equal(sorAllapot(id), true, `${id} is shut in the markup`)
-  assert.equal(blokk.includes(JEL.partnerek.ajanlat), false, 'the package sentence left this stop')
-  assert.ok(blokk.includes(KALAND.gepadat.szimulalt), 'the simulated-data notice stays')
   // a build without a demo does not show its card
   const kevesebb = renderToStaticMarkup(createElement(EpitesContext.Provider, { value: { ...epites, demok: KARTYA_SORREND.slice(0, 2) } }, createElement(VilagMegallok)))
   assert.equal([...kevesebb.matchAll(/id="vilag-bemutato-/g)].length, 2)

@@ -56,7 +56,7 @@ for (const [url, sel] of [
   test(`A1 ${url}: the price turns once when it comes into view, with its text unchanged, and is one text node again after`, async ({ page }) => {
     await porgesNaplo(page)
     await lapNyit(page, url)
-    const osszeg = page.locator(sel).filter({ visible: true }).first()
+    const osszeg = page.locator(sel).first()
     const eredeti = await osszeg.evaluate((e) => ({ szoveg: e.textContent!, html: e.innerHTML, hanyadik: [...document.querySelectorAll('[data-porog]')].indexOf(e as HTMLElement) }))
     expect(eredeti.szoveg, 'an amount in forints').toMatch(/^\d{1,3}(?: \d{3})* Ft$/)
     await osszeg.evaluate((e) => e.scrollIntoView({ block: 'center' }))
@@ -82,7 +82,7 @@ for (const [url, sel] of [
 
 test('C1: the stop pill\'s knob turns 45 degrees while it is pressed and back when it is let go; C4: a form field takes a pen line on focus', async ({ page }) => {
   await lapNyit(page, '/')
-  const gomb = page.locator('.vf-megallok .vf-cta').filter({ visible: true }).first()
+  const gomb = page.locator('.vf-megallok .vf-cta').first()
   const nyil = gomb.locator('.vf-cta-nyil')
   await gomb.scrollIntoViewIfNeeded()
   await expect(nyil).toHaveCSS('transition-property', 'rotate')

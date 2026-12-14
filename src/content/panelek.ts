@@ -4,6 +4,7 @@ import { formatHuf } from '../data/pricing.ts'
 import { NYELV } from './nyelv.ts'
 import { KARTYA_SORREND, KARTYA_SZOVEG } from './bemutatok.ts'
 import { kartyaSzovegek } from './bemutatok-kartya.ts'
+import { JEL } from './fooldal.ts'
 import { BIZALOM, BIZONYITEK, ESET } from './hat-megallo.ts'
 import { KALAND } from './kaland.ts'
 
@@ -71,9 +72,11 @@ export const PANEL_JOVAHAGYOTT: readonly string[] = [
   H.meretek,
   // the Kapcsolat stop's form (brief item 7, version 1: the mail is composed in the visitor's own mail program)
   ...Object.values(KALAND.kapcsolat.urlap),
-  // the Bemutatók stop: the cards' own wording, names, sentences, prices and times (src/content/bemutatok.ts, approved 2026-12-02) and the ribbon's simulated-data notice. The package sentence is the Partnerek section's, not a panel's.
+  // the Bemutatók stop: the cards' own wording, names, sentences, prices and times (src/content/bemutatok.ts, approved 2026-12-02), the ribbon's simulated-data notice and the line to the packages
   ...kartyaSzovegek(KARTYA_SORREND),
   G.szimulalt,
+  JEL.partnerek.ajanlat,
+  JEL.partnerek.link.felirat,
   // the Eset stop: the work's kind and name, the /munkaim/ page's three sentences, the package's name, price and time, and the live-site button
   E.fajta,
   E.cim,
