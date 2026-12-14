@@ -4,8 +4,9 @@ import { RESZEK } from '../src/content/reszek'
 import { ATIRANYITASOK } from '../src/content/atiranyitasok'
 import { ALL_PATHS } from './pages'
 
-// The new site (concept "B · Műhelyasztal", DESIGN.md): the first screen contract, the three doors, the part pages, the header, real paths without #, the pause control,
-// the redirects of the old addresses, and one dark brand with no theme key.
+// The site as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the first screen contract, the three doors as the parts list,
+// the part pages, the header, real paths without #, the motion control in the title block, the redirects of the old addresses, one dark brand with no theme key, and the
+// drawing language (no glow, no pill radii, codes on desktop only, the 3D mount point over the drawing).
 
 const RESZ_UTAK = { weboldal: '/weboldal/', mernoki: '/mernoki/', egyedi: '/egyedi/' } as const
 
@@ -90,14 +91,20 @@ test.describe('one brand', () => {
 })
 
 test.describe('motion', () => {
-  test('the signal moves only where motion is allowed, and the pause key stops it', async ({ browser }) => {
+  test('the signal moves only where motion is allowed, and the title block\'s switch stops it', async ({ browser }) => {
     const mozgo = await browser.newContext({ reducedMotion: 'no-preference' })
     const page = await mozgo.newPage()
     await page.goto('/')
     const futo = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
     await expect.poll(futo).toBeGreaterThan(0)
-    await page.locator('button[data-szunet]').click()
+    const gomb = page.locator('footer button[data-szunet]')
+    await expect(gomb).toHaveAttribute('aria-pressed', 'false')
+    await expect(gomb.locator('.szunet-be')).toBeVisible()
+    await gomb.click()
     await expect(page.locator('.muhely')).toHaveAttribute('data-szunet', 'be')
+    await expect(gomb).toHaveAttribute('aria-pressed', 'true')
+    await expect(gomb.locator('.szunet-ki')).toBeVisible()
+    await expect(gomb.locator('.szunet-be')).toBeHidden()
     await expect.poll(futo).toBe(0)
     await page.locator('button[data-szunet]').click()
     await expect.poll(futo).toBeGreaterThan(0)
@@ -112,6 +119,78 @@ test.describe('motion', () => {
   })
 })
 
+test.describe('the drawing sheet', () => {
+  test('the parts list: three rows in order 1 weboldal, 2 mernoki, 3 egyedi, each saying its part, with the drawing\'s balloon numbers', async ({ page }) => {
+    await page.goto('/')
+    const sorok = page.locator('.tetelek a[data-resz]')
+    await expect(sorok).toHaveCount(3)
+    expect(await sorok.evaluateAll((l) => l.map((a) => a.getAttribute('data-resz')))).toEqual(['weboldal', 'mernoki', 'egyedi'])
+    expect(await sorok.locator('.ballon').allTextContents()).toEqual(['1', '2', '3'])
+    for (const [id, n] of [['weboldal', '1'], ['mernoki', '2'], ['egyedi', '3']] as const) {
+      await expect(page.locator(`.rajz [data-ballon="${id}"] text`)).toHaveText(n)
+    }
+  })
+
+  test('the drawing has no glow filter and no light blob; no tag or button is a pill', async ({ page }) => {
+    for (const ut of ['/', '/weboldal/']) {
+      await page.goto(ut)
+      await expect(page.locator('.rajz filter, #r-izzas, #r-puha'), ut).toHaveCount(0)
+      await expect(page.locator('.rajz pattern#r-sraff'), ut).toHaveCount(1)
+      const kerek = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.cimke, .cimke-a, .gomb, .szunet, .mf-kapcsolat')].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 12).map((e) => e.className),
+      )
+      expect(kerek, ut).toEqual([])
+    }
+  })
+
+  test('the 3D mount point sits over the drawing\'s box from 1100 px and is not shown below', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const jelenet = page.locator('.rajz-keret > .jelenet3d[data-jelenet3d][aria-hidden="true"]')
+    await expect(jelenet).toHaveCount(1)
+    const [d, s] = await Promise.all([jelenet.boundingBox(), page.locator('.rajz-keret > svg.rajz').boundingBox()])
+    expect(d && s && Math.abs(d.x - s.x) < 1 && Math.abs(d.y - s.y) < 1 && Math.abs(d.width - s.width) < 1 && Math.abs(d.height - s.height) < 2).toBe(true)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(jelenet).toBeHidden()
+  })
+
+  test('codes show on a desktop and hide on a phone; the page frame only on a desktop, and it is decoration', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('.lapkeret')).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.locator('.lapkeret')).toBeVisible()
+    await expect(page.locator('.mf-kapcsolat code')).toBeVisible()
+    await expect(page.locator('.ajto-weboldal .cimke code')).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.locator('.lapkeret')).toBeHidden()
+    await expect(page.locator('.mf-kapcsolat code')).toBeHidden()
+    await expect(page.locator('.ajto-weboldal .cimke code')).toBeHidden()
+    for (const a of await page.locator('.ajto a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  })
+
+  test('the title block: the sheet number on the five workbench sheets, none on a legal page; the motion control only on the home page', async ({ page }) => {
+    for (const [ut, lap] of [['/', '1 / 5'], ['/weboldal/', '2 / 5'], ['/mernoki/', '3 / 5'], ['/egyedi/', '4 / 5'], ['/kapcsolat/', '5 / 5']] as const) {
+      await page.goto(ut)
+      await expect(page.locator('footer .ml-lap p'), ut).toHaveText(lap)
+      await expect(page.locator('footer button[data-szunet]'), ut).toHaveCount(ut === '/' ? 1 : 0)
+    }
+    await page.goto('/impresszum/')
+    await expect(page.locator('footer .ml-lap')).toHaveCount(0)
+    await expect(page.locator('footer button[data-szunet]')).toHaveCount(0)
+  })
+
+  test('a keyboard focus on a tag is a dashed gold ring around the whole tag (the clip-path does not cut it)', async ({ page }) => {
+    await page.goto('/weboldal/')
+    const gomb = page.locator('.gomb').first()
+    await gomb.evaluate((e) => (e as HTMLElement).focus({ focusVisible: true }))
+    const gyuru = await gomb.evaluate((e) => {
+      const s = getComputedStyle(e)
+      return { stilus: s.outlineStyle, eltolas: parseFloat(s.outlineOffset), clip: s.clipPath }
+    })
+    expect(gyuru).toEqual({ stilus: 'dashed', eltolas: 5, clip: 'none' })
+  })
+})
+
 test.describe('redirects of the old addresses', () => {
   for (const a of ATIRANYITASOK) {
     test(`${a.from} goes to ${a.to}`, async ({ page }) => {
@@ -123,7 +202,7 @@ test.describe('redirects of the old addresses', () => {
 
 test.describe('narrow phones', () => {
   // The longest words of the titles and the package names are wider than a 280 px screen: the grids keep their columns shrinkable (minmax(0, 1fr)) and the words break there.
-  for (const width of [280, 360]) {
+  for (const width of [280, 320, 360, 390]) {
     test(`at ${width} px no page scrolls sideways`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       for (const ut of ALL_PATHS) {
