@@ -24,7 +24,8 @@ test('options are read, and a bad one stops the script with the usage', () => {
   assert.deepEqual(a.utak, ['/en/', '/munkaim/'])
   assert.throws(() => argumentumok(['--dsf', '3']), ArgHiba)
   assert.throws(() => argumentumok(['--nezet', 'tablet']), /unknown view: tablet/)
-  assert.throws(() => argumentumok(['munkaim']), /starts with "\/"/)
+  assert.throws(() => argumentumok(['munkaim']), /starts with one "\/"/)
+  assert.throws(() => argumentumok(['//other.test/x']), /starts with one "\/"/)
   assert.throws(() => argumentumok(['--alap']), /needs a value/)
   assert.throws(() => argumentumok(['--alap', 'preview.ottbenjamin.hu']), /not an http/)
 })
@@ -55,4 +56,9 @@ test('the contact sheet puts "before" left of "after", lists console errors and 
   assert.match(html, /&lt;boom&gt;/)
   assert.doesNotMatch(html, /<boom>/)
   assert.match(html, /world refused/)
+})
+
+test('two paths with the same name do not overwrite each other', () => {
+  const l = terv({ alap: 'http://x.test', elotte: null, utak: ['/a/b', '/a-b', '/a/b?x=1'], nezetek: NEZETEK.slice(0, 1) })
+  assert.deepEqual(l.map((x) => x.fajl), ['utana/a-b--asztali-vilag.png', 'utana/a-b-2--asztali-vilag.png', 'utana/a-b-3--asztali-vilag.png'])
 })

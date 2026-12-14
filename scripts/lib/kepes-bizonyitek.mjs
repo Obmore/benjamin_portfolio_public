@@ -42,7 +42,7 @@ export function argumentumok(argv) {
     } else if (x === '--egesz') a.egesz = true
     else if (x === '--help' || x === '-h') throw new ArgHiba(SUGO)
     else if (x.startsWith('--')) throw new ArgHiba(`unknown option ${x}\n${SUGO}`)
-    else if (!x.startsWith('/')) throw new ArgHiba(`a path starts with "/": ${x}\n${SUGO}`)
+    else if (!x.startsWith('/') || x.startsWith('//')) throw new ArgHiba(`a path starts with one "/": ${x}\n${SUGO}`)
     else a.utak.push(x)
   }
   if (!a.utak.length) a.utak = ['/']
@@ -59,13 +59,19 @@ export function utNev(ut) {
 }
 
 // Every shot to take: each path in each view, from the "after" site and, when given, the "before" site.
+// Two paths that give the same name ("/a/b" and "/a-b", or the same path with another query) get a running number, so no picture overwrites another.
 export function terv({ alap, elotte, utak, nezetek }) {
   const forrasok = [['utana', alap], ...(elotte ? [['elotte', elotte]] : [])]
   const lovesek = []
+  const hasznalt = new Map()
   for (const ut of utak) {
+    const alapnev = utNev(ut)
+    const db = (hasznalt.get(alapnev) ?? 0) + 1
+    hasznalt.set(alapnev, db)
+    const nev = db === 1 ? alapnev : `${alapnev}-${db}`
     for (const nezet of nezetek) {
       for (const [forras, gyoker] of forrasok) {
-        lovesek.push({ forras, ut, nezet, url: new URL(ut, gyoker).href, fajl: `${forras}/${utNev(ut)}--${nezet.nev}.png` })
+        lovesek.push({ forras, ut, nezet, url: new URL(ut, gyoker).href, fajl: `${forras}/${nev}--${nezet.nev}.png` })
       }
     }
   }
