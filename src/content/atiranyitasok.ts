@@ -34,3 +34,11 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   { from: '/en/works/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
   { from: '/en/packages/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
 ]
+
+/**
+ * The list as one build writes it. The old English addresses lead to the English home page; in a live build where the English home page is not approved
+ * (ANGOL_ELES.fooldal, so `/en/` is not built) they lead to the Hungarian home page instead, so no stub points at a missing page. `angolFooldal`: is /en/ built.
+ */
+export function atiranyitasokEpitesre(angolFooldal: boolean): readonly Atiranyitas[] {
+  return angolFooldal ? ATIRANYITASOK : ATIRANYITASOK.map((a) => (a.nyelv === 'en' && a.to === '/en/' ? { ...a, to: '/' } : a))
+}

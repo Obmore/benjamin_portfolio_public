@@ -48,7 +48,7 @@ export function MuhelyFejlec({ lap, aktualis }: { lap: string; aktualis?: AjtoId
         {KERET.ugras}
       </a>
       <header className="mf fejlec" data-fejlec="">
-        <a className="mf-marka" href={utvonal('fooldal')} aria-label={KERET.fooldal}>
+        <a className="mf-marka" href={cel('fooldal').href} {...(cel('fooldal').hu ? { hrefLang: 'hu' as const } : {})} aria-label={KERET.fooldal}>
           <ObJelvonal />
           <b>{VALLALKOZO.nev}</b>
         </a>

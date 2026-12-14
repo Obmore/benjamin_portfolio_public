@@ -88,7 +88,7 @@ export function atiranyitasOldal(a: Atiranyitas, ertekek: PalettaErtekek): strin
     </script>
   </head>
   <body>
-    <p><a href="${atiranyitasHtml(a.to)}">${atiranyitasHtml(a.link)}</a></p>
+    <p><a href="${atiranyitasHtml(a.to)}"${a.nyelv === 'en' && !a.to.startsWith('/en/') ? ' hreflang="hu"' : ''}>${atiranyitasHtml(a.link)}</a></p>
   </body>
 </html>
 `

@@ -9,7 +9,7 @@ import { LAPCSERE_BEKAPCSOLAS, withLapcsereBekapcsolas } from './src/site/lapcse
 import { jelFejResz, palettaErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
-import { ATIRANYITASOK } from './src/content/atiranyitasok.ts'
+import { atiranyitasokEpitesre } from './src/content/atiranyitasok.ts'
 import { OLDALAK, STATIKUS_OLDALAK, oldalElo } from './src/content/oldalak.ts'
 import { OLDALAK as OLDALAK_EN, STATIKUS_OLDALAK as STATIKUS_EN } from './src/content/en/oldalak.ts'
 import { PAROK, angolElo } from './src/content/en/nyelvek.ts'
@@ -20,6 +20,8 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const SITE = 'https://ottbenjamin.hu'
 // Éles build: a Deploy workflow állítja (ELES_BUILD=1). A helyőrző-kapu leállítja a buildet, ha egy oldalon „[KÉRDÉS: …]” maradt.
 const ELES = elesBuild()
+// The redirect list of this build: the old English addresses fall back to the Hungarian home page while the English home page is not approved (ANGOL_ELES.fooldal).
+const ATIRANYITASOK_EPITES = atiranyitasokEpitesre(angolElo('fooldal', ELES))
 
 /** The paper and chrome colours of both themes, read from the token file (the only place the palette is declared). */
 const temaErtekekFajlbol = (gyoker: string) => palettaErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'))
@@ -129,7 +131,7 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         // the shared header and footer of the hand-written pages (legal pages, 404). <!--oldal:id--> : a whole page rendered from its React component.
         let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true)) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
-        if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK))
+        if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
         const keretek = [...ki.matchAll(/<!--keret:([a-z:]+)-->/g)]
         const jel = ki.match(/<!--oldal:(\w+)-->/)
         if (!jel && keretek.length === 0) return ki
@@ -196,19 +198,19 @@ function kimenet(angol: boolean): Plugin {
         if (!angol) {
           this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
           // One static redirect stub per entry of src/content/atiranyitasok.ts.
-          const hibak = atiranyitasHibak(ATIRANYITASOK)
+          const hibak = atiranyitasHibak(ATIRANYITASOK_EPITES)
           // Compared the way the 404 fallback compares: NFC and case-insensitive.
           const egyseges = (s: string) => s.normalize('NFC').toLowerCase().replaceAll('\\', '/')
           const foglalt = new Set(Object.keys(bundle).map(egyseges))
           const publikus = fs.existsSync(path.join(root, 'public')) ? fs.readdirSync(path.join(root, 'public'), { recursive: true, encoding: 'utf8' }).map(egyseges) : []
-          for (const a of ATIRANYITASOK) {
+          for (const a of ATIRANYITASOK_EPITES) {
             const fajl = egyseges(`${a.from.slice(1)}index.html`)
             // A stub must not replace a real page, an HTML entry or a file the public/ folder would copy to the same place.
             if (foglalt.has(fajl) || publikus.includes(fajl) || publikus.includes(egyseges(a.from.slice(1, -1)))) hibak.push(`from ${a.from} collides with a page, an HTML entry or a file under public/`)
           }
           if (hibak.length) this.error(`src/content/atiranyitasok.ts:\n- ${hibak.join('\n- ')}`)
           const ertekek = temaErtekekFajlbol(root)
-          for (const a of ATIRANYITASOK) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
+          for (const a of ATIRANYITASOK_EPITES) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
         }
         if (!ELES) return
         const fajlok = Object.values(bundle)

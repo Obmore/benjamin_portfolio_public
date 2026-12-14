@@ -1,12 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ATIRANYITASOK } from '../src/content/atiranyitasok.ts'
+import { atiranyitasokEpitesre } from '../src/content/atiranyitasok.ts'
 import { atiranyitasHtml, atiranyitasVisszaesesiSzkript, csereKifejezes } from '../src/site/atiranyitas.ts'
 import { VART_MODULOK, ellenorizChunkok, ellenorizModulSzkriptek, ellenorizNyelviModulok } from './lib/modul-szkriptek.mjs'
 import { PAROK, angolElo } from '../src/content/en/nyelvek.ts'
 import { OLDALAK, oldalElo } from '../src/content/oldalak.ts'
 import { walk } from './lib/walk.mjs'
+
+// The redirect list as this build wrote it (the old English addresses fall back to / while the English home page is not live: atiranyitasokEpitesre).
+const ATIRANYITASOK = atiranyitasokEpitesre(angolElo('fooldal', process.env.ELES_BUILD === '1'))
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -38,7 +41,7 @@ const notFound = read(notFoundPath)
 
 // One generated stub per entry of src/content/atiranyitasok.ts, and no other stub (every built page that refreshes is on the list).
 if (!fs.existsSync(dist)) errors.push('dist/ is missing. Run npm run build first.')
-for (const { from, to, cim, link } of ATIRANYITASOK) {
+for (const { from, to, cim, link, nyelv } of ATIRANYITASOK) {
   const label = `redirect ${from}`
   const stub = read(path.join(dist, from.slice(1), 'index.html'))
   const [target] = to.split('#')
@@ -49,7 +52,9 @@ for (const { from, to, cim, link } of ATIRANYITASOK) {
   mustInclude(label, stub, `<link rel="canonical" href="https://ottbenjamin.hu${atiranyitasHtml(target)}" />`)
   mustInclude(label, stub, `location.replace(${csereKifejezes(to)})`)
   mustInclude(label, stub, `<title>${atiranyitasHtml(cim)}</title>`)
-  mustInclude(label, stub, `<a href="${atiranyitasHtml(to)}">${atiranyitasHtml(link)}</a>`)
+  // An English stub that leads to a Hungarian page says so (hreflang="hu"), as every link that leaves the language does (check:nyelv).
+  const kilep = nyelv === 'en' && !to.startsWith('/en/') ? ' hreflang="hu"' : ''
+  mustInclude(label, stub, `<a href="${atiranyitasHtml(to)}"${kilep}>${atiranyitasHtml(link)}</a>`)
   mustInclude(label, stub, 'data-jel-fej')
   if (count(stub, /rel="canonical"/g) !== 1) errors.push(`${label}: canonical must appear exactly once`)
   if (count(stub, /<form\b|<style\b|<link rel="stylesheet"/gi) !== 0) errors.push(`${label}: must not contain a form or a stylesheet`)
