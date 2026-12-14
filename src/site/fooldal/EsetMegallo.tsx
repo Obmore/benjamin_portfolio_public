@@ -20,12 +20,8 @@ const HONLAP_SORREND = honlapSorrend(honlapRGBA(), MINTAK.honlap.racs.oszlop, MI
  * like it and the two buttons. The picture behind the label is the work's own screenshot drawn as a mosaic of block means (the Honlap scene of the first chapter). The stop's id stays `honlap`, like
  * the chapter's and the game's: the world's object has that id. The three sentences are the /munkaim/ page's own (J); the result has no number and no quotation (no sourced value). The sample game
  * (the blocks of the picture) stays under the case as a small control. The box is the stop's label (src/site/vilag-fooldal/cimkek-lap.ts).
- *
- * One row is open in the markup, the last one (the result): the mosaic is the finished site, so that sentence is the idea the picture carries. The challenge and the solution stay on the page, shut,
- * and open without a script. The package, the mail button and the live link stay with the open idea. Not exclusive: a visitor can open the other rows beside it.
  */
 export function EsetMegallo() {
-  const nyitott = E.sorok.length - 1
   return (
     <section className="vf-megallo" id="vilag-honlap" data-vilag-megallo="honlap" data-vilag-cim={E.megallo} aria-labelledby="h-vilag-honlap">
       <div className="vf-panel vf-cimke vf-eset" data-cimke-dokk="">
@@ -34,14 +30,14 @@ export function EsetMegallo() {
           <span>{E.fajta}</span>
         </p>
         <h2 id="h-vilag-honlap">{E.cim}</h2>
-        <div className="vf-sorok">
-          {E.sorok.map((r, i) => (
-            <details key={r.cimke} className="vf-sor" open={i === nyitott ? true : undefined}>
-              <summary className="vf-cimke-szo">{r.cimke}</summary>
-              <p>{r.szoveg}</p>
-            </details>
+        <dl className="vf-sorok">
+          {E.sorok.map((r) => (
+            <div key={r.cimke}>
+              <dt className="vf-cimke-szo">{r.cimke}</dt>
+              <dd>{r.szoveg}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
         <ul className="vf-adat">
           <li>
             <span className="vf-cimke-szo">{E.csomag.cimke}</span>
