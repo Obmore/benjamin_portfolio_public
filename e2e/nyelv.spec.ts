@@ -97,10 +97,10 @@ test.describe('the English pages', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en')
       expect(await magyarSzavak(page), 'words with Hungarian letters in the English page (mark a Hungarian element lang="hu")').toEqual([])
       const par = PAROK.find((p) => p.en === ut)!
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ottbenjamin.hu${ut}`)
-      await expect(page.locator('link[rel="alternate"][hreflang="hu"]')).toHaveAttribute('href', `https://ottbenjamin.hu${par.hu}`)
-      await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', `https://ottbenjamin.hu${ut}`)
-      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', `https://ottbenjamin.hu${par.hu}`)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ev.ottbenjamin.hu${ut}`)
+      await expect(page.locator('link[rel="alternate"][hreflang="hu"]')).toHaveAttribute('href', `https://ev.ottbenjamin.hu${par.hu}`)
+      await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', `https://ev.ottbenjamin.hu${ut}`)
+      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', `https://ev.ottbenjamin.hu${par.hu}`)
     })
   }
 
@@ -192,7 +192,7 @@ test.describe('the language switch keeps the section', () => {
   test('the imprint has no section anchor to invent, so the switch adds none', async ({ page }) => {
     for (const ut of ['/impresszum/', '/en/imprint/']) {
       await page.goto(ut)
-      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', 'https://ottbenjamin.hu/impresszum/')
+      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', 'https://ev.ottbenjamin.hu/impresszum/')
     }
     await page.goto('/impresszum/')
     await page.evaluate(() => window.scrollTo(0, 400))

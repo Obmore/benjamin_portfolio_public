@@ -1,6 +1,6 @@
 # Digitális kezelési kézikönyv – semleges bemutató
 
-[Megnyitás](https://ottbenjamin.hu/demos/kezikonyv/)
+[Megnyitás](https://ev.ottbenjamin.hu/demos/kezikonyv/)
 
 QR-kóddal megnyitható, gyári számhoz kötött kezelési kézikönyv egy kitalált géphez („Minta Gépgyár Kft.”, MV-200 szalagfűrész). Kis gépgyártóknak szóló bemutatókhoz készült. Fejlesztő: Ott Benjámin.
 

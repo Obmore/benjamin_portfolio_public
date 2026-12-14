@@ -31,7 +31,7 @@ test.describe('static GitHub Pages helpers', () => {
     for (const { from, to, cim, link } of ATIRANYITASOK) {
       const stub = fs.readFileSync(dist(from.slice(1), 'index.html'), 'utf8')
       expect(stub, from).toContain(`<meta http-equiv="refresh" content="0; url=${to}" />`)
-      expect(stub, from).toContain(`https://ottbenjamin.hu${to.split('#')[0]}`)
+      expect(stub, from).toContain(`https://ev.ottbenjamin.hu${to.split('#')[0]}`)
       expect(stub, from).toContain(`<title>${cim}</title>`)
       expect(stub, from).toContain(link)
     }

@@ -1,6 +1,6 @@
 # Gépadat-gyűjtő – semleges bemutató
 
-[Megnyitás](https://ottbenjamin.hu/demos/adatgyujto/)
+[Megnyitás](https://ev.ottbenjamin.hu/demos/adatgyujto/)
 
 Három kitalált gép („Minta Gépgyár”) állapota, mérései és riasztásai egy webes felületen, szimulált adatokkal. Gyártó és gépgyártó cégeknek szóló bemutatókhoz készült. Fejlesztő: Ott Benjámin.
 

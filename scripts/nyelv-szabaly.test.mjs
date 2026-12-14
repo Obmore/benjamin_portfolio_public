@@ -15,7 +15,7 @@ import {
   vazSorozat,
 } from './lib/nyelv-szabaly.mjs'
 
-const SITE = 'https://ottbenjamin.hu'
+const SITE = 'https://ev.ottbenjamin.hu'
 const par = { hu: '/munkaim/', en: '/en/works/' }
 
 const oldal = (nyelv, ut, fel = {}) => {

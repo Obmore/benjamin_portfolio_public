@@ -1,6 +1,6 @@
 # Tudáslap – műszaki tudás a gép mellett (semleges bemutató)
 
-[Megnyitás](https://ottbenjamin.hu/demos/tudaslap/) (az oldal `noindex`)
+[Megnyitás](https://ev.ottbenjamin.hu/demos/tudaslap/) (az oldal `noindex`)
 
 QR-kóddal megnyitható műszaki tudáslapok egy kitalált üzemhez („Minta Fémmegmunkáló Üzem”): egy szalagszállító, kb. 2,2 kW-os háromfázisú aszinkronmotor és egy kitalált típusú frekvenciaváltó (FV-22). Fejlesztő: Ott Benjámin.
 
