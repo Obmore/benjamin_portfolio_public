@@ -49,7 +49,7 @@ for (const { from, to, cim, link, nyelv } of ATIRANYITASOK) {
   if (!stub) continue
   mustInclude(label, stub, '<meta name="robots" content="noindex" />')
   mustInclude(label, stub, `<meta http-equiv="refresh" content="0; url=${atiranyitasHtml(to)}" />`)
-  mustInclude(label, stub, `<link rel="canonical" href="https://ottbenjamin.hu${atiranyitasHtml(target)}" />`)
+  mustInclude(label, stub, `<link rel="canonical" href="https://ev.ottbenjamin.hu${atiranyitasHtml(target)}" />`)
   mustInclude(label, stub, `location.replace(${csereKifejezes(to)})`)
   mustInclude(label, stub, `<title>${atiranyitasHtml(cim)}</title>`)
   // An English stub that leads to a Hungarian page says so (hreflang="hu"), as every link that leaves the language does (check:nyelv).

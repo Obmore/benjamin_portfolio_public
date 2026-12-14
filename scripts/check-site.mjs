@@ -7,7 +7,7 @@ import { walk } from './lib/walk.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
-const SITE = 'https://ottbenjamin.hu'
+const SITE = 'https://ev.ottbenjamin.hu'
 const EMAIL = 'ott.benjamin.ev@ottbenjamin.hu'
 const errors = []
 

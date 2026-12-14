@@ -6,7 +6,7 @@ import type { Ertek } from '../kerdes'
 // fails if one of them differs. They are written out here, not spread from the Hungarian object, so the English files carry no Hungarian profession or country word.
 // SITE_URL and TELEFON are written here too, not re-exported: the bundler keeps a whole module that is imported by value when one of its statements might have a side effect (the Hungarian
 // module's TIPUSTABLA reads a property of VALLALKOZO), and with it the Hungarian profession and country words. scripts/nyelv-ikrek.test.mjs fails if these values differ from the Hungarian ones.
-export const SITE_URL = 'https://ottbenjamin.hu'
+export const SITE_URL = 'https://ev.ottbenjamin.hu'
 export const TELEFON: Ertek<{ kijelzett: string; href: string }> = null
 
 export const VALLALKOZO: Iker<typeof HU.VALLALKOZO> = {

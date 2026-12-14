@@ -17,7 +17,7 @@ import { elesBuild, helyorzok, kapuUzenet } from './scripts/lib/helyorzo-kapu.mj
 import { nyelvCsere } from './scripts/lib/nyelv-csere.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
-const SITE = 'https://ottbenjamin.hu'
+const SITE = 'https://ev.ottbenjamin.hu'
 // Éles build: a Deploy workflow állítja (ELES_BUILD=1). A helyőrző-kapu leállítja a buildet, ha egy oldalon „[KÉRDÉS: …]” maradt.
 const ELES = elesBuild()
 // The redirect list of this build: the old English addresses fall back to the Hungarian home page while the English home page is not approved (ANGOL_ELES.fooldal).

@@ -24,7 +24,7 @@ test('the setting names Umami Cloud with a script URL and a website id', () => {
 })
 
 test('on the production host the script tag has the right src, async and data-website-id', () => {
-  for (const host of ['ottbenjamin.hu', 'www.ottbenjamin.hu']) {
+  for (const host of ['ev.ottbenjamin.hu']) {
     const doc = fakeDoc()
     const el = mereshezBetolt(ANALITIKA, host, doc)
     assert.ok(el, host)
@@ -39,9 +39,11 @@ test('on the production host the script tag has the right src, async and data-we
 
 test('production hosts come from the canonical site URL', () => {
   const host = new URL(SITE_URL).hostname
-  assert.equal(host, 'ottbenjamin.hu')
+  assert.equal(host, 'ev.ottbenjamin.hu')
   assert.ok(mereshezBetolt(ANALITIKA, host, fakeDoc()))
-  assert.ok(mereshezBetolt(ANALITIKA, `www.${host}`, fakeDoc()))
+  // The apex is the career site since the domain split, and a subdomain has no www form: neither measures.
+  assert.equal(mereshezBetolt(ANALITIKA, 'ottbenjamin.hu', fakeDoc()), null)
+  assert.equal(mereshezBetolt(ANALITIKA, `www.${host}`, fakeDoc()), null)
 })
 
 test('each opt-out signal keeps the script away; without a signal it is added', () => {
@@ -52,24 +54,24 @@ test('each opt-out signal keeps the script away; without a signal it is added', 
   ]
   for (const [nav, win] of jelek) {
     const doc = fakeDoc()
-    assert.equal(mereshezBetolt(ANALITIKA, 'ottbenjamin.hu', doc, nav, win), null, JSON.stringify([nav, win]))
+    assert.equal(mereshezBetolt(ANALITIKA, 'ev.ottbenjamin.hu', doc, nav, win), null, JSON.stringify([nav, win]))
     assert.equal(doc.head.children.length, 0)
   }
   for (const [nav, win] of [[{ doNotTrack: '0', globalPrivacyControl: false }, { doNotTrack: null }], [{ doNotTrack: 'unspecified' }, { doNotTrack: 'unspecified' }], [{}, {}]]) {
     const doc = fakeDoc()
-    assert.ok(mereshezBetolt(ANALITIKA, 'ottbenjamin.hu', doc, nav, win))
+    assert.ok(mereshezBetolt(ANALITIKA, 'ev.ottbenjamin.hu', doc, nav, win))
     assert.equal(doc.head.children.length, 1)
   }
 })
 
 test('nothing is injected on any other host, or when the setting is null', () => {
-  for (const host of ['localhost', '127.0.0.1', '[::1]', 'obmore.github.io', 'ottbenjamin.hu.example.com', 'xottbenjamin.hu', '']) {
+  for (const host of ['localhost', '127.0.0.1', '[::1]', 'obmore.github.io', 'ottbenjamin.hu', 'www.ottbenjamin.hu', 'preview.ottbenjamin.hu', 'ev.ottbenjamin.hu.example.com', 'xev.ottbenjamin.hu', '']) {
     const doc = fakeDoc()
     assert.equal(mereshezBetolt(ANALITIKA, host, doc), null, host)
     assert.equal(doc.head.children.length, 0, host)
   }
   const doc = fakeDoc()
-  assert.equal(mereshezBetolt(null, 'ottbenjamin.hu', doc), null)
+  assert.equal(mereshezBetolt(null, 'ev.ottbenjamin.hu', doc), null)
   assert.equal(doc.head.children.length, 0)
 })
 

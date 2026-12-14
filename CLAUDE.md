@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Website of Ott Benjámin e.v. (ottbenjamin.hu). Read README.md first: its "Rules the checks enforce" section lists the code rules, and `npm run check` enforces them. Do not work around a check.
+Website of Ott Benjámin e.v. (ev.ottbenjamin.hu; the apex ottbenjamin.hu is a separate career site). Read README.md first: its "Rules the checks enforce" section lists the code rules, and `npm run check` enforces them. Do not work around a check.
 Before any visible change read `DESIGN.md` (look, motion, banned patterns, picture proof with `node scripts/kepes-bizonyitek.mjs`). `AGENTS.md` points other agents (Cursor) to the same files.
 
 ## Commands

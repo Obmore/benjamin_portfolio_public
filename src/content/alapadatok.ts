@@ -35,7 +35,7 @@ export const TIPUSTABLA = [
   ['Hely', VALLALKOZO.helyszin],
 ] as const
 
-export const SITE_URL = 'https://ottbenjamin.hu'
+export const SITE_URL = 'https://ev.ottbenjamin.hu'
 
 // Ekertv. 4. §: a nyilvántartást vezető szerv. Benjámin döntése, 2026-11-05: a NAV (az egyéni vállalkozók
 // nyilvántartását a sajtó szerint 2027-01-01-től az MKIK veszi át – akkor frissíteni kell).

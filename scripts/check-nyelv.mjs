@@ -21,7 +21,7 @@ import { angolOsszegek, elsoElteres, fejHibak, huCsakElemek, jsMagyarLiteralok, 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
-const SITE = 'https://ottbenjamin.hu'
+const SITE = 'https://ev.ottbenjamin.hu'
 const ELES = process.env.ELES_BUILD === '1'
 const errors = []
 

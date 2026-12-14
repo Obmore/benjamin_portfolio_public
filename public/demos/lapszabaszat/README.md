@@ -1,6 +1,6 @@
 # Lapszabászati megrendelő – semleges bemutató
 
-[Megnyitás](https://ottbenjamin.hu/demos/lapszabaszat/)
+[Megnyitás](https://ev.ottbenjamin.hu/demos/lapszabaszat/)
 
 Egy tipikus lapszabászati megrendelőlap mezőire épülő, telefonról is kitölthető próba, cégnév nélkül („Minta Szabászat”). Szabászatoknak szóló bemutatókhoz készült. Fejlesztő: Ott Benjámin.
 

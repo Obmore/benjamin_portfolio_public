@@ -1,7 +1,7 @@
-# Ott Benjámin – ottbenjamin.hu
+# Ott Benjámin – ev.ottbenjamin.hu
 
 Website of Ott Benjámin e.v. (sole proprietor, Hungary): custom websites and technical software, with fixed-price entry
-packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Live at <https://ottbenjamin.hu> (GitHub Pages).
+packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Goes live at <https://ev.ottbenjamin.hu> (GitHub Pages; until the go-live the old site is on <https://ottbenjamin.hu>, which then becomes the separate career site).
 
 ## Stack
 
@@ -128,8 +128,8 @@ official Playwright container whose image tag must match `@playwright/test` in `
   font package update (needs Python 3 with fonttools and Brotli):
   `python -m pip install -r scripts/requirements-fonts.txt && npm run build:fonts`.
 - **Analytics:** cookieless Umami Cloud (EU), configured in `ANALITIKA` in `src/content/beallitasok.ts` (`null` switches it
-  off; the privacy notice must then be reverted too). `src/site/meres.ts` loads it only on `ottbenjamin.hu` and
-  `www.ottbenjamin.hu`, and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
+  off; the privacy notice must then be reverted too). `src/site/meres.ts` loads it only on `ev.ottbenjamin.hu`
+  (the canonical host; the apex is the separate career site), and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
   must set `globalPrivacyControl`, or it counts as a visitor.
 - **One dark brand** (decided 2026-12-14, `DESIGN.md`): no theme or palette picker and no light theme on screen; `src/site/jel-fej.ts` puts `data-tema="sotet"` on `<html>` before the first paint (the demos keep their own theme handling). The legal pages have a light print view.
 - **Home page:** a technical drawing sheet ("B · Rajzlap", `DESIGN.md` 3a): the drawing (inline SVG, `rajz.ts`) beside one sentence of real text and the parts list (the three doors, each row with `data-resz`); the signal dot along the probe cable moves only under `prefers-reduced-motion: no-preference`, and the title block (the footer) then shows the motion control, a toggle button (`aria-pressed`). The 3D scene (`src/vilag/index.ts`, three.js, model `public/vilag/asztal.glb` made by `scripts/blender/`) mounts in `.jelenet3d` over the drawing's box from 1100 px, on a hardware WebGL2 and a 4g-class line, after the page's load and idle time; it is one self-contained file under `dist/vilag/` (`vilag()` in `vite.config.ts`). Anything else keeps the drawing. Automated browsers keep the drawing unless a test sets `window.__vilagProba` (`{ szoftveres: true }` admits SwiftShader); `e2e/vilag-muhely3d.spec.ts` covers the gate, the highlight and the still scene.

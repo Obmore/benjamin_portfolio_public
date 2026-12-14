@@ -1,6 +1,6 @@
 # Termékoldal-ellenőrző – semleges bemutató
 
-[Megnyitás](https://ottbenjamin.hu/demos/termekoldal-ellenorzo/) (az oldal `noindex`)
+[Megnyitás](https://ev.ottbenjamin.hu/demos/termekoldal-ellenorzo/) (az oldal `noindex`)
 
 Egy kitalált webshop („Minta Műszaki Webshop”) három kitalált termékének oldala az ellenőrzőlista előtt és után: mi hiányzik, és hogyan néz ki ugyanez forrásmegjelöléssel. Fejlesztő: Ott Benjámin.
 

@@ -4,9 +4,12 @@ import { ANALITIKA, type Analitika } from '../content/beallitasok.ts'
 // Cookieless visitor analytics (Umami Cloud, see ANALITIKA in src/content/beallitasok.ts): the loader and the
 // button-click events. Both are small and never throw: a missing or blocked script must not change how the page works.
 
-/** The only hosts that send measurements: the canonical site host and its www form. Local runs, previews and tests send nothing. */
+/**
+ * The only host that sends measurements: the canonical site host (ev.ottbenjamin.hu since the 2026-12-14 domain split; a subdomain has no
+ * www form). Local runs, previews, tests and the career site on the apex send nothing.
+ */
 const GAZDA = new URL(SITE_URL).hostname
-const ELES_GAZDAK = [GAZDA, `www.${GAZDA}`]
+const ELES_GAZDAK = [GAZDA]
 
 /** The visitor's opt-out signals (Do Not Track, Global Privacy Control). Any one of them keeps the script away. */
 export interface Jelzesek {

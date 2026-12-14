@@ -3,7 +3,7 @@
 import type { Atiranyitas } from '../content/atiranyitasok.ts'
 import { jelFejResz, type PalettaErtekek } from './jel-fej.ts'
 
-const ATIRANYITAS_HELYE = 'https://ottbenjamin.hu'
+const ATIRANYITAS_HELYE = 'https://ev.ottbenjamin.hu'
 
 /** Text for an HTML attribute value or an element's text. */
 export function atiranyitasHtml(s: string): string {

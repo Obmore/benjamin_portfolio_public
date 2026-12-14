@@ -22,7 +22,7 @@ test.describe('/cra-elozures/', () => {
     await goto(page)
     await expect(page.locator('html')).toHaveAttribute('lang', 'hu')
     await expect(page).toHaveTitle(`${CRA_OLDAL.cim} – Ott Benjámin`)
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ottbenjamin.hu${PATH}`)
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ev.ottbenjamin.hu${PATH}`)
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0)
     await expect(page.locator('h1')).toHaveText(CRA_OLDAL.cim)
