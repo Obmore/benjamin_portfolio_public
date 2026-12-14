@@ -21,7 +21,7 @@
 .rh-lead { color: var(--tinta-halk); font-size: 18px; line-height: 1.55; max-width: 46ch; }
 .rh-rajz { min-width: 0; }
 /* the close-up has no hard frame: its edges fade into the paper, as if the light fell only on the object */
-.rh-rajz .rajz { -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 58%, transparent 100%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 58%, transparent 100%); }
+.rh-rajz .rajz { -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, var(--tinta) 58%, transparent 100%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, var(--tinta) 58%, transparent 100%); }
 .rh-rajz .rajz { width: 100%; height: auto; }
 /* The close-up: the object of this part stays, the others that the frame cuts into fade back. */
 .rajz[data-fokusz] [data-targy], .rajz[data-fokusz] .r-kabel { opacity: .18; }

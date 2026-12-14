@@ -20,14 +20,14 @@ export const LIVE_PATHS: string[] = [
   ...OLDALAK.map(o => o.utvonal),
   ...STATIKUS_OLDALAK.filter(o => !noSitemap(o)).map(o => o.utvonal),
 ]
-/** Template files relative to the repository root ('index.html', 'aszf/index.html', 'en/works/index.html', ...). */
+/** Template files relative to the repository root ('index.html', 'aszf/index.html', 'en/website/index.html', ...). */
 export const TEMPLATES: string[] = [...OLDALAK.map(o => o.sablon), ...STATIKUS_OLDALAK.map(o => o.sablon)]
 
 /** The demo pages and the return link of the strip at their top. */
 export const DEMOS: Record<string, { label: string; href: string }> = {
-  '/demos/adatgyujto/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-adatok' },
-  '/demos/kezikonyv/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-gepkonyv' },
-  '/demos/lapszabaszat/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-lapszabaszat' },
+  '/demos/adatgyujto/': { label: 'Vissza az ajánlathoz', href: '/mernoki/' },
+  '/demos/kezikonyv/': { label: 'Vissza az ajánlathoz', href: '/mernoki/' },
+  '/demos/lapszabaszat/': { label: 'Vissza az ajánlathoz', href: '/mernoki/' },
   '/demos/tudaslap/': { label: 'Ott Benjámin főoldala', href: '/' },
-  '/demos/termekoldal-ellenorzo/': { label: 'Vissza az ajánlathoz', href: '/megrendeles/#szolgaltatas-termekleiras' },
+  '/demos/termekoldal-ellenorzo/': { label: 'Vissza az ajánlathoz', href: '/weboldal/' },
 }

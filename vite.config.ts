@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build as viteBuild, createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
+import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
@@ -145,89 +145,6 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       beagyazott = null
       // Ha az indítás hibázott, azt a renderelés már jelentette; itt csak a zárás a dolgunk.
       await (await szerver?.catch(() => null))?.close()
-    },
-  }
-}
-
-/** Stamps the page's own module script (the entry the build or the dev server put in the head) with data-jel-modul on the home page and on a subpage with the live world: their head snippets react to a failure of that script only. */
-function jelModul(): Plugin {
-  return {
-    name: 'jel-modul',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html) {
-        // the home page (its "jel-var" wait) and a subpage with the live world (its "al-vilag-var" layout): each head script ends its wait when this script fails
-        if (!html.includes("classList.add('jel-var')") && !html.includes("classList.add('al-vilag-var')")) return html
-        let stamped = false
-        const ki = html.replace(/<script type="module"([^>]*) src="(?!\/@vite\/)([^"]+)"([^>]*)>/, (_m, a: string, src: string, b: string) => {
-          stamped = true
-          return `<script type="module"${a} src="${src}"${b} data-jel-modul>`
-        })
-        if (!stamped) throw new Error('jelModul: a page with a waiting head script has no module script to stamp')
-        return ki
-      },
-    },
-  }
-}
-
-/**
- * The adventure world (src/vilag/) is built here as ONE self-contained ES module of its own, `vilag/vilag-<hash>.js` in the output, from a build of its own that no page entry shares
- * anything with: no shared chunk, no new head tag, no script on any page, and nothing counted in the pages' `allJs` (the files are outside `assets/`; scripts/check-budgets.mjs measures them against
- * their own budget). The world home page's script (src/site/vilag-fooldal/vilag-fooldal.ts) links it by URL in JS (`virtual:vilag-url`), still with no tag and no shared chunk.
- * The module has no top-level side effect: fetching it into the HTTP cache creates nothing, and `keszit()` / `elokeszit()` are the two stages that start it.
- */
-let vilagFajl: string | null = null
-function vilag(kiegeszito: Plugin[]): Plugin {
-  let kimenet: { fileName: string; code: string } | null = null
-  return {
-    name: 'vilag-csomag',
-    apply: 'build',
-    async buildStart() {
-      const eredmeny = await viteBuild({
-        configFile: false,
-        root,
-        logLevel: 'warn',
-        plugins: kiegeszito,
-        define: { __ELES__: JSON.stringify(ELES) },
-        resolve: { alias: { '@': path.resolve(root, 'src') } },
-        build: {
-          write: false,
-          minify: true,
-          lib: { entry: path.resolve(root, 'src/vilag/index.ts'), formats: ['es'], fileName: () => 'vilag/vilag-[hash].js' },
-          rollupOptions: { output: { entryFileNames: 'vilag/vilag-[hash].js', codeSplitting: false } },
-        },
-      })
-      const kimenetek = (Array.isArray(eredmeny) ? eredmeny : [eredmeny]).flatMap((r) => ('output' in r ? r.output : []))
-      const fajlok = kimenetek.filter((o) => o.type === 'chunk')
-      if (kimenetek.length !== 1 || fajlok.length !== 1) throw new Error(`vilag: expected exactly one file, got ${kimenetek.map((o) => o.fileName).join(', ')}`)
-      kimenet = { fileName: fajlok[0].fileName, code: fajlok[0].code }
-      vilagFajl = kimenet.fileName
-    },
-    generateBundle() {
-      if (!kimenet) throw new Error('vilag: the world was not built')
-      this.emitFile({ type: 'asset', fileName: kimenet.fileName, source: kimenet.code })
-    },
-  }
-}
-
-function vilagUrl(): Plugin {
-  let command: 'build' | 'serve' | null = null
-  let base = '/'
-  return {
-    name: 'vilag-url',
-    configResolved(config) {
-      command = config.command
-      base = config.base
-    },
-    resolveId(id) {
-      if (id === 'virtual:vilag-url') return '\0virtual:vilag-url'
-    },
-    load(id) {
-      if (id !== '\0virtual:vilag-url') return
-      if (command === null) throw new Error('vilagUrl: virtual:vilag-url was loaded before configResolved ran')
-      if (command === 'serve') return 'export default "/src/vilag/index.ts"'
-      if (!vilagFajl) throw new Error('vilagUrl: virtual:vilag-url was loaded before vilag() built the world file')
-      return `export default ${JSON.stringify(base + vilagFajl)}`
     },
   }
 }
@@ -408,8 +325,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/',
     appType: 'mpa',
-    plugins: [...csere, react(), oldalak(csere), jelModul(), lapcsere(angol), pricePlaceholders(), kimenet(angol), vilag(csere), vilagUrl(), githubPagesPreview()],
-    worker: { plugins: () => [...csere, vilagUrl()] },
+    plugins: [...csere, react(), oldalak(csere), lapcsere(angol), pricePlaceholders(), kimenet(angol), githubPagesPreview()],
+    worker: { plugins: () => [...csere] },
     ...(angol ? { publicDir: false as const } : {}),
     define: { __ELES__: JSON.stringify(ELES) },
     resolve: {

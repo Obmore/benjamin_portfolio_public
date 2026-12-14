@@ -2,8 +2,8 @@ name: Verify portfolio
 
 # What runs where. The owner's GitHub account hit its Actions spending limit on 2026-11-14, so everything runs on Linux
 # (the Windows-only hero-scene job was removed with the scene on 2026-11-16).
-#   - Every push to a pull request: `verify` (npm run check), `e2e (chromium 1/2)` and `e2e (chromium 2/2)`, `e2e (vilag 1/5)` to `e2e (vilag 5/5)`
-#     (the world specs in five groups of files), `compatibility (firefox)` and `compatibility (webkit)` (one browser each), all on Linux.
+#   - Every push to a pull request: `verify` (npm run check), `e2e (chromium 1/2)` and `e2e (chromium 2/2)`, `e2e (vilag 1/1)`
+#     (the world project's specs, in groups of files: one group since the old world left on 2026-12-14), `compatibility (firefox)` and `compatibility (webkit)` (one browser each), all on Linux.
 #   - Why the split: on pull request #118 (run 43963807503) `compatibility` was cancelled at its 15-minute job limit (test step
 #     14 min 06 s) and the single chromium job passed in 14 min 09 s (test step 13 min 21 s). The owner decided on 2026-11-17 to split
 #     the compatibility job by browser and to shard chromium in two (about +3 billed minutes per run) instead of raising a timeout
@@ -93,7 +93,7 @@ jobs:
 
   # The world specs (the `vilag` project: software-rendered WebGL, the slowest tests), the same container and steps as `e2e-chromium`, in five groups of spec files.
   e2e-vilag:
-    name: e2e (vilag ${{ matrix.group }}/5)
+    name: e2e (vilag ${{ matrix.group }}/1)
     runs-on: ubuntu-latest
     # On e0471e9 `e2e (vilag 3/4)` was cancelled at 15 min 03 s with every test that had run passing. The cause is one serial group, "the chapter games
     # on one world load" in e2e/vilag-jatek.spec.ts: 18 tests on one shared world, about 50-60 s each in CI, so about 18 minutes on one worker.
@@ -120,7 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2, 3, 4, 5]
+        group: [1]
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --user 1001

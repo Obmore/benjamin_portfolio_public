@@ -1,7 +1,23 @@
 import { expect, test } from '@playwright/test'
-import { SIMA_GOMB, SIMA_NEZET_NEV, kapcsolatAlbol, vilagKerelmek } from './support/vilag-fooldal'
+import type { Page } from '@playwright/test'
 
-// Stage 6: slow-connection behaviour of the home page and (once it lands) of the world home page, incl. the 2G world-download item deferred from stage 1.
+/** Every request for a world file (none until the new world lands: the page must never fetch one on a slow line). */
+function vilagKerelmek(page: Page): string[] {
+  const lista: string[] = []
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/vilag/')) lista.push(r.url())
+  })
+  return lista
+}
+
+/** The Network Information API as a slow or data-saving line reports it. */
+async function kapcsolatAlbol(page: Page, k: { saveData: boolean; effectiveType: string }): Promise<void> {
+  await page.addInitScript((k) => {
+    Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ saveData: k.saveData, effectiveType: k.effectiveType, addEventListener() {}, removeEventListener() {} }) })
+  }, k)
+}
+
+// Stage 6: slow-connection behaviour of the home page (the workbench; the new world adds its own cases when it lands).
 // The numbers here are PROVISIONAL guards, loose on purpose (a shared CI runner is noisy); the real throttled-phone look is step 4 of docs/hardening-kezi-lista.md.
 test.describe.configure({ timeout: 120_000 })
 
@@ -38,60 +54,3 @@ for (const kapcsolat of [
     expect(vilag).toEqual([])
   })
 }
-
-test.describe('world home page', () => {
-  // Stage 6 decision: on 2G and slow-2g the plain page IS the experience (src/vilag/kapu.ts LASSU_KAPCSOLAT): no world, no start control, nothing of the world fetched.
-  // The CI hook is set, so the gate would otherwise admit the software renderer: the connection alone keeps the world out. One page load per connection type. (The former test 4, "on 2G the visitor can still ask for the world", went with this decision.)
-  for (const effectiveType of ['2g', 'slow-2g']) {
-    test(`3. on ${effectiveType} the home page is the plain page: no world mode, no start control, nothing of the world fetched`, async ({ page }) => {
-      await page.addInitScript(() => {
-        ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true }
-      })
-      await kapcsolatAlbol(page, { saveData: false, effectiveType })
-      const vilag = vilagKerelmek(page)
-      await page.goto('/')
-      await expect(page.locator('h1').first()).toBeVisible()
-      await page.waitForTimeout(2000)
-      expect(vilag, 'the world must not download itself on 2G').toEqual([])
-      expect(await page.evaluate(() => [...document.documentElement.classList].filter((c) => c.startsWith('vilag-')))).toEqual([])
-    })
-  }
-
-  test('5. a world file that fails to load leaves the plain page usable, without an uncaught error', async ({ page }) => {
-    await page.addInitScript(() => {
-      ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true }
-    })
-    const hibak: string[] = []
-    page.on('pageerror', (e) => hibak.push(e.message))
-    await page.route('**/vilag/**', (route) => route.abort('failed'))
-    await page.goto('/')
-    await page.waitForTimeout(2000)
-    await expect(page.locator('h1').first()).toBeVisible()
-    expect(hibak).toEqual([])
-    // The fallback stays reachable: the plain-page control exists or the page is already plain.
-    const sima = page.locator(SIMA_GOMB).or(page.getByRole('link', { name: SIMA_NEZET_NEV })).or(page.getByRole('button', { name: SIMA_NEZET_NEV }))
-    expect((await sima.count()) > 0 || (await page.locator('main').count()) > 0).toBe(true)
-  })
-
-  // Deferred from stage 1 (PR #14), built in stage 6: a world download that stalls ends in the plain page (src/site/vilag-fooldal/hatarido.ts, 20 s by default).
-  // The CI hook shortens the deadline to 3 s so the shard does not wait the full 20 s; scripts/vilag-kemenyites.test.mjs holds the default under the 45 s this test allows.
-  test('6. a world download that stalls forever ends in the plain page within 45 s', async ({ page }) => {
-    test.setTimeout(90_000)
-    await page.addInitScript(() => {
-      ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, letoltesHatarido: 3000 }
-      ;(window as unknown as { __sima: boolean }).__sima = false
-      window.addEventListener('vilagfooldal:sima', () => {
-        ;(window as unknown as { __sima: boolean }).__sima = true
-      })
-    })
-    // A request that is accepted and then never answered: the connection neither fails nor finishes.
-    await page.route('**/vilag/**', () => new Promise<void>(() => {}))
-    const hibak: string[] = []
-    page.on('pageerror', (e) => hibak.push(e.message))
-    await page.goto('/')
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __sima: boolean }).__sima), { timeout: 45_000, message: 'the page must go plain by itself' }).toBe(true)
-    await expect(page.locator('h1').first()).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.classList.contains('vilag-fooldal')), 'the world layout is gone').toBe(false)
-    expect(hibak).toEqual([])
-  })
-})

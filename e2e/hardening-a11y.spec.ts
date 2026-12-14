@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { ALL_PATHS } from './pages'
-import { SIMA_GOMB, SIMA_NEZET_NEV, vilagKerelmek } from './support/vilag-fooldal'
 
 // Stage 6: the full accessibility pass that a machine can do. What it cannot do (a real screen reader, a real phone, real GPU) is in docs/hardening-kezi-lista.md.
 test.describe.configure({ timeout: 120_000 })
@@ -39,8 +38,7 @@ test.describe('reflow and zoom', () => {
   }
 })
 
-test('reduced motion: nothing keeps animating on the home page and the world is not fetched', async ({ page }) => {
-  const vilag = vilagKerelmek(page)
+test('reduced motion: nothing keeps animating on the home page', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.waitForTimeout(1500)
@@ -48,7 +46,6 @@ test('reduced motion: nothing keeps animating on the home page and the world is 
     document.getAnimations().filter((a) => a.playState === 'running' && (a.effect?.getComputedTiming().iterations ?? 1) === Infinity).map((a) => (a.effect as KeyframeEffect | null)?.target?.tagName ?? '?'),
   )
   expect(futo, 'infinite running animations under prefers-reduced-motion').toEqual([])
-  expect(vilag).toEqual([])
 })
 
 test('keyboard: the first Tab stop is a skip link or the main navigation, and Tab never leaves the document', async ({ page }) => {
@@ -62,45 +59,29 @@ test('keyboard: the first Tab stop is a skip link or the main navigation, and Ta
   }
 })
 
-test.describe('world home page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true }
-    })
-  })
-
-  test('canvases are hidden from assistive technology or carry a name, and the page has exactly one main landmark and one h1', async ({ page }) => {
-    await page.goto('/')
-    const rossz = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('canvas'))
-        .filter((c) => c.getAttribute('aria-hidden') !== 'true' && !c.closest('[aria-hidden="true"]') && !c.getAttribute('aria-label') && !c.getAttribute('aria-labelledby'))
-        .map((c) => c.outerHTML.slice(0, 80)),
-    )
-    expect(rossz).toEqual([])
-    await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page.locator('main, [role="main"]')).toHaveCount(1)
-  })
-
-  test('axe passes with the world running (software renderer, reduced motion off)', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/')
-    await page.waitForTimeout(3000)
-    const result = await new AxeBuilder({ page }).withTags(CIMKEK).analyze()
-    expect(result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
-  })
-
-  test('the plain-page control is reachable by keyboard and works, with no keyboard trap', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.goto('/')
-    const sima = page.locator(SIMA_GOMB).or(page.getByRole('link', { name: SIMA_NEZET_NEV })).or(page.getByRole('button', { name: SIMA_NEZET_NEV })).first()
-    await expect(sima).toBeAttached()
-    let elerve = false
-    for (let i = 0; i < 80 && !elerve; i++) {
-      await page.keyboard.press('Tab')
-      elerve = await sima.evaluate((el) => el === document.activeElement)
+test.describe('the workbench home page', () => {
+  test('every page has exactly one main landmark and one h1', async ({ page }) => {
+    for (const utvonal of ALL_PATHS) {
+      await page.goto(utvonal)
+      await expect(page.locator('h1'), utvonal).toHaveCount(1)
+      await expect(page.locator('main, [role="main"]'), utvonal).toHaveCount(1)
     }
-    expect(elerve, 'the plain-page control is not reached within 80 Tab presses (trap or missing)').toBe(true)
+  })
+
+  test('the pause control of the moving signal (WCAG 2.2.2) is reachable by keyboard and stops the motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    const szunet = page.locator('[data-szunet]')
+    await expect(szunet).toBeVisible()
+    let elerve = false
+    for (let i = 0; i < 40 && !elerve; i++) {
+      await page.keyboard.press('Tab')
+      elerve = await szunet.evaluate((el) => el === document.activeElement)
+    }
+    expect(elerve, 'the pause control is not reached within 40 Tab presses').toBe(true)
     await page.keyboard.press('Enter')
-    await expect(page.locator('h1').first()).toBeVisible()
+    await expect(szunet).toHaveAttribute('aria-pressed', 'true')
+    const fut = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
+    expect(fut, 'running animations after the pause').toBe(0)
   })
 })
