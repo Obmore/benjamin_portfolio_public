@@ -1,9 +1,9 @@
 // The sections of a docked label as an accordion (owner pick 2026-12-07, concept B "Jelölők a világban", step 2 and after): in the world's docked column (cimkek-lap.ts, `data-cimke-dokk`) one section is
 // open at a time and the others stand as their headings, so the column stays short and the world keeps the screen. The markup is the page's own (src/site/fooldal/*Megallo.tsx). This module makes each section's
 // heading a button (`aria-expanded`) and sets `data-zarva` on the sections that are shut, which the stylesheet hides. It is built with the label layer on a pointer-and-hover screen only. The Bemutatók rows
-// already carry `data-zarva` in the markup (the Gépadatok row open, the others shut, the try link still shown), and the Munkák stop's second area does too (the first area open, the other shut, its name and
-// work links still shown), so the plain page, the poster and the touch layout show that without this module; the other stops' sections are open in the markup and stay open there. Destroying the accordion puts
-// every section back to the state the markup had. Pointing at a shut section's heading still points at its works in the world (jelolok-lap.ts reads the whole block), and a marker of a shut section's part lights its heading.
+// already carry `data-zarva` in the markup (the Gépadatok row open, the others shut, the try link still shown), so the plain page, the poster and the touch layout show that without this module; the other stops'
+// sections are open in the markup and stay open there. Destroying the accordion puts every section back to the state the markup had. Pointing at a shut section's heading still points at its works in the world
+// (jelolok-lap.ts reads the whole block), and a marker of a shut section's part lights its heading.
 /** A stop with sections: its blocks in the label, the heading of each (a direct child of the block) and the block open at first. */
 interface Harmonika {
   megallo: string
@@ -18,7 +18,7 @@ interface Harmonika {
 }
 
 const HARMONIKAK: readonly Harmonika[] = [
-  // Bizonyíték: the two areas; the first is open (and already open in the markup)
+  // Bizonyíték: the two areas; the first is open
   { megallo: 'bizonyitek', blokk: '.vf-terulet', fejlec: '.vf-terulet-cim', nyitott: 0 },
   // Menetrend (the Bizalom stop's id): who it is for and who it is not for, the first open; the steps and the exit are the world's markers (the block is not an accordion section: it has no `data-szakasz`)
   { megallo: 'bizalom', blokk: '[data-szakasz]', fejlec: '.vf-cimke-szo', nyitott: 0 },
