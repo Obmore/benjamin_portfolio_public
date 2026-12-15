@@ -12,6 +12,7 @@ interface VilagAblak {
     szint: () => 0 | 1 | 2 | 3
     szintMeres: (ms: number) => void
     keretek: () => number
+    ekranFeny: (r: Resz) => number
   }
 }
 
@@ -68,6 +69,18 @@ test('the flight narrows the camera on the part: the chosen part stays lit, the 
   expect(await page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())).toBe('weboldal')
   // the balloons of the drawing go out (the class that the stylesheet fades in 200 ms), and the scene is the only thing on the stage
   await expect(page.locator('.jelenet3d')).toHaveClass(/\brepul\b/)
+})
+
+test('in a flight the other objects\' screens fall dark with their particles, the chosen one stays; a cancel brings them back', async ({ page }) => {
+  await indit(page, { tartas: 30_000 })
+  const feny = (r: Resz) => page.evaluate((x) => (window as VilagAblak).__vilag!.ekranFeny(x), r)
+  expect(await feny('mernoki')).toBe(1)
+  await kattint(page, 'weboldal')
+  await expect.poll(() => feny('mernoki'), { timeout: 20_000 }).toBeLessThan(0.3)
+  expect(await feny('egyedi')).toBeLessThan(0.3)
+  expect(await feny('weboldal')).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => feny('mernoki'), { timeout: 20_000 }).toBeGreaterThan(0.95)
 })
 
 test('Esc cancels a flight: the camera comes home and the page stays', async ({ page }) => {

@@ -107,6 +107,8 @@ export interface Vilag {
   kiemelt: () => Resz | ''
   /** Frames drawn so far (frames are drawn on demand, so a still scene stops counting). */
   keretek: () => number
+  /** The brightness factor 0..1 of a part's screen picture (1 at rest; in a flight the other parts' screens fall dark with their particles). */
+  ekranFeny: (resz: Resz) => number
   /** The camera flies to a part (700 ms, DESIGN.md section 4); the page navigates by its own timer, not by this one. */
   repul: (resz: Resz) => void
   /** Cancel a flight (Esc, a second click, bfcache): the camera comes home. `azonnal` cuts without a move. */
@@ -538,6 +540,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       k.opacity = Math.min(1, 0.8 * arany)
       k.linewidth = r === kiemelt ? 1.4 : 1.0
     }
+    // in a flight the other objects' screens fall dark with their particles (a screen is a picture, so it is dimmed by its colour factor, not by an opacity)
+    for (const k of kepernyok) {
+      const r: Resz = k.name.startsWith('l_') ? 'weboldal' : k.name.startsWith('m_') ? 'mernoki' : 'egyedi'
+      ;(k.material as MeshBasicMaterial).color.setScalar(repulesAllapot ? Math.min(1, mostani[r] / FENY.alap) : 1)
+    }
   }
   function jelol(resz: Resz | '') {
     if (repulesAllapot) return
@@ -758,6 +765,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     },
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
     keretek: () => rajzolt,
+    ekranFeny: (resz) => {
+      const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : resz === 'mernoki' ? 'm_' : 'o_'))
+      return k ? (k.material as MeshBasicMaterial).color.r : 1
+    },
     kiemelt: () => kiemelt,
     repul,
     visszaall,
