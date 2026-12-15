@@ -74,6 +74,8 @@ interface Proba {
   szoftveres?: boolean
   /** Switch the tier meter's own frame times off: the test feeds fake ones (`__vilag.szintMeres(ms)`). */
   keziMero?: boolean
+  /** The flight's navigation timer in ms (default 600): a test on a slow runner holds the page long enough to look at the flight. */
+  repulesMs?: number
 }
 
 function kapu(): boolean {
@@ -157,7 +159,7 @@ async function vilagIndit() {
   // ---- the camera flight (DESIGN.md section 4): a plain click on a row or an object flies the camera to the part, and the page navigates by its own timer at 600 ms (not by a
   // frame: a hidden tab or a slow machine still arrives). Plain links, with no flight: Enter or any keyboard activation (detail 0), Ctrl/Cmd/Shift/Alt or a middle click, reduced
   // motion, the pause key, and every tier from the still (2) up. Esc or a second click cancels; a return by the back button (bfcache) resets the scene.
-  const NAVIGACIO_MS = 600
+  const NAVIGACIO_MS = (window as Window & { __vilagProba?: Proba }).__vilagProba?.repulesMs ?? 600
   let ido: ReturnType<typeof setTimeout> | undefined
   let indult = 0
   const megszakit = () => {

@@ -17,10 +17,11 @@ interface VilagAblak {
 
 test.describe.configure({ timeout: 90_000 })
 
-async function indit(page: Page, opt: { reduced?: boolean } = {}): Promise<void> {
-  await page.addInitScript(() => {
-    ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true }
-  })
+/** `tartas`: the flight's navigation timer in ms; a test that looks at the flight itself holds the page for long (a slow runner would race the 600 ms), the timing test keeps the real 600. */
+async function indit(page: Page, opt: { reduced?: boolean; tartas?: number } = {}): Promise<void> {
+  await page.addInitScript((tartas) => {
+    ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true, ...(tartas ? { repulesMs: tartas } : {}) }
+  }, opt.tartas)
   await page.emulateMedia({ reducedMotion: opt.reduced ? 'reduce' : 'no-preference' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -42,20 +43,23 @@ const szint = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag
 
 test('a plain click on a row flies the camera and the page opens at about 600 ms, not before', async ({ page }) => {
   await indit(page)
-  const t0 = Date.now()
-  await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
-  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('mernoki')
-  // 300 ms in, the flight is under way and the page has not left
-  await page.waitForTimeout(150)
-  expect(page.url()).toMatch(/\/$/)
-  await page.waitForURL('**/mernoki/', { timeout: 5000 })
-  const ms = Date.now() - t0
-  // the timer is 600 ms; the click, the load and the CI's slowness come on top, so only a lower bound is exact
+  // the whole measurement happens inside the page (a slow runner makes Playwright's own round trips longer than the timer): the click, the state 100 ms later, and the moment the page is left
+  const kozben = await page.locator('a[data-resz="mernoki"]').evaluate(async (el) => {
+    const t0 = performance.now()
+    addEventListener('beforeunload', () => (window.name = `ms:${Math.round(performance.now() - t0)}`))
+    el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+    await new Promise((r) => setTimeout(r, 100))
+    return { resz: (window as unknown as VilagAblak).__vilag?.repules()?.resz ?? null, url: location.pathname }
+  })
+  expect(kozben).toEqual({ resz: 'mernoki', url: '/' })
+  await page.waitForURL('**/mernoki/', { timeout: 10_000 })
+  const ms = Number((await page.evaluate(() => window.name)).replace('ms:', ''))
+  // the timer is 600 ms, so the page is left no earlier than that; later only when the runner is busy
   expect(ms).toBeGreaterThanOrEqual(550)
 })
 
 test('the flight narrows the camera on the part: the chosen part stays lit, the others fall dark', async ({ page }) => {
-  await indit(page)
+  await indit(page, { tartas: 8000 })
   await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
   await expect.poll(() => repules(page).then((r) => (r ? r.fok : -1)), { timeout: 2000 }).toBeGreaterThan(0.1)
   expect(await page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())).toBe('weboldal')
@@ -64,7 +68,7 @@ test('the flight narrows the camera on the part: the chosen part stays lit, the 
 })
 
 test('Esc cancels a flight: the camera comes home and the page stays', async ({ page }) => {
-  await indit(page)
+  await indit(page, { tartas: 8000 })
   await page.locator('a[data-resz="egyedi"]').click({ noWaitAfter: true })
   await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('egyedi')
   await page.keyboard.press('Escape')
@@ -141,7 +145,7 @@ test('the navigation is a timer of its own: it happens although no frame is draw
 })
 
 test('a return from the back-forward cache resets the scene', async ({ page }) => {
-  await indit(page)
+  await indit(page, { tartas: 8000 })
   await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
   await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('mernoki')
   // stop the navigation, then deliver what a bfcache restore delivers

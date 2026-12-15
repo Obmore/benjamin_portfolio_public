@@ -78,10 +78,9 @@ test.describe('the live background', () => {
     await betolt(page, '/aszf/')
     for (const y of [700, 2100, 4200]) {
       await page.evaluate((v) => window.scrollTo(0, v), y)
-      await page.waitForTimeout(300)
-      const nyom = await szovegAlatt(page)
-      expect(nyom.doboz).toBeGreaterThan(10)
-      expect(nyom.max, `scrolled to ${y}`).toBe(0)
+      // the mask is redrawn on the next frame after a scroll; a slow runner may need several, so the light must settle to nothing under the text within 5 s
+      await expect.poll(async () => (await szovegAlatt(page)).max, { message: `scrolled to ${y}`, timeout: 5000 }).toBe(0)
+      expect((await szovegAlatt(page)).doboz).toBeGreaterThan(10)
     }
   })
 
