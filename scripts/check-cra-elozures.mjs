@@ -110,7 +110,8 @@ else {
 
 // the wording
 for (const h of szoveghibak(latszoSzoveg(html))) hibaz(oldal.utvonal, h)
-must(!/\balt="[^"]*"/.test(html.slice(html.indexOf('<main'), html.indexOf('</main>'))), 'the page body carries no picture')
+// the page carries no content picture; the one decoration beside the title (the Mérnöki close-up still, alt="") is the approved layout of 2026-12-15
+must(!/\balt="[^"]+"/.test(html.slice(html.indexOf('<main'), html.indexOf('</main>'))), 'the page body carries no content picture (only the decorative still with alt="")')
 
 // the sample is marked as invented, and the page says what it is not
 const szoveg = latszoSzoveg(html)

@@ -29,7 +29,7 @@ async function indit(page: Page, opt: { reduced?: boolean } = {}): Promise<void>
 /** Marks a flight in `window.name`, which survives a same-origin navigation: after a plain link the new page reads an empty name. */
 const figyel = (page: Page) =>
   page.evaluate(() => {
-    const v = (window as VilagAblak & { __vilag: { repul: (r: string) => void } }).__vilag
+    const v = (window as unknown as { __vilag: { repul: (r: string) => void } }).__vilag
     const eredeti = v.repul
     window.name = ''
     v.repul = (r) => {

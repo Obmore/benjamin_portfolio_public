@@ -178,7 +178,7 @@ function indit(lap: HTMLElement) {
     const sx = window.scrollX
     const sy = window.scrollY
     kodG!.clearRect(0, 0, W, H)
-    kodG!.fillStyle = '#000'
+    kodG!.fillStyle = '#0c0a08'
     kodG!.globalAlpha = 1 - KEP_FENY
     for (const k of kepek) {
       const x = k.x - sx
