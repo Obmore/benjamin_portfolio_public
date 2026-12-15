@@ -31,10 +31,11 @@ function szovegAlatt(page: Page): Promise<{ doboz: number; max: number }> {
       tartomany.selectNodeContents(n)
       for (const r of tartomany.getClientRects()) {
         if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= document.documentElement.clientWidth) continue // off screen (the skip link waits above the page)
+        // the part of the box that is on screen (a line cut by the top edge must not pull the margin below it into the sample)
         const x = Math.max(0, Math.floor(r.left * k))
         const y = Math.max(0, Math.floor(r.top * k))
-        const w = Math.min(c.width - x, Math.ceil(r.width * k))
-        const h = Math.min(c.height - y, Math.ceil(r.height * k))
+        const w = Math.min(c.width, Math.ceil(r.right * k)) - x
+        const h = Math.min(c.height, Math.ceil(r.bottom * k)) - y
         if (w <= 0 || h <= 0) continue
         doboz++
         const d = g.getImageData(x, y, w, h).data
