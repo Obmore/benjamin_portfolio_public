@@ -527,8 +527,10 @@ export function Kapcsolat() {
             <p className="kapcs-email">
               <span className="aj-cimke">{R.emailCim}</span>
               <a href={levelCim({ targy: K.targy })} data-esemeny="email" data-hatter-cel="">
-                {VALLALKOZO.email.split('@')[0]}@<wbr />
-                {VALLALKOZO.email.split('@')[1]}
+                <span>
+                  {VALLALKOZO.email.split('@')[0]}@<wbr />
+                  {VALLALKOZO.email.split('@')[1]}
+                </span>
               </a>
             </p>
             <p>
