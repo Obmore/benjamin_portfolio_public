@@ -13,7 +13,7 @@ export const GEPKONYV: Szegmens = {
   hos: {
     kinek: 'For machine manufacturers',
     cim: 'Which PDF is the valid one? The QR code on the machine shows you.',
-    gomb: { felirat: 'I would like the manual of the first machine' },
+    gomb: { felirat: 'Request the first manual' },
     garancia: 'First part: the first chapter of the machine’s manual.',
   },
   demo: {

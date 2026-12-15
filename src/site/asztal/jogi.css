@@ -1,58 +1,61 @@
-/* The legal pages (/impresszum/, /aszf/, /adatkezeles/, /en/imprint/) and 404 on the new site's base (muhely.css, DESIGN.md): the shared header and footer, the page title, prose at
-   about 66 characters, the provider's fact rows (sans labels, as on the drawing sheet). One dark brand on screen; printed, a contract is black on white. */
+/* The legal pages (/impresszum/, /aszf/, /adatkezeles/, /en/imprint/) and 404 on the new site's base (muhely.css, the Rajzlap design system; DESIGN.md): the shared header and
+   footer, the page title (cim-1, 48 px like every sheet), prose at about 66 characters (torzs-l), the provider's fact rows (sans labels). One palette on screen; printed, a
+   contract is black on white. Sizes and line widths only from the tokens (src/site/rendszer.css). */
 
 @import "./muhely.css";
 
 .jogi > main { max-width: 1240px; margin: 0 auto; padding: 0 var(--szel) 72px; }
-.jogi .mono { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: .9em; }
+.jogi .mono { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); }
 .jogi .nb { white-space: nowrap; }
+/* the e-mail address has no margin at 280 px (1 px over when the text renders a little wider): below 360 px it may break rather than push the page sideways (WCAG 1.4.10) */
+@media (max-width: 359.98px) { .jogi .nb { white-space: normal; overflow-wrap: anywhere; } }
 
 /* the page title and its date line */
-.ph { padding: 36px 0 0; }
-.ph-h1 { font-size: clamp(32px, 4.4vw, 56px); line-height: 1.06; margin: 0; max-width: 20ch; }
-.ph-datum { margin-top: 16px; font-size: 15px; line-height: 1.5; color: var(--tinta-halk); }
+.ph { padding: var(--ter-8) 0 0; }
+.ph-h1 { margin: 0; max-width: 20ch; }
+.ph-datum { margin-top: var(--ter-4); font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .ph-datum .mono { color: var(--tinta); }
 
-/* the prose: at most 680 px, the headings as the site's titles */
-.pr { padding-top: 40px; }
-.pr-szoveg { max-width: 680px; min-width: 0; overflow-wrap: break-word; hyphens: manual; font-size: 17px; line-height: 1.65; }
-.pr-szoveg p, .pr-szoveg ul, .pr-szoveg ol, .pr-szoveg dl { margin: 0 0 16px; }
+/* the prose: at most 680 px (about 68 characters), torzs-l on every screen, the headings as the site's titles */
+.pr { padding-top: var(--ter-12); }
+.pr-szoveg { max-width: 680px; min-width: 0; overflow-wrap: break-word; hyphens: manual; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+.pr-szoveg p, .pr-szoveg ul, .pr-szoveg ol, .pr-szoveg dl { margin: 0 0 var(--ter-4); }
 .pr-szoveg strong { font-weight: 650; }
-.pr-szoveg h2 { margin: 44px 0 12px; font-stretch: 112%; font-weight: 700; font-size: 23px; line-height: 1.25; text-wrap: balance; scroll-margin-top: 24px; }
+.pr-szoveg h2 { margin: var(--ter-12) 0 var(--ter-3); font-stretch: 110%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); text-wrap: balance; scroll-margin-top: 24px; }
 .pr-szoveg > h2:first-child { margin-top: 0; }
-.pr-szoveg h3 { margin: 28px 0 8px; font-size: 18px; font-weight: 700; }
-.pr-szoveg a { color: var(--tinta); text-decoration-color: var(--jel); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.pr-szoveg a:hover { text-decoration-color: var(--tinta); }
+.pr-szoveg h3 { margin: var(--ter-7) 0 var(--ter-2); font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); font-weight: 700; }
+.pr-szoveg a { color: var(--tinta); text-decoration-color: var(--jel); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 3px; }
+.pr-szoveg a:hover { text-decoration-thickness: var(--vonal-vastag); }
 .pr-szoveg ul:not(.pr-linkek) { list-style: none; padding-left: 22px; }
 .pr-szoveg ul:not(.pr-linkek) > li { position: relative; }
 .pr-szoveg ul:not(.pr-linkek) > li::before { content: "–"; position: absolute; left: -22px; color: var(--tinta-halk); }
 .pr-szoveg ol { padding-left: 24px; list-style: decimal; }
 .pr-szoveg ol[type="a"] { list-style: lower-alpha; }
 .pr-szoveg ol > li::marker { color: var(--tinta-halk); font-variant-numeric: tabular-nums; }
-.pr-szoveg li + li { margin-top: 8px; }
+.pr-szoveg li + li { margin-top: var(--ter-2); }
 .pr-linkek { list-style: none; padding: 0; }
 .pr-szoveg .pr-linkek li + li { margin-top: 0; }
 .pr-linkek a { display: inline-flex; align-items: center; min-height: 44px; }
 .pr-szoveg .links a { display: inline-block; max-width: 100%; }
 
 /* the provider's fact rows, parted by hairlines; the mail address never breaks */
-.tenyek > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; align-items: baseline; padding: 12px 0; }
-.tenyek > div + div { border-top: 1px solid var(--oldal); }
-.tenyek dt { font-size: 14px; font-weight: 600; color: var(--tinta-halk); }
+.tenyek > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: var(--ter-6); align-items: baseline; padding: var(--ter-3) 0; }
+.tenyek > div + div { border-top: var(--vonal-vekony) solid var(--oldal); }
+.tenyek dt { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); font-weight: 600; color: var(--tinta-halk); }
 .tenyek dd { margin: 0; min-width: 0; }
 
 /* 404: the fault lamp and its label over the title */
-.hiba { padding: 44px 0 24px; }
-.hiba-sor { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-.hiba-lampa { width: 10px; height: 10px; border-radius: 50%; background: var(--jel); }
-.hiba-jel { font-size: 15px; color: var(--tinta-halk); }
-.hiba-en { margin-top: 14px; color: var(--tinta-halk); }
-.hiba-vissza { margin-top: 26px; }
-.hiba-vissza a { color: var(--tinta); text-decoration-color: var(--jel); text-underline-offset: 4px; }
+.hiba { padding: var(--ter-12) 0 var(--ter-6); }
+.hiba-sor { display: flex; align-items: center; gap: var(--ter-3); margin-bottom: var(--ter-4); }
+.hiba-lampa { width: 10px; height: 10px; border-radius: var(--kor); background: var(--jel); }
+.hiba-jel { font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
+.hiba-en { margin-top: var(--ter-4); color: var(--tinta-halk); }
+.hiba-vissza { margin-top: var(--ter-6); }
+.hiba-vissza a { display: inline-flex; align-items: center; min-height: 24px; color: var(--tinta); text-decoration-color: var(--jel); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 4px; }
 
 @media (max-width: 726px) {
-  .pr-szoveg { hyphens: auto; font-size: 16px; }
-  .pr-szoveg h2 { margin-top: 32px; font-size: 20px; }
+  .pr-szoveg { hyphens: auto; }
+  .pr-szoveg h2 { margin-top: var(--ter-8); font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
   .tenyek > div { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
 }
 

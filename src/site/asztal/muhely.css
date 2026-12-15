@@ -1,11 +1,12 @@
-/* The shared base of the site as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the one dark brand's tokens
-   (src/site/fooldal/jel-tokens.css: the Aranypor night, the engineering cyan --cian and the drawing pens --rajz-cimke, --rajz-sraff, --cian-tinta), the type, the sheet's frame,
-   the header, the cable-marker tag, the title block (the footer) and the drawing's strokes. The home page (asztal.css), the part pages (resz.css) and the legal pages (jogi.css)
-   import it. No glow, no pill radii, no uppercase eyebrows, no coloured dots: lines, labels and tags as on a drawing. */
+/* The shared base of the site as a technical drawing sheet (the Rajzlap design system, owner-approved plan of 2026-12-15; DESIGN.md): the one palette
+   (src/site/fooldal/jel-tokens.css), the scales of type, line, spacing and time (src/site/rendszer.css), the sheet's frame, the header, the cable-marker tag, the one link
+   pattern, the title block (the footer) and the drawing's strokes. The home page (asztal.css), the part pages (resz.css) and the legal pages (jogi.css) import it.
+   No glow, no pill radii, no uppercase eyebrows, no coloured dots: lines, labels and tags as on a drawing. Sizes and line widths only from the tokens (scripts/check-skala.mjs). */
 
 @import "../fonts.css";
 @import "../lapcsere.css";
 @import "../fooldal/jel-tokens.css";
+@import "../rendszer.css";
 
 @font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin.woff2") format("woff2"); }
 @font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0150-0151, U+0170-0171; }
@@ -14,13 +15,13 @@
 html { -webkit-text-size-adjust: 100%; background: var(--papir); color-scheme: dark; }
 /* In-page anchors scroll smoothly once the page has loaded (asztal/jogi.ts sets data-sima on <html> after the load): the jump to a shared link at load stays instant. */
 @media (prefers-reduced-motion: no-preference) { html[data-sima] { scroll-behavior: smooth; } }
-body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
+body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-size: var(--torzs-meret); line-height: var(--torzs-sor); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
 h1, p, ul { margin: 0; }
 ul[role="list"] { list-style: none; padding: 0; }
 a { color: inherit; }
 main:focus { outline: none; }
-:focus-visible { outline: 2px solid var(--jel); outline-offset: 3px; border-radius: 2px; }
-.ugras { position: absolute; top: -120px; left: 12px; z-index: 50; padding: 10px 14px; background: var(--lap); color: var(--tinta); font-weight: 600; }
+:focus-visible { outline: var(--vonal-fokusz) dashed var(--jel); outline-offset: 3px; border-radius: var(--sarok); }
+.ugras { position: absolute; top: -120px; left: 12px; z-index: 50; padding: var(--ter-3) var(--ter-4); background: var(--lap); color: var(--tinta); font-weight: 600; }
 .ugras:focus { top: 8px; }
 
 /* The page: a column with the footer at the bottom; --szel is the content's side margin (from 1100 px it clears the sheet's frame, 12 px inside the edge). */
@@ -30,39 +31,42 @@ main:focus { outline: none; }
 @media (min-width: 600px) { .muhely { --szel: clamp(24px, 3.4vw, 48px); } }
 @media (min-width: 1100px) { .muhely { --szel: calc(12px + clamp(24px, 3.4vw, 48px)); } }
 
-/* The small mono face: codes, numbers, zone labels, table heads, readings. */
-.mono, .mf-szam, .cimke code, .nyelv, .ballon, .ml-cimke, .szunet code { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; }
+/* The small mono face: codes, numbers, zone labels, readings (only on the drawing's furniture: never a table head or a price note, DESIGN.md). */
+.mono, .mf-szam, .cimke code, .nyelv, .ballon, .ml-cimke, .szunet code { font-family: var(--font-mono); font-weight: 500; }
+/* the type styles as classes, for markup that names its style */
+.mono-kod { font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; }
 
 /* ---------- the sheet's frame (desktop): a hairline 12 px inside the edge, zone numbers 1–8 above it, letters A–D beside it; decoration only ---------- */
 .lapkeret { display: none; }
 @media (min-width: 1100px) {
-  .lapkeret { display: block; position: absolute; inset: 12px; z-index: 1; border: 1px solid var(--oldal); pointer-events: none; }
+  .lapkeret { display: block; position: absolute; inset: 12px; z-index: 1; border: var(--vonal-vekony) solid var(--oldal); pointer-events: none; }
   .lapkeret-f { position: absolute; left: 0; right: 0; top: -12px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .lapkeret-b { position: absolute; top: 0; bottom: 0; left: -12px; width: 12px; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); }
-  .lapkeret span { position: relative; font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 9px; line-height: 12px; color: var(--rajz-cimke); text-align: center; }
+  .lapkeret span { position: relative; font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: 12px; color: var(--rajz-cimke); text-align: center; }
   .lapkeret-b span { display: flex; align-items: center; justify-content: center; }
   /* the tick marks between the zones, inside the frame */
-  .lapkeret-f span + span::before { content: ""; position: absolute; left: 0; top: 12px; width: 1px; height: 8px; background: var(--oldal); }
-  .lapkeret-b span + span::before { content: ""; position: absolute; left: 12px; top: 0; width: 8px; height: 1px; background: var(--oldal); }
+  .lapkeret-f span + span::before { content: ""; position: absolute; left: 0; top: 12px; width: var(--vonal-vekony); height: 8px; background: var(--oldal); }
+  .lapkeret-b span + span::before { content: ""; position: absolute; left: 12px; top: 0; width: 8px; height: var(--vonal-vekony); background: var(--oldal); }
 }
 
-/* ---------- the header (DESIGN.md, section 2): mark and name, three parts in sentence case with their numbers, the Kapcsolat tag (K-00), HU · EN ---------- */
-.mf { position: relative; z-index: 5; display: flex; align-items: center; gap: clamp(16px, 2vw, 30px); height: 84px; padding: 0 clamp(24px, 3.4vw, 48px); border-bottom: 1px solid var(--oldal); }
-@media (min-width: 1100px) { .mf { margin: 0 12px; } }
-.mf-marka { display: flex; align-items: center; gap: 12px; margin-right: auto; text-decoration: none; }
-.mf-marka b { font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+/* ---------- the header (Fejlec): mark and name, three parts in sentence case with their numbers, the Kapcsolat tag (K-00), HU · EN ---------- */
+.mf { position: relative; z-index: 5; display: flex; align-items: center; gap: var(--ter-7); height: 84px; padding: 0 var(--szel); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+@media (min-width: 1100px) { .mf { margin: 0 12px; padding: 0 calc(var(--szel) - 12px); } }
+.mf-marka { display: flex; align-items: center; gap: var(--ter-3); min-height: 32px; margin-right: auto; text-decoration: none; }
+.mf-marka b { font-stretch: 112%; font-weight: 700; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); letter-spacing: -.01em; }
 .ob-jelvonal { display: block; flex: none; }
-.obj-zaj { fill: none; stroke: var(--cian); stroke-width: 1.6; }
+.obj-zaj { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vastag); }
 .obj-belyeg { fill: var(--tinta); }
 .obj-betu { fill: var(--papir); }
-.obj-tiszta, .obj-csomo { fill: none; stroke: var(--jel); stroke-width: 1.6; }
+.obj-tiszta, .obj-csomo { fill: none; stroke: var(--jel); stroke-width: var(--vonal-vastag); }
 .obj-mag { fill: var(--jel); }
-.mf-nav { display: flex; gap: clamp(18px, 2vw, 28px); }
-.mf-link { display: flex; align-items: baseline; gap: 8px; min-height: 32px; padding-top: 7px; font-size: 15px; text-decoration: none; color: var(--tinta-halk); white-space: nowrap; }
-.mf-szam { font-size: 10px; color: var(--rajz-cimke); }
+.mf-nav { display: flex; gap: var(--ter-7); }
+.mf-link { display: flex; align-items: baseline; gap: var(--ter-2); min-height: 32px; padding-top: 7px; font-size: var(--torzs-meret); line-height: var(--torzs-sor); text-decoration: none; color: var(--tinta-halk); white-space: nowrap; }
+.mf-szam { font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); color: var(--rajz-cimke); }
 .mf-link:hover, .mf-link[aria-current="page"] { color: var(--tinta); }
-.mf-link[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--jel); text-decoration-thickness: 1px; text-underline-offset: 6px; }
-.nyelv { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .04em; color: var(--tinta-halk); }
+/* the active page: one 1 px underline in the page's colour (gold on the home page and Kapcsolat, the part's colour on a part page) */
+.mf-link[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--resz, var(--jel)); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 6px; }
+.nyelv { display: flex; align-items: center; gap: 6px; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; color: var(--tinta-halk); }
 /* each half is a 32 px tall target (WCAG 2.5.8 asks 24 px; the pair stands next to the Kapcsolat tag) */
 .nyelv-masik, .nyelv-most { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 24px; }
 .nyelv-masik { text-decoration: none; }
@@ -71,20 +75,30 @@ main:focus { outline: none; }
 /* HU · EN: the separator is a middle dot */
 .nyelv-vonal::before { content: "·"; }
 
-/* ---------- the cable-marker tag: a heat-shrink label with a punched hole and an optional code; sharp corners, no glow ----------
-   The link around it (.cimke-a) is the focus ring's wrapper: the tag's clip-path would cut an outline. Gold for the web part and the contact page, cyan for the engineering part,
-   ink for the hybrid (the part pages set it, resz.css; the parts list, asztal.css). */
-.cimke-a { display: inline-flex; max-width: 100%; text-decoration: none; }
-.cimke { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; max-width: 100%; padding: 0 16px 0 28px; background: var(--jel); color: var(--jel-tinta); font-family: var(--font-sans); font-weight: 600; font-size: 15px; line-height: 1.2; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); }
-.cimke::before { content: ""; position: absolute; left: 11px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--papir); }
+/* ---------- the cable-marker tag (Cimke): a heat-shrink label with a punched hole (a mask: a real hole on any ground) and an optional code; sharp corners, no glow ----------
+   It never wraps (S 34 px, M 40 px, L 48 px tall). The link around it (.cimke-a) is the focus ring's wrapper: the tag's clip-path would cut an outline. Gold for the web part
+   and the contact page, cyan for the engineering part, ink for the hybrid (the part pages set it, resz.css; the parts list, asztal.css). */
+.cimke-a { display: inline-flex; align-items: center; max-width: 100%; text-decoration: none; }
+.cimke { position: relative; display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 40px; padding: 0 var(--ter-4) 0 var(--ter-7); background: var(--jel); color: var(--jel-tinta); font-family: var(--font-sans); font-weight: 600; font-size: var(--torzs-meret); line-height: var(--torzs-sor); white-space: nowrap; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); -webkit-mask: radial-gradient(circle at 14.5px 50%, transparent 3.5px, var(--papir) 4px); mask: radial-gradient(circle at 14.5px 50%, transparent 3.5px, var(--papir) 4px); }
 .cimke code[data-kod]::before { content: attr(data-kod); }
-.cimke code { flex: none; font-size: 10px; letter-spacing: .02em; padding-right: 10px; border-right: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+.cimke code { flex: none; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .02em; padding-right: var(--ter-3); border-right: var(--vonal-vekony) solid color-mix(in srgb, currentColor 35%, transparent); }
+.cimke-s { min-height: 34px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.cimke-l { min-height: 48px; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); padding-right: var(--ter-5); }
+.cimke-cian { background: var(--cian); color: var(--cian-tinta); }
+.cimke-tinta { background: var(--tinta); color: var(--papir); }
 .cimke-a:hover .cimke { translate: 3px 0; }
-.cimke-a:active .cimke { filter: brightness(.88); }
-.cimke-a:focus-visible { outline: 1.5px dashed var(--jel); outline-offset: 5px; border-radius: 0; }
+/* pressed: a 12 % dark layer over the fill (the text keeps its colour) */
+.cimke-a:active .cimke { background-image: linear-gradient(color-mix(in srgb, var(--papir) 12%, transparent), color-mix(in srgb, var(--papir) 12%, transparent)); }
+.cimke-a:focus-visible { outline: var(--vonal-fokusz) dashed var(--jel); outline-offset: 5px; border-radius: var(--sarok); }
 .mf-kapcsolat { flex: none; }
 
-h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 1.06; margin: 14px 0 16px; text-wrap: balance; }
+/* ---------- the one link pattern (Hivatkozas): ink, underlined 1 px in the page's colour, 2 px on hover; no arrow, no leader dash. The quiet form is the footer's. ---------- */
+.hiv { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--resz, var(--jel)); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 4px; }
+.hiv:hover { text-decoration-thickness: var(--vonal-vastag); }
+.hiv-halk { color: var(--tinta-halk); text-decoration-color: var(--oldal); }
+
+/* the page's one h1 (cim-1): 48 px on every sheet, 30 px under 1100 px; long Hungarian words break rather than push the page wider */
+h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.012em; margin: var(--ter-3) 0 var(--ter-4); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
 
 /* ---------- selection and scrollbars: carried over from the old shared layer (the owner's picks of 2026-12-09), now on the one dark brand ---------- */
 /* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
@@ -129,103 +143,116 @@ h1 { font-stretch: 112%; font-weight: 700; letter-spacing: -.01em; line-height: 
 
 /* the header on a tablet or phone: the mark, the Kapcsolat tag without its code, HU · EN; the parts are the doors and the way back */
 @media (max-width: 1099.98px) {
-  .mf { gap: 14px; height: 64px; padding: 0 var(--szel); }
+  .mf { gap: var(--ter-4); height: 64px; }
   .mf-nav { display: none; }
   .mf-marka b { display: none; }
   .mf-kapcsolat code { display: none; }
-  .mf-kapcsolat .cimke { min-height: 36px; padding: 0 14px 0 26px; font-size: 14px; }
+  .mf-kapcsolat .cimke { min-height: 36px; padding: 0 var(--ter-4) 0 var(--ter-7); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 }
-/* The narrowest phones (280-359 px): the mark, the Kapcsolat tag and the language pair still fit one row. */
+/* a phone held sideways: the header is at most 56 px tall, so the page keeps its height */
+@media (max-width: 1099.98px) and (max-height: 500px) {
+  .mf { height: 56px; }
+}
+/* The narrowest phones (280-359 px): the mark, the Kapcsolat tag and the language pair still fit one row; the mark's link stays a 24 px target. */
 @media (max-width: 359.98px) {
-  .mf { gap: 8px; padding: 0 10px; }
+  .mf { gap: var(--ter-2); padding: 0 10px; }
   .ob-jelvonal { width: 76px; height: auto; }
   .nyelv { gap: 2px; }
-  .mf-kapcsolat .cimke { padding: 0 10px 0 22px; font-size: 13px; }
-  .mf-kapcsolat .cimke::before { left: 9px; width: 6px; height: 6px; margin-top: -3px; }
+  .mf-kapcsolat .cimke { padding: 0 10px 0 var(--ter-6); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
 }
 
-/* ---------- the drawing (rajz.ts): ink outlines 1.25 px, details 0.7–0.9 px, hatched side faces, dash-dot centre lines, balloons, the dimension line ---------- */
+/* ---------- the drawing (rajz.ts): the ISO line series (object outline 1.4 px, details and hatching 0.7 px, dimension and leader lines 1 px, cables and the signal curve 2 px),
+   hatched side faces, dash-dot centre lines, balloons, the dimension line. The lines keep their width whatever size the drawing is drawn at (non-scaling strokes). ---------- */
 .rajz { display: block; width: 100%; height: auto; }
-.r-elo, .r-teto, .r-nyak { fill: var(--papir); stroke: var(--tinta); stroke-width: 1.25; stroke-linejoin: round; }
-.r-old { fill: url(#r-sraff); stroke: var(--tinta); stroke-width: 1.25; stroke-linejoin: round; }
+.rajz :is(path, line, polyline, polygon, circle, rect, ellipse) { vector-effect: non-scaling-stroke; }
+.r-elo, .r-teto, .r-nyak { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.r-old { fill: url(#r-sraff); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
 .r-sraff-alap { fill: var(--papir); }
-.r-sraff-vonal { stroke: var(--rajz-sraff); stroke-width: 1; }
-.r-kijelzo { fill: var(--papir-2); stroke: var(--tinta); stroke-width: 1; }
+.r-sraff-vonal { stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); }
+.r-kijelzo { fill: var(--papir-2); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
 .r-kep { opacity: .92; }
-.r-billentyu polygon { fill: none; stroke: var(--tinta-halk); stroke-width: .7; }
-.r-billentyu-1 { fill: none; stroke: var(--tinta-halk); stroke-width: .9; }
-.r-racs line { stroke: var(--oldal); stroke-width: .8; }
-.r-jelgorbe { fill: none; stroke: var(--cian); stroke-width: 1.6; stroke-linejoin: round; }
-.r-gomb { fill: var(--papir); stroke: var(--tinta); stroke-width: 1.1; }
-.r-gomb-belso { fill: none; stroke: var(--tinta-halk); stroke-width: .9; }
-.r-skala { stroke: var(--tinta-halk); stroke-width: .9; }
-.r-mutato { stroke: var(--tinta); stroke-width: 1.6; stroke-linecap: round; }
+.r-billentyu polygon { fill: none; stroke: var(--tinta-halk); stroke-width: var(--vonal-hajszal); }
+.r-billentyu-1 { fill: none; stroke: var(--tinta-halk); stroke-width: var(--vonal-hajszal); }
+.r-racs line { stroke: var(--oldal); stroke-width: var(--vonal-hajszal); }
+.r-jelgorbe { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vastag); stroke-linejoin: round; }
+.r-gomb { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
+.r-gomb-belso { fill: none; stroke: var(--tinta-halk); stroke-width: var(--vonal-hajszal); }
+.r-skala { stroke: var(--tinta-halk); stroke-width: var(--vonal-hajszal); }
+.r-mutato { stroke: var(--tinta); stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-lampa-arany { fill: var(--jel); }
 .r-lampa-cian { fill: var(--cian); }
-.r-lampa-ki { fill: none; stroke: var(--tinta-halk); }
-.r-ikon { fill: none; stroke: var(--jel); stroke-width: 1.4; stroke-linejoin: round; }
-.r-reszlet, .r-keret { fill: none; stroke: var(--tinta-halk); stroke-width: .9; }
-.r-vonal-vastag { stroke: var(--tinta); stroke-width: 2.4; stroke-linecap: round; }
+.r-lampa-ki { fill: none; stroke: var(--tinta-halk); stroke-width: var(--vonal-vekony); }
+.r-ikon { fill: none; stroke: var(--jel); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.r-reszlet, .r-keret { fill: none; stroke: var(--tinta-halk); stroke-width: var(--vonal-hajszal); }
+.r-vonal-vastag { stroke: var(--tinta); stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-pont { fill: var(--tinta-halk); }
-.r-nyomvonal { fill: none; stroke: var(--cian); stroke-width: 1.1; opacity: .8; }
-.r-kabel { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.r-nyomvonal { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vekony); opacity: .8; }
+.r-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-kabel-arany { stroke: var(--jel); }
 .r-kabel-cian { stroke: var(--cian); }
-.r-alatet line { stroke: var(--oldal); stroke-width: .7; opacity: .7; }
-.r-kozep line { fill: none; stroke: var(--rajz-sraff); stroke-width: .8; stroke-dasharray: 18 4 2 4; }
-.r-meret line { stroke: var(--tinta-halk); stroke-width: .8; }
+.r-alatet line { stroke: var(--oldal); stroke-width: var(--vonal-hajszal); opacity: .7; }
+.r-kozep line { fill: none; stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); stroke-dasharray: 18 4 2 4; }
+.r-meret line { stroke: var(--tinta-halk); stroke-width: var(--vonal-vekony); }
 .r-meret-nyil { fill: var(--tinta-halk); }
-.r-meret-szoveg { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 12px; fill: var(--tinta-halk); text-anchor: middle; }
+.r-meret-szoveg { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); fill: var(--tinta-halk); text-anchor: middle; }
 .r-ballon-weboldal { color: var(--jel); }
 .r-ballon-mernoki { color: var(--cian); }
 .r-ballon-egyedi { color: var(--tinta); }
-.r-mutato-vonal { fill: none; stroke: currentColor; stroke-width: 1; }
+.r-mutato-vonal { fill: none; stroke: currentColor; stroke-width: var(--vonal-vekony); }
 .r-mutato-pont { fill: currentColor; }
-.r-ballon-kor { fill: var(--papir); stroke: currentColor; stroke-width: 1.5; }
-.r-ballon-szam { font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 13px; fill: currentColor; text-anchor: middle; dominant-baseline: central; }
+.r-ballon-kor { fill: var(--papir); stroke: currentColor; stroke-width: var(--vonal-kozep); }
+.r-ballon-szam { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); fill: currentColor; text-anchor: middle; dominant-baseline: central; }
 /* The one moving thing: the signal dot on the probe cable. Without motion it rests at the cable's midpoint (rajz.ts passes the point and the cable's path); asztal.css moves it. */
 .r-jel { fill: var(--jel-forro); transform: translate(var(--jel-x), var(--jel-y)); }
 
-/* ---------- the footer: the drawing's title block (Készítette, Jelmondat, Lapok, Lap), the motion control as its left cell where something moves ---------- */
-.ml { display: flex; flex-direction: column; border-top: 1px solid var(--oldal); color: var(--tinta-halk); font-size: 13px; line-height: 1.4; }
+/* ---------- the footer (Feliratmezo): the drawing's title block. Its first cell is never empty: the motion control where something moves, else the sheet's date
+   ("Kelt", from the build), in a cell of the same width so the block does not jump. Captions mono-kod 11 px in the label pen, contents torzs-s in the soft ink. ---------- */
+.ml { display: flex; flex-direction: column; border-top: var(--vonal-vekony) solid var(--oldal); color: var(--tinta-halk); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
 .ml p { margin: 0; }
-.ml-mozgas { display: flex; align-items: center; padding: 10px var(--szel); border-bottom: 1px solid var(--oldal); }
-.ml-mozgas[hidden] { display: none; }
+.ml-elso { display: flex; align-items: center; padding: var(--ter-2) var(--szel); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+.ml-elso[hidden] { display: none; }
 .ml-tabla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.ml-cella { min-width: 0; padding: 12px var(--szel); border-bottom: 1px solid var(--oldal); }
-.ml-cella:nth-child(even) { border-left: 1px solid var(--oldal); }
+.ml-cella { min-width: 0; padding: var(--ter-3) var(--szel); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+.ml-cella:nth-child(even) { border-left: var(--vonal-vekony) solid var(--oldal); }
 .ml-lapok { grid-column: 1 / -1; border-left: 0 !important; }
 .ml-lap { grid-column: 1 / -1; border-left: 0 !important; border-bottom: 0; }
 .ml-tabla > .ml-cella:last-child { border-bottom: 0; }
-.ml-cimke { display: block; margin-bottom: 5px; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); }
+.ml-cimke { display: block; margin-bottom: var(--ter-1); font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); }
+.ml-kelt { display: grid; }
+.ml-kelt p { color: var(--tinta-halk); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); line-height: var(--mono-meret-sor); }
 .ml-nev, .ml-jelmondat p, .ml-lap p { color: var(--tinta-halk); }
-.ml ul { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ml-lap p { white-space: nowrap; }
+.ml ul { display: flex; flex-wrap: wrap; gap: var(--ter-1) var(--ter-4); }
 /* each footer link is a 24 px tall target (WCAG 2.5.8): the wrapped rows on a phone keep them apart */
 .ml a, .ml li > span { display: inline-flex; align-items: center; min-height: 24px; }
-.ml a { color: var(--tinta-halk); text-decoration-color: var(--oldal); text-underline-offset: 3px; }
+.ml a { color: var(--tinta-halk); text-decoration-color: var(--oldal); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 3px; }
 .ml a:hover { color: var(--tinta); text-decoration-color: var(--tinta-halk); }
 .ml li > span { color: var(--tinta); }
 @media (min-width: 1100px) {
   .ml { flex-direction: row; min-height: 64px; margin: 0 12px 12px; }
-  .ml-mozgas { padding: 0 24px 0 calc(var(--szel) - 12px); border-bottom: 0; border-right: 1px solid var(--oldal); }
-  .ml-tabla { display: flex; margin-left: auto; border-left: 1px solid var(--oldal); }
-  .ml-cella, .ml-cella:nth-child(even) { padding: 10px 20px; border: 0; border-right: 1px solid var(--oldal); }
+  .ml-elso { min-width: 180px; padding: 0 var(--ter-6) 0 calc(var(--szel) - 12px); border-bottom: 0; border-right: var(--vonal-vekony) solid var(--oldal); }
+  .ml-tabla { display: flex; margin-left: auto; border-left: var(--vonal-vekony) solid var(--oldal); }
+  .ml-cella, .ml-cella:nth-child(even) { padding: var(--ter-2) var(--ter-5); border: 0; border-right: var(--vonal-vekony) solid var(--oldal); }
   .ml-tabla > .ml-cella:last-child { border-right: 0; }
 }
 
-/* The motion control (WCAG 2.2.2): a toggle button with the schematic switch; closed (gold segment) "BE" while the signal moves, open (the lever up) "SZÜNET" when pressed. */
-.szunet { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--tinta-halk); font-family: var(--font-sans); font-size: 14px; cursor: pointer; }
+/* The motion control (MozgasKapcsolo, WCAG 2.2.2): a toggle button with the schematic switch; closed (gold segment) "BE" while the signal moves, open (the lever up)
+   "SZÜNET" when pressed. A 44 px tall target. */
+.szunet { display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 44px; padding: 0 var(--ter-1); background: none; border: 0; color: var(--tinta-halk); font-family: var(--font-sans); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); cursor: pointer; }
 .szunet:hover { color: var(--tinta); }
 .szunet code[data-kod]::before { content: attr(data-kod); }
-.szunet code { font-size: 10px; letter-spacing: .04em; color: var(--tinta); }
+.szunet code { font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; color: var(--tinta); }
 .kapcsolo { flex: none; }
-.kapcsolo-vezetek { stroke: var(--tinta-halk); stroke-width: 1.4; }
-.kapcsolo-pont { fill: none; stroke: var(--tinta); stroke-width: 1.4; }
-.kapcsolo-zart { stroke: var(--jel); stroke-width: 1.8; }
-.kapcsolo-nyitott { stroke: var(--tinta); stroke-width: 1.6; stroke-linecap: round; }
+.kapcsolo-vezetek { stroke: var(--tinta-halk); stroke-width: var(--vonal-kozep); }
+.kapcsolo-pont { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.kapcsolo-zart { stroke: var(--jel); stroke-width: var(--vonal-vastag); }
+.kapcsolo-nyitott { stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linecap: round; }
 .szunet[aria-pressed="true"] .szunet-be, .szunet[aria-pressed="true"] .kapcsolo-zart,
 .szunet[aria-pressed="false"] .szunet-ki, .szunet[aria-pressed="false"] .kapcsolo-nyitott { display: none; }
+/* the first cell shows the motion control where something moves, else the date */
+.ml-elso:has(.ml-mozgas:not([hidden])) .ml-kelt { display: none; }
+.ml-mozgas[hidden] { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cimke-a .cimke { transition: translate .15s ease; }
+  .cimke-a .cimke, .ajto a .cimke { transition: translate var(--ido-gyors) var(--lagy); }
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PAROK } from '../src/content/en/nyelvek'
 import { EN_PATHS } from './pages'
+import { betukBetoltve } from './support/betuk'
 
 // The language pair "HU | EN" in the workbench header: where it leads, that nothing is stored for it, that the legal pages carry the #fragment over, that it fits the header,
 // and that an English page reads English (the preview build has every English page; the live build is checked by scripts/check-nyelv.mjs).
@@ -142,7 +143,7 @@ test.describe('the language pair fits the header at phone and tablet widths', ()
       test(`${ut} at ${w} px: the pair is inside the screen, one row, and each half a 32 px target`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h })
         await page.goto(ut)
-        await page.evaluate(() => document.fonts.ready)
+        await betukBetoltve(page)
         const adat = await page.evaluate(() => {
           const n = document.querySelector<HTMLElement>('header .nyelv')!.getBoundingClientRect()
           const felek = [...document.querySelectorAll<HTMLElement>('header .nyelv-most, header .nyelv-masik')].map((e) => e.getBoundingClientRect())
@@ -179,7 +180,8 @@ test.describe('the language pair focus ring', () => {
           i.remove()
           return { stilus: s.outlineStyle, szel: parseFloat(s.outlineWidth), azonos: s.outlineColor === jel }
         })
-        expect(gyuru.stilus, ut).toBe('solid')
+        // the Rajzlap system's focus ring (DESIGN.md): a 2 px dashed gold line
+        expect(gyuru.stilus, ut).toBe('dashed')
         expect(gyuru.szel, ut).toBeGreaterThanOrEqual(2)
         expect(gyuru.azonos, `${ut}: the ring is the gold signal colour`).toBe(true)
       }

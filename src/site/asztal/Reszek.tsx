@@ -45,16 +45,13 @@ function ReszletCim({ id, betu, cim }: { id: string; betu: string; cim: string }
 }
 
 /**
- * The request button as a cable-marker tag in the part's colour with the offer's code; the link itself is the focus ring's wrapper (the tag's clip-path would cut an outline).
- * The code is drawn by CSS from `data-kod` (muhely.css): it is decoration, and a button with an accessible name of its own (`cimke`) must not show text that its name lacks.
+ * The request button as a cable-marker tag in the part's colour; the link itself is the focus ring's wrapper (the tag's clip-path would cut an outline). It carries no code:
+ * the offer's position code stands over its name already, so the tag keeps to one line in the specification's 330 px column (the Rajzlap plan, Specifikacio).
  */
-function Gomb({ href, kod, felirat, esemeny, cimke }: { href: string; kod: string; felirat: string; esemeny: string; cimke?: string }) {
+function Gomb({ href, felirat, esemeny, cimke }: { href: string; felirat: string; esemeny: string; cimke?: string }) {
   return (
     <a className="gomb cimke-a" href={href} data-esemeny={esemeny} {...(cimke ? { 'aria-label': cimke } : {})}>
-      <span className="cimke">
-        <code aria-hidden="true" data-kod={kod} />
-        {felirat}
-      </span>
+      <span className="cimke">{felirat}</span>
     </a>
   )
 }
@@ -83,24 +80,14 @@ function Lista({ elemek }: { elemek: readonly (string | { kerdes: string } | nul
   )
 }
 
-/** The part's code and name over its title (sans, sentence case: no uppercase kicker). */
-function ReszElo({ resz, nev }: { resz: AjtoId | 'kapcsolat'; nev: string }) {
-  return (
-    <p className="rh-elo">
-      <code aria-hidden="true">{KOD[resz]}</code> {nev}
-    </p>
-  )
-}
-
 /** The way back and the part's sentence beside the close-up of its object. */
-function ReszHos({ resz, kicker, h1, lead, rajzAlt }: { resz: AjtoId; kicker: string; h1: string; lead: string; rajzAlt: string }) {
+function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: string; rajzAlt: string }) {
   return (
     <section className="rh" aria-labelledby="h1">
       <div className="rh-szoveg">
         <a className="vissza" href={utvonal('fooldal')}>
           <span aria-hidden="true">←</span> {RESZEK.vissza}
         </a>
-        <ReszElo resz={resz} nev={kicker} />
         <h1 id="h1">{h1}</h1>
         <p className="rh-lead">{lead}</p>
       </div>
@@ -187,16 +174,16 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
         </p>
         <p className="aj-afa">{AFA}</p>
         <p className="aj-gombok">
-          <Gomb href={mailto(adat.kapcsolat.level)} kod={kod} felirat={hos.gomb.felirat} esemeny="fo-gomb" />
+          <Gomb href={mailto(adat.kapcsolat.level)} felirat={hos.gomb.felirat} esemeny="fo-gomb" />
           {link && (
             <a
-              className="aj-link"
+              className="aj-link hiv"
               href={link.href}
               {...(link.demo ? { 'data-esemeny': 'demo' } : {})}
               {...(kulso(link.href) ? { rel: 'noopener' } : {})}
               {...(link.nev && link.nev !== link.felirat ? { 'aria-label': `${link.felirat} – ${link.nev}` } : {})}
             >
-              {link.felirat} <span aria-hidden="true">→</span>
+              {link.felirat}
             </a>
           )}
         </p>
@@ -287,10 +274,10 @@ function SzolgaltatasLap({ s, demo, kod }: { s: Szolgaltatas; demo?: { href: str
         <h3 id={`${s.id}-cim`}>{s.cim}</h3>
         <Ar szoveg={s.ar} />
         <p className="aj-gombok">
-          <Gomb href={mailto(szolgaltatasLevel(s.cim))} kod={kod} felirat={s.gomb} esemeny="email" cimke={`${s.gomb} – ${s.cim}`} />
+          <Gomb href={mailto(szolgaltatasLevel(s.cim))} felirat={s.gomb} esemeny="email" cimke={`${s.gomb} – ${s.cim}`} />
           {demo && (
-            <a className="aj-link" href={demo.href} data-esemeny="demo" aria-label={`${RESZEK.ajanlat.kiprobal} – ${demo.nev}`}>
-              {RESZEK.ajanlat.kiprobal} <span aria-hidden="true">→</span>
+            <a className="aj-link hiv" href={demo.href} data-esemeny="demo" aria-label={`${RESZEK.ajanlat.kiprobal} – ${demo.nev}`}>
+              {RESZEK.ajanlat.kiprobal}
             </a>
           )}
         </p>
@@ -381,8 +368,8 @@ function MunkaLap({ m, alairas }: { m: Munka; alairas?: string }) {
           </p>
         )}
         <p>
-          <a className="aj-link" href={m.elo.href} rel="noopener">
-            {m.elo.felirat} <span aria-hidden="true">→</span>
+          <a className="aj-link hiv" href={m.elo.href} rel="noopener">
+            {m.elo.felirat}
           </a>
         </p>
       </div>
@@ -413,7 +400,7 @@ export function Weboldal() {
   const R = RESZEK.weboldal
   return (
     <ReszOldal resz="weboldal" lap={utvonal('weboldal')}>
-      <ReszHos resz="weboldal" kicker={R.kicker} h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
+      <ReszHos resz="weboldal" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
         <ReszletCim id="ajanlatok-cim" betu="A" cim={R.ajanlatokCim} />
         <Csomag adat={BEMUTATKOZO} arasLepcsok={false} kod={poz('weboldal', 1)} />
@@ -445,7 +432,7 @@ export function Mernoki() {
   const adatgyujto = useDemo('adatgyujto')
   return (
     <ReszOldal resz="mernoki" lap={utvonal('mernoki')}>
-      <ReszHos resz="mernoki" kicker={R.kicker} h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
+      <ReszHos resz="mernoki" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
         <ReszletCim id="ajanlatok-cim" betu="A" cim={R.ajanlatokCim} />
         <Csomag adat={GEPKONYV} arasLepcsok kod={poz('mernoki', 1)} />
@@ -465,8 +452,8 @@ export function Mernoki() {
             <div className="aj-jobb">
               <p>{R.craSzoveg}</p>
               <p>
-                <a className="aj-link" href={utvonal('craElozures')}>
-                  {R.craCim} <span aria-hidden="true">→</span>
+                <a className="aj-link hiv" href={utvonal('craElozures')}>
+                  {R.craCim}
                 </a>
               </p>
             </div>
@@ -482,7 +469,7 @@ export function Egyedi() {
   const R = RESZEK.egyedi
   return (
     <ReszOldal resz="egyedi" lap={utvonal('egyedi')}>
-      <ReszHos resz="egyedi" kicker={R.kicker} h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
+      <ReszHos resz="egyedi" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
       <section className="munkak" aria-labelledby="pelda-cim">
         <ReszletCim id="pelda-cim" betu="A" cim={R.peldaCim} />
         <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
@@ -496,7 +483,7 @@ export function Egyedi() {
             </p>
             <p className="aj-ar">{CSOMAGOK_OLDAL.egyediAjanlat}</p>
             <p className="aj-gombok">
-              <Gomb href={mailto(szolgaltatasLevel(R.kicker))} kod={poz('egyedi', 1)} felirat={szolgaltatas('egyedi').gomb} esemeny="email" />
+              <Gomb href={mailto(szolgaltatasLevel(R.kicker))} felirat={szolgaltatas('egyedi').gomb} esemeny="email" />
             </p>
           </div>
           <div className="aj-jobb">
@@ -518,7 +505,6 @@ export function Kapcsolat() {
         <a className="vissza" href={utvonal('fooldal')}>
           <span aria-hidden="true">←</span> {RESZEK.vissza}
         </a>
-        <ReszElo resz="kapcsolat" nev={R.kicker} />
         <h1 id="h1">{R.h1}</h1>
         <div className="kapcs-racs">
           <div>
@@ -533,8 +519,8 @@ export function Kapcsolat() {
               </a>
             </p>
             <p>
-              <a className="aj-link" href={VALLALKOZO.linkedin} rel="noopener">
-                {R.linkedin} <span aria-hidden="true">→</span>
+              <a className="aj-link hiv" href={VALLALKOZO.linkedin} rel="noopener">
+                {R.linkedin}
               </a>
             </p>
             <p className="kapcs-egyedul">{EVEK.zaro}</p>

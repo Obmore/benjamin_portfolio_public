@@ -3,16 +3,14 @@
 How the site should look and move, and how a coding agent proves that it does. Read it before any visible change.
 `README.md` lists the code rules that `npm run check` enforces; this file covers what no check can see.
 
-**Status.** The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand). The first rebuild step is in
-the code: the workbench home page as an inline SVG drawing with its sentence and three doors, the part pages
-(/weboldal/, /mernoki/, /egyedi/, /kapcsolat/), one dark brand, the new header; the old pages and the old 3D world are
-gone. On 2026-12-14 (16:53Z) the owner approved the UI direction **"B · Rajzlap"** (the page is a technical drawing sheet; section 3a),
-and it is in the code: the drawing redrawn in one projection, the parts list as the doors, the cable-marker tags, the title block, the
-offers as specification rows. The 3D scene of section 4 is in the code too (`src/vilag/index.ts`, model `public/vilag/asztal.glb`
-from `scripts/blender/`): from 1100 px, on a hardware WebGL2 and a 4g-class line, it replaces the drawing's objects in
-`.jelenet3d`, with the SVG drawing as its fallback. Not yet built from section 4: the camera travel and exploded view on a door
-click, and the automatic quality step down (frames are drawn on demand, so a still scene costs nothing). `jel-tokens.css` still carries the three old palettes (only the dark Aranypor tokens,
-the cyan pair and the drawing pens are used); reducing it to one palette is open.
+**Status.** The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand) and the UI direction
+**"B · Rajzlap"** the same day (the page is a technical drawing sheet; section 3a). On 2026-12-15 he approved the
+Rajzlap design-system plan; its first part (PR A) is in the code: one palette (section 3), one type, line, spacing and
+time scale enforced by `npm run check:skala` (section 3b), the leader line with the Jelvonal motion (section 3c), a home
+sheet that fits the screen and a whole-site responsive sweep (section 3d). The 3D scene of section 4 is in the code
+(`src/vilag/index.ts`, model `public/vilag/asztal.glb`): from 1100 px, on a hardware WebGL2 and a 4g-class line, it
+replaces the drawing's objects in `.jelenet3d`, with the SVG drawing as its fallback. Not yet built: the camera flight
+and exploded view on a door click, and the automatic quality step down (the plan's PR B).
 
 ## 1. The idea in one sentence
 
@@ -36,37 +34,41 @@ the brand's line, "A jeltől a böngészőig."
 
 ## 3. Brand: "Éjszakai műhely"
 
-One dark brand. No light theme on screen (a light view exists only for printing the legal pages).
+One dark brand and **one palette** of 15 tokens, in one `:root` rule of `src/site/fooldal/jel-tokens.css`. No light
+theme on screen (a light view exists only for printing the legal pages), no theme or palette key.
 
 | Token | Hex | Job |
 | --- | --- | --- |
-| paper | `#0C0A08` | page background |
-| paper 2 | `#15110C` | second background |
-| sheet | `#1E1810` | panels, sheets |
-| page edge | `#3E301E` | hairlines, borders |
-| ink | `#F4ECDD` | body text |
-| soft ink | `#BBAF99` | secondary text |
-| gold | `#F2B84B` | the web part, buttons, focus ring |
-| gold, hot | `#FFD98A` | the signal's glow on the web side |
-| cyan | `#6FD3E8` | the engineering part |
-| cyan, hot | `#BDEFF8` | the signal dot's highlight |
-| drawing label (`--rajz-cimke`) | `#8A7D66` | zone numbers, table heads, codes (4.90:1 on paper, 4.66:1 on paper 2; never on the sheet) |
-| hatching (`--rajz-sraff`) | `#6D5F48` | the 45° hatching of side faces, centre lines (3.18:1 on paper, a graphic) |
-| cyan tag text (`--cian-tinta`) | `#04161B` | the text on a cyan tag (10.71:1 on cyan) |
+| `--papir` paper | `#0C0A08` | page background |
+| `--papir-2` paper 2 | `#15110C` | second background (bands, the demo strip) |
+| `--lap` sheet | `#282015` | panels, the selection, pressed states |
+| `--oldal` page edge | `#3E301E` | hairlines, borders (decoration, 1.55:1) |
+| `--tinta` ink | `#F4ECDD` | body text, outlines |
+| `--tinta-halk` soft ink | `#BBAF99` | secondary text, table heads |
+| `--rajz-cimke` drawing label | `#8A7D66` | zone numbers, codes, the title block's captions (never on the sheet) |
+| `--rajz-sraff` hatching | `#6D5F48` | 45° hatching, centre lines (a graphic) |
+| `--jel` gold | `#F2B84B` | the web part, the Kapcsolat tag, the focus ring |
+| `--jel-forro` gold, hot | `#FFD98A` | the signal's highlight on the web side |
+| `--jel-tinta` | `#1E1405` | text on a gold tag |
+| `--cian` cyan | `#6FD3E8` | the engineering part |
+| `--cian-forro` cyan, hot | `#BDEFF8` | the signal dot's highlight |
+| `--cian-tinta` | `#04161B` | text on a cyan tag |
+| `--be` on | `#7BD8B0` | "on / ok", always beside a word |
 
-Measured contrast on paper / sheet: ink 16.84 / 14.99, gold 11.04 / 9.83, cyan 11.44 / 10.19, soft ink 9.13 / 8.13.
+Contrast on paper / paper 2 / sheet: ink 16.84 / 16.01 / 13.68, soft ink 9.13 / 8.69 / 7.42, gold 11.04 / 10.50 / 8.97,
+cyan 11.44 / 10.88 / 9.30, drawing label 4.90 / 4.66 (3.98 on the sheet, so never there), hatching 3.18 (a graphic);
+tag text 10.14 on gold, 10.71 on cyan. `scripts/tokens-contrast.test.mjs` computes every pair from the file.
 
-- Gold means the web part, cyan the engineering part, ink the hybrid (approved with the Rajzlap card, 2026-12-14; the
-  old gold-to-cyan gradient is gone). One accent rules a page.
+- Gold means the web part, cyan the engineering part, ink the hybrid. **Colour is meaning**: one accent rules a page
+  (`--resz` on a part page), the Kapcsolat tag in the header does not count.
 - Body text is always ink or soft ink; gold and cyan only on short labels, lines and marks.
-- A tag (a button) takes its part's colour: gold for the web part and the Kapcsolat tag, cyan for the engineering part,
-  ink for the hybrid. The focus ring is always gold.
-- Type: Archivo (headings at `font-stretch: 108–112%`, weight 700; labels in sentence case) and Martian Mono 500 for
-  codes, numbers, readings, table heads and the title block's captions. No third typeface. No uppercase eyebrow over a
-  heading: the line over the home sentence is "**Ott Benjámin**, villamosmérnök" in sans.
+- A tag (a button) takes its part's colour. The focus ring is always gold.
+- Type: Archivo (headings at `font-stretch: 108%`, weight 700; labels in sentence case) and Martian Mono 500 for codes,
+  numbers, prices, readings and the title block's captions. Table heads and price notes are information, so sans and
+  sentence case. No third typeface. No eyebrow over a heading: the line over the home sentence is
+  "**Ott Benjámin**, villamosmérnök" in sans; the part pages have no code eyebrow over their h1.
 - The OB stamp stays as it is; the "Jelvonal" (a noisy signal enters, a clean one leaves and ends in a node) is the mark.
-- Colours live only in the token file (`src/site/fooldal/jel-tokens.css`); `check:site` limits hex colours elsewhere to
-  `scripts/color-allowlist.json`. The rebuild replaces the three palettes there with this one.
+- Colours live only in the token file; `check:site` limits hex colours elsewhere to `scripts/color-allowlist.json`.
 
 ## 3a. The drawing sheet ("B · Rajzlap", approved 2026-12-14)
 
@@ -76,39 +78,108 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Frame** (from 1100 px): a 1 px page-edge line 12 px inside the window, zone numbers 1–8 above it, letters A–D beside it;
   decoration only (`aria-hidden`, no pointer events), gone on a phone.
 - **The drawing** (`rajz.ts`): one oblique projection for every object (sx = ox + x + z·0.5, sy = oy − y − z·0.3): the
-  pillar behind, the laptop front-left, the instrument front-right with a test board and a probe cable. Ink outlines
-  1.25 px, details 0.7–0.9 px, side faces hatched at 45°, centre lines dash-dot `18 4 2 4`, numbered balloons with leader
-  lines (the same numbers as the parts list), the dimension line "A jeltől a böngészőig." under the desk. No glow.
-- **Parts list = doors**: a 1.5 px ink rule, a head row (Tétel, Megnevezés), rows of 54 px balloon | title and line | the
-  part's tag with its code (W-01, M-02, E-03). The hybrid row is smaller. Each row carries `data-resz`.
-- **Cable-marker tag** (`.cimke`): 40 px high (34 small), a pointed end with a punched hole, an optional mono code behind a
-  1 px divider, no radius. The clip-path would cut an outline, so the focus ring (1.5 px dashed gold, 5 px offset) is on
-  the link around it. Hover moves it 3 px; pressed darkens it.
-- **Secondary link**: a 12 px gold leader line, then the text underlined in gold.
-- **Offer = specification row**: 330 px | the rest under a 1.5 px ink rule: position code and audience (sans), name,
-  price between two hairlines (Martian Mono 26 px), "AAM (áfamentes)", the request tag, the secondary link; the lead and
+  pillar behind, the laptop front-left, the instrument front-right with a test board and a probe cable. Lines from the
+  line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its pens: outlines 1.4 px,
+  details 1 px, hairlines 0.7 px; side faces hatched at 45°, centre lines dash-dot `18 4 2 4`, numbered balloons with
+  leader lines (the same numbers as the parts list), the dimension line "A jeltől a böngészőig." under the desk. No glow.
+- **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
+  title and line | the part's small tag with its code (W-01, M-02, E-03). The hybrid row is smaller. Each row carries
+  `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
+- **Cable-marker tag** (`.cimke`): 40 px high (`cimke-s` 34, `cimke-l` 48; 44 px on a touch screen), a pointed end with
+  a punched hole (a mask, a real hole on any background), an optional mono code behind a 1 px divider, no radius.
+  **It never wraps**: where it does not fit, the code goes first, then the size steps down (the request tag is S under
+  300 px); a label that still does not fit is a copy question for the owner, not a CSS task (the one stopgap: an English
+  request label over ~28 characters wraps under 360 px until it is shortened). The clip-path would cut an outline, so
+  the focus ring (2 px dashed gold, 5 px offset) is on the link around it. Hover moves it 3 px (`--ido-gyors`);
+  pressed lays a 12 % dark layer on the fill. With a label, no arrow.
+- **Secondary link** (`.hiv`): one pattern on every page: the text in ink, underlined 1 px in the part's colour (2 px on
+  hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza az asztalhoz".
+- **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
+  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
   a detail mark: the balloon "A" and "Részlet A · Csomagok és árak".
-- **Footer = title block**: Készítette, Jelmondat, Lapok (the legal links), Lap n / 5; the motion control is its left cell.
+- **Footer = title block**: the first cell is never empty (the motion control where something moves, else "Kelt" with
+  the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 5. Captions in
+  `mono-kod` (11 px), never smaller.
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
-- All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions, "Lap 1 / 5", "Részlet A") is a
-  draft until the owner approves the copy.
+- All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
+  "Dokumentumok", "Lap 1 / 5", "Részlet A") is a draft until the owner approves the copy.
+
+## 3b. The system's scales (enforced)
+
+Everything visible is built from four scales in `src/site/rendszer.css`; `npm run check:skala` fails on any font size or
+line width outside them (in the site's stylesheets and in SVG markup written in TS/TSX), and its unit test keeps the
+scale itself exact.
+
+- **Type: 11 styles**, each a `--<style>-meret` / `--<style>-sor` pair: `cim-1` 48/50 (the h1 everywhere; 30/32 under
+  1100 px; on a low two-column home sheet, 600-879 px high, it steps between the two with the height: 30 px at 600,
+  36 at 631, 42 at 657, 48 from 682), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
+  `mono-ar` 30/34 (prices), `mono-ballon` 13/13, `mono-meret` 12/14, `mono-kod` 11/14. Nothing under 11 px; body text
+  never under 13 px. A font size is a token or `inherit`, nothing else.
+- **Lines: the ISO 128 √2 series** `--vonal-hajszal` 0.7, `--vonal-vekony` 1, `--vonal-kozep` 1.4, `--vonal-vastag` 2,
+  and `--vonal-fokusz` 2 px (dashed). The ring was 1.5 px in the design system, but Chromium snaps an outline to whole
+  device pixels, so a 1x screen drew 1 px.
+- **Spacing: 4 px steps**, `--ter-1` … `--ter-8`, `--ter-12`, `--ter-18`.
+- **Time**: `--ido-gyors` 120 ms (hover), `--ido-alap` 200 ms, `--ido-rajzol` 600 ms (a first draw), `--ido-kamera`
+  700 ms; curves `--lagy` for the UI, `--kamera-lagy` for the camera only.
+- **The sheet's unit** `--k` (1 px): type and spacing are `calc(N * var(--k))`, so the home sheet grows as one piece on
+  a big screen (section 3d). Lines never scale.
+
+## 3c. Motion
+
+- At rest one thing moves: the signal dot on the probe cable. While a leader line shows, during a flight or a tier
+  change the dot stands: one motion at a time.
+- A line is drawn once and stays ("plotter"); nothing pulses or loops apart from the signal.
+- **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
+  row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
+  the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
+  2.6 px dot at the start. It never crosses an object's body: the hybrid's balloon stands behind the laptop, so its
+  line turns up in the gap between the columns. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
+  focusable. A fast row change does not queue: the old line goes at once.
+- **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
+  break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or
+  SZÜNET it is straight at once.
+- Reduced motion or SZÜNET: everything is immediate, the 3D a still.
+
+## 3d. Responsive
+
+- **The home sheet always fits the screen** (the owner's ask of 2026-12-14): on every screen whose shorter side is at
+  least 600 px the whole sheet, header to title block, shows on the first load without a scrollbar, the 3D cell as well
+  as the drawing. The page is a grid one screen tall (`100svh`); the drawing's cell gives way first, the text last;
+  two columns from 1000 px; a dense step under 880 px of height (tighter gaps, and the h1 steps down with the height on
+  the two-column sheet, section 3b); from 1440 × 880 the sheet grows with `--k` up to
+  1.5 times the reference sheet (1440 × 860).
+- Text never goes under its style: where the sheet does not fit even so (a phone, a 200 % zoom, a low window) the page
+  scrolls in the flowing layout. Nothing is clipped: no `overflow: hidden` on the sheet (WCAG 1.4.4, 1.4.10).
+- Every page, in 12 views (320 × 640, 360, 390, a landscape phone 844 × 390, 200 % zoom as 720 × 450 at scale 2, 768,
+  1024, 1280, 1366 × 657, 1440, 1920, 2560): no sideways scroll, every control at least 24 × 24 px (a link inside a
+  sentence is exempt), primary tags 44 px tall on a touch screen, text at least 11 px, tags on one line inside the
+  screen; a landscape phone's header at most 56 px. `e2e/reszponziv.spec.ts` checks all of it, and the home fit on 15
+  screens: no scrollbar, and nothing of the stage runs into the title block or under the drawing (a fixed-height grid
+  does not grow the page when its content is too tall, so the scroll height alone does not show it).
 
 ## 4. The world and its fallback
 
 - The world is the home page, not a background. Text and doors frame it; they never cover it with old page UI.
-- One moving thing at a time: the signal on the cable, or the camera's path. No particle clouds, no dust, no
-  mini-games on the main path, no scroll-jacking (the scroll is the browser's own).
+- One moving thing at a time (section 3c): the signal on the cable, or the camera's path. No dust, no mini-games on the
+  main path, no scroll-jacking (the scroll is the browser's own).
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
-- Lines are drawn as ribbons (the engine's `gl.LINES` are 1 px). The desk stands on a mat drawn as a few oblique lines
-  (the dotted mat was dropped with the Rajzlap direction).
-- In 3D the same language: flat matte materials with an ink outline, hatching on shaded faces, the same projection feel;
-  a door click takes the camera to its object with an exploded view and leader labels; reduced motion is a still.
-- Originality comes from the real work. The laptop's screen shows "Weboldal készül" (a website being built: its code
-  and the page), the owner's choice of 2026-12-14; its sample texts (an invented bakery) are drafts. The pillar is a real
-  station.
+- **The 3D look ("professional models in light particles", chosen 2026-12-15).** Three downloaded CC BY models (laptop,
+  oscilloscope, charger; credit in the imprint and `public/third-party-notices.txt`) plus the board, built by
+  `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. Each body is filled with the page paper colour (it hides
+  what is behind it), its surface is drawn as additive particles (seeded, so every visit shows the same picture) in the
+  part's colour (gold web, cyan engineering, ink custom), plus thin edge lines. Screens are real pictures with our own
+  content, never particles. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
+  runs through the objects; its particles carry the signal.
+- Highlight: the chosen object gets brighter and thicker edges, the others fade; the arrival is 700 ms (the particles run
+  out of the cable). Reduced motion and the pause control show the finished still state.
+- Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
+- A door click takes the camera to its object with an exploded view and leader labels (planned, not built yet).
+- Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
+  texts (an invented bakery) are drafts. The charger is shown at tabletop scale (0.42 m) so the three objects share
+  one desk; the real unit is about 1.3 m.
 - Quality tiers (full, reduced, fallback) with an automatic step down when frame times stay bad.
 - **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same
   words, no motion and no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
@@ -118,7 +189,8 @@ The page is a technical drawing. The approved spec and its pictures live outside
 ## 5. Banned (each of these was tried here or is a known AI look)
 
 - The old page's UI inside the world: cards in a grid, glass panels with labels, numbered stops, a side rail.
-- A perspective neon grid floor; synthwave sunsets; generic "tech" particle fields.
+- A perspective neon grid floor; synthwave sunsets; free-floating "tech" particle fields (particles belong on an object's
+  surface or on the cable, never as a background).
 - A split screen with two static halves (tried and reverted: it turned the world into a backdrop).
 - A theme or palette picker; more than one accent per page; coloured body text.
 - Gradient text, glow on body text, emoji as icons, stock illustrations.

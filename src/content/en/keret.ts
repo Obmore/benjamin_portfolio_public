@@ -27,7 +27,8 @@ export const KERET: Iker<typeof HU.KERET> = {
     jogi: 'Legal information',
     fel: 'Back to the top',
     // Drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved.
-    fejlec: { keszitette: 'Made by', jelmondat: 'Motto', lapok: 'Sheets', lap: 'Sheet' },
+    // `lapok` and `kelt`: drafts of the Rajzlap plan of 2026-12-15 ("Dokumentumok", "Kelt"), for the owner's approval.
+    fejlec: { keszitette: 'Made by', jelmondat: 'Motto', lapok: 'Documents', lap: 'Sheet', kelt: 'Dated' },
   },
   // Draft English of the approved Hungarian slogan, for the owner's approval.
   jelmondat: 'From the signal to the browser.',

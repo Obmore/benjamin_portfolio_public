@@ -463,3 +463,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 Demo applications
 The standalone demos under /demos/ carry the licences of the libraries they include in their own folders:
 /demos/kezikonyv/qrcode-generator-LICENSE.txt and /demos/tudaslap/qrcode-generator-LICENSE.txt (qrcode-generator) and /demos/lapszabaszat/JSZip-LICENSE.txt (JSZip).
+
+----
+
+3D models (shown on the home page as light particles)
+Licensed Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Changes: meshes simplified and quantized, textures and brand marks removed, screens replaced with own content, rendered as light particles.
+"Laptop, notebook" by Mikhail Antonov (xeofox): https://sketchfab.com/models/975bf43d39fd4440aafa511aa85c4693
+"Digital storage oscilloscope Akip 4125/1" by vfrckkkf: https://sketchfab.com/models/46f8af436d894a44bc9617c663666bed
+"EV Charger - Generic low poly" by LagzDesign: https://sketchfab.com/models/dd82fa534ef44037b840943a9c4f1fa7
