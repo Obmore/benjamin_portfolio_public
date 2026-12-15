@@ -12,7 +12,7 @@
 
 /* the page title and its date line */
 .ph { padding: var(--ter-8) 0 0; }
-.ph-h1 { margin: 0; max-width: 20ch; }
+.ph-h1 { margin: 0; max-width: 20ch; hyphens: manual; }
 .ph-datum { margin-top: var(--ter-4); font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .ph-datum .mono { color: var(--tinta); }
 
@@ -38,6 +38,29 @@
 .pr-linkek a { display: inline-flex; align-items: center; min-height: 44px; }
 .pr-szoveg .links a { display: inline-block; max-width: 100%; }
 
+/* the contents list of a long legal page (src/site/tartalomjegyzek.ts): beside the text from 1000 px, sticky, the chapter being read marked with a gold line; a folded <details> above the text below that */
+.pr-racs { display: block; }
+.toc { margin-bottom: var(--ter-8); }
+.toc summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); border-top: var(--vonal-vekony) solid var(--oldal); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+.toc ol { list-style: none; margin: 0; padding: var(--ter-2) 0; }
+.toc a { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: baseline; min-height: 36px; padding: var(--ter-2) var(--ter-3); color: var(--tinta-halk); text-decoration: none; border-left: var(--vonal-vastag) solid transparent; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.toc a:hover { color: var(--tinta); }
+.toc a[aria-current="true"] { color: var(--tinta); border-left-color: var(--jel); }
+.toc code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); color: var(--rajz-cimke); }
+.toc a[aria-current="true"] code { color: var(--jel); }
+.toc summary::after { content: "+"; margin-left: auto; padding-left: var(--ter-3); color: var(--tinta-halk); }
+.toc-d[open] summary::after { content: "\2212"; }
+@media (min-width: 1000px) {
+  .pr-racs { display: grid; grid-template-columns: 320px minmax(0, 680px); column-gap: var(--ter-12); align-items: start; }
+  .toc { position: sticky; top: var(--ter-8); margin-bottom: 0; max-height: calc(100svh - 2 * var(--ter-8)); overflow-y: auto; }
+  .toc summary { pointer-events: none; cursor: default; }
+  .toc summary::after, .toc-d[open] summary::after { content: none; }
+  .toc summary::marker, .toc summary::-webkit-details-marker { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toc a { transition: color var(--ido-gyors) var(--lagy), border-color var(--ido-gyors) var(--lagy); }
+}
+
 /* the provider's fact rows, parted by hairlines; the mail address never breaks */
 .tenyek > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: var(--ter-6); align-items: baseline; padding: var(--ter-3) 0; }
 .tenyek > div + div { border-top: var(--vonal-vekony) solid var(--oldal); }
@@ -48,6 +71,12 @@
 .hiba { padding: var(--ter-12) 0 var(--ter-6); }
 .hiba-sor { display: flex; align-items: center; gap: var(--ter-3); margin-bottom: var(--ter-4); }
 .hiba-lampa { width: 10px; height: 10px; border-radius: var(--kor); background: var(--jel); }
+.hiba-kod { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .08em; color: var(--rajz-cimke); }
+.hiba-pult { position: relative; width: min(100%, 360px); aspect-ratio: 360 / 152; margin-top: var(--ter-6); background: var(--papir); border: var(--vonal-vekony) solid var(--oldal); }
+.hiba-pult .hiba-kod { position: absolute; left: var(--ter-3); top: var(--ter-2); }
+.hiba-pult svg { display: block; width: 100%; height: 100%; }
+.hp-racs { fill: none; stroke: var(--oldal); stroke-width: var(--vonal-vekony); vector-effect: non-scaling-stroke; }
+.hp-jel { fill: none; stroke: var(--cian); stroke-width: var(--vonal-kozep); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .hiba-jel { font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .hiba-en { margin-top: var(--ter-4); color: var(--tinta-halk); }
 .hiba-vissza { margin-top: var(--ter-6); }
@@ -63,5 +92,5 @@
 @media print {
   html, body.muhely-oldal { background: none; color: initial; }
   .jogi * { color: initial; }
-  .ugras, .lapkeret, header, footer { display: none; }
+  .ugras, .lapkeret, header, footer, .toc { display: none; }
 }

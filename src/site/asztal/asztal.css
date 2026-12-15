@@ -119,6 +119,15 @@
   /* the doors' line runs on under the tag, so it keeps to one line */
   .ajto a { grid-template-areas: "b c t" "b l l"; }
 }
+/* the sheet's frame hairline runs 12 px inside the top edge from 1100 px: a header only 56 px tall lets the 40 px tall Kapcsolat tag (and the links) cross it (found on a 1536 x 864 screen,
+   2026-12-15). The header here starts below that line: 12 px of padding, 64 px in all (56 px under 700 px of height, with a 36 px tag), so the tag stands clear of the hairline. */
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 699.98px) {
+  .mf { height: 56px; padding-top: 12px; }
+  .mf-kapcsolat .cimke { min-height: 36px; }   /* the tag stands 16 px from the top edge, 4 px clear of the hairline; the sheet has no more height to give at 600 px */
+}
+@media (min-width: 1100px) and (min-height: 700px) and (max-height: 879.98px) {
+  .mf { height: 64px; padding-top: 12px; }
+}
 /* a low two-column sheet (1100 px and wider, 600-879 px high): the h1 steps between its two sizes (30 px under 1100 px wide, 48 px) with the screen's
    height, so the sentence and the three doors fit beside the drawing: 30 px at 600 px of height, 36 at 631, 42 at 657, 48 from 682. */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
@@ -177,4 +186,6 @@
 /* the drawing gives way to the 3D scene with a short cross-fade, only where motion is allowed */
 @media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
   .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity var(--ido-rajzol) var(--lagy); }
+  /* a camera flight (asztal.ts, DESIGN.md section 4): the balloons go out in 200 ms, the scene is the only thing on the stage */
+  .van-3d .jelenet3d.repul .jelenet3d-ballonok { opacity: 0; transition-duration: var(--ido-alap); }
 }

@@ -63,8 +63,35 @@ export interface Inditas {
   mozoghat: () => boolean
   /** The balloon number of each part, as in the parts list. */
   ballonok: Record<Resz, number>
-  /** A click on an object: the page opens that part. */
-  valaszt: (resz: Resz) => void
+  /** A click on an object: the page opens that part (the page decides between the camera flight and a plain link). */
+  valaszt: (resz: Resz, e: MouseEvent) => void
+  /** The quality tier changed (DESIGN.md section 4a): 1 reduced, 2 still, 3 the SVG drawing (the page then takes the scene away). Called in memory only; nothing is stored. */
+  szintValt?: (szint: Szint) => void
+  /** False: the loop does not feed the tier meter (a test feeds it fake frame times, because a software GPU is always slow). Default true. */
+  sajatMero?: boolean
+  /**
+   * A hook for pictures made by scripts (scripts/allokep.mjs) that need more than the scene shows: it gets the parts of the scene right after they are built
+   * (a part page's baked still with its exploded view). Never set by the page.
+   */
+  kiegeszit?: (k: Kiegeszites) => void
+}
+
+/** Tiers: 0 full, 1 reduced (pixel ratio 1, half the particles), 2 still (the signal stands, no flight), 3 the SVG drawing. */
+export type Szint = 0 | 1 | 2 | 3
+
+export interface Kiegeszites {
+  scene: Scene
+  kamera: OrthographicCamera
+  gyoker: Object3D
+  renderer: WebGLRenderer
+  /** Camera-space box of a part's body points: [x0, x1, y0, y1]. */
+  doboz: (resz: Resz) => [number, number, number, number]
+  /** Put the camera frustum on a centre and a half-height (the width follows the canvas) and draw one frame now. */
+  nezet: (cx: number, cy: number, fel: number) => void
+  /** The world position of an anchor node of the model. */
+  horgony: (nev: string) => Vector3
+  /** The project of the point on the canvas, in CSS pixels. */
+  kepre: (p: Vector3) => { x: number; y: number }
 }
 
 export interface Vilag {
@@ -80,6 +107,18 @@ export interface Vilag {
   kiemelt: () => Resz | ''
   /** Frames drawn so far (frames are drawn on demand, so a still scene stops counting). */
   keretek: () => number
+  /** The brightness factor 0..1 of a part's screen picture (1 at rest; in a flight the other parts' screens fall dark with their particles). */
+  ekranFeny: (resz: Resz) => number
+  /** The camera flies to a part (700 ms, DESIGN.md section 4); the page navigates by its own timer, not by this one. */
+  repul: (resz: Resz) => void
+  /** Cancel a flight (Esc, a second click, bfcache): the camera comes home. `azonnal` cuts without a move. */
+  visszaall: (azonnal?: boolean) => void
+  /** The flight now: the part and its progress 0..1, or null. */
+  repules: () => { resz: Resz; fok: number } | null
+  /** The quality tier now. */
+  szint: () => Szint
+  /** Feed one frame time (ms) to the tier meter, as the loop does; for tests, because a software GPU is always slow. */
+  szintMeres: (ms: number) => void
 }
 
 /** Which model group is which part. The test board belongs to the instrument. */
@@ -106,6 +145,31 @@ function veletlen(mag: number): () => number {
 
 /** The arrival: the particles run out of the signal cable and settle on the surfaces (DESIGN.md section 4). */
 const ERKEZES_MS = 700
+/** The camera flight (--ido-kamera 700 ms, curve --kamera-lagy cubic-bezier(0.65, 0, 0.35, 1)); the object fills this much of the frame, and the frame moves so that it sits right of centre. */
+const REPULES_MS = 700
+const REPULES_TOLTES = 0.6
+const REPULES_ELTOL = 0.12
+/** In a flight the other objects drop to this brightness (200 ms), the chosen one stays at the highlight. */
+const REPULES_HALVANY = 0.14
+
+/** cubic-bezier(0.65, 0, 0.35, 1) (--kamera-lagy) solved for t: x(u) = t by Newton steps, then y(u). */
+function kameraLagy(t: number): number {
+  const x1 = 0.65, y1 = 0, x2 = 0.35, y2 = 1
+  const b = (u: number, a: number, c: number) => 3 * a * u * (1 - u) * (1 - u) + 3 * c * u * u * (1 - u) + u * u * u
+  const d = (u: number) => 3 * x1 * (1 - u) * (1 - u) + 6 * (x2 - x1) * u * (1 - u) + 3 * (1 - x2) * u * u
+  let u = t
+  for (let i = 0; i < 6; i++) {
+    const dx = b(u, x1, x2) - t
+    const m = d(u)
+    if (Math.abs(dx) < 1e-5 || m < 1e-6) break
+    u -= dx / m
+  }
+  return b(Math.min(1, Math.max(0, u)), y1, y2)
+}
+
+/** The tier meter (DESIGN.md section 4a): only gaps between frames drawn one after the other, the last 90, never the first 30 (shader compile), never a gap over 100 ms. */
+const MERO_ABLAK = 90
+const MERO_ELDOB = 30
 
 export async function inditas(o: Inditas): Promise<Vilag> {
   const { tarolo, tollak } = o
@@ -347,34 +411,62 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // ---- the view: fit the orthographic camera to the objects in both axes, in the box of the drawing it replaces
   kamera.lookAt(new Box3().setFromObject(gyoker).getCenter(new Vector3()))
   kamera.updateMatrixWorld()
-  const pontForras: Vector3[] = []
+  const pontForras: Record<Resz, Vector3[]> = { weboldal: [], mernoki: [], egyedi: [] }
   gyoker.traverse((x) => {
     if (!(x instanceof Mesh) || x.material === rács) return
     const poz = x.geometry.attributes.position
-    if (!poz || !testek.includes(x)) return
+    const resz = reszAlatt(x)
+    if (!poz || !resz || !testek.includes(x)) return
     const lepes = Math.max(1, Math.floor(poz.count / 500))
-    for (let i = 0; i < poz.count; i += lepes) pontForras.push(new Vector3().fromBufferAttribute(poz, i).applyMatrix4(x.matrixWorld))
+    for (let i = 0; i < poz.count; i += lepes) pontForras[resz].push(new Vector3().fromBufferAttribute(poz, i).applyMatrix4(x.matrixWorld))
   })
+  const mindPont = Object.values(pontForras).flat()
+  /** The box of some points in camera space: [x0, x1, y0, y1]. */
+  function dobozKamera(pontok: Vector3[]): [number, number, number, number] {
+    const inv = kamera.matrixWorldInverse
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+    const v = new Vector3()
+    for (const q of pontok) {
+      v.copy(q).applyMatrix4(inv)
+      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y)
+    }
+    return [x0, x1, y0, y1]
+  }
+  // The frustum is a centre and a half-height; the width follows the canvas. The resting view fits all the objects; a flight blends it to one object's view.
+  interface Nezet { cx: number; cy: number; fel: number }
+  let alapNezet: Nezet = { cx: 0, cy: 0, fel: 1 }
+  let celNezet: Nezet | null = null
+  let aranyCanvas = 1
+  /** The flight: the part, its progress 0..1 in time and the eased progress; null at rest. */
+  let repulesAllapot: { resz: Resz; fok: number; irany: 1 | -1 } | null = null
+  let lagyFok = 0
+  function nezetAlkalmaz(n: Nezet) {
+    kamera.left = n.cx - n.fel * aranyCanvas
+    kamera.right = n.cx + n.fel * aranyCanvas
+    kamera.top = n.cy + n.fel
+    kamera.bottom = n.cy - n.fel
+    kamera.updateProjectionMatrix()
+  }
+  function nezetKever(e: number): Nezet {
+    if (!celNezet || e <= 0) return alapNezet
+    return { cx: alapNezet.cx + (celNezet.cx - alapNezet.cx) * e, cy: alapNezet.cy + (celNezet.cy - alapNezet.cy) * e, fel: alapNezet.fel + (celNezet.fel - alapNezet.fel) * e }
+  }
+  /** The view in which one part fills REPULES_TOLTES of the frame, moved so that it sits right of centre (the text is on the left). */
+  function reszNezet(resz: Resz): Nezet {
+    const [x0, x1, y0, y1] = dobozKamera(pontForras[resz])
+    const fel = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) / REPULES_TOLTES
+    return { cx: (x0 + x1) / 2 - REPULES_ELTOL * fel * aranyCanvas, cy: (y0 + y1) / 2, fel }
+  }
   function meret() {
     const w = Math.max(1, tarolo.clientWidth)
     const h = Math.max(1, tarolo.clientHeight)
     renderer.setSize(w, h, false)
     rács.uniforms.felbontas.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
-    const inv = kamera.matrixWorldInverse
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-    const v = new Vector3()
-    for (const q of pontForras) {
-      v.copy(q).applyMatrix4(inv)
-      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y)
-    }
-    const cx = (x0 + x1) / 2
-    const cy = (y0 + y1) / 2
-    const fel = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / (w / h)) * 1.14
-    kamera.left = cx - (fel * w) / h
-    kamera.right = cx + (fel * w) / h
-    kamera.top = cy + fel
-    kamera.bottom = cy - fel
-    kamera.updateProjectionMatrix()
+    aranyCanvas = w / h
+    const [x0, x1, y0, y1] = dobozKamera(mindPont)
+    alapNezet = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, fel: Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * 1.14 }
+    if (celNezet && repulesAllapot) celNezet = reszNezet(repulesAllapot.resz)
+    nezetAlkalmaz(nezetKever(repulesAllapot ? lagyFok : 0))
     for (const m of vonalAnyagok) m.resolution.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
   }
 
@@ -420,7 +512,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   meret()
   ballonHely()
 
-  // Frames are drawn on demand: after a resize or a highlight, and every frame only while something moves (the arrival, a highlight, the signal) and the scene is on screen.
+  // Frames are drawn on demand: after a resize or a highlight, and every frame only while something moves (the arrival, a highlight, a flight, the signal) and the scene is on screen.
   let piszkos = true
   let latszik = true
   const figyelo = new ResizeObserver(() => {
@@ -448,8 +540,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       k.opacity = Math.min(1, 0.8 * arany)
       k.linewidth = r === kiemelt ? 1.4 : 1.0
     }
+    // in a flight the other objects' screens fall dark with their particles (a screen is a picture, so it is dimmed by its colour factor, not by an opacity)
+    for (const k of kepernyok) {
+      const r: Resz = k.name.startsWith('l_') ? 'weboldal' : k.name.startsWith('m_') ? 'mernoki' : 'egyedi'
+      ;(k.material as MeshBasicMaterial).color.setScalar(repulesAllapot ? Math.min(1, mostani[r] / FENY.alap) : 1)
+    }
   }
   function jelol(resz: Resz | '') {
+    if (repulesAllapot) return
     kiemelt = resz
     for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) cel[r] = !resz ? FENY.alap : r === resz ? FENY.ki : FENY.be
     vaszon.style.cursor = resz ? 'pointer' : ''
@@ -471,22 +569,109 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     return legjobb?.resz ?? ''
   }
   const mozgas = (e: PointerEvent) => {
+    if (repulesAllapot) return
     const r = talalat(e)
     if (r !== kiemelt) jelol(r)
   }
-  const kattintas = (e: PointerEvent) => {
-    const r = talalat(e)
-    if (r) o.valaszt(r)
+  const kattintas = (e: MouseEvent) => {
+    const r = talalat(e as PointerEvent)
+    if (r) o.valaszt(r, e)
   }
   vaszon.addEventListener('pointermove', mozgas)
   vaszon.addEventListener('pointerleave', () => jelol(''))
-  vaszon.addEventListener('click', kattintas as EventListener)
+  vaszon.addEventListener('click', kattintas)
+
+  // ---- the flight (DESIGN.md section 4): 0-200 ms the other objects drop to REPULES_HALVANY, 0-700 ms the camera narrows to the part. The navigation is the page's own timer.
+  function repul(resz: Resz) {
+    if (szint >= 2) return
+    celNezet = reszNezet(resz)
+    repulesAllapot = { resz, fok: repulesAllapot?.fok ?? 0, irany: 1 }
+    erk = 1
+    kiemelt = resz
+    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) cel[r] = r === resz ? FENY.ki : REPULES_HALVANY
+    vaszon.style.cursor = ''
+    tarolo.classList.add('repul')
+    piszkos = true
+  }
+  function visszaall(azonnal = false) {
+    if (!repulesAllapot) return
+    tarolo.classList.remove('repul')
+    kiemelt = ''
+    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) cel[r] = FENY.alap
+    if (azonnal) {
+      repulesAllapot = null
+      celNezet = null
+      lagyFok = 0
+      for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) mostani[r] = FENY.alap
+      nezetAlkalmaz(alapNezet)
+      ballonHely()
+    } else repulesAllapot.irany = -1
+    piszkos = true
+  }
+
+  // ---- quality tiers (DESIGN.md section 4a). The meter looks at the gaps between frames drawn one after the other; two bad windows in a row step one tier down, only down,
+  // only at rest (no flight, no highlight in motion). The tier lives in memory: nothing is stored, so the privacy notice stays as it is.
+  let szint: Szint = 0
+  const reszPontok: Points[] = []
+  gyoker.traverse((x) => {
+    if (x instanceof Points) reszPontok.push(x)
+  })
+  const hezag: number[] = []
+  let eldobott = 0
+  let rosszAblak = 0
+  let leggyorsabb = Infinity
+  let lepesre = false
+  function szintBe(ms: number) {
+    if (szint >= 2 || !(ms > 0)) return
+    if (eldobott < MERO_ELDOB) {
+      eldobott++
+      return
+    }
+    if (ms > 100) return
+    leggyorsabb = Math.min(leggyorsabb, ms)
+    hezag.push(ms)
+    if (hezag.length < MERO_ABLAK) return
+    const rendezett = [...hezag].sort((a, b) => a - b)
+    const kozep = rendezett[Math.floor(rendezett.length / 2)]
+    hezag.length = 0
+    // The threshold follows the display: a screen that refreshes (or is held) at 30 fps gaps at 33 ms, which is not slow; slow is clearly more than the display's own gap
+    // and clearly under 25 fps.
+    const kijelzo = Math.min(34, Math.max(8, rendezett[Math.floor(rendezett.length / 4)]))
+    const rossz = kozep > Math.max(1.6 * kijelzo, 40)
+    rosszAblak = rossz ? rosszAblak + 1 : 0
+    if (rosszAblak >= 2) {
+      rosszAblak = 0
+      lepesre = true
+    }
+  }
+  function szintLep() {
+    lepesre = false
+    szint = (szint + 1) as Szint
+    eldobott = 0
+    hezag.length = 0
+    if (szint === 1) {
+      renderer.setPixelRatio(1)
+      for (const p of pontAnyagok) p.anyag.uniforms.pr.value = 1
+      for (const p of reszPontok) p.geometry.setDrawRange(0, Math.floor(p.geometry.attributes.position.count / 2))
+      meret()
+      ballonHely()
+    }
+    piszkos = true
+    o.szintValt?.(szint)
+  }
+  // A lost WebGL context is tier 3 at once: the drawing and the links take over.
+  vaszon.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    szint = 3
+    o.szintValt?.(3)
+  })
 
   // ---- the loop
   const idok: number[] = []
   let elozo = performance.now()
   let t = 0.08
   let rajzolt = 0
+  let elozoRajzolt = false
   const mozgasKezd = o.mozoghat()
   // The arrival runs only where motion is allowed (reduced motion and the pause key start in the finished state).
   let erk = mozgasKezd ? 0 : 1
@@ -497,14 +682,16 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   alkalmaz()
   renderer.setAnimationLoop((most: number) => {
     const dt = Math.min(64, most - elozo)
+    const rawDt = most - elozo
     elozo = most
-    const mozog = latszik && o.mozoghat()
+    if (szint >= 3) return
+    const mozog = latszik && szint < 2 && o.mozoghat()
     let valtozott = false
     if (fagyott !== null) {
       erk = fagyott
       for (const p of pontAnyagok) p.anyag.uniforms.erk.value = erk
     } else if (erk < 1 && latszik) {
-      erk = Math.min(1, erk + dt / ERKEZES_MS)
+      erk = szint >= 2 ? 1 : Math.min(1, erk + dt / ERKEZES_MS)
       for (const p of pontAnyagok) p.anyag.uniforms.erk.value = erk
       valtozott = true
     }
@@ -518,10 +705,28 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         valtozott = true
       }
     }
-    if (!mozog && !piszkos && !valtozott) return
+    if (repulesAllapot) {
+      repulesAllapot.fok = Math.min(1, Math.max(0, repulesAllapot.fok + (repulesAllapot.irany * dt) / REPULES_MS))
+      lagyFok = kameraLagy(repulesAllapot.fok)
+      nezetAlkalmaz(nezetKever(lagyFok))
+      ballonHely()
+      valtozott = true
+      if (repulesAllapot.irany < 0 && repulesAllapot.fok <= 0) {
+        repulesAllapot = null
+        celNezet = null
+        lagyFok = 0
+      }
+    }
+    if (!mozog && !piszkos && !valtozott) {
+      elozoRajzolt = false
+      return
+    }
+    // a frame gap counts only when the frame before it was drawn too, and not while something is being resized or the tab was away
+    if (o.sajatMero !== false && elozoRajzolt && !lepesre && !repulesAllapot) szintBe(rawDt)
+    elozoRajzolt = true
     piszkos = false
     if (mozog && erk >= 1) t = (t + dt / 3600) % 1
-    jelPont.visible = erk >= 0.95
+    jelPont.visible = erk >= 0.95 && !repulesAllapot
     jelPont.position.copy(jelUt.getPointAt(t))
     alkalmaz()
     kitoltes.opacity = Math.min(1, Math.max(0, (erk - 0.3) / 0.45))
@@ -531,8 +736,25 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     idok.push(performance.now() - kezd)
     if (idok.length > 120) idok.shift()
     rajzolt++
+    // a tier steps down only at rest: no flight, no highlight in motion
+    if (lepesre && !repulesAllapot && !valtozott) szintLep()
   })
   jelol('')
+
+  o.kiegeszit?.({
+    scene, kamera, gyoker, renderer,
+    doboz: (resz) => dobozKamera(pontForras[resz]),
+    nezet: (cx, cy, fel) => {
+      nezetAlkalmaz({ cx, cy, fel })
+      ballonHely()
+      renderer.render(scene, kamera)
+    },
+    horgony,
+    kepre: (p) => {
+      const v = p.clone().project(kamera)
+      return { x: ((v.x + 1) / 2) * tarolo.clientWidth, y: ((1 - v.y) / 2) * tarolo.clientHeight }
+    },
+  })
 
   return {
     jelol,
@@ -543,7 +765,19 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     },
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
     keretek: () => rajzolt,
+    ekranFeny: (resz) => {
+      const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : resz === 'mernoki' ? 'm_' : 'o_'))
+      return k ? (k.material as MeshBasicMaterial).color.r : 1
+    },
     kiemelt: () => kiemelt,
+    repul,
+    visszaall,
+    repules: () => (repulesAllapot ? { resz: repulesAllapot.resz, fok: repulesAllapot.fok } : null),
+    szint: () => szint,
+    szintMeres: (ms) => {
+      szintBe(ms)
+      if (lepesre && !repulesAllapot) szintLep()
+    },
     leall() {
       renderer.setAnimationLoop(null)
       figyelo.disconnect()

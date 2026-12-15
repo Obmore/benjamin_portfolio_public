@@ -205,43 +205,30 @@ function ballon(x: number, y: number, ax: number, ay: number, n: number, resz: s
   return `<g class="r-ballon r-ballon-${resz}" data-ballon="${resz}"><line class="r-mutato-vonal" x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}"/><circle class="r-mutato-pont" cx="${ax}" cy="${ay}" r="2.6"/><circle class="r-ballon-kor" cx="${f(x)}" cy="${f(y)}" r="16"/><text class="r-ballon-szam" x="${f(x)}" y="${f(y + 1)}">${n}</text></g>`
 }
 
-/**
- * The part pages' close-ups: the same board seen from near its object, as a viewBox on the same geometry ("the camera travels to the object", DESIGN.md section 4).
- * The objects that the frame cuts into fade back (muhely.css, `data-fokusz`), and only the object's own balloon stays.
- */
-export const KOZELI = {
-  weboldal: [30, 170, 600, 440],
-  mernoki: [230, 430, 720, 410],
-  egyedi: [330, 40, 400, 380],
-} as const satisfies Record<string, readonly [number, number, number, number]>
-
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 /**
  * The whole drawing. `kep`: the laptop screen's picture (a URL); `cim`: the drawing's accessible name; `jelmondat`: the slogan on the dimension line under the desk;
  * `szamok`: the balloon numbers by part (the same numbers as the parts list). The signal dot rides the probe cable only where motion is allowed (asztal.css, inside
  * prefers-reduced-motion: no-preference: its path is the cable's own, passed as a custom property); elsewhere it rests at the cable's midpoint.
- * `kozeli`: a part page's close-up of one object (KOZELI) instead of the whole board.
  */
 export function asztalRajz({
   kep,
   cim,
   jelmondat,
   szamok,
-  kozeli,
 }: {
   kep: string
   cim: string
   jelmondat: string
   szamok: Record<'weboldal' | 'mernoki' | 'egyedi', number>
-  kozeli?: keyof typeof KOZELI
 }): string {
   const L = laptop(...ALLAS.laptop, kep)
   const O = oszlop(...ALLAS.oszlop)
   const M = muszer(...ALLAS.muszer)
   const N = nyak(...ALLAS.nyak)
-  const nezet = (kozeli ? KOZELI[kozeli] : NEZET).join(' ')
-  let s = `<svg class="rajz"${kozeli ? ` data-fokusz="${kozeli}"` : ''} viewBox="${nezet}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${attr(cim)}" focusable="false">
+  const nezet = NEZET.join(' ')
+  let s = `<svg class="rajz" viewBox="${nezet}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${attr(cim)}" focusable="false">
 <defs><pattern id="r-sraff" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="r-sraff-alap" width="7" height="7"/><line class="r-sraff-vonal" x1="0" y1="0" x2="0" y2="7"/></pattern></defs>`
   // the mat: oblique lines into the depth and the desk's front edge
   s += '<g class="r-alatet">'

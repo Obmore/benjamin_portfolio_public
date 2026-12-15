@@ -135,7 +135,9 @@ test.describe('the drawing sheet', () => {
     for (const ut of ['/', '/weboldal/']) {
       await page.goto(ut)
       await expect(page.locator('.rajz filter, #r-izzas, #r-puha'), ut).toHaveCount(0)
-      await expect(page.locator('.rajz pattern#r-sraff'), ut).toHaveCount(1)
+      // the home drawing hatches its side faces; a part page's close-up is the baked still of the 3D scene (an image, no drawing)
+      await expect(page.locator('.rajz pattern#r-sraff'), ut).toHaveCount(ut === '/' ? 1 : 0)
+      if (ut !== '/') await expect(page.locator('.rh-rajz img.rh-allo'), ut).toHaveCount(1)
       const kerek = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.cimke, .cimke-a, .gomb, .szunet, .mf-kapcsolat')].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 12).map((e) => e.className),
       )
@@ -168,15 +170,15 @@ test.describe('the drawing sheet', () => {
     for (const a of await page.locator('.ajto a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 
-  test('the title block: the sheet number on the five workbench sheets, none on a legal page; the motion control only on the home page', async ({ page }) => {
+  test('the title block: the sheet number on the five workbench sheets, none on a legal page; the motion control on every page (the live background has one switch)', async ({ page }) => {
     for (const [ut, lap] of [['/', '1 / 5'], ['/weboldal/', '2 / 5'], ['/mernoki/', '3 / 5'], ['/egyedi/', '4 / 5'], ['/kapcsolat/', '5 / 5']] as const) {
       await page.goto(ut)
       await expect(page.locator('footer .ml-lap p'), ut).toHaveText(lap)
-      await expect(page.locator('footer button[data-szunet]'), ut).toHaveCount(ut === '/' ? 1 : 0)
+      await expect(page.locator('footer button[data-szunet]'), ut).toHaveCount(1)
     }
     await page.goto('/impresszum/')
     await expect(page.locator('footer .ml-lap')).toHaveCount(0)
-    await expect(page.locator('footer button[data-szunet]')).toHaveCount(0)
+    await expect(page.locator('footer button[data-szunet]')).toHaveCount(1)
   })
 
   test('a keyboard focus on a tag is a dashed gold ring around the whole tag (the clip-path does not cut it)', async ({ page }) => {

@@ -15,7 +15,7 @@ import type { Szegmens } from '@/content/szegmensek/tipus'
 import { ASZTAL, type AjtoId } from '@/content/asztal'
 import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
-import { LAPOK, MuhelyFejlec, MuhelyLablec, rajz } from './Asztal'
+import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
 
 // The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
 // 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail ("Részlet A · …") and each
@@ -91,7 +91,19 @@ function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: 
         <h1 id="h1">{h1}</h1>
         <p className="rh-lead">{lead}</p>
       </div>
-      <div className="rh-rajz" dangerouslySetInnerHTML={{ __html: rajz(rajzAlt, resz) }} />
+      {/* The close-up is a baked still of the 3D scene with an exploded view (scripts/allokep.mjs): the same light language on every device, no WebGL needed. It is the same size on a phone. */}
+      <div className="rh-rajz">
+        <img
+          className="rh-allo"
+          src={`/allo/${resz}-1x.webp`}
+          srcSet={`/allo/${resz}-1x.webp 480w, /allo/${resz}-2x.webp 960w`}
+          sizes="(min-width: 1000px) 440px, min(70vw, 440px)"
+          width="480"
+          height="440"
+          alt={rajzAlt}
+          decoding="async"
+        />
+      </div>
     </section>
   )
 }
@@ -386,12 +398,12 @@ const munka = (id: string): Munka => {
 /** The page frame shared by the four pages: the header with this page marked, the content, the footer. */
 function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: string; children: ReactNode }) {
   return (
-    <div className={`muhely resz resz-${resz}`} id="top">
+    <div className={`muhely resz resz-${resz}`} id="top" data-hatter={resz}>
       <MuhelyFejlec lap={lap} aktualis={resz} />
       <main id="tartalom" tabIndex={-1}>
         {children}
       </main>
-      <MuhelyLablec lap={LAPOK[resz]} />
+      <MuhelyLablec lap={LAPOK[resz]} mozgas />
     </div>
   )
 }
@@ -514,8 +526,11 @@ export function Kapcsolat() {
             </p>
             <p className="kapcs-email">
               <span className="aj-cimke">{R.emailCim}</span>
-              <a href={levelCim({ targy: K.targy })} data-esemeny="email">
-                {VALLALKOZO.email}
+              <a href={levelCim({ targy: K.targy })} data-esemeny="email" data-hatter-cel="">
+                <span>
+                  {VALLALKOZO.email.split('@')[0]}@<wbr />
+                  {VALLALKOZO.email.split('@')[1]}
+                </span>
               </a>
             </p>
             <p>

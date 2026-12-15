@@ -181,3 +181,29 @@ test.describe('the home sheet fits the screen', () => {
     }
   })
 })
+
+// The header stays inside its band. From 1100 px the sheet's frame hairline runs 12 px inside the top edge (zone numbers above it): the header's controls (mark, parts, the Kapcsolat tag,
+// HU · EN) must stand below that line and above the header's own bottom rule, in every height (a 56 px header let the 40 px tag cross the hairline on a 1536 × 864 screen, 2026-12-15).
+test.describe('the header band', () => {
+  for (const [w, h] of [[1100, 600], [1280, 720], [1366, 657], [1366, 768], [1440, 860], [1536, 864], [1600, 900], [1920, 1080], [2560, 1440]] as const) {
+    for (const ut of ['/', '/mernoki/'] as const) {
+      test(`${ut} at ${w}×${h}: nothing in the header crosses the frame line or the header's bottom`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h })
+        await page.goto(ut)
+        await betukBetoltve(page)
+        const m = await page.evaluate(() => {
+          const kopf = document.querySelector('header')!.getBoundingClientRect()
+          return [...document.querySelectorAll('header a, header button')].map((e) => {
+            const r = e.getBoundingClientRect()
+            return { nev: (e.textContent ?? '').trim().slice(0, 20), top: r.top, bottom: r.bottom, kopfAlja: kopf.bottom }
+          }).filter((x) => x.bottom > x.top)
+        })
+        expect(m.length).toBeGreaterThan(3)
+        for (const x of m) {
+          expect(x.top, `${x.nev}: the top is below the frame line (12 px + its 1 px)`).toBeGreaterThanOrEqual(13)
+          expect(x.bottom, `${x.nev}: the bottom is above the header's bottom rule`).toBeLessThanOrEqual(x.kopfAlja)
+        }
+      })
+    }
+  }
+})

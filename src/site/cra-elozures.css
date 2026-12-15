@@ -36,3 +36,11 @@
   .cra-tabla tbody td::before { content: attr(data-cimke) ": "; font-weight: 700; }
 }
 
+/* the title beside the Mérnöki close-up (the page is that part's pre-screening, so it wears the part's cyan: the still's balloons are drawn in it); the list's place is a box with no box of its own */
+.toc-hely { display: contents; }
+.cra-hos-racs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-6); align-items: center; }
+.cra-allo { display: block; width: min(70vw, 360px); max-width: 100%; height: auto; justify-self: start; }
+@media (min-width: 1000px) {
+  .cra-hos-racs { grid-template-columns: minmax(0, 1fr) 360px; gap: var(--ter-12); }
+  .cra-allo { width: 100%; justify-self: end; }
+}

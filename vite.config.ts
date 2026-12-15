@@ -5,6 +5,7 @@ import { build as viteBuild, createServer, defineConfig, type Plugin, type ViteD
 import react from '@vitejs/plugin-react'
 import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
+import { tartalomjegyzek } from './src/site/tartalomjegyzek.ts'
 import { LAPCSERE_BEKAPCSOLAS, withLapcsereBekapcsolas } from './src/site/lapcsere-fej.ts'
 import { jelFejResz, tokenErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
@@ -132,6 +133,8 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true)) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
         if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
+        // <!--toc:Label--> in a legal page: the contents list of the page's own <h2 id="…"> headings (src/site/tartalomjegyzek.ts); the label is the page's own wording.
+        ki = ki.replace(/<!--toc:([^>]+?)-->/, (_m, cimke: string) => tartalomjegyzek(ki, cimke))
         const keretek = [...ki.matchAll(/<!--keret:([a-z:]+)-->/g)]
         const jel = ki.match(/<!--oldal:(\w+)-->/)
         if (!jel && keretek.length === 0) return ki
@@ -139,7 +142,9 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         for (const [jelolo, mit] of keretek) ki = insertAt(ki, jelolo, modul.renderKeret(mit, { eles: ELES, oldal: ctx.path.replace(/index\.html$/, '') }))
         if (!jel) return ki
         const { fej, test } = modul.renderOldal(jel[1], { eles: ELES, demok: bemutatok(), ev: new Date().getFullYear() })
-        return insertAt(insertAt(ki, '<!--oldal-fej-->', fej), jel[0], test)
+        const kesz = insertAt(insertAt(ki, '<!--oldal-fej-->', fej), jel[0], test)
+        // A rendered page holds its list's place as <div class="toc-hely" data-toc="Label"></div> (src/site/pages/CraElozures.tsx): filled from the finished page.
+        return kesz.replace(/<div class="toc-hely" data-toc="([^"]+)"><\/div>/, (_m, cimke: string) => tartalomjegyzek(kesz, cimke))
       },
     },
     async closeBundle() {
