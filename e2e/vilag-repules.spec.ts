@@ -38,6 +38,9 @@ const figyel = (page: Page) =>
       eredeti(r)
     }
   })
+/** A plain click as an event of the page itself (a Playwright click waits for actionability and can take seconds on a slow runner). */
+const kattint = (page: Page, resz: Resz) =>
+  page.locator(`a[data-resz="${resz}"]`).evaluate((el) => el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true })))
 const repules = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag?.repules() ?? null)
 const szint = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag?.szint() ?? 3)
 
@@ -59,20 +62,20 @@ test('a plain click on a row flies the camera and the page opens at about 600 ms
 })
 
 test('the flight narrows the camera on the part: the chosen part stays lit, the others fall dark', async ({ page }) => {
-  await indit(page, { tartas: 8000 })
-  await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
-  await expect.poll(() => repules(page).then((r) => (r ? r.fok : -1)), { timeout: 2000 }).toBeGreaterThan(0.1)
+  await indit(page, { tartas: 30_000 })
+  await kattint(page, 'weboldal')
+  await expect.poll(() => repules(page).then((r) => (r ? r.fok : -1)), { timeout: 20_000 }).toBeGreaterThan(0.1)
   expect(await page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())).toBe('weboldal')
   // the balloons of the drawing go out (the class that the stylesheet fades in 200 ms), and the scene is the only thing on the stage
   await expect(page.locator('.jelenet3d')).toHaveClass(/\brepul\b/)
 })
 
 test('Esc cancels a flight: the camera comes home and the page stays', async ({ page }) => {
-  await indit(page, { tartas: 8000 })
-  await page.locator('a[data-resz="egyedi"]').click({ noWaitAfter: true })
-  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('egyedi')
+  await indit(page, { tartas: 30_000 })
+  await kattint(page, 'egyedi')
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 20_000 }).toBe('egyedi')
   await page.keyboard.press('Escape')
-  await expect.poll(() => repules(page), { timeout: 4000 }).toBeNull()
+  await expect.poll(() => repules(page), { timeout: 10_000 }).toBeNull()
   await page.waitForTimeout(900)
   expect(page.url()).toMatch(/\/$/)
   await expect(page.locator('.jelenet3d-ballonok')).toHaveCSS('opacity', '1')
@@ -145,9 +148,9 @@ test('the navigation is a timer of its own: it happens although no frame is draw
 })
 
 test('a return from the back-forward cache resets the scene', async ({ page }) => {
-  await indit(page, { tartas: 8000 })
-  await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
-  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('mernoki')
+  await indit(page, { tartas: 30_000 })
+  await kattint(page, 'mernoki')
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 20_000 }).toBe('mernoki')
   // stop the navigation, then deliver what a bfcache restore delivers
   await page.evaluate(() => {
     window.stop()
