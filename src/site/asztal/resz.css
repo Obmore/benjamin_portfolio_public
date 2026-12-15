@@ -20,18 +20,7 @@
 .rh-lead { color: var(--tinta-halk); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); max-width: 52ch; }
 /* The close-up stays inside the sheet: the box keeps the close-up's own proportions, so nothing hangs out over the page's edge. */
 .rh-rajz { min-width: 0; width: clamp(280px, 70vw, 440px); max-width: 100%; justify-self: end; }
-.rh-rajz .rajz { width: 100%; height: auto; }
-/* The close-up: the object of this part and its own cable stay; the others, which the frame would cut in half at its edge (that read as a fault), are left out, and only its own
-   balloon stays. */
-.rajz[data-fokusz] [data-targy], .rajz[data-fokusz] .r-kabel, .rajz[data-fokusz] .r-kozep { visibility: hidden; }
-.rajz[data-fokusz]:not([data-fokusz="weboldal"]) .r-kep { display: none; }
-.rajz[data-fokusz="weboldal"] [data-targy="weboldal"],
-.rajz[data-fokusz="mernoki"] [data-targy="mernoki"],
-.rajz[data-fokusz="mernoki"] .r-kabel-cian,
-.rajz[data-fokusz="egyedi"] [data-targy="egyedi"],
-.rajz[data-fokusz="egyedi"] .r-kabel-arany { visibility: visible; }
-.rajz[data-fokusz] .r-ballon, .rajz[data-fokusz] .r-meret { display: none; }
-.rajz[data-fokusz="weboldal"] .r-ballon-weboldal, .rajz[data-fokusz="mernoki"] .r-ballon-mernoki, .rajz[data-fokusz="egyedi"] .r-ballon-egyedi { display: inline; }
+.rh-allo { display: block; width: 100%; height: auto; }
 @media (min-width: 1000px) {
   .rh { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: var(--ter-12); padding: var(--ter-12) 0 var(--ter-6); }
   .rh-rajz { width: 100%; }

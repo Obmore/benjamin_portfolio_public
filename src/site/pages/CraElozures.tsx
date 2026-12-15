@@ -27,7 +27,7 @@ export function CraElozures() {
   const O = CRA_OLDAL
   const M = O.minta
   return (
-    <div className="muhely jogi" id="top">
+    <div className="muhely jogi" id="top" data-hatter="cra">
       <MuhelyFejlec lap={utvonal('craElozures')} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
         <section className="ph" aria-labelledby="h1">
@@ -122,7 +122,7 @@ export function CraElozures() {
           </div>
         </section>
       </main>
-      <MuhelyLablec aktualis="cra" />
+      <MuhelyLablec aktualis="cra" mozgas />
     </div>
   )
 }

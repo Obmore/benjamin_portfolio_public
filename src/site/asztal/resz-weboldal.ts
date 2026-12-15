@@ -2,6 +2,7 @@
 // (src/site/meres-futtat.ts) as a standalone module: `?worker&url&weboldal` bundles it on its own for this entry, so no chunk is shared with another page (scripts/lib/modul-szkriptek.mjs).
 // Each part page has its own copy of these lines for the same reason: an imported helper would be a chunk shared by the pages.
 import meresUrl from '../meres-futtat.ts?worker&url&weboldal'
+import hatterUrl from '../hatter-futtat.ts?worker&url&weboldal'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -13,4 +14,14 @@ try {
   }
 } catch {
   /* no analytics: the page works the same */
+}
+
+// The live background of every page (src/site/hatter-futtat.ts, DESIGN.md section 3e): a standalone script of its own, appended here; it starts where the page has a [data-hatter] root.
+try {
+  const h = document.createElement('script')
+  h.type = 'module'
+  h.src = hatterUrl
+  document.head.append(h)
+} catch {
+  /* no background: the page is the same without it */
 }

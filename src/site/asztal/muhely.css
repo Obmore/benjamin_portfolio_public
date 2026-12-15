@@ -28,6 +28,10 @@ main:focus { outline: none; }
 .muhely { --szel: 20px; position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .muhely > main { flex: 1 0 auto; width: 100%; }
 .muhely > footer { flex: none; }
+/* The live background (hatter-futtat.ts, DESIGN.md 3e): one canvas behind the page, the page above it. Not printed, not read, never in the way of a click. */
+.hatter-vaszon { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.muhely { z-index: 1; }
+@media print { .hatter-vaszon { display: none; } }
 @media (min-width: 600px) { .muhely { --szel: clamp(24px, 3.4vw, 48px); } }
 @media (min-width: 1100px) { .muhely { --szel: calc(12px + clamp(24px, 3.4vw, 48px)); } }
 

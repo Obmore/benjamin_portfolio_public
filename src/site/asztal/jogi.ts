@@ -4,6 +4,7 @@
 // - carries the page's fragment over to the other language's page when the visitor clicks HU | EN (both languages use the same ids; no cookie, no storage).
 // Why `?worker&url`: it bundles horgony-futtat.ts on its own, so no chunk is shared with another page entry and no new head tag appears.
 import horgonyUrl from '../horgony-futtat.ts?worker&url'
+import hatterUrl from '../hatter-futtat.ts?worker&url'
 
 const root = document.documentElement
 
@@ -30,4 +31,14 @@ try {
   }
 } catch {
   /* the browser's own scroll stays */
+}
+
+// The live background of every page (src/site/hatter-futtat.ts, DESIGN.md section 3e): a standalone script of its own, appended here; it starts where the page has a [data-hatter] root.
+try {
+  const h = document.createElement('script')
+  h.type = 'module'
+  h.src = hatterUrl
+  document.head.append(h)
+} catch {
+  /* no background: the page is the same without it */
 }

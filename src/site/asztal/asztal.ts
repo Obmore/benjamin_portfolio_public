@@ -4,6 +4,7 @@
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
+import hatterUrl from '../hatter-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
 import { ballonPont, KEZDO_RES, vezetoReteg } from './vezeto'
@@ -39,6 +40,16 @@ try {
   }
 } catch {
   /* no analytics: the page works the same */
+}
+
+// The live background of every page (src/site/hatter-futtat.ts, DESIGN.md section 3e): a standalone script of its own, appended here; it starts where the page has a [data-hatter] root.
+try {
+  const h = document.createElement('script')
+  h.type = 'module'
+  h.src = hatterUrl
+  document.head.append(h)
+} catch {
+  /* no background: the page is the same without it */
 }
 
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------

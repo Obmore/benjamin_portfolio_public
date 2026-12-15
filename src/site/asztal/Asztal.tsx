@@ -267,7 +267,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
 export function Asztal({ lap }: { lap: string }) {
   const K = ASZTAL.kicker
   return (
-    <div className="muhely" id="top">
+    <div className="muhely" id="top" data-hatter="fooldal">
       <MuhelyFejlec lap={lap} />
       <main id="tartalom" tabIndex={-1}>
         <section className="szinpad" aria-labelledby="nyito-cim">
