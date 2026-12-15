@@ -1,0 +1,200 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+// The camera flight and the quality tiers of the 3D workbench (src/vilag/index.ts, src/site/asztal/asztal.ts; DESIGN.md sections 4 and 4a). Chromium on SwiftShader, admitted
+// through the CI hook. A software GPU is always slow, so the tier meter's own clock is switched off (`keziMero`) and the tests feed it fake frame times.
+
+type Resz = 'weboldal' | 'mernoki' | 'egyedi'
+interface VilagAblak {
+  __vilag?: {
+    kiemelt: () => Resz | ''
+    repules: () => { resz: Resz; fok: number } | null
+    szint: () => 0 | 1 | 2 | 3
+    szintMeres: (ms: number) => void
+    keretek: () => number
+  }
+}
+
+test.describe.configure({ timeout: 90_000 })
+
+async function indit(page: Page, opt: { reduced?: boolean } = {}): Promise<void> {
+  await page.addInitScript(() => {
+    ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true }
+  })
+  await page.emulateMedia({ reducedMotion: opt.reduced ? 'reduce' : 'no-preference' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(1, { timeout: 45_000 })
+}
+/** Marks a flight in `window.name`, which survives a same-origin navigation: after a plain link the new page reads an empty name. */
+const figyel = (page: Page) =>
+  page.evaluate(() => {
+    const v = (window as VilagAblak & { __vilag: { repul: (r: string) => void } }).__vilag
+    const eredeti = v.repul
+    window.name = ''
+    v.repul = (r) => {
+      window.name = 'repult'
+      eredeti(r)
+    }
+  })
+const repules = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag?.repules() ?? null)
+const szint = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag?.szint() ?? 3)
+
+test('a plain click on a row flies the camera and the page opens at about 600 ms, not before', async ({ page }) => {
+  await indit(page)
+  const t0 = Date.now()
+  await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('mernoki')
+  // 300 ms in, the flight is under way and the page has not left
+  await page.waitForTimeout(150)
+  expect(page.url()).toMatch(/\/$/)
+  await page.waitForURL('**/mernoki/', { timeout: 5000 })
+  const ms = Date.now() - t0
+  // the timer is 600 ms; the click, the load and the CI's slowness come on top, so only a lower bound is exact
+  expect(ms).toBeGreaterThanOrEqual(550)
+})
+
+test('the flight narrows the camera on the part: the chosen part stays lit, the others fall dark', async ({ page }) => {
+  await indit(page)
+  await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
+  await expect.poll(() => repules(page).then((r) => (r ? r.fok : -1)), { timeout: 2000 }).toBeGreaterThan(0.1)
+  expect(await page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())).toBe('weboldal')
+  // the balloons of the drawing go out (the class that the stylesheet fades in 200 ms), and the scene is the only thing on the stage
+  await expect(page.locator('.jelenet3d')).toHaveClass(/\brepul\b/)
+})
+
+test('Esc cancels a flight: the camera comes home and the page stays', async ({ page }) => {
+  await indit(page)
+  await page.locator('a[data-resz="egyedi"]').click({ noWaitAfter: true })
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('egyedi')
+  await page.keyboard.press('Escape')
+  await expect.poll(() => repules(page), { timeout: 4000 }).toBeNull()
+  await page.waitForTimeout(900)
+  expect(page.url()).toMatch(/\/$/)
+  await expect(page.locator('.jelenet3d-ballonok')).toHaveCSS('opacity', '1')
+})
+
+test('a second click cancels a flight', async ({ page }) => {
+  await indit(page)
+  const sor = page.locator('a[data-resz="weboldal"]')
+  await sor.click({ noWaitAfter: true })
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('weboldal')
+  // (an event of its own, quick: a Playwright click waits for actionability and may outlast the 600 ms timer on a slow runner)
+  await sor.dispatchEvent('click', { detail: 1, bubbles: true, cancelable: true })
+  await expect.poll(() => repules(page), { timeout: 4000 }).toBeNull()
+  await page.waitForTimeout(900)
+  expect(page.url()).toMatch(/\/$/)
+})
+
+test('Enter on a row is a plain, instant link: no flight', async ({ page }) => {
+  await indit(page)
+  await page.locator('a[data-resz="mernoki"]').focus()
+  await figyel(page)
+  await page.keyboard.press('Enter')
+  await page.waitForURL('**/mernoki/', { timeout: 5000 })
+  expect(await page.evaluate(() => window.name)).toBe('')
+})
+
+test('Ctrl-click opens the part in a new tab and the scene does not fly', async ({ page, context }) => {
+  await indit(page)
+  await figyel(page)
+  const nyilik = context.waitForEvent('page')
+  await page.locator('a[data-resz="egyedi"]').click({ modifiers: ['Control'], noWaitAfter: true })
+  const uj = await nyilik
+  await uj.waitForLoadState('domcontentloaded')
+  expect(uj.url()).toMatch(/\/egyedi\/$/)
+  expect(await repules(page)).toBeNull()
+  expect(await page.evaluate(() => window.name)).toBe('')
+  expect(page.url()).toMatch(/\/$/)
+})
+
+test('under reduced motion a click is a plain link: no flight', async ({ page }) => {
+  await indit(page, { reduced: true })
+  await figyel(page)
+  await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
+  await page.waitForURL('**/weboldal/', { timeout: 5000 })
+  expect(await page.evaluate(() => window.name)).toBe('')
+})
+
+test('with the pause key on, a click is a plain link: no flight', async ({ page }) => {
+  await indit(page)
+  await page.locator('[data-szunet]').click({ noWaitAfter: true })
+  await figyel(page)
+  await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
+  await page.waitForURL('**/weboldal/', { timeout: 5000 })
+  expect(await page.evaluate(() => window.name)).toBe('')
+})
+
+test('the navigation is a timer of its own: it happens although no frame is drawn (a hidden tab, a slow machine)', async ({ page }) => {
+  await indit(page)
+  await page.evaluate(() => {
+    window.requestAnimationFrame = () => 0
+  })
+  await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
+  await page.waitForURL('**/mernoki/', { timeout: 5000 })
+})
+
+test('a return from the back-forward cache resets the scene', async ({ page }) => {
+  await indit(page)
+  await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('mernoki')
+  // stop the navigation, then deliver what a bfcache restore delivers
+  await page.evaluate(() => {
+    window.stop()
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  })
+  await expect.poll(() => repules(page), { timeout: 2000 }).toBeNull()
+  await expect(page.locator('.jelenet3d-ballonok')).toHaveCSS('opacity', '1')
+})
+
+test('tiers: two bad windows in a row step down to 1 and 2, only down; at 2 a click is a plain link', async ({ page }) => {
+  await indit(page)
+  expect(await szint(page)).toBe(0)
+  // the first 30 frames are never counted, a gap over 100 ms never counts, one bad window is not enough
+  await page.evaluate(() => {
+    const m = (window as VilagAblak).__vilag!
+    for (let i = 0; i < 30 + 90; i++) m.szintMeres(i < 30 ? 500 : 70)
+    for (let i = 0; i < 20; i++) m.szintMeres(130)
+  })
+  expect(await szint(page)).toBe(0)
+  await page.evaluate(() => {
+    const m = (window as VilagAblak).__vilag!
+    for (let i = 0; i < 90; i++) m.szintMeres(70)
+  })
+  expect(await szint(page)).toBe(1)
+  // tier 1: the pixel ratio is 1 and half the particles are drawn; the page still works
+  await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(1)
+  await page.evaluate(() => {
+    const m = (window as VilagAblak).__vilag!
+    for (let i = 0; i < 30 + 180; i++) m.szintMeres(70)
+  })
+  expect(await szint(page)).toBe(2)
+  await figyel(page)
+  await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
+  await page.waitForURL('**/weboldal/', { timeout: 5000 })
+  expect(await page.evaluate(() => window.name)).toBe('')
+})
+
+test('tiers: a display held at 30 fps (33 ms gaps) is not slow, and a good window clears the count', async ({ page }) => {
+  await indit(page)
+  await page.evaluate(() => {
+    const m = (window as VilagAblak).__vilag!
+    for (let i = 0; i < 30 + 90 * 5; i++) m.szintMeres(33)
+    for (let i = 0; i < 90; i++) m.szintMeres(70) // one bad window ...
+    for (let i = 0; i < 90; i++) m.szintMeres(16) // ... a good one ...
+    for (let i = 0; i < 90; i++) m.szintMeres(70) // ... and one bad again: still not two in a row
+  })
+  expect(await szint(page)).toBe(0)
+})
+
+test('tier 3: a lost WebGL context takes the scene away at once and the SVG drawing and the links work', async ({ page }) => {
+  await indit(page)
+  await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('.jelenet3d canvas')!
+    c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+  })
+  await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(0, { timeout: 5000 })
+  await expect(page.locator('.rajz [data-ballon="weboldal"]')).toBeVisible()
+  await page.locator('a[data-resz="egyedi"]').click({ noWaitAfter: true })
+  await page.waitForURL('**/egyedi/', { timeout: 5000 })
+})

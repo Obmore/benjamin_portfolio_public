@@ -177,4 +177,6 @@
 /* the drawing gives way to the 3D scene with a short cross-fade, only where motion is allowed */
 @media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
   .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity var(--ido-rajzol) var(--lagy); }
+  /* a camera flight (asztal.ts, DESIGN.md section 4): the balloons go out in 200 ms, the scene is the only thing on the stage */
+  .van-3d .jelenet3d.repul .jelenet3d-ballonok { opacity: 0; transition-duration: var(--ido-alap); }
 }

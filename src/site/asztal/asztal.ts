@@ -61,6 +61,8 @@ const SZOFTVERES = /swiftshader|llvmpipe|softpipe|basic render|warp/i
  */
 interface Proba {
   szoftveres?: boolean
+  /** Switch the tier meter's own frame times off: the test feeds fake ones (`__vilag.szintMeres(ms)`). */
+  keziMero?: boolean
 }
 
 function kapu(): boolean {
@@ -107,9 +109,21 @@ async function vilagIndit() {
       ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki'), egyedi: szam('egyedi') },
       // One motion at a time: the signal stands while a leader line is shown.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
-      valaszt: (resz) => {
+      // A click on an object is a click on its row: the row's handler decides between the flight and a plain link (the same rules for both).
+      valaszt: (resz, e) => {
         const a = sorok.find((x) => x.dataset.resz === resz)
-        if (a) location.href = a.href
+        a?.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, button: e.button, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey }),
+        )
+      },
+      sajatMero: !(window as Window & { __vilagProba?: Proba }).__vilagProba?.keziMero,
+      szintValt: (szint) => {
+        if (szint >= 3) {
+          // the scene is lost or too slow even as a still: the SVG drawing takes over, the links work as before
+          keret.classList.remove('van-3d')
+          void indul.then((v) => v.leall()).catch(() => undefined)
+          ;(window as unknown as { __vilag?: unknown }).__vilag = undefined
+        }
       },
     })
   })()
@@ -128,6 +142,53 @@ async function vilagIndit() {
     a.addEventListener('blur', () => vilag.jelol(''))
   }
   ;(window as unknown as { __vilag?: unknown }).__vilag = vilag
+
+  // ---- the camera flight (DESIGN.md section 4): a plain click on a row or an object flies the camera to the part, and the page navigates by its own timer at 600 ms (not by a
+  // frame: a hidden tab or a slow machine still arrives). Plain links, with no flight: Enter or any keyboard activation (detail 0), Ctrl/Cmd/Shift/Alt or a middle click, reduced
+  // motion, the pause key, and every tier from the still (2) up. Esc or a second click cancels; a return by the back button (bfcache) resets the scene.
+  const NAVIGACIO_MS = 600
+  let ido: ReturnType<typeof setTimeout> | undefined
+  let indult = 0
+  const megszakit = () => {
+    if (ido === undefined) return
+    clearTimeout(ido)
+    ido = undefined
+    vilag.visszaall()
+  }
+  const repulhat = (e: MouseEvent) =>
+    e.button === 0 && e.detail > 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && mozoghat.matches && lap?.dataset.szunet !== 'be' && vilag.szint() < 2 && keret.classList.contains('van-3d')
+  for (const a of sorok) {
+    a.addEventListener('click', (e) => {
+      if (e.defaultPrevented) return
+      if (ido !== undefined) {
+        e.preventDefault()
+        megszakit()
+        return
+      }
+      if (!repulhat(e)) return
+      e.preventDefault()
+      vilag.repul(a.dataset.resz as Resz)
+      indult = performance.now()
+      ido = setTimeout(() => location.assign(a.href), NAVIGACIO_MS)
+    })
+  }
+  keret.addEventListener('click', (e) => {
+    // a second click anywhere on the stage while flying also cancels
+    // (the click that started the flight bubbles here too: it is not the second one)
+    if (ido !== undefined && performance.now() - indult > 50 && !(e.target as Element | null)?.closest('a')) megszakit()
+  })
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ido !== undefined) {
+      e.preventDefault()
+      megszakit()
+    }
+  })
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return
+    if (ido !== undefined) clearTimeout(ido)
+    ido = undefined
+    vilag.visszaall(true)
+  })
 }
 
 function inditKesobb() {
