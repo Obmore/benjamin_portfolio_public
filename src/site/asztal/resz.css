@@ -63,7 +63,7 @@
 /* the request tag: the part's colour, no code, one line */
 .resz-mernoki .gomb .cimke { background: var(--cian); color: var(--cian-tinta); }
 .resz-egyedi .gomb .cimke { background: var(--tinta); color: var(--papir); }
-/* The tag never wraps (DESIGN.md). One stopgap: an English request label longer than ~28 characters ("I would like the manual of the first machine") does not fit a
+/* The tag never wraps (DESIGN.md). One stopgap: an English request label longer than ~28 characters ("I would like my own order form" is the longest left) does not fit a
    360 px screen with a little wider text (it ends 8 px from the edge at 360 px); until the owner shortens it, it wraps there rather than push the page sideways (WCAG 1.4.10). Hungarian labels never take this branch. */
 @media (max-width: 379.98px) {
   html[lang="en"] .gomb .cimke { white-space: normal; padding-block: var(--ter-2); }
