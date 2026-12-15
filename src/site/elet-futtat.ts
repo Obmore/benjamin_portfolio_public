@@ -281,9 +281,12 @@ async function osszeallIndit(img: HTMLImageElement) {
   const IDO = 1000
   const lagy = (u: number) => 1 - (1 - u) ** 3
   document.body.append(vaszon)
+  // the formation owns the still's opacity: the CSS fallback fade (2.4 s) must not run over it on a slow line
+  img.style.animation = 'none'
   img.style.opacity = '0'
   const vege = () => {
     img.style.opacity = '1'
+    img.style.animation = ''
     vaszon.remove()
   }
   const koltseg: number[] = []
