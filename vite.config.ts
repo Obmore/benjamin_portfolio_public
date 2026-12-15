@@ -5,6 +5,7 @@ import { build as viteBuild, createServer, defineConfig, type Plugin, type ViteD
 import react from '@vitejs/plugin-react'
 import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
+import { tartalomjegyzek } from './src/site/tartalomjegyzek.ts'
 import { LAPCSERE_BEKAPCSOLAS, withLapcsereBekapcsolas } from './src/site/lapcsere-fej.ts'
 import { jelFejResz, tokenErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
@@ -132,6 +133,8 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true)) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
         if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
+        // <!--toc:Label--> in a legal page: the contents list of the page's own <h2 id="…"> headings (src/site/tartalomjegyzek.ts); the label is the page's own wording.
+        ki = ki.replace(/<!--toc:([^>]+?)-->/, (_m, cimke: string) => tartalomjegyzek(ki, cimke))
         const keretek = [...ki.matchAll(/<!--keret:([a-z:]+)-->/g)]
         const jel = ki.match(/<!--oldal:(\w+)-->/)
         if (!jel && keretek.length === 0) return ki

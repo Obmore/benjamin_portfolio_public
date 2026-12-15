@@ -38,6 +38,26 @@
 .pr-linkek a { display: inline-flex; align-items: center; min-height: 44px; }
 .pr-szoveg .links a { display: inline-block; max-width: 100%; }
 
+/* the contents list of a long legal page (src/site/tartalomjegyzek.ts): beside the text from 1000 px, sticky, the chapter being read marked with a gold line; a folded <details> above the text below that */
+.pr-racs { display: block; }
+.toc { margin-bottom: var(--ter-8); }
+.toc summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); border-top: var(--vonal-vekony) solid var(--oldal); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+.toc ol { list-style: none; margin: 0; padding: var(--ter-2) 0; }
+.toc a { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: baseline; min-height: 36px; padding: var(--ter-2) var(--ter-3); color: var(--tinta-halk); text-decoration: none; border-left: var(--vonal-vastag) solid transparent; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.toc a:hover { color: var(--tinta); }
+.toc a[aria-current="true"] { color: var(--tinta); border-left-color: var(--jel); }
+.toc code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); color: var(--rajz-cimke); }
+.toc a[aria-current="true"] code { color: var(--jel); }
+@media (min-width: 1000px) {
+  .pr-racs { display: grid; grid-template-columns: 320px minmax(0, 680px); column-gap: var(--ter-12); align-items: start; }
+  .toc { position: sticky; top: var(--ter-8); margin-bottom: 0; max-height: calc(100svh - 2 * var(--ter-8)); overflow-y: auto; }
+  .toc summary { pointer-events: none; cursor: default; }
+  .toc summary::marker, .toc summary::-webkit-details-marker { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toc a { transition: color var(--ido-gyors) var(--lagy), border-color var(--ido-gyors) var(--lagy); }
+}
+
 /* the provider's fact rows, parted by hairlines; the mail address never breaks */
 .tenyek > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: var(--ter-6); align-items: baseline; padding: var(--ter-3) 0; }
 .tenyek > div + div { border-top: var(--vonal-vekony) solid var(--oldal); }
@@ -63,5 +83,5 @@
 @media print {
   html, body.muhely-oldal { background: none; color: initial; }
   .jogi * { color: initial; }
-  .ugras, .lapkeret, header, footer { display: none; }
+  .ugras, .lapkeret, header, footer, .toc { display: none; }
 }
