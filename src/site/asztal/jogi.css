@@ -7,6 +7,8 @@
 .jogi > main { max-width: 1240px; margin: 0 auto; padding: 0 var(--szel) 72px; }
 .jogi .mono { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); }
 .jogi .nb { white-space: nowrap; }
+/* the e-mail address has no margin at 280 px (1 px over when the text renders a little wider): below 360 px it may break rather than push the page sideways (WCAG 1.4.10) */
+@media (max-width: 359.98px) { .jogi .nb { white-space: normal; overflow-wrap: anywhere; } }
 
 /* the page title and its date line */
 .ph { padding: var(--ter-8) 0 0; }

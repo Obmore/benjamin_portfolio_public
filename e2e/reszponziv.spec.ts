@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALL_PATHS, DEMOS } from './pages'
+import { betukBetoltve } from './support/betuk'
 
 // The whole site is responsive (the owner's ask of 2026-12-15; DESIGN.md "Responsive"). Every page, in twelve views from a 320 px phone to a 2560 px screen, with a
 // landscape phone and a 200 % zoom (720 × 450 CSS px at device scale 2): no horizontal scroll, every control at least 24 × 24 px (WCAG 2.5.8; a link inside a sentence
@@ -85,7 +86,7 @@ for (const n of NEZETEK) {
     const hibak: string[] = []
     for (const ut of OLDALAK) {
       await page.goto(ut, { waitUntil: 'load' })
-      await page.evaluate(() => document.fonts.ready)
+      await betukBetoltve(page)
       const m = await meres(page)
       if (m.tul > 0) hibak.push(`${ut}: scrolls sideways by ${m.tul} px`)
       if (m.kicsi.length) hibak.push(`${ut}: small targets ${m.kicsi.slice(0, 4).join(', ')}`)
@@ -121,7 +122,7 @@ test.describe('the home sheet fits the screen', () => {
     test(`${width}×${height}: header to title block without a scrollbar, the drawing's box has room, no text under its style`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.goto('/')
-      await page.evaluate(() => document.fonts.ready)
+      await betukBetoltve(page)
       const m = await page.evaluate(() => {
         const d = document.documentElement
         const ml = document.querySelector('.ml')!.getBoundingClientRect()
