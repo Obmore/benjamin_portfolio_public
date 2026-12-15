@@ -20,6 +20,13 @@
 /* The close-up stays inside the sheet: the box keeps the close-up's own proportions, so nothing hangs out over the page's edge. */
 .rh-rajz { min-width: 0; width: clamp(280px, 70vw, 440px); max-width: 100%; justify-self: end; }
 .rh-allo { display: block; width: 100%; height: auto; }
+/* The still forms out of particles (src/site/elet-futtat.ts, DESIGN.md section 4): where motion is allowed it waits, invisible, for the script's particle formation (about 1.7 s) and shows itself at 2.4 s at the latest,
+   so that a script that never runs costs only the effect. The page's own text is there from the first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  .rh-allo { opacity: 0; animation: rh-allo-be var(--ido-alap) var(--lagy) 2.4s forwards; }
+  @keyframes rh-allo-be { to { opacity: 1; } }
+}
+@media print { .rh-allo { opacity: 1; animation: none; } }
 @media (min-width: 1000px) {
   .rh { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: var(--ter-12); padding: var(--ter-12) 0 var(--ter-6); }
   .rh-rajz { width: 100%; }

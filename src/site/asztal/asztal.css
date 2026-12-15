@@ -171,6 +171,12 @@
   }
 }
 
+/* The drawing's life (src/site/elet-futtat.ts, DESIGN.md section 4): where the SVG is what shows, a small 2D canvas over it carries a signal packet along the cable, rings where it reaches an object and
+   a few dust specks. While it runs the CSS dot below stands down (one signal, not two). Not printed. */
+.elet-vaszon { position: absolute; z-index: 3; pointer-events: none; }
+.rajz-keret[data-elet] .r-jel { visibility: hidden; }
+@media print { .elet-vaszon { display: none; } }
+
 /* the drawing gives way to the 3D scene with a short cross-fade, only where motion is allowed */
 @media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
   .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity var(--ido-rajzol) var(--lagy); }
