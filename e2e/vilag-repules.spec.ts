@@ -77,10 +77,16 @@ test('Esc cancels a flight: the camera comes home and the page stays', async ({ 
 test('a second click cancels a flight', async ({ page }) => {
   await indit(page)
   const sor = page.locator('a[data-resz="weboldal"]')
-  await sor.click({ noWaitAfter: true })
-  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 2000 }).toBe('weboldal')
-  // (an event of its own, quick: a Playwright click waits for actionability and may outlast the 600 ms timer on a slow runner)
-  await sor.dispatchEvent('click', { detail: 1, bubbles: true, cancelable: true })
+  // both clicks as events of the page itself, 150 ms apart (a Playwright click waits for actionability and can outlast the 600 ms timer on a slow runner)
+  const kozben = await sor.evaluate(async (el) => {
+    const katt = () => el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+    katt()
+    await new Promise((r) => setTimeout(r, 150))
+    const repul = (window as unknown as { __vilag: { repules: () => { resz: string } | null } }).__vilag.repules()?.resz ?? null
+    katt()
+    return repul
+  })
+  expect(kozben).toBe('weboldal')
   await expect.poll(() => repules(page), { timeout: 4000 }).toBeNull()
   await page.waitForTimeout(900)
   expect(page.url()).toMatch(/\/$/)
