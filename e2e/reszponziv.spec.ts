@@ -129,8 +129,17 @@ test.describe('the home sheet fits the screen', () => {
         const betu = [...document.querySelectorAll('.muhely *')]
           .filter((e) => !e.closest('svg') && e.getBoundingClientRect().width && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()))
           .map((e) => parseFloat(getComputedStyle(e).fontSize))
-        return { le: d.scrollHeight - innerHeight, oldalra: d.scrollWidth - d.clientWidth, alja: ml.bottom - innerHeight, keret: [keret.width, keret.height], min: Math.min(...betu) }
+        // nothing of the stage runs past it (into the title block) and the drawing overlaps neither the sentence nor the doors: a fixed-height grid
+        // does not grow the page when its content is too tall, so the scroll height alone would not see it
+        const szinpad = document.querySelector('.szinpad')!.getBoundingClientRect()
+        const doboz = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+        const kilog = ['.hos', '.tetelek', '.rajz-keret'].filter((s) => doboz(s).bottom > szinpad.bottom + 0.5)
+        const fed = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+        const atfed = ['.hos', '.tetelek'].filter((s) => fed(doboz(s), keret))
+        return { le: d.scrollHeight - innerHeight, oldalra: d.scrollWidth - d.clientWidth, alja: ml.bottom - innerHeight, keret: [keret.width, keret.height], min: Math.min(...betu), kilog, atfed }
       })
+      expect(m.kilog, 'runs past the stage into the title block').toEqual([])
+      expect(m.atfed, 'the drawing overlaps').toEqual([])
       expect(m.le, 'vertical over-scroll').toBeLessThanOrEqual(0)
       expect(m.oldalra, 'sideways').toBeLessThanOrEqual(0)
       expect(m.alja, 'title block inside the screen').toBeLessThanOrEqual(0.5)

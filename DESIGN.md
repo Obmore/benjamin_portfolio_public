@@ -113,7 +113,8 @@ line width outside them (in the site's stylesheets and in SVG markup written in 
 scale itself exact.
 
 - **Type: 11 styles**, each a `--<style>-meret` / `--<style>-sor` pair: `cim-1` 48/50 (the h1 everywhere; 30/32 under
-  1100 px), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
+  1100 px; on a low two-column home sheet, 600-879 px high, it steps between the two with the height: 30 px at 600,
+  36 at 631, 42 at 657, 48 from 682), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
   `mono-ar` 30/34 (prices), `mono-ballon` 13/13, `mono-meret` 12/14, `mono-kod` 11/14. Nothing under 11 px; body text
   never under 13 px. A font size is a token or `inherit`, nothing else.
 - **Lines: the ISO 128 √2 series** `--vonal-hajszal` 0.7, `--vonal-vekony` 1, `--vonal-kozep` 1.4, `--vonal-vastag` 2,
@@ -146,7 +147,8 @@ scale itself exact.
 - **The home sheet always fits the screen** (the owner's ask of 2026-12-14): on every screen whose shorter side is at
   least 600 px the whole sheet, header to title block, shows on the first load without a scrollbar, the 3D cell as well
   as the drawing. The page is a grid one screen tall (`100svh`); the drawing's cell gives way first, the text last;
-  two columns from 1000 px; a dense step under 880 px of height; from 1440 × 880 the sheet grows with `--k` up to
+  two columns from 1000 px; a dense step under 880 px of height (tighter gaps, and the h1 steps down with the height on
+  the two-column sheet, section 3b); from 1440 × 880 the sheet grows with `--k` up to
   1.5 times the reference sheet (1440 × 860).
 - Text never goes under its style: where the sheet does not fit even so (a phone, a 200 % zoom, a low window) the page
   scrolls in the flowing layout. Nothing is clipped: no `overflow: hidden` on the sheet (WCAG 1.4.4, 1.4.10).
@@ -154,7 +156,8 @@ scale itself exact.
   1024, 1280, 1366 × 657, 1440, 1920, 2560): no sideways scroll, every control at least 24 × 24 px (a link inside a
   sentence is exempt), primary tags 44 px tall on a touch screen, text at least 11 px, tags on one line inside the
   screen; a landscape phone's header at most 56 px. `e2e/reszponziv.spec.ts` checks all of it, and the home fit on 15
-  screens.
+  screens: no scrollbar, and nothing of the stage runs into the title block or under the drawing (a fixed-height grid
+  does not grow the page when its content is too tall, so the scroll height alone does not show it).
 
 ## 4. The world and its fallback
 
