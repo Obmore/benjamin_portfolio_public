@@ -135,8 +135,8 @@ test.describe('the drawing sheet', () => {
     for (const ut of ['/', '/weboldal/']) {
       await page.goto(ut)
       await expect(page.locator('.rajz filter, #r-izzas, #r-puha'), ut).toHaveCount(0)
-      // the home drawing hatches its side faces; a part page's close-up is the baked still of the 3D scene (an image, no drawing)
-      await expect(page.locator('.rajz pattern#r-sraff'), ut).toHaveCount(ut === '/' ? 1 : 0)
+      // the home drawing hatches the faces turned from its light; a part page's close-up is the baked still of the 3D scene (an image, no drawing)
+      await expect(page.locator('.rajz path.r-sraff'), ut).toHaveCount(ut === '/' ? 1 : 0)
       if (ut !== '/') await expect(page.locator('.rh-rajz img.rh-allo'), ut).toHaveCount(1)
       const kerek = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.cimke, .cimke-a, .gomb, .szunet, .mf-kapcsolat')].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 12).map((e) => e.className),
