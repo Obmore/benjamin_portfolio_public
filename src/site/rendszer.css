@@ -26,8 +26,9 @@
 }
 :root {
   --font-mono: "Martian Mono", ui-monospace, monospace;
-  /* Lines: the ISO 128 √2 series, four steps, and the focus ring, which is off the series on purpose. A line never scales with the sheet. */
-  --vonal-hajszal: 0.7px; --vonal-vekony: 1px; --vonal-kozep: 1.4px; --vonal-vastag: 2px; --vonal-fokusz: 1.5px;
+  /* Lines: the ISO 128 √2 series, four steps, and the focus ring. A line never scales with the sheet. The ring was 1.5 px in the design system, but Chromium snaps an
+     outline to whole device pixels, so on a 1x screen it drew 1 px: it is 2 px dashed (WCAG 2.4.13's 2 px perimeter). */
+  --vonal-hajszal: 0.7px; --vonal-vekony: 1px; --vonal-kozep: 1.4px; --vonal-vastag: 2px; --vonal-fokusz: 2px;
   /* corners: none, except the balloon, the tag's hole and the switch's contacts */
   --sarok: 0; --kor: 50%;
   /* time: 120 ms short, 200 ms UI, 600 ms first drawing and navigation, 700 ms camera; one UI curve and one camera curve */

@@ -51,7 +51,7 @@ label small { display: block; font-size: 13px; font-weight: 400; color: #5c675f;
 .item-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .dims { display: grid; grid-template-columns: 1fr 1fr 88px; gap: 12px; }
 .rotation { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 16px 0; }
-.rotation input { width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+.rotation input { width: 24px; height: 24px; min-height: 24px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
 .edge-group { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .edge-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
 .edge-fields { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 10px; }

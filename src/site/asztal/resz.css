@@ -63,6 +63,15 @@
 /* the request tag: the part's colour, no code, one line */
 .resz-mernoki .gomb .cimke { background: var(--cian); color: var(--cian-tinta); }
 .resz-egyedi .gomb .cimke { background: var(--tinta); color: var(--papir); }
+/* The tag never wraps (DESIGN.md). One stopgap: an English request label longer than ~28 characters ("I would like the manual of the first machine") does not fit a
+   320 px screen; until the owner shortens it, it wraps there rather than push the page sideways (WCAG 1.4.10). Hungarian labels never take this branch. */
+@media (max-width: 359.98px) {
+  html[lang="en"] .gomb .cimke { white-space: normal; padding-block: var(--ter-2); }
+}
+/* under 300 px (the narrowest phones, 280 px) the request tag steps down a size, as the tag's rule says (L to M to S), so the Hungarian labels stay on one line */
+@media (max-width: 299.98px) {
+  .gomb .cimke { padding-right: var(--ter-3); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
+}
 /* the secondary link: the one link pattern (.hiv, muhely.css): ink, underlined in the part's colour, no arrow */
 .aj-link { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .aj .aj-garancia { margin-top: var(--ter-4); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }

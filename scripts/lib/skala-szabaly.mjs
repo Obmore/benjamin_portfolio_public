@@ -4,7 +4,7 @@
 /** The eleven type styles and their sizes in px of the reference sheet; cim-1 also has its phone size (30 px under 1100 px). */
 export const BETU = { 'cim-1': [48, 30], 'cim-2': [25], 'cim-3': [19], 'torzs-l': [17], torzs: [15], 'torzs-xs': [14], 'torzs-s': [13], 'mono-ar': [30], 'mono-ballon': [13], 'mono-meret': [12], 'mono-kod': [11] }
 /** The lines: the ISO 128 √2 series (four steps) and the focus ring. */
-export const VONAL = { hajszal: 0.7, vekony: 1, kozep: 1.4, vastag: 2, fokusz: 1.5 }
+export const VONAL = { hajszal: 0.7, vekony: 1, kozep: 1.4, vastag: 2, fokusz: 2 }
 
 const STILUS = Object.keys(BETU).join('|')
 const MERET_TOKEN = new RegExp(`^var\\(--(?:${STILUS})-meret\\)$`)

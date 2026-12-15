@@ -58,7 +58,7 @@ a{text-decoration:none}
 .t{align-self:center}
 @media (max-width:726px){.vissza.egy{gap:12px}.vissza.egy:after{left:44px}}
 @media (max-width:359px){.vissza{font-size:15px}}
-a:focus-visible{outline:1.5px dashed var(--jel);outline-offset:3px;border-radius:0}
+a:focus-visible{outline:2px dashed var(--jel);outline-offset:3px;border-radius:0}
 @media (prefers-reduced-motion:no-preference){.vissza:hover:after,.vissza:focus-visible:after{animation:ujra 120ms linear}@keyframes ujra{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}}
 `.replace(/\n/g, '')
 
