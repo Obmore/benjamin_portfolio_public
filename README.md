@@ -67,7 +67,8 @@ docs/          see "Other" below
 
 - **Prices have one source**, `src/data/pricing.ts`. Static pages use `{{huf:…}}` and `{{vat}}` placeholders; never type an
   amount into HTML or content (`e2e/customer-site.spec.ts`, `check:megrendeles`).
-- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` holds colour literals (the site uses its dark Aranypor tokens, the cyan pair and the drawing pens `--rajz-cimke`, `--rajz-sraff`, `--cian-tinta`; `DESIGN.md`); every
+- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` holds colour literals: one palette of 15 tokens in one
+  `:root` rule (`DESIGN.md` 3; `scripts/tokens-contrast.test.mjs` keeps it exact and computes its contrast pairs); every
   other stylesheet uses `var(--…)`. `check:site` also limits hex colours in all other sources to the palette in
   `scripts/color-allowlist.json`.
 - **Only real, sourced values** appear in a drawing or a number: each is a demo's own data or computation, with the file
@@ -75,6 +76,9 @@ docs/          see "Other" below
 - **Open questions** are written `kerdes('…')` in `src/content/` and show as `[KÉRDÉS: …]` in a preview build. The
   production build (`ELES_BUILD=1`, set by `deploy.yml`) fails if any built page still contains one
   (`scripts/lib/helyorzo-kapu.mjs`). A decision that the owner made about a value is recorded in the comment above that value; decisions that only remove a feature (see Other) are recorded here.
+- **Type and lines come from the scales** in `src/site/rendszer.css` (`DESIGN.md` 3b): a font size is a
+  `var(--<style>-meret)` token or `inherit`, a line width (border, outline, stroke, underline) a `var(--vonal-*)` token;
+  SVG markup in TS/TSX writes no number either (`check:skala`, `scripts/lib/skala-szabaly.mjs`).
 - **Motion** only inside `@media (prefers-reduced-motion: no-preference)`; the reduced form is opacity, colour or line
   drawing of at most 300 ms (`check:motion`, `scripts/lib/motion-rules.mjs`).
 - **Page turns** use cross-document View Transitions, CSS only (`src/site/lapcsere.css`). The opt-in
@@ -88,12 +92,13 @@ docs/          see "Other" below
 ```bash
 npm ci
 npx playwright install chromium
-npm run check      # lint (oxlint + tsc of the e2e specs), script tests, build, and the seven build checks below
+npm run check      # lint (oxlint + tsc of the e2e specs), script tests, the scale check, build, and the build checks below
 npm run test:e2e   # builds, serves with vite preview, runs Playwright (chromium)
 ```
 
 | Check | What it guards |
 | --- | --- |
+| `check:skala` | the type and line scales above (runs before the build) |
 | `check:size` | gzip budgets for JS and CSS, raw-size budgets for fonts and preloads, per language (`scripts/check-budgets.mjs hu`, `… en`) |
 | `check:hardening` | the first load and estimated slow-network times (warnings only); once a 3D world file exists again: not in the first load, at most one per language, the connection rule in the code (`scripts/check-hardening.mjs`; `docs/hardening-kezi-lista.md`) |
 | `check:motion` | the motion rules above |
@@ -132,7 +137,7 @@ official Playwright container whose image tag must match `@playwright/test` in `
   (the canonical host; the apex is the separate career site), and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
   must set `globalPrivacyControl`, or it counts as a visitor.
 - **One dark brand** (decided 2026-12-14, `DESIGN.md`): no theme or palette picker and no light theme on screen; `src/site/jel-fej.ts` puts `data-tema="sotet"` on `<html>` before the first paint (the demos keep their own theme handling). The legal pages have a light print view.
-- **Home page:** a technical drawing sheet ("B · Rajzlap", `DESIGN.md` 3a): the drawing (inline SVG, `rajz.ts`) beside one sentence of real text and the parts list (the three doors, each row with `data-resz`); the signal dot along the probe cable moves only under `prefers-reduced-motion: no-preference`, and the title block (the footer) then shows the motion control, a toggle button (`aria-pressed`). The 3D scene (`src/vilag/index.ts`, three.js, model `public/vilag/asztal.glb` made by `scripts/blender/`) mounts in `.jelenet3d` over the drawing's box from 1100 px, on a hardware WebGL2 and a 4g-class line, after the page's load and idle time; it is one self-contained file under `dist/vilag/` (`vilag()` in `vite.config.ts`). Anything else keeps the drawing. Automated browsers keep the drawing unless a test sets `window.__vilagProba` (`{ szoftveres: true }` admits SwiftShader); `e2e/vilag-muhely3d.spec.ts` covers the gate, the highlight and the still scene.
+- **Home page:** a technical drawing sheet ("B · Rajzlap", `DESIGN.md` 3a): the drawing (inline SVG, `rajz.ts`) beside one sentence of real text and the parts list (the three doors, each row with `data-resz`); the signal dot along the probe cable moves only under `prefers-reduced-motion: no-preference`, and the title block (the footer) then shows the motion control, a toggle button (`aria-pressed`). From 1100 px a row's hover or focus draws the leader line to its balloon (`src/site/asztal/vezeto.ts`; its API `vezetoReteg(...).rajzol(sor, pont)` takes a balloon's screen point, so the 3D scene can use it). The sheet fits the screen on every screen whose shorter side is at least 600 px (`e2e/reszponziv.spec.ts`). The 3D scene (`src/vilag/index.ts`, three.js, model `public/vilag/asztal.glb` made by `scripts/blender/`) mounts in `.jelenet3d` over the drawing's box from 1100 px, on a hardware WebGL2 and a 4g-class line, after the page's load and idle time; it is one self-contained file under `dist/vilag/` (`vilag()` in `vite.config.ts`). Anything else keeps the drawing. Automated browsers keep the drawing unless a test sets `window.__vilagProba` (`{ szoftveres: true }` admits SwiftShader); `e2e/vilag-muhely3d.spec.ts` covers the gate, the highlight and the still scene.
 - **Link preview and icons:** `public/og.png` and `og-en.png` (1200 x 630) are the home page's own first screen, without the header's links: after a change of the home page's words or drawing serve a build (`npx vite preview --port 4173`) and run `CHROMIUM=<browser binary> node scripts/og-kep.mjs`, look at both pictures and commit them. `public/apple-touch-icon.png`, `public/favicon.ico` (16, 32 and 48 px; the fallback for browsers without SVG favicons, such as Safari up to 18, which requests it by itself, so the head has no tag for it) and `public/favicon.svg` use the night tokens. The favicon is edited by hand: the two colours, the OB glyph (the path with `id="ob"`), and the signal line that ends in a node under it.
 - **Third-party material and licences:** `docs/THIRD_PARTY.md`, served as `public/third-party-notices.txt`.
 - **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement; Hungarian and English (decided 2026-12-08), English text approved page by page.
