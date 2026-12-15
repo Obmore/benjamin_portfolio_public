@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test'
 // list and the scene light each other, that a click on an object opens its part, and that a still scene stops drawing. Chromium on SwiftShader, admitted through the
 // CI hook (window.__vilagProba = { szoftveres: true }). What this cannot prove: the look and the frame time on a real GPU (the owner's machine and phone).
 
-type Resz = 'weboldal' | 'mernoki' | 'egyedi'
+type Resz = 'weboldal' | 'mernoki'
 interface VilagAblak {
   __vilag?: { kiemelt: () => Resz | ''; keretek: () => number; keretIdo: () => number }
 }
@@ -31,7 +31,7 @@ async function megjelent(page: Page): Promise<void> {
   await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(1, { timeout: 45_000 })
 }
 
-test('at 1440 the scene replaces the drawing: canvas and three balloons shown, the drawing objects hidden, the dimension line kept', async ({ page }) => {
+test('at 1440 the scene replaces the drawing: canvas and two balloons shown, the drawing objects hidden, the dimension line kept', async ({ page }) => {
   await engedve(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   const kerelmek = vilagKerelmek(page)
@@ -40,8 +40,8 @@ test('at 1440 the scene replaces the drawing: canvas and three balloons shown, t
   expect(kerelmek.some((u) => /^\/vilag\/vilag-[\w-]+\.js$/.test(u)), kerelmek.join(', ')).toBe(true)
   expect(kerelmek).toContain('/vilag/asztal.glb')
   await expect(page.locator('.jelenet3d canvas')).toBeVisible()
-  await expect(page.locator('.jelenet3d-ballonok .r-ballon')).toHaveCount(3)
-  for (const [resz, szam] of [['weboldal', '1'], ['mernoki', '2'], ['egyedi', '3']] as const) {
+  await expect(page.locator('.jelenet3d-ballonok .r-ballon')).toHaveCount(2)
+  for (const [resz, szam] of [['weboldal', '1'], ['mernoki', '2']] as const) {
     await expect(page.locator(`.jelenet3d-ballonok .r-ballon-${resz} text`)).toHaveText(szam)
   }
   await expect(page.locator('.rajz .r-meret')).toBeVisible()
@@ -58,7 +58,7 @@ test('a row of the parts list lights its part, and leaving it puts the light out
   await page.goto('/')
   await megjelent(page)
   const kiemelt = () => page.evaluate(() => (window as VilagAblak).__vilag?.kiemelt())
-  for (const resz of ['weboldal', 'mernoki', 'egyedi'] as const) {
+  for (const resz of ['weboldal', 'mernoki'] as const) {
     await page.locator(`a[data-resz="${resz}"]`).hover()
     await expect.poll(kiemelt).toBe(resz)
   }
@@ -109,7 +109,7 @@ test('under reduced motion the scene is still: it stops drawing once it has noth
   await page.waitForTimeout(1500)
   expect(await keretek()).toBe(elotte)
   // A highlight still draws one new frame.
-  await page.locator('a[data-resz="egyedi"]').hover()
+  await page.locator('a[data-resz="mernoki"]').hover()
   await expect.poll(keretek).toBeGreaterThan(elotte)
 })
 

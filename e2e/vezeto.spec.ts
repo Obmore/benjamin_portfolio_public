@@ -44,10 +44,10 @@ test.describe('the leader line', () => {
     await page.locator('a[data-resz="weboldal"]').hover()
     const zajos = await pontok(page)
     expect(zajos!.split(' ').length).toBeGreaterThan(10)
-    await page.locator('a[data-resz="egyedi"]').hover()
-    await expect(page.locator('.muhely')).toHaveAttribute('data-vezeto', 'egyedi')
-    // the hybrid's leader turns in the gap between the columns and reaches its balloon from the left
-    await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBe(4)
+    await page.locator('a[data-resz="mernoki"]').hover()
+    await expect(page.locator('.muhely')).toHaveAttribute('data-vezeto', 'mernoki')
+    // the new line replaces the old one at once and settles straight: a start, the 40 px stub and the balloon's edge
+    await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBe(3)
   })
 
   test('keyboard focus draws it too', async ({ page }) => {

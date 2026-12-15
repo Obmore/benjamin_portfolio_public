@@ -471,4 +471,3 @@ Licensed Creative Commons Attribution 4.0 International (CC BY 4.0): https://cre
 Changes: meshes simplified and quantized, textures and brand marks removed, screens replaced with own content, rendered as light particles.
 "Laptop, notebook" by Mikhail Antonov (xeofox): https://sketchfab.com/models/975bf43d39fd4440aafa511aa85c4693
 "Digital storage oscilloscope Akip 4125/1" by vfrckkkf: https://sketchfab.com/models/46f8af436d894a44bc9617c663666bed
-"EV Charger - Generic low poly" by LagzDesign: https://sketchfab.com/models/dd82fa534ef44037b840943a9c4f1fa7

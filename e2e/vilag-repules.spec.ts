@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 // The camera flight and the quality tiers of the 3D workbench (src/vilag/index.ts, src/site/asztal/asztal.ts; DESIGN.md sections 4 and 4a). Chromium on SwiftShader, admitted
 // through the CI hook. A software GPU is always slow, so the tier meter's own clock is switched off (`keziMero`) and the tests feed it fake frame times.
 
-type Resz = 'weboldal' | 'mernoki' | 'egyedi'
+type Resz = 'weboldal' | 'mernoki'
 interface VilagAblak {
   __vilag?: {
     kiemelt: () => Resz | ''
@@ -77,7 +77,6 @@ test('in a flight the other objects\' screens fall dark with their particles, th
   expect(await feny('mernoki')).toBe(1)
   await kattint(page, 'weboldal')
   await expect.poll(() => feny('mernoki'), { timeout: 20_000 }).toBeLessThan(0.3)
-  expect(await feny('egyedi')).toBeLessThan(0.3)
   expect(await feny('weboldal')).toBe(1)
   await page.keyboard.press('Escape')
   await expect.poll(() => feny('mernoki'), { timeout: 20_000 }).toBeGreaterThan(0.95)
@@ -85,8 +84,8 @@ test('in a flight the other objects\' screens fall dark with their particles, th
 
 test('Esc cancels a flight: the camera comes home and the page stays', async ({ page }) => {
   await indit(page, { tartas: 30_000 })
-  await kattint(page, 'egyedi')
-  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 20_000 }).toBe('egyedi')
+  await kattint(page, 'mernoki')
+  await expect.poll(() => repules(page).then((r) => r?.resz), { timeout: 20_000 }).toBe('mernoki')
   await page.keyboard.press('Escape')
   await expect.poll(() => repules(page), { timeout: 10_000 }).toBeNull()
   await page.waitForTimeout(900)
@@ -125,10 +124,10 @@ test('Ctrl-click opens the part in a new tab and the scene does not fly', async 
   await indit(page)
   await figyel(page)
   const nyilik = context.waitForEvent('page')
-  await page.locator('a[data-resz="egyedi"]').click({ modifiers: ['Control'], noWaitAfter: true })
+  await page.locator('a[data-resz="mernoki"]').click({ modifiers: ['Control'], noWaitAfter: true })
   const uj = await nyilik
   await uj.waitForLoadState('domcontentloaded')
-  expect(uj.url()).toMatch(/\/egyedi\/$/)
+  expect(uj.url()).toMatch(/\/mernoki\/$/)
   expect(await repules(page)).toBeNull()
   expect(await page.evaluate(() => window.name)).toBe('')
   expect(page.url()).toMatch(/\/$/)
@@ -221,6 +220,6 @@ test('tier 3: a lost WebGL context takes the scene away at once and the SVG draw
   })
   await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(0, { timeout: 5000 })
   await expect(page.locator('.rajz [data-ballon="weboldal"]')).toBeVisible()
-  await page.locator('a[data-resz="egyedi"]').click({ noWaitAfter: true })
-  await page.waitForURL('**/egyedi/', { timeout: 15_000 })
+  await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
+  await page.waitForURL('**/mernoki/', { timeout: 15_000 })
 })

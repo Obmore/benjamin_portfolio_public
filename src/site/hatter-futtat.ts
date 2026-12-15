@@ -10,13 +10,12 @@
 //   rasteriser). A still is the whole trace without the beam, drawn once, no animation frame.
 // - A phone: a 39 px graticule, a lower beam, at most 30 frames a second.
 
-type Jel = 'adatcsomag' | 'szinusz' | 'toltes' | 'ellenorzes' | 'kapcsolat' | 'jogi' | 'nincsjel'
-/** The page's signal by its `data-hatter` value; the home page cycles the first three, one per sweep. */
+type Jel = 'adatcsomag' | 'szinusz' | 'ellenorzes' | 'kapcsolat' | 'jogi' | 'nincsjel'
+/** The page's signal by its `data-hatter` value; the home page cycles the first two, one per sweep. */
 const JELEK: Record<string, Jel[]> = {
-  fooldal: ['adatcsomag', 'szinusz', 'toltes'],
+  fooldal: ['adatcsomag', 'szinusz'],
   weboldal: ['adatcsomag'],
   mernoki: ['szinusz'],
-  egyedi: ['toltes'],
   cra: ['ellenorzes'],
   kapcsolat: ['kapcsolat'],
   jogi: ['jogi'],
@@ -26,7 +25,6 @@ const JELEK: Record<string, Jel[]> = {
 const TOLL: Record<Jel, [string, string]> = {
   adatcsomag: ['--jel', '--jel-forro'],
   szinusz: ['--cian', '--cian-forro'],
-  toltes: ['--tinta', '--tinta'],
   ellenorzes: ['--cian', '--cian-forro'],
   kapcsolat: ['--jel', '--jel-forro'],
   jogi: ['--rajz-cimke', '--rajz-cimke'],
@@ -257,8 +255,6 @@ function indit(lap: HTMLElement) {
     },
     // a sine riding on a square wave
     szinusz: (u) => (Math.floor(u * 5) % 2 ? 0.5 : -0.4) + 0.28 * Math.sin(u * Math.PI * 2 * 17),
-    // a charge curve rising to its plateau, with the small steps of the charger's stages
-    toltes: (u) => (1 - Math.exp(-u * 4.2)) * 1.2 - 0.5 + (u > 0.75 ? 0.04 * Math.sin(u * 80) : 0),
     // a staircase of checks, each stage a short pulse
     ellenorzes: (u) => -0.4 + Math.floor(u * 6) * 0.16 + (((u * 6) % 1 < 0.16) ? 0.25 : 0),
     // a noisy trace that settles straight (the Jelvonal) and ends in a pulse

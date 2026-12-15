@@ -19,13 +19,12 @@ export const ANALITIKA: Analitika | null = {
 // Az angol oldalak éles kapuja (Benjámin döntése, 2026-12-08: az angol szöveget oldalanként ő hagyja jóvá). Az előnézeti build mindegyiket tartalmazza;
 // az éles build (ELES_BUILD=1) csak a `true` oldalakat építi, és csak azokra mutat nyelvváltó, hreflang és sitemap-sor. Egy oldalt akkor kapcsolj `true`-ra,
 // ha Benjámin az angol szövegét jóváhagyta. Az impresszum angol változata régóta él, ezért `true`.
-// Az új oldal (2026-12-14) angol szövegét Benjámin 2026-12-14-én jóváhagyta („jóváhagyom!”, a PR 121 nyitott pontjaira): a főoldal és a négy rész-oldal nyitva.
+// Az új oldal (2026-12-14) angol szövegét Benjámin 2026-12-14-én jóváhagyta („jóváhagyom!”, a PR 121 nyitott pontjaira): a főoldal és a három rész-oldal nyitva.
 // Ha egy oldal zárva van, a régi angol címek (/en/works/, /en/packages/) a magyar főoldalra visznek, amíg az angol főoldal zárva van (src/content/atiranyitasok.ts).
 export const ANGOL_ELES = {
   fooldal: true,
   weboldal: true,
   mernoki: true,
-  egyedi: true,
   kapcsolat: true,
   imprint: true,
 } as const satisfies Record<string, boolean>

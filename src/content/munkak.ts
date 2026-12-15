@@ -111,8 +111,9 @@ const MUNKAIM_SZOVEG = {
     // a Rollin megnevezése a munkahelyi csapatmunka projektjeként szintén ekkor.
     sorok: ['Csapatmunka egy korábbi munkahelyen', 'Elektromos rollerek és kerékpárok bérlése szállodáknak'],
     // Forrás: régi főoldal, „Rollin Technologies”; Benjámin leírása (2026-11-05): a recepció nyit, a lezárás, a bérlés befejezése és a töltés automatikus.
-    feladat: 'Elektromos rollerek és kerékpárok szállodai bérlését összekapcsolni a dokkoló- és töltőállomásokkal.',
-    amitCsinaltam: 'A csapatban a webes felületen, a szerveroldali rendszeren, az elektromos kerékpárok távoli vezérlésén és az állomásszoftveren dolgoztam.',
+    // Piszkozat (2026-12-15), Benjámin jóváhagyására vár: a Rollin szoftverfejlesztési feladat volt (a bérlési szoftver és a Raspberry Pi-n futó állomásvezérlő program), nem külön „egyedi rendszer”.
+    feladat: 'Elektromos rollerek és kerékpárok szállodai bérlését kiszolgáló szoftver: a bérlési szoftver és a dokkolóállomásokat vezérlő program.',
+    amitCsinaltam: 'A csapatban két szoftveren dolgoztam: a bérlési szoftveren (webes felület, szerveroldali rendszer, az elektromos kerékpárok távoli vezérlése) és a Raspberry Pi-n futó állomásvezérlő szoftveren.',
     amitKap: 'A recepció a szoftverből indíthatja a nyitást. A visszahelyezett jármű lezárása, a bérlés befejezése és a töltés automatikus.',
     technika: 'React, TypeScript, .NET, Azure, Raspberry Pi, Python.',
     gomb: ELO_FELIRAT,

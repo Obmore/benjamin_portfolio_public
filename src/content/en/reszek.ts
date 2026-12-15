@@ -38,21 +38,8 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     rajzAlt: 'The workbench instrument: the noisy signal goes in, the clean one comes out.',
     ajanlatokCim: 'Solutions and prices',
     craCim: 'CRA pre-screening',
+    munkakCim: 'Work',
     craSzoveg: 'Do you make or sell a product with digital elements? A few questions show whether the Cyber Resilience Act may apply to it.',
-  },
-  egyedi: {
-    meta: {
-      cim: 'Custom system: device and software in one – Benjámin Ott',
-      leiras: 'When the task reaches from the hardware to the web interface: device and software in one, by a custom quote. An example: the Rollin charging stations.',
-    },
-    kicker: 'Custom system',
-    h1: 'Device and software in one.',
-    lead: 'When the task reaches from the device to the web interface, I think it through as one. The Rollin charging and docking station was such a task.',
-    rajzAlt: 'The workbench charging pillar, cabled to the laptop.',
-    peldaCim: 'Example',
-    ajanlatCim: 'How it starts',
-    ajanlatSzoveg:
-      'Describe briefly how it works now and what you would like. I look it over, we talk it through, and then I send a written quote with the exact scope, the price and the expected time.',
   },
   kapcsolat: {
     meta: {

@@ -4,11 +4,11 @@ import { RESZEK } from '../src/content/reszek'
 import { ATIRANYITASOK } from '../src/content/atiranyitasok'
 import { ALL_PATHS } from './pages'
 
-// The site as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the first screen contract, the three doors as the parts list,
+// The site as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the first screen contract, the two doors as the parts list,
 // the part pages, the header, real paths without #, the motion control in the title block, the redirects of the old addresses, one dark brand with no theme key, and the
 // drawing language (no glow, no pill radii, codes on desktop only, the 3D mount point over the drawing).
 
-const RESZ_UTAK = { weboldal: '/weboldal/', mernoki: '/mernoki/', egyedi: '/egyedi/' } as const
+const RESZ_UTAK = { weboldal: '/weboldal/', mernoki: '/mernoki/' } as const
 
 test.describe('first screen', () => {
   for (const [width, height] of [[1440, 900], [390, 844]] as const) {
@@ -79,12 +79,12 @@ test.describe('the doors and the part pages', () => {
 })
 
 test.describe('one brand', () => {
-  test('every page is dark and has no theme key; the header has at most three part links and one contact button', async ({ page }) => {
+  test('every page is dark and has no theme key; the header has two part links and one contact button', async ({ page }) => {
     for (const ut of ALL_PATHS) {
       await page.goto(ut)
       await expect(page.locator('html'), ut).toHaveAttribute('data-tema', 'sotet')
       await expect(page.locator('.tkey, [data-tema-menu]'), ut).toHaveCount(0)
-      await expect(page.locator('header .mf-link'), ut).toHaveCount(3)
+      await expect(page.locator('header .mf-link'), ut).toHaveCount(2)
       await expect(page.locator('header .mf-kapcsolat'), ut).toHaveCount(1)
     }
   })
@@ -120,13 +120,13 @@ test.describe('motion', () => {
 })
 
 test.describe('the drawing sheet', () => {
-  test('the parts list: three rows in order 1 weboldal, 2 mernoki, 3 egyedi, each saying its part, with the drawing\'s balloon numbers', async ({ page }) => {
+  test('the parts list: two rows in order 1 weboldal, 2 mernoki, each saying its part, with the drawing\'s balloon numbers', async ({ page }) => {
     await page.goto('/')
     const sorok = page.locator('.tetelek a[data-resz]')
-    await expect(sorok).toHaveCount(3)
-    expect(await sorok.evaluateAll((l) => l.map((a) => a.getAttribute('data-resz')))).toEqual(['weboldal', 'mernoki', 'egyedi'])
-    expect(await sorok.locator('.ballon').allTextContents()).toEqual(['1', '2', '3'])
-    for (const [id, n] of [['weboldal', '1'], ['mernoki', '2'], ['egyedi', '3']] as const) {
+    await expect(sorok).toHaveCount(2)
+    expect(await sorok.evaluateAll((l) => l.map((a) => a.getAttribute('data-resz')))).toEqual(['weboldal', 'mernoki'])
+    expect(await sorok.locator('.ballon').allTextContents()).toEqual(['1', '2'])
+    for (const [id, n] of [['weboldal', '1'], ['mernoki', '2']] as const) {
       await expect(page.locator(`.rajz [data-ballon="${id}"] text`)).toHaveText(n)
     }
   })
@@ -170,8 +170,8 @@ test.describe('the drawing sheet', () => {
     for (const a of await page.locator('.ajto a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 
-  test('the title block: the sheet number on the five workbench sheets, none on a legal page; the motion control on every page (the live background has one switch)', async ({ page }) => {
-    for (const [ut, lap] of [['/', '1 / 5'], ['/weboldal/', '2 / 5'], ['/mernoki/', '3 / 5'], ['/egyedi/', '4 / 5'], ['/kapcsolat/', '5 / 5']] as const) {
+  test('the title block: the sheet number on the four workbench sheets, none on a legal page; the motion control on every page (the live background has one switch)', async ({ page }) => {
+    for (const [ut, lap] of [['/', '1 / 4'], ['/weboldal/', '2 / 4'], ['/mernoki/', '3 / 4'], ['/kapcsolat/', '4 / 4']] as const) {
       await page.goto(ut)
       await expect(page.locator('footer .ml-lap p'), ut).toHaveText(lap)
       await expect(page.locator('footer button[data-szunet]'), ut).toHaveCount(1)

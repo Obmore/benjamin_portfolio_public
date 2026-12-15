@@ -67,7 +67,7 @@ const PARS = [
   ['the drawing labels on the second paper', 'rajz-cimke', 'papir-2', 4.5],
   ['the gold tag: its text on gold', 'jel-tinta', 'jel', 4.5],
   ['the cyan tag: its text on cyan', 'cian-tinta', 'cian', 4.5],
-  ['the ink tag (Egyedi rendszer): paper text on ink', 'papir', 'tinta', 4.5],
+  ['the ink tag: paper text on ink', 'papir', 'tinta', 4.5],
   ['gold as small text (balloon numbers, position numbers) on paper', 'jel', 'papir', 4.5],
   ['gold as small text on the second paper', 'jel', 'papir-2', 4.5],
   ['cyan as small text on paper', 'cian', 'papir', 4.5],

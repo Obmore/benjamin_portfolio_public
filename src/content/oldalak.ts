@@ -2,7 +2,7 @@
 
 import { CRA_ELOZURES_ELES } from './beallitasok.ts'
 
-export type OldalId = 'fooldal' | 'weboldal' | 'mernoki' | 'egyedi' | 'kapcsolat' | 'craElozures'
+export type OldalId = 'fooldal' | 'weboldal' | 'mernoki' | 'kapcsolat' | 'craElozures'
 
 export interface Oldal {
   id: OldalId
@@ -16,11 +16,10 @@ export interface Oldal {
 
 export const OLDALAK: readonly Oldal[] = [
   { id: 'fooldal', utvonal: '/', sablon: 'index.html' },
-  // Az új oldal három része és a kapcsolat (Benjámin döntése, 2026-12-14, „B · Műhelyasztal”, DESIGN.md): valódi útvonalak, # nélkül. A régi /munkaim/ és /megrendeles/ címe átirányítás
+  // Az új oldal két része és a kapcsolat (Benjámin döntése, 2026-12-14, „B · Műhelyasztal”, DESIGN.md; a harmadik rész, az „Egyedi rendszer”, 2026-12-15-én kikerült, a címe átirányítás): valódi útvonalak, # nélkül. A régi /munkaim/ és /megrendeles/ címe átirányítás
   // (src/content/atiranyitasok.ts): a munkák a részek oldalára, a csomagok a weboldal és a mérnöki részre kerültek.
   { id: 'weboldal', utvonal: '/weboldal/', sablon: 'weboldal/index.html' },
   { id: 'mernoki', utvonal: '/mernoki/', sablon: 'mernoki/index.html' },
-  { id: 'egyedi', utvonal: '/egyedi/', sablon: 'egyedi/index.html' },
   { id: 'kapcsolat', utvonal: '/kapcsolat/', sablon: 'kapcsolat/index.html' },
   // CRA-előszűrés: csak magyarul (nincs angol iker), és az éles kapu (CRA_ELOZURES_ELES) dönti el, hogy az éles build tartalmazza-e.
   { id: 'craElozures', utvonal: '/cra-elozures/', sablon: 'cra-elozures/index.html', eles: CRA_ELOZURES_ELES },

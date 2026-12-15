@@ -15,7 +15,6 @@ export const OLDALAK: readonly Oldal[] = [
   { id: 'fooldal', utvonal: '/en/', sablon: 'en/index.html' },
   { id: 'weboldal', utvonal: '/en/website/', sablon: 'en/website/index.html' },
   { id: 'mernoki', utvonal: '/en/engineering/', sablon: 'en/engineering/index.html' },
-  { id: 'egyedi', utvonal: '/en/custom/', sablon: 'en/custom/index.html' },
   { id: 'kapcsolat', utvonal: '/en/contact/', sablon: 'en/contact/index.html' },
 ]
 

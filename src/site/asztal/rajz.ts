@@ -1,4 +1,4 @@
-// The workbench as one technical drawing ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): a charging pillar behind (Egyedi rendszer), a laptop front-left
+// The workbench as one technical drawing ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): a laptop front-left
 // (Weboldal) and a measuring instrument front-right with a test board and a probe cable (Mérnöki megoldások), all in ONE oblique projection (sx = ox + x + z·0.5,
 // sy = oy − y − z·0.3), so they read as objects on the same desk. Ink outlines 1.25 px, details 0.7–0.9 px, the side faces hatched at 45° (an SVG pattern), dash-dot
 // centre lines, numbered balloons with leader lines (the same numbers as the parts list beside the drawing) and a dimension line under the desk carrying the slogan.
@@ -145,23 +145,6 @@ function muszer(ox: number, oy: number) {
   return { svg: s, P, bemenet: P(44, 28, 0) }
 }
 
-/** The charging pillar (device and software in one): a plinth, the column, its screen with a lightning glyph, three status lamps, the holster with the connector, a seam. */
-function oszlop(ox: number, oy: number) {
-  const P = vetit(ox, oy)
-  const W = 70
-  const H = 236
-  const D = 58
-  let s = doboz(P, -24, 0, -20, 118, 10, 100) + doboz(P, 0, 10, 0, W, H, D)
-  s += sokszog(P, [[11, H - 76, 0], [W - 11, H - 76, 0], [W - 11, H - 22, 0], [11, H - 22, 0]], 'r-kijelzo')
-  const [lx, ly] = P(35, H - 49, 0)
-  s += `<path class="r-ikon" d="M${f(lx + 3)},${f(ly - 14)} L${f(lx - 6)},${f(ly + 2)} L${f(lx + 1)},${f(ly + 2)} L${f(lx - 3)},${f(ly + 14)} L${f(lx + 7)},${f(ly - 3)} L${lx},${f(ly - 3)} Z"/>`
-  s += kor(P, 22, H - 96, 0, 3, 'r-lampa-arany') + kor(P, 35, H - 96, 0, 3, 'r-lampa-cian') + kor(P, 48, H - 96, 0, 3, 'r-lampa-ki')
-  s += sokszog(P, [[16, 70, 0], [W - 16, 70, 0], [W - 16, 120, 0], [16, 120, 0]], 'r-keret')
-  s += kor(P, W / 2, 95, 0, 12, 'r-gomb') + kor(P, W / 2 - 4, 98, 0, 2.2, 'r-gomb-belso') + kor(P, W / 2 + 4, 98, 0, 2.2, 'r-gomb-belso') + kor(P, W / 2, 90, 0, 2.2, 'r-gomb-belso')
-  s += vonal(P, [0, 140, 0], [W, 140, 0], 'r-reszlet') + vonal(P, [W, 140, 0], [W, 140, D], 'r-reszlet')
-  return { svg: s, P, teto: P(W / 2, H + 10, D / 2) }
-}
-
 /** The small test board on the mat (the engineering side's work piece): the board, two chips, traces, a test point. */
 function nyak(ox: number, oy: number) {
   const P = vetit(ox, oy)
@@ -179,8 +162,8 @@ function nyak(ox: number, oy: number) {
   return { svg: s, P, meropont: tp }
 }
 
-/** Where each object stands on the board (the approved arrangement: pillar behind, laptop front-left, instrument front-right, the board beside it). */
-const ALLAS = { laptop: [40, 560], oszlop: [430, 330], muszer: [500, 765], nyak: [250, 770] } as const
+/** Where each object stands on the board (laptop front-left, instrument front-right, the board beside it; the charging pillar of the third part left on 2026-12-15). */
+const ALLAS = { laptop: [40, 560], muszer: [500, 765], nyak: [250, 770] } as const
 
 /** The board: the whole drawing's viewBox. */
 export const NEZET = [20, 40, 920, 800] as const
@@ -221,10 +204,9 @@ export function asztalRajz({
   kep: string
   cim: string
   jelmondat: string
-  szamok: Record<'weboldal' | 'mernoki' | 'egyedi', number>
+  szamok: Record<'weboldal' | 'mernoki', number>
 }): string {
   const L = laptop(...ALLAS.laptop, kep)
-  const O = oszlop(...ALLAS.oszlop)
   const M = muszer(...ALLAS.muszer)
   const N = nyak(...ALLAS.nyak)
   const nezet = NEZET.join(' ')
@@ -234,29 +216,21 @@ export function asztalRajz({
   s += '<g class="r-alatet">'
   for (let i = 0; i < 8; i++) s += `<line x1="${30 + i * 125}" y1="800" x2="${30 + i * 125 + 320}" y2="608"/>`
   s += '<line x1="30" y1="800" x2="930" y2="800"/></g>'
-  // centre lines (dash-dot): the pillar's axis, the laptop's axis, the instrument display's horizontal axis
-  const ot = O.teto
+  // centre lines (dash-dot): the laptop's axis, the instrument display's horizontal axis
   const lx = L.P(165, 0, 0)[0]
   const mk = M.P(108, 111, 0)
-  s += `<g class="r-kozep"><line x1="${ot[0]}" y1="${f(ot[1] - 30)}" x2="${ot[0]}" y2="${f(ot[1] + 300)}"/><line x1="${lx}" y1="200" x2="${lx}" y2="590"/><line x1="${f(mk[0] - 120)}" y1="${mk[1]}" x2="${f(mk[0] + 130)}" y2="${mk[1]}"/></g>`
-  s += `<g data-targy="egyedi">${O.svg}</g>`
+  s += `<g class="r-kozep"><line x1="${lx}" y1="200" x2="${lx}" y2="590"/><line x1="${f(mk[0] - 120)}" y1="${mk[1]}" x2="${f(mk[0] + 130)}" y2="${mk[1]}"/></g>`
   s += `<g data-targy="weboldal">${L.svg}</g>`
-  // the gold cable: from the pillar to the laptop
-  const a = O.P(70, 34, 40)
-  const b = L.P(330, 6, 70)
-  s += `<path class="r-kabel r-kabel-arany" d="M${a[0]},${a[1]} C${f(a[0] + 40)},${f(a[1] + 120)} ${f(b[0] + 70)},${f(b[1] + 40)} ${b[0]},${b[1]}"/>`
   s += `<g data-targy="mernoki">${N.svg}${M.svg}</g>`
   // the cyan probe cable: from the board's test point into the instrument's first input; the signal runs along it
   const kabel = lelogo(N.meropont, M.bemenet, 70)
   s += `<path class="r-kabel r-kabel-cian" d="${kabel.d}"/>`
   s += `<circle class="r-jel" r="4.5" style="--jel-ut: path('${kabel.d}'); --jel-x: ${kabel.kozep[0]}px; --jel-y: ${kabel.kozep[1]}px"/>`
-  // the balloons: 1 the laptop's screen, 2 the instrument's back corner, 3 the pillar's side
+  // the balloons: 1 the laptop's screen, 2 the instrument's back corner
   const lp = L.P(40, 200, 220 + 188 * 0.17)
   const mp = M.P(300, 186, 120)
-  const op = O.P(70, 200, 20)
   s += ballon(lp[0] - 40, lp[1] - 90, lp[0], lp[1], szamok.weboldal, 'weboldal')
   s += ballon(mp[0] + 40, mp[1] - 80, mp[0], mp[1], szamok.mernoki, 'mernoki')
-  s += ballon(op[0] + 90, op[1] - 60, op[0], op[1], szamok.egyedi, 'egyedi')
   // the dimension line under the desk: "from the signal to the browser"
   const y = 820
   const x0 = 40

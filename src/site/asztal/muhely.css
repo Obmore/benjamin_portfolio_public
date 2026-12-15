@@ -53,7 +53,7 @@ main:focus { outline: none; }
   .lapkeret-b span + span::before { content: ""; position: absolute; left: 12px; top: 0; width: 8px; height: var(--vonal-vekony); background: var(--oldal); }
 }
 
-/* ---------- the header (Fejlec): mark and name, three parts in sentence case with their numbers, the Kapcsolat tag (K-00), HU · EN ---------- */
+/* ---------- the header (Fejlec): mark and name, two parts in sentence case with their numbers, the Kapcsolat tag (K-00), HU · EN ---------- */
 .mf { position: relative; z-index: 5; display: flex; align-items: center; gap: var(--ter-7); height: 84px; padding: 0 var(--szel); border-bottom: var(--vonal-vekony) solid var(--oldal); }
 @media (min-width: 1100px) { .mf { margin: 0 12px; padding: 0 calc(var(--szel) - 12px); } }
 .mf-marka { display: flex; align-items: center; gap: var(--ter-3); min-height: 32px; margin-right: auto; text-decoration: none; }
@@ -81,7 +81,7 @@ main:focus { outline: none; }
 
 /* ---------- the cable-marker tag (Cimke): a heat-shrink label with a punched hole (a mask: a real hole on any ground) and an optional code; sharp corners, no glow ----------
    It never wraps (S 34 px, M 40 px, L 48 px tall). The link around it (.cimke-a) is the focus ring's wrapper: the tag's clip-path would cut an outline. Gold for the web part
-   and the contact page, cyan for the engineering part, ink for the hybrid (the part pages set it, resz.css; the parts list, asztal.css). */
+   and the contact page, cyan for the engineering part (the part pages set it, resz.css; the parts list, asztal.css). */
 .cimke-a { display: inline-flex; align-items: center; max-width: 100%; text-decoration: none; }
 .cimke { position: relative; display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 40px; padding: 0 var(--ter-4) 0 var(--ter-7); background: var(--jel); color: var(--jel-tinta); font-family: var(--font-sans); font-weight: 600; font-size: var(--torzs-meret); line-height: var(--torzs-sor); white-space: nowrap; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); -webkit-mask: radial-gradient(circle at 14.5px 50%, transparent 3.5px, var(--papir) 4px); mask: radial-gradient(circle at 14.5px 50%, transparent 3.5px, var(--papir) 4px); }
 .cimke code[data-kod]::before { content: attr(data-kod); }
@@ -201,7 +201,6 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-meret-szoveg { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); fill: var(--tinta-halk); text-anchor: middle; }
 .r-ballon-weboldal { color: var(--jel); }
 .r-ballon-mernoki { color: var(--cian); }
-.r-ballon-egyedi { color: var(--tinta); }
 .r-mutato-vonal { fill: none; stroke: currentColor; stroke-width: var(--vonal-vekony); }
 .r-mutato-pont { fill: currentColor; }
 .r-ballon-kor { fill: var(--papir); stroke: currentColor; stroke-width: var(--vonal-kozep); }

@@ -1,5 +1,5 @@
 /* The home page as a technical drawing sheet (the Rajzlap design system, owner-approved plan of 2026-12-15; DESIGN.md). Tokens: src/site/fooldal/jel-tokens.css (colour) and
-   src/site/rendszer.css (type, line, spacing, time). Gold marks the web part, cyan the engineering part, ink the hybrid. Body text is ink or soft ink only.
+   src/site/rendszer.css (type, line, spacing, time). Gold marks the web part, cyan the engineering part. Body text is ink or soft ink only.
 
    "The home page always fits the screen" (the plan's done condition, the owner's ask of 2026-12-14): on every screen whose shorter side is at least 600 px the whole sheet, from
    the header to the title block, shows on the first load without a scrollbar, the 3D cell (.jelenet3d) as well as the drawing. How:
@@ -30,18 +30,11 @@
 .ballon { display: grid; place-items: center; width: 32px; height: 32px; border: var(--vonal-kozep) solid currentColor; border-radius: var(--kor); background: var(--papir); font-size: var(--mono-ballon-meret); line-height: var(--mono-ballon-sor); }
 .ajto-weboldal .ballon { color: var(--jel); }
 .ajto-mernoki .ballon { color: var(--cian); }
-.ajto-egyedi .ballon { color: var(--tinta); }
 .ajto-cim { grid-area: c; align-self: end; display: block; min-width: 0; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); font-stretch: 110%; font-weight: 700; letter-spacing: -.01em; overflow-wrap: break-word; }
 .ajto-leiras { grid-area: l; align-self: start; display: block; min-width: 0; margin-top: var(--ter-1); font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
-/* the hybrid: a smaller row (ballon 26 px, title cim-3) */
-.ajto-egyedi a { padding: var(--ter-3) 0; }
-.ajto-egyedi .ajto-cim { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); font-stretch: 104%; }
-.ajto-egyedi .ajto-leiras { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
-.ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 3px; font-size: var(--mono-kod-meret); }
 /* the row's tag (S): the part's colour, its code and the tag's one arrow (a tag without words) */
 .cimke-kicsi { min-height: 34px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .ajto-mernoki .cimke { background: var(--cian); color: var(--cian-tinta); }
-.ajto-egyedi .cimke { background: var(--tinta); color: var(--papir); }
 .ajto a:hover .ajto-cim { text-decoration: underline; text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 5px; }
 .ajto a:hover .cimke { translate: 3px 0; }
 /* the focus ring goes around the whole row (the tag's clip-path would cut it) */
@@ -61,7 +54,6 @@
 .ballon { width: 28px; height: 28px; }
 .ajto-cim { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
 .ajto-leiras { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
-.ajto-egyedi .ballon { margin-left: 1px; }
 /* the title block's top rule closes the list */
 .ajto:last-child a { border-bottom: 0; }
 /* on a phone the tags drop their codes and keep the arrow */
@@ -81,8 +73,6 @@
   .ajto a { grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: var(--ter-4); }
   .ballon { width: 32px; height: 32px; }
   .ajto-cim { font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); }
-  .ajto-egyedi .ajto-cim { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
-  .ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 3px; }
   .cimke-kicsi { min-height: 34px; padding: 0 var(--ter-4) 0 var(--ter-7); }
   .cimke-kicsi code { display: inline; }
   /* the title block as one band: the first cell, then the cells (caption over value), which wrap onto a second line only where the screen is too narrow */
@@ -103,7 +93,6 @@
   .rajz-keret { grid-column: 2; grid-row: 1 / -1; width: 100%; height: 100%; margin: 0; }
   .r-meret { display: inline; }
   .ajto-leiras { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
-  .ajto-egyedi .ajto-leiras { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 }
 
 /* the tight density (600-879 px of height): smaller gaps, a 56 px header, the doors' line in torzs-s, the title block one line */
@@ -114,8 +103,8 @@
   .hos-lead { margin-top: var(--ter-2); font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
   .tetelek { margin-top: var(--ter-4); }
   .tetelek-fej { padding: var(--ter-1) 0; }
-  .ajto a, .ajto-egyedi a { padding: var(--ter-2) 0; }
-  .ajto-leiras, .ajto-egyedi .ajto-leiras { margin-top: 0; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
+  .ajto a { padding: var(--ter-2) 0; }
+  .ajto-leiras { margin-top: 0; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
   /* the doors' line runs on under the tag, so it keeps to one line */
   .ajto a { grid-template-areas: "b c t" "b l l"; }
 }
@@ -129,7 +118,7 @@
   .mf { height: 64px; padding-top: 12px; }
 }
 /* a low two-column sheet (1100 px and wider, 600-879 px high): the h1 steps between its two sizes (30 px under 1100 px wide, 48 px) with the screen's
-   height, so the sentence and the three doors fit beside the drawing: 30 px at 600 px of height, 36 at 631, 42 at 657, 48 from 682. */
+   height, so the sentence and the two doors fit beside the drawing: 30 px at 600 px of height, 36 at 631, 42 at 657, 48 from 682. */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
   .muhely { --cim-1-meret: clamp(30px, (100vh - 480px) / 4.2, 48px); --cim-1-meret: clamp(30px, (100svh - 480px) / 4.2, 48px); --cim-1-sor: calc(var(--cim-1-meret) * 1.04); }
 }
@@ -159,7 +148,6 @@
    no pointer events, nothing focusable; the part's colour, the thin line, a 2.6 px start dot. Its motion (the Jelvonal) is drawn by the script, only where motion is allowed. ---------- */
 .ajto-weboldal { --resz: var(--jel); }
 .ajto-mernoki { --resz: var(--cian); }
-.ajto-egyedi { --resz: var(--tinta); }
 .szinpad { position: relative; }
 .vezeto { display: none; }
 @media (min-width: 1100px) {

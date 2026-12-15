@@ -32,7 +32,7 @@ const bongeszo = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
-for (const resz of ['weboldal', 'mernoki', 'egyedi']) {
+for (const resz of ['weboldal', 'mernoki']) {
   const lap = await bongeszo.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   await lap.goto(`${alap}/${resz}/`)
   await lap.evaluate(() => document.fonts.ready)
@@ -49,12 +49,12 @@ for (const resz of ['weboldal', 'mernoki', 'egyedi']) {
       const toll = (n) => st.getPropertyValue(n).trim()
       const NS = 'http://www.w3.org/2000/svg'
       const modul = await import(/* @vite-ignore */ url)
-      const SZIN = { weboldal: toll('--jel'), mernoki: toll('--cian'), egyedi: toll('--tinta') }
+      const SZIN = { weboldal: toll('--jel'), mernoki: toll('--cian') }
       await modul.inditas({
         tarolo,
         modell: '/vilag/asztal.glb',
         tollak: { papir: toll('--papir'), tinta: toll('--tinta'), halvany: toll('--rajz-cimke'), sraff: toll('--rajz-sraff'), arany: toll('--jel'), aranyForro: toll('--jel-forro'), cian: toll('--cian') },
-        ballonok: { weboldal: 1, mernoki: 2, egyedi: 3 },
+        ballonok: { weboldal: 1, mernoki: 2 },
         mozoghat: () => false,
         valaszt: () => undefined,
         sajatMero: false,
@@ -65,8 +65,8 @@ for (const resz of ['weboldal', 'mernoki', 'egyedi']) {
             if (x.isPoints) x.material.uniforms.erk.value = 1
           })
           // only the chosen part (and the ground grid) is drawn: hide the other groups, the cable streams and the dot
-          const GRUPPOK = { weboldal: ['laptop'], mernoki: ['muszer', 'panel'], egyedi: ['oszlop'] }
-          for (const n of ['laptop', 'muszer', 'oszlop', 'panel']) gyoker.getObjectByName(n).visible = GRUPPOK[resz].includes(n)
+          const GRUPPOK = { weboldal: ['laptop'], mernoki: ['muszer', 'panel'] }
+          for (const n of ['laptop', 'muszer', 'panel']) gyoker.getObjectByName(n).visible = GRUPPOK[resz].includes(n)
           for (const c of scene.children) if (c !== gyoker && c.isPoints) c.visible = false
           for (const c of scene.children) if (c.isMesh && c.geometry.type === 'SphereGeometry') c.visible = false
           gyoker.updateMatrixWorld(true)

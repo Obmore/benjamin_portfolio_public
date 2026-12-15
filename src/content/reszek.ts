@@ -1,4 +1,4 @@
-// The words of the three part pages and the contact page of the new site (concept "B · Műhelyasztal", approved by the owner on 2026-12-14; DESIGN.md).
+// The words of the two part pages and the contact page of the new site (concept "B · Műhelyasztal", approved by the owner on 2026-12-14; DESIGN.md).
 // The page titles, the first sentences and the section names below were approved by the owner on 2026-12-14.
 // Everything else on these pages is the already approved wording, read from where it lives: the packages (src/content/szegmensek/*.ts, src/content/belepok.ts),
 // the further services (src/content/csomagok.ts), the works (src/content/munkak.ts). Prices only from src/data/pricing.ts.
@@ -50,22 +50,8 @@ export const RESZEK = {
     rajzAlt: 'A műhelyasztal mérőműszere: a zajos jel belép, a tiszta kilép.',
     ajanlatokCim: 'Megoldások és árak',
     craCim: 'CRA-előszűrés',
+    munkakCim: 'Munkák',
     craSzoveg: 'Gyárt vagy forgalmaz digitális elemet tartalmazó terméket? Néhány kérdés alapján megmutatja, érintheti-e a kiberbiztonsági rendelet.',
-  },
-  egyedi: {
-    meta: {
-      cim: 'Egyedi rendszer: eszköz és szoftver egyben – Ott Benjámin',
-      leiras: 'Ha a feladat a hardvertől a webes felületig ér: eszköz és szoftver egyben, egyedi ajánlattal. Példa: a Rollin töltőállomásai.',
-    },
-    kicker: 'Egyedi rendszer',
-    h1: 'Eszköz és szoftver egyben.',
-    lead: 'Ha a feladat az eszköztől a webes felületig ér, egyben gondolom végig. Ilyen volt a Rollin töltő- és dokkolóállomása.',
-    // Draft (2026-12-14): in the new drawing one cable joins the pillar to the laptop; the probe cable runs from the test board to the instrument.
-    rajzAlt: 'A műhelyasztal töltőoszlopa, kábellel a laptophoz kötve.',
-    peldaCim: 'Példa',
-    ajanlatCim: 'Hogyan indul',
-    ajanlatSzoveg:
-      'Írja le röviden, hogyan működik most, és mit szeretne. Átnézem, egyeztetünk, és utána írásos ajánlatot küldök, benne a pontos tartalommal, az árral és a várható időtartammal.',
   },
   kapcsolat: {
     meta: {

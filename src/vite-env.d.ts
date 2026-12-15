@@ -13,10 +13,6 @@ declare module '*?worker&url&mernoki' {
   const src: string
   export default src
 }
-declare module '*?worker&url&egyedi' {
-  const src: string
-  export default src
-}
 declare module '*?worker&url&kapcsolat' {
   const src: string
   export default src

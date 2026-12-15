@@ -13,7 +13,7 @@ import type { LablecKulcs } from '@/content/keret'
 import { MuhelyFejlec, MuhelyLablec } from './asztal/Asztal'
 import { CraElozures } from './pages/CraElozures'
 import { Fooldal } from './pages/Fooldal'
-import { Egyedi, Kapcsolat, Mernoki, Weboldal } from './asztal/Reszek'
+import { Kapcsolat, Mernoki, Weboldal } from './asztal/Reszek'
 import { kotojelesekEgyben } from './kotojeles'
 import { cel } from './utvonal'
 import { EpitesContext, type Epites } from './util'
@@ -35,7 +35,6 @@ const TARTALMAK: Record<OldalId, OldalTartalom> = {
   fooldal: { cim: ASZTAL.meta.cim, leiras: ASZTAL.meta.leiras, elem: <Fooldal /> },
   weboldal: { cim: RESZEK.weboldal.meta.cim, leiras: RESZEK.weboldal.meta.leiras, elem: <Weboldal /> },
   mernoki: { cim: RESZEK.mernoki.meta.cim, leiras: RESZEK.mernoki.meta.leiras, elem: <Mernoki /> },
-  egyedi: { cim: RESZEK.egyedi.meta.cim, leiras: RESZEK.egyedi.meta.leiras, elem: <Egyedi /> },
   kapcsolat: { cim: RESZEK.kapcsolat.meta.cim, leiras: RESZEK.kapcsolat.meta.leiras, elem: <Kapcsolat /> },
   craElozures: { cim: CRA_META.cim, leiras: CRA_META.leiras, elem: <CraElozures /> },
 }

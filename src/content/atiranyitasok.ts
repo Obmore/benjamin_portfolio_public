@@ -15,7 +15,7 @@ export interface Atiranyitas {
 }
 
 // The new site (2026-12-14, „B · Műhelyasztal”): the packages page and the works page are gone. Their contents are on the part pages: the web packages and the web work on /weboldal/,
-// the engineering packages on /mernoki/, Rollin on /egyedi/. Every old address goes straight to its final page (no chain). The old #panel hashes are not carried over: no # in the address bar.
+// the engineering packages and the Rollin work on /mernoki/. The third part (/egyedi/, "Egyedi rendszer") was taken out on 2026-12-15 (the owner's decision: Rollin was a software task): its address leads to /mernoki/. Every old address goes straight to its final page (no chain). The old #panel hashes are not carried over: no # in the address bar.
 const MEGRENDELES = { cim: 'Átirányítás a csomagokhoz', link: 'Tovább a csomagokhoz' }
 export const ATIRANYITASOK: readonly Atiranyitas[] = [
   { from: '/megrendeles/', to: '/weboldal/', ...MEGRENDELES },
@@ -26,6 +26,7 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   { from: '/bemutatkozo-oldal/', to: '/weboldal/', ...MEGRENDELES },
   { from: '/gepkonyv/', to: '/mernoki/', cim: 'Átirányítás a mérnöki megoldásokhoz', link: 'Tovább a mérnöki megoldásokhoz' },
   { from: '/lapszabaszat/', to: '/mernoki/', cim: 'Átirányítás a mérnöki megoldásokhoz', link: 'Tovább a mérnöki megoldásokhoz' },
+  { from: '/egyedi/', to: '/mernoki/', cim: 'Átirányítás a mérnöki megoldásokhoz', link: 'Tovább a mérnöki megoldásokhoz' },
   { from: '/munkaim/', to: '/weboldal/', cim: 'Átirányítás a munkákhoz', link: 'Tovább a munkákhoz' },
   // The experience timeline ("Évek") left with the works page; the old addresses go to the home page.
   { from: '/tapasztalat/', to: '/', cim: 'Átirányítás a főoldalra', link: 'Tovább a főoldalra' },
@@ -33,6 +34,7 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   // The old English pages: to the English home page, which is live (the English part pages wait for the owner's approval: ANGOL_ELES).
   { from: '/en/works/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
   { from: '/en/packages/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
+  { from: '/en/custom/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
 ]
 
 /**
