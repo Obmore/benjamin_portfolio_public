@@ -18,7 +18,7 @@ async function goto(page: Page, path = PATH): Promise<void> {
 }
 
 test.describe('/cra-elozures/', () => {
-  test('head and structure: Hungarian, indexable, one H1 and the seven H2 in order, no form, no picture', async ({ page }) => {
+  test('head and structure: Hungarian, indexable, one H1 and the seven H2 in order, no form, no content picture', async ({ page }) => {
     await goto(page)
     await expect(page.locator('html')).toHaveAttribute('lang', 'hu')
     await expect(page).toHaveTitle(`${CRA_OLDAL.cim} – Ott Benjámin`)
@@ -28,7 +28,9 @@ test.describe('/cra-elozures/', () => {
     await expect(page.locator('h1')).toHaveText(CRA_OLDAL.cim)
     await expect(page.locator('h2')).toHaveText([CRA_OLDAL.kinek.cim, CRA_OLDAL.kap.cim, CRA_OLDAL.nem.cim, CRA_OLDAL.folyamat.cim, CRA_OLDAL.idoAr.cim, CRA_OLDAL.minta.cim, CRA_OLDAL.kapcsolat.cim])
     await expect(page.locator('main').locator('form, input, textarea, select')).toHaveCount(0)
-    await expect(page.locator('main img')).toHaveCount(0)
+    // no content picture: the one decoration beside the title (the Mérnöki close-up still) has an empty alt
+    await expect(page.locator('main img:not([alt=""])')).toHaveCount(0)
+    await expect(page.locator('main img[alt=""]')).toHaveCount(1)
     await expect(page.locator('header [aria-current="page"]')).toHaveCount(0)
   })
 

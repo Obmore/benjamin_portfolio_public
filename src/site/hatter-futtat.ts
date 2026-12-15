@@ -44,7 +44,8 @@ const KEMENY = 6
 const PEREM = 16
 const KEP_FENY = 0.35
 /** The boxes of pictures and of the 3D scene: only 35 % of the light behind them. */
-const KEP_DOBOZ = '.rajz-keret, .rh-rajz, [data-hatter-kep]'
+const KEP_DOBOZ = '.rajz-keret, .rh-rajz, .cra-allo, [data-hatter-kep]'
+const RAGADOS = '.toc'
 /** A frame that costs more than this (ms, median of 60) means a software rasteriser: the background stays a still. */
 const KERET_KORLAT = 4
 
@@ -103,6 +104,8 @@ function indit(lap: HTMLElement) {
     h: number
   }
   let szovegek: Doboz[] = []
+  /** The text nodes inside a sticky box (the legal pages' contents list): it moves with the scroll, so its boxes are measured again for every mask. */
+  let ragadosCsomok: Text[] = []
   let kepek: Doboz[] = []
   let cel: Doboz | null = null
   let maskPiszkos = true
@@ -151,11 +154,16 @@ function indit(lap: HTMLElement) {
     const sx = window.scrollX
     const sy = window.scrollY
     const uj: Doboz[] = []
+    ragadosCsomok = []
     const bejaro = document.createTreeWalker(lap, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.nodeValue && n.nodeValue.trim() && !(n.parentElement?.closest('script,style,[hidden],canvas')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
     })
     const tartomany = document.createRange()
     for (let n = bejaro.nextNode(); n; n = bejaro.nextNode()) {
+      if (n.parentElement?.closest(RAGADOS)) {
+        ragadosCsomok.push(n as Text)
+        continue
+      }
       tartomany.selectNodeContents(n)
       for (const r of tartomany.getClientRects()) if (r.width > 0 && r.height > 0) uj.push({ x: r.left + sx, y: r.top + sy, w: r.width, h: r.height })
     }
@@ -172,6 +180,17 @@ function indit(lap: HTMLElement) {
     maskPiszkos = true
   }
 
+  /** The boxes of the sticky text nodes as they stand now, in document coordinates. */
+  function ragadosMer(sx: number, sy: number): Doboz[] {
+    const ki: Doboz[] = []
+    const tartomany = document.createRange()
+    for (const n of ragadosCsomok) {
+      tartomany.selectNodeContents(n)
+      for (const r of tartomany.getClientRects()) if (r.width > 0 && r.height > 0) ki.push({ x: r.left + sx, y: r.top + sy, w: r.width, h: r.height })
+    }
+    return ki
+  }
+
   /** The mask: opaque where the light must go out. Hard under a text box and 6 px around it, a stepped fade over the next 16 px; 65 % under a picture (35 % of the light stays). */
   function maskRajzol() {
     maskPiszkos = false
@@ -185,6 +204,7 @@ function indit(lap: HTMLElement) {
       const y = k.y - sy
       if (x < W && x + k.w > 0 && y < H && y + k.h > 0) kodG!.fillRect(x, y, k.w, k.h)
     }
+    const mind = szovegek.concat(ragadosMer(sx, sy))
     // the fringe, largest step first, each step a little more opaque; the hard cut last
     const LEPCSOK: [number, number][] = [
       [KEMENY + PEREM, 0.12],
@@ -195,7 +215,7 @@ function indit(lap: HTMLElement) {
     ]
     for (const [e, a] of LEPCSOK) {
       kodG!.globalAlpha = a
-      for (const t of szovegek) {
+      for (const t of mind) {
         const x = t.x - sx - e
         const y = t.y - sy - e
         if (x < W && x + t.w + 2 * e > 0 && y < H && y + t.h + 2 * e > 0) kodG!.fillRect(x, y, t.w + 2 * e, t.h + 2 * e)
@@ -360,5 +380,5 @@ function indit(lap: HTMLElement) {
   // a page that is only a still draws it once; a slow frame time ends the animation for good
   meretez()
   ujra()
-  ;(window as unknown as { __hatter?: unknown }).__hatter = { allo: () => !animalhat(), lassu: () => lassu, szoveg: () => szovegek.length }
+  ;(window as unknown as { __hatter?: unknown }).__hatter = { allo: () => !animalhat(), lassu: () => lassu, szoveg: () => szovegek.length + ragadosCsomok.length }
 }
