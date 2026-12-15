@@ -98,17 +98,24 @@ The page is a technical drawing. The approved spec and its pictures live outside
 ## 4. The world and its fallback
 
 - The world is the home page, not a background. Text and doors frame it; they never cover it with old page UI.
-- One moving thing at a time: the signal on the cable, or the camera's path. No particle clouds, no dust, no
-  mini-games on the main path, no scroll-jacking (the scroll is the browser's own).
+- One moving thing at a time: the signal on the cable, or the camera's path. No dust, no mini-games on the main path,
+  no scroll-jacking (the scroll is the browser's own).
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
-- Lines are drawn as ribbons (the engine's `gl.LINES` are 1 px). The desk stands on a mat drawn as a few oblique lines
-  (the dotted mat was dropped with the Rajzlap direction).
-- In 3D the same language: flat matte materials with an ink outline, hatching on shaded faces, the same projection feel;
-  a door click takes the camera to its object with an exploded view and leader labels; reduced motion is a still.
-- Originality comes from the real work. The laptop's screen shows "Weboldal készül" (a website being built: its code
-  and the page), the owner's choice of 2026-12-14; its sample texts (an invented bakery) are drafts. The pillar is a real
-  station.
+- **The 3D look ("professional models in light particles", chosen 2026-12-15).** Three downloaded CC BY models (laptop,
+  oscilloscope, charger; credit in the imprint and `public/third-party-notices.txt`) plus the board, built by
+  `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. Each body is filled with the page paper colour (it hides
+  what is behind it), its surface is drawn as additive particles (seeded, so every visit shows the same picture) in the
+  part's colour (gold web, cyan engineering, ink custom), plus thin edge lines. Screens are real pictures with our own
+  content, never particles. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
+  runs through the objects; its particles carry the signal.
+- Highlight: the chosen object gets brighter and thicker edges, the others fade; the arrival is 700 ms (the particles run
+  out of the cable). Reduced motion and the pause control show the finished still state.
+- Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
+- A door click takes the camera to its object with an exploded view and leader labels (planned, not built yet).
+- Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
+  texts (an invented bakery) are drafts. The charger is shown at tabletop scale (0.42 m) so the three objects share
+  one desk; the real unit is about 1.3 m.
 - Quality tiers (full, reduced, fallback) with an automatic step down when frame times stay bad.
 - **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same
   words, no motion and no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
@@ -118,7 +125,8 @@ The page is a technical drawing. The approved spec and its pictures live outside
 ## 5. Banned (each of these was tried here or is a known AI look)
 
 - The old page's UI inside the world: cards in a grid, glass panels with labels, numbered stops, a side rail.
-- A perspective neon grid floor; synthwave sunsets; generic "tech" particle fields.
+- A perspective neon grid floor; synthwave sunsets; free-floating "tech" particle fields (particles belong on an object's
+  surface or on the cable, never as a background).
 - A split screen with two static halves (tried and reverted: it turned the world into a backdrop).
 - A theme or palette picker; more than one accent per page; coloured body text.
 - Gradient text, glow on body text, emoji as icons, stock illustrations.
