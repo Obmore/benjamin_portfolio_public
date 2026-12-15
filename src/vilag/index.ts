@@ -1,8 +1,8 @@
 // The home page's 3D workbench (DESIGN.md section 4; owner's pick of 2026-12-14 21:12: "professional models with light particles", the old world's light language).
-// Three real models (a laptop, a handheld oscilloscope, a charging pillar; Sketchfab, CC BY, credit in the imprint) and our own test board, prepared by
+// Two real models (a laptop and a handheld oscilloscope; Sketchfab, CC BY, credit in the imprint) and our own test board, prepared by
 // scripts/modellek/epit.mjs into public/vilag/asztal.glb, are drawn as LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind
 // them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
-// bakery page, the instrument's trace, the pillar's charge state) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
+// bakery page and the instrument's trace) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
 // One orthographic oblique view, like the drawing it replaces. The one moving thing at rest is the signal on the cable; it stands still under reduced motion and
 // while the page's motion control is on pause.
 //
@@ -40,7 +40,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js'
 
-export type Resz = 'weboldal' | 'mernoki' | 'egyedi'
+export type Resz = 'weboldal' | 'mernoki'
 
 /** The page's pens, read from the CSS tokens (src/site/fooldal/jel-tokens.css) so that the scene has no colour of its own. */
 export interface Tollak {
@@ -122,10 +122,10 @@ export interface Vilag {
 }
 
 /** Which model group is which part. The test board belongs to the instrument. */
-const RESZEK: Record<string, Resz> = { laptop: 'weboldal', muszer: 'mernoki', panel: 'mernoki', oszlop: 'egyedi' }
+const RESZEK: Record<string, Resz> = { laptop: 'weboldal', muszer: 'mernoki', panel: 'mernoki' }
 /** The parts that are screens (a real picture, no particles) and the light bar and LEDs (no outline). */
-const KEPERNYO = /^(l_kepernyo|m_kepernyo|o_kijelzo)$/
-const NINCS_KONTUR = /^(l_kepernyo|m_kepernyo|o_kijelzo|o_csik|p_pad|p_lyuk|p_led|m_lab)/
+const KEPERNYO = /^(l_kepernyo|m_kepernyo)$/
+const NINCS_KONTUR = /^(l_kepernyo|m_kepernyo|p_pad|p_lyuk|p_led|m_lab)/
 /** Particles per square metre of surface, the cap per mesh, and the fixed seed (the picture is the same on every load and in every test). */
 const SURUSEG = 380000
 const MAX_PONT = 30000
@@ -191,9 +191,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const reszSzin: Record<Resz, Color> = {
     weboldal: new Color(tollak.aranyForro),
     mernoki: new Color(tollak.cian),
-    egyedi: new Color(tollak.tinta),
   }
-  const elSzin: Record<Resz, Color> = { weboldal: new Color(tollak.arany), mernoki: new Color(tollak.cian), egyedi: new Color(tollak.tinta) }
+  const elSzin: Record<Resz, Color> = { weboldal: new Color(tollak.arany), mernoki: new Color(tollak.cian) }
 
   // ---- the model
   const gltf = await new GLTFLoader().loadAsync(o.modell)
@@ -272,15 +271,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const reszPont: Record<Resz, ShaderMaterial> = {
     weboldal: pontAnyag(reszSzin.weboldal, 0.9, 'weboldal'),
     mernoki: pontAnyag(reszSzin.mernoki, 0.9, 'mernoki'),
-    egyedi: pontAnyag(reszSzin.egyedi, 0.9, 'egyedi'),
   }
 
-  // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: laptop -> instrument (it passes through the housing) -> pillar.
+  // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: laptop -> instrument (it passes through the housing) -> test board.
   const kabelPontok = [
     horgony('a_kabel_laptop'),
     horgony('a_kabel_muszer_be'),
     horgony('a_kabel_muszer_ki'),
-    horgony('a_kabel_oszlop'),
+    horgony('a_kabel_panel'),
   ]
   const kabelEmel = (p: Vector3, y: number) => new Vector3(p.x, y, p.z)
   const utPontok = [
@@ -298,13 +296,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   gyoker.traverse((x) => {
     if (!(x instanceof Mesh)) return
     if (KEPERNYO.test(x.name)) kepernyok.push(x)
-    else if (!/^(o_csik|p_led|m_led)/.test(x.name) || x.name === 'o_csik') testek.push(x)
+    else if (!/^(p_led|m_led)/.test(x.name)) testek.push(x)
   })
 
   const kontur: Record<Resz, { el: LineMaterial; gyokerek: Object3D[] }> = {
     weboldal: { el: new LineMaterial({ color: elSzin.weboldal, linewidth: 1.0, transparent: true, opacity: 0.8 }), gyokerek: [] },
     mernoki: { el: new LineMaterial({ color: elSzin.mernoki, linewidth: 1.0, transparent: true, opacity: 0.8 }), gyokerek: [] },
-    egyedi: { el: new LineMaterial({ color: elSzin.egyedi, linewidth: 1.0, transparent: true, opacity: 0.8 }), gyokerek: [] },
   }
   const vonalAnyagok = Object.values(kontur).map((k) => k.el)
   for (const [nev, resz] of Object.entries(RESZEK)) {
@@ -355,7 +352,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     pg.setAttribute('kezdo', new Float32BufferAttribute(kz, 3))
     pg.setAttribute('kesl', new Float32BufferAttribute(ks, 1))
     pg.setAttribute('meret', new Float32BufferAttribute(mr, 1))
-    const pts = new Points(pg, h.name === 'o_csik' ? reszPont.weboldal : reszPont[resz])
+    const pts = new Points(pg, reszPont[resz])
     pts.renderOrder = 3
     pts.raycast = () => undefined
     h.add(pts)
@@ -411,7 +408,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // ---- the view: fit the orthographic camera to the objects in both axes, in the box of the drawing it replaces
   kamera.lookAt(new Box3().setFromObject(gyoker).getCenter(new Vector3()))
   kamera.updateMatrixWorld()
-  const pontForras: Record<Resz, Vector3[]> = { weboldal: [], mernoki: [], egyedi: [] }
+  const pontForras: Record<Resz, Vector3[]> = { weboldal: [], mernoki: [] }
   gyoker.traverse((x) => {
     if (!(x instanceof Mesh) || x.material === rács) return
     const poz = x.geometry.attributes.position
@@ -529,11 +526,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
 
   // ---- highlight: the chosen part's particles and outline get brighter in 200 ms, the others fade (DESIGN.md section 4)
   const FENY = { alap: 0.9, ki: 1.35, be: 0.3 }
-  const cel: Record<Resz, number> = { weboldal: FENY.alap, mernoki: FENY.alap, egyedi: FENY.alap }
-  const mostani: Record<Resz, number> = { weboldal: FENY.alap, mernoki: FENY.alap, egyedi: FENY.alap }
+  const cel: Record<Resz, number> = { weboldal: FENY.alap, mernoki: FENY.alap }
+  const mostani: Record<Resz, number> = { weboldal: FENY.alap, mernoki: FENY.alap }
   let kiemelt: Resz | '' = ''
   function alkalmaz() {
-    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) {
+    for (const r of ['weboldal', 'mernoki'] as const) {
       reszPont[r].uniforms.fenyero.value = mostani[r]
       const k = kontur[r].el
       const arany = mostani[r] / FENY.alap
@@ -542,14 +539,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     }
     // in a flight the other objects' screens fall dark with their particles (a screen is a picture, so it is dimmed by its colour factor, not by an opacity)
     for (const k of kepernyok) {
-      const r: Resz = k.name.startsWith('l_') ? 'weboldal' : k.name.startsWith('m_') ? 'mernoki' : 'egyedi'
+      const r: Resz = k.name.startsWith('l_') ? 'weboldal' : 'mernoki'
       ;(k.material as MeshBasicMaterial).color.setScalar(repulesAllapot ? Math.min(1, mostani[r] / FENY.alap) : 1)
     }
   }
   function jelol(resz: Resz | '') {
     if (repulesAllapot) return
     kiemelt = resz
-    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) cel[r] = !resz ? FENY.alap : r === resz ? FENY.ki : FENY.be
+    for (const r of ['weboldal', 'mernoki'] as const) cel[r] = !resz ? FENY.alap : r === resz ? FENY.ki : FENY.be
     vaszon.style.cursor = resz ? 'pointer' : ''
     piszkos = true
   }
@@ -588,7 +585,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     repulesAllapot = { resz, fok: repulesAllapot?.fok ?? 0, irany: 1 }
     erk = 1
     kiemelt = resz
-    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) cel[r] = r === resz ? FENY.ki : REPULES_HALVANY
+    for (const r of ['weboldal', 'mernoki'] as const) cel[r] = r === resz ? FENY.ki : REPULES_HALVANY
     vaszon.style.cursor = ''
     tarolo.classList.add('repul')
     piszkos = true
@@ -597,12 +594,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (!repulesAllapot) return
     tarolo.classList.remove('repul')
     kiemelt = ''
-    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) cel[r] = FENY.alap
+    for (const r of ['weboldal', 'mernoki'] as const) cel[r] = FENY.alap
     if (azonnal) {
       repulesAllapot = null
       celNezet = null
       lagyFok = 0
-      for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) mostani[r] = FENY.alap
+      for (const r of ['weboldal', 'mernoki'] as const) mostani[r] = FENY.alap
       nezetAlkalmaz(alapNezet)
       ballonHely()
     } else repulesAllapot.irany = -1
@@ -695,7 +692,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       for (const p of pontAnyagok) p.anyag.uniforms.erk.value = erk
       valtozott = true
     }
-    for (const r of ['weboldal', 'mernoki', 'egyedi'] as const) {
+    for (const r of ['weboldal', 'mernoki'] as const) {
       const d = cel[r] - mostani[r]
       if (Math.abs(d) > 0.002) {
         mostani[r] += d * Math.min(1, dt / 70)
@@ -766,7 +763,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
     keretek: () => rajzolt,
     ekranFeny: (resz) => {
-      const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : resz === 'mernoki' ? 'm_' : 'o_'))
+      const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'm_'))
       return k ? (k.material as MeshBasicMaterial).color.r : 1
     },
     kiemelt: () => kiemelt,

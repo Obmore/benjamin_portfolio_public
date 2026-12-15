@@ -1,25 +1,22 @@
-// Builds public/vilag/asztal.glb (the home page's 3D workbench) from the three downloaded Sketchfab models (CC BY 4.0, credit in the imprint:
+// Builds public/vilag/asztal.glb (the home page's 3D workbench) from the two downloaded Sketchfab models (CC BY 4.0, credit in the imprint:
 // src/content/alapadatok.ts `MODELL_KOSZONET`) and the repository's own test board and screen pictures (scripts/modellek/forras/).
 //
-//   node scripts/modellek/epit.mjs <dir with the three models> [out.glb]
+//   node scripts/modellek/epit.mjs <dir with the two models> [out.glb]
 //
 // The directory holds (as downloaded):
 //   laptop_notebook.glb                                (Mikhail Antonov, "Laptop, notebook")
 //   digital_storage_oscilloscope_akip_41251.glb        (vfrckkkf, "Digital storage oscilloscope Akip 4125/1")
-//   charger/source/Charger.glb  (from ev-charger-generic-low-poly.zip; LagzDesign, "EV Charger - Generic low poly")
 //
 // What it does (the changes CC BY asks us to state: the credit line says "remade for the web"):
 //   - bakes every node transform, drops all textures and materials (the scene draws the objects as light, DESIGN.md section 4);
 //   - laptop: the display quad is cut out and replaced by our own screen plane, the lid is opened a little further;
 //   - oscilloscope: test leads, probes and stray parts removed, simplified, the screen is our own plane, a kickstand is added and the
 //     instrument is tilted back so that it stands;
-//   - charger: livery (CHARGE / EV CHARGING lettering, green strip) is a texture and goes with the textures; the green light bar and the
-//     screen are separate parts; scaled to a tabletop model;
 //   - the test board is ours (scripts/modellek/forras/panel.glb, from the previous scene);
-//   - lays the four objects out on the desk, writes empty anchor nodes for the cable and the balloons, quantises, writes the glb.
+//   - lays the three objects out on the desk, writes empty anchor nodes for the cable and the balloons, quantises, writes the glb.
 //
-// Part names (the scene code relies on them): laptop > l_test, l_kepernyo; muszer > m_test, m_kepernyo, m_lab; oszlop > o_test, o_csik,
-// o_kijelzo; panel > p_*; anchors: a_kabel_*, a_ballon_*.
+// Part names (the scene code relies on them): laptop > l_test, l_kepernyo; muszer > m_test, m_kepernyo, m_lab; panel > p_*; anchors: a_kabel_*, a_ballon_*.
+// (The charging pillar of the third part, "Egyedi rendszer", left the scene on 2026-12-15 with that part.)
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -322,33 +319,6 @@ async function szkop() {
   return { csoport: 'muszer', reszek }
 }
 
-// ---- charger
-async function tolto() {
-  const mind = beolvas(await io.read(path.join(bemenet, 'charger/source/Charger.glb')))
-  const kep = mind.find((r) => r.anyag === 'Screen')
-  const csik = mind.find((r) => r.anyag === 'LightBar')
-  const test = egyesit(mind.filter((r) => r.anyag !== 'Screen' && r.anyag !== 'LightBar'), 'o_test', 'test')
-  const kb = doboz(kep)
-  // which way does the screen look? (area-weighted normal, rounded to a quarter turn about y)
-  let nx = 0, nz = 0
-  for (let t = 0; t < kep.i.length; t += 3) { for (let k = 0; k < 3; k++) { nx += kep.n[kep.i[t + k] * 3]; nz += kep.n[kep.i[t + k] * 3 + 2] } }
-  const irany = Math.round(Math.atan2(nx, nz) / (Math.PI / 2)) * (Math.PI / 2)
-  const reszek = [test, csik, kep]
-  csik.nev = 'o_csik'; kep.nev = 'o_kijelzo'; csik.anyag = 'jelzo'; kep.anyag = 'kepernyo_oszlop'
-  alakit(reszek, forgY(-irany))
-  // the screen as a plane with UVs (the model's own UVs map a texture atlas): the screen part's box seen from the front
-  const k2 = doboz(kep)
-  kep.p = Float32Array.from([k2.mn[0], k2.mn[1], k2.mx[2] + 0.0006, k2.mx[0], k2.mn[1], k2.mx[2] + 0.0006, k2.mx[0], k2.mx[1], k2.mx[2] + 0.0006, k2.mn[0], k2.mx[1], k2.mx[2] + 0.0006])
-  kep.n = Float32Array.from([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1])
-  kep.i = Uint32Array.from([0, 1, 2, 0, 2, 3])
-  kep.uv = Float32Array.from([0, 0, 1, 0, 1, 1, 0, 1])
-  const b = doboz([test, csik])
-  const k = 0.42 / b.meret[1]
-  void kb
-  alakit(reszek, sorban(eltol([-b.kozep[0], -b.mn[1], -b.kozep[2]]), skala(k)))
-  return { csoport: 'oszlop', reszek }
-}
-
 // ---- the test board (ours, from the previous scene)
 async function panel() {
   const mind = beolvas(await io.read(path.join(here, 'forras/panel.glb'))).filter((r) => r.nev.startsWith('p_'))
@@ -360,10 +330,9 @@ async function panel() {
 
 // ---------------------------------------------------------------- layout (metres; +z towards the viewer, camera at the left front)
 const ASZTAL = {
-  laptop: { h: [-0.36, 0, 0.22], fordul: -24 },
-  muszer: { h: [0.30, 0, 0.12], fordul: -18 },
-  oszlop: { h: [0.10, 0, -0.42], fordul: -14 },
-  panel: { h: [0.33, 0, 0.33], fordul: -18 },
+  laptop: { h: [-0.27, 0, 0.12], fordul: -24 },
+  muszer: { h: [0.22, 0, 0.0], fordul: -18 },
+  panel: { h: [0.27, 0, 0.24], fordul: -18 },
 }
 
 // ---------------------------------------------------------------- the document
@@ -381,7 +350,6 @@ const anyagok = {
   jelzo: doc.createMaterial('jelzo').setBaseColorFactor([1, 1, 1, 1]),
   kepernyo_weboldal: doc.createMaterial('kepernyo_weboldal').setBaseColorTexture(kep('kep-weboldal')).setEmissiveTexture(null),
   kepernyo_muszer: doc.createMaterial('kepernyo_muszer').setBaseColorTexture(kep('muszer')),
-  kepernyo_oszlop: doc.createMaterial('kepernyo_oszlop').setBaseColorTexture(kep('oszlop')),
 }
 const buf = doc.getRoot().listBuffers()[0]
 
@@ -396,7 +364,7 @@ function mesh(r) {
 }
 
 const mind = {}
-for (const f of [laptop, szkop, tolto, panel]) {
+for (const f of [laptop, szkop, panel]) {
   const { csoport, reszek } = await f()
   const g = doc.createNode(csoport)
   const h = ASZTAL[csoport]
@@ -415,14 +383,13 @@ const vil = (csoport, lok) => {
   const th = rad(h.fordul)
   return [h.h[0] + lok[0] * Math.cos(th) + lok[2] * Math.sin(th), h.h[1] + lok[1], h.h[2] - lok[0] * Math.sin(th) + lok[2] * Math.cos(th)]
 }
-const bl = doboz(mind.laptop.reszek), bm = doboz(mind.muszer.reszek), bo = doboz(mind.oszlop.reszek)
+const bl = doboz(mind.laptop.reszek), bm = doboz(mind.muszer.reszek), bp = doboz(mind.panel.reszek)
 nodeAnchor('a_kabel_laptop', vil('laptop', [bl.mx[0], 0.006, bl.mn[2] + 0.04]))
 nodeAnchor('a_kabel_muszer_be', vil('muszer', [bm.mn[0] + 0.01, 0.006, bm.mx[2] - 0.02]))
 nodeAnchor('a_kabel_muszer_ki', vil('muszer', [bm.mx[0] - 0.01, 0.006, bm.mn[2] + 0.04]))
-nodeAnchor('a_kabel_oszlop', vil('oszlop', [bo.mn[0] + 0.02, 0.006, bo.mx[2] - 0.01]))
+nodeAnchor('a_kabel_panel', vil('panel', [bp.mn[0] + 0.01, 0.006, bp.kozep[2]]))
 nodeAnchor('a_ballon_weboldal', vil('laptop', [bl.kozep[0] - 0.07, bl.mx[1] - 0.004, bl.mn[2] + 0.012]))
 nodeAnchor('a_ballon_mernoki', vil('muszer', [bm.kozep[0], bm.mx[1] * 0.93, bm.kozep[2]]))
-nodeAnchor('a_ballon_egyedi', vil('oszlop', [bo.kozep[0], bo.mx[1] * 0.8, bo.kozep[2]]))
 
 doc.getRoot().listExtensionsUsed()
 doc.createExtension(EXTTextureWebP).setRequired(false)

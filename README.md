@@ -33,9 +33,9 @@ The switch is the pair `HU | EN` in the header (`NyelvValto`): plain links, no s
 
 | Address | Source | Entry script |
 | --- | --- | --- |
-| `/` (the workbench drawing sheet: the sentence, the parts list as the three doors, the drawing) | `index.html`, `src/site/asztal/Asztal.tsx`, `rajz.ts`, `src/content/asztal.ts` | `src/site/asztal/asztal.ts` |
-| `/weboldal/`, `/mernoki/`, `/egyedi/`, `/kapcsolat/` (the three parts and the contact page) | their `index.html`, `src/site/asztal/Reszek.tsx`, `src/content/reszek.ts` (offers from `belepok.ts`, `szegmensek/`, `csomagok.ts`) | `src/site/asztal/resz-<id>.ts` |
-| `/en/`, `/en/website/`, `/en/engineering/`, `/en/custom/`, `/en/contact/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
+| `/` (the workbench drawing sheet: the sentence, the parts list as the two doors, the drawing) | `index.html`, `src/site/asztal/Asztal.tsx`, `rajz.ts`, `src/content/asztal.ts` | `src/site/asztal/asztal.ts` |
+| `/weboldal/`, `/mernoki/`, `/kapcsolat/` (the two parts and the contact page) | their `index.html`, `src/site/asztal/Reszek.tsx`, `src/content/reszek.ts` (offers from `belepok.ts`, `szegmensek/`, `csomagok.ts`) | `src/site/asztal/resz-<id>.ts` |
+| `/en/`, `/en/website/`, `/en/engineering/`, `/en/contact/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
 | `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
 | `/cra-elozures/` (Hungarian only, gated in `oldalak.ts`) | `cra-elozures/index.html`, `pages/CraElozures.tsx`, `src/content/cra-elozures.ts` | `src/site/cra-elozures.ts` |
 | `/demos/*` | standalone, noindex demos under `public/demos/` with invented company names | their own |
@@ -102,7 +102,7 @@ npm run test:e2e   # builds, serves with vite preview, runs Playwright (chromium
 | `check:size` | gzip budgets for JS and CSS, raw-size budgets for fonts and preloads, per language (`scripts/check-budgets.mjs hu`, `… en`) |
 | `check:hardening` | the first load and estimated slow-network times (warnings only); once a 3D world file exists again: not in the first load, at most one per language, the connection rule in the code (`scripts/check-hardening.mjs`; `docs/hardening-kezi-lista.md`) |
 | `check:motion` | the motion rules above |
-| `check:megrendeles` | the offer pages (`/weboldal/`, `/mernoki/`, `/egyedi/`, `/kapcsolat/`): each price in its places with its AAM label, the terms' foot, mail links with a subject, no hand-typed amounts, no link to an old offer address |
+| `check:megrendeles` | the offer pages (`/weboldal/`, `/mernoki/`, `/kapcsolat/`): each price in its places with its AAM label, the terms' foot, mail links with a subject, no hand-typed amounts, no link to an old offer address |
 | `check:nyelv` | the two languages: each page of a pair is built and says its language right (`lang`, canonical, hreflang, og), the switch leads to the other page, the same body in both, the same amounts, no Hungarian word or string in the English pages and scripts, no link to a page that is not built, the live gate (`scripts/check-nyelv.mjs`, rules in `scripts/lib/nyelv-szabaly.mjs`) |
 | `check:static` | redirect stubs, the legal pages, each page's script list |
 | `check:privacy` | privacy notice source equals the built page |

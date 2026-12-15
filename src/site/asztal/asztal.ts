@@ -7,7 +7,7 @@ import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import hatterUrl from '../hatter-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
-import { ballonPont, KEZDO_RES, vezetoReteg } from './vezeto'
+import { ballonPont, vezetoReteg } from './vezeto'
 
 const lap = document.querySelector<HTMLElement>('.muhely')
 const gomb = document.querySelector<HTMLButtonElement>('[data-szunet]')
@@ -55,7 +55,7 @@ try {
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
 // Only on the two-column sheet (>= 1100 px), with a hardware WebGL2, on a 4g-class line without data saving. The SVG drawing is the page until the scene has drawn
 // its first frame; then the scene fades in over it. Anything that fails, or a scene that is not ready within 20 s, leaves the drawing as it is.
-type Resz = 'weboldal' | 'mernoki' | 'egyedi'
+type Resz = 'weboldal' | 'mernoki'
 interface Kapcsolat {
   saveData?: boolean
   effectiveType?: string
@@ -119,7 +119,7 @@ async function vilagIndit() {
         aranyForro: toll('--jel-forro'),
         cian: toll('--cian'),
       },
-      ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki'), egyedi: szam('egyedi') },
+      ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki') },
       // One motion at a time: the signal stands while a leader line is shown.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
       // A click on an object is a click on its row: the row's handler decides between the flight and a plain link (the same rules for both).
@@ -223,29 +223,20 @@ if (szinpad && keret && lap) {
     vezeto.torol()
     lap.removeAttribute('data-vezeto')
   }
-  // The hybrid's balloon (the charging post) stands behind the laptop as seen from the list: a straight line would cross the laptop, so its leader turns up in the gap
-  // between the columns (halfway from the tag to the drawing's box) and runs across just above the balloon's centre (clear of the post's top), in the drawing and the scene alike.
-  const cel = (resz: string, k: Element, a: HTMLAnchorElement) => {
-    const p = ballonPont(k)
-    if (resz !== 'egyedi') return p
-    const cimke = (a.querySelector('.cimke') ?? a).getBoundingClientRect()
-    const x = (cimke.right + KEZDO_RES + keret.getBoundingClientRect().left) / 2
-    return { ...p, at: [{ x, y: cimke.top + cimke.height / 2 }, { x, y: p.y - (p.r ?? 0) / 2 }] }
-  }
   const fel = (a: HTMLAnchorElement) => {
     const resz = a.dataset.resz ?? ''
     const k = szeles.matches ? kor(resz) : null
     if (!k || k.getBoundingClientRect().width === 0) return le()
     aktiv = a
     lap.dataset.vezeto = resz
-    vezeto.rajzol(a, cel(resz, k, a))
+    vezeto.rajzol(a, ballonPont(k))
   }
   const ujra = () => {
     if (!aktiv) return
     const resz = aktiv.dataset.resz ?? ''
     const k = szeles.matches ? kor(resz) : null
     if (!k) return le()
-    vezeto.frissit(cel(resz, k, aktiv))
+    vezeto.frissit(ballonPont(k))
   }
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')) {
     a.addEventListener('pointerenter', (e) => {

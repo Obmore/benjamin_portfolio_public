@@ -1,6 +1,6 @@
 // The offer pages' check (`npm run check:megrendeles`), over dist/ after `npm run build`.
 // Since the workbench rebuild (2026-12-14) the offers live on two part pages instead of the old /megrendeles/ page: /weboldal/ (the web offers) and /mernoki/ (the engineering ones);
-// /egyedi/ and /kapcsolat/ carry no amount. The old addresses are redirect stubs (src/content/atiranyitasok.ts, checked by check-static-pages.mjs).
+// /kapcsolat/ carries no amount (the third part page, /egyedi/, left on 2026-12-15). The old addresses are redirect stubs (src/content/atiranyitasok.ts, checked by check-static-pages.mjs).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,7 +66,6 @@ const PAGES = {
     custom: 2,
     foot: true,
   },
-  egyedi: { places: {}, ids: [], custom: 1, foot: false },
   kapcsolat: { places: {}, ids: [], custom: 0, foot: false },
 }
 const shownSomewhere = new Set(Object.values(PAGES).flatMap((p) => Object.keys(p.places)))

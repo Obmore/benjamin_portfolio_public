@@ -10,7 +10,7 @@ import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { asztalRajz } from './rajz'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
-// the parts list (the three doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
+// the parts list (the two doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
 // runs the motion control of the signal. The same markup is the plain fallback of the 3D scene: no WebGL, nothing hidden behind a script.
 
 /**
@@ -19,16 +19,16 @@ import { asztalRajz } from './rajz'
  */
 export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
 
-/** The parts in the parts list's order: the two main doors first, the hybrid smaller and last. Their numbers (1, 2, 3) are the header's, the list's and the drawing's balloons. */
-const SORREND = ['weboldal', 'mernoki', 'egyedi'] as const satisfies readonly AjtoId[]
+/** The parts in the parts list's order. Their numbers (1, 2) are the header's, the list's and the drawing's balloons. */
+const SORREND = ['weboldal', 'mernoki'] as const satisfies readonly AjtoId[]
 export const SZAMOK = Object.fromEntries(SORREND.map((id, i) => [id, i + 1])) as Record<AjtoId, number>
 const ajto = (id: AjtoId): Ajto => ASZTAL.ajtok.find((a) => a.id === id)!
 
 /** The sheet's date in the title block: the month of the build (a drawing is dated when it is issued). */
 const KELT = new Date().toISOString().slice(0, 7)
 
-/** The five workbench sheets and their numbers in the title block ("Lap 1 / 5"); the legal pages carry no sheet number. */
-export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, egyedi: 4, kapcsolat: 5 } as const
+/** The four workbench sheets and their numbers in the title block ("Lap 1 / 5"); the legal pages carry no sheet number. */
+export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, kapcsolat: 4 } as const
 const LAPOK_SZAMA = Object.keys(LAPOK).length
 
 /** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
@@ -77,7 +77,7 @@ function LapKeret() {
 }
 
 /**
- * The header: the mark and name, the three parts as plain sentence-case links with their small numbers, the contact page as a gold cable-marker tag (code K-00), HU · EN
+ * The header: the mark and name, the two parts as plain sentence-case links with their small numbers, the contact page as a gold cable-marker tag (code K-00), HU · EN
  * (DESIGN.md, section 2). It also draws the sheet's frame. `lap`: this page's own address (the language switch needs it); `aktualis`: the part (or the contact page) that this
  * page is, marked `aria-current`.
  */
@@ -126,7 +126,7 @@ function hivatkozas(id: Parameters<typeof cel>[0]): { href: string; hrefLang?: '
 }
 
 /**
- * The doors as the drawing's parts list: a row per part (54 px balloon | title and line | the part's tag with its code), the two main doors first, the hybrid smaller and last.
+ * The doors as the drawing's parts list: a row per part (54 px balloon | title and line | the part's tag with its code).
  * The balloons carry the drawing's numbers; each row says its part (`data-resz`) for the 3D scene.
  */
 function Ajtok() {
@@ -178,7 +178,7 @@ function Kapcsolo() {
 
 /**
  * The footer as the drawing's title block: the motion control (only where something moves), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
- * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the five workbench pages); `mozgas`: whether the page has the moving signal and so its control.
+ * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the four workbench pages); `mozgas`: whether the page has the moving signal and so its control.
  * The control is a real toggle button (`aria-pressed`: paused), hidden until the page script has seen that motion is allowed (src/site/asztal/asztal.ts).
  */
 export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: LablecKulcs | 'cra'; lap?: number; mozgas?: boolean } = {}) {

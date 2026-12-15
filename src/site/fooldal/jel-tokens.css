@@ -6,7 +6,7 @@
    - text: --tinta (main), --tinta-halk (secondary);
    - the drawing's pens: --rajz-cimke (the drawing's small labels: zone numbers, codes; never on --lap), --rajz-sraff (the 45° hatching, a graphic);
    - the part colours, each with its hot shade and the text that sits on it: --jel / --jel-forro / --jel-tinta (gold: Weboldal and Kapcsolat, the focus ring),
-     --cian / --cian-forro / --cian-tinta (Mérnöki megoldások); the hybrid part (Egyedi rendszer) is --tinta;
+     --cian / --cian-forro / --cian-tinta (Mérnöki megoldások);
    - --be (on/ok, always beside a word).
    Contrast (WCAG 2.x) of every pair the site relies on is computed from this file by scripts/tokens-contrast.test.mjs. */
 :root{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--rajz-cimke:#8A7D66;--rajz-sraff:#6D5F48;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-tinta:#1E1405;--cian:#6FD3E8;--cian-forro:#BDEFF8;--cian-tinta:#04161B;--be:#7BD8B0;color-scheme:dark}

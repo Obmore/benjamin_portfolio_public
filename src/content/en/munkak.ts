@@ -55,8 +55,9 @@ const MUNKAIM_SZOVEG = {
   },
   rollin: {
     sorok: ['Team project at a former employer', 'Electric scooter and bicycle rental for hotels'],
-    feladat: 'Connect the hotel rental of electric scooters and bicycles with the docking and charging stations.',
-    amitCsinaltam: 'In the team I worked on the web interface, the server-side system, the remote control of the electric bicycles and the station software.',
+    // Draft (2026-12-15), awaiting the owner's approval (the English twin of the Hungarian draft).
+    feladat: 'Software for the hotel rental of electric scooters and bicycles: the rental software and the program that runs the docking stations.',
+    amitCsinaltam: 'In the team I worked on two pieces of software: the rental software (web interface, server-side system, remote control of the electric bicycles) and the station software running on a Raspberry Pi.',
     amitKap: 'The front desk can start the unlocking from the software. Locking a returned vehicle, ending the rental and charging happen automatically.',
     technika: 'React, TypeScript, .NET, Azure, Raspberry Pi, Python.',
     gomb: ELO_FELIRAT,

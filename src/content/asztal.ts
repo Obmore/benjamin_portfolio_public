@@ -3,7 +3,7 @@
 // The engineering door's list is the owner's choice of 2026-12-14 ("Mehet így"): QR manual, order form, machine data, automation, CRA pre-screening.
 // The English twin is src/content/en/asztal.ts.
 
-export type AjtoId = 'weboldal' | 'mernoki' | 'egyedi'
+export type AjtoId = 'weboldal' | 'mernoki'
 
 export interface Ajto {
   id: AjtoId
@@ -30,7 +30,6 @@ export const ASZTAL = {
   lead: 'Válassza ki, melyik az Öné.',
   ajtok: [
     { id: 'weboldal', resz: 'Weboldal', cim: 'Weboldalt szeretnék', leiras: 'Bemutatkozó oldal, termékleírás, üzemeltetés. Munkák és fix árak.', kod: 'W-01' },
-    { id: 'egyedi', resz: 'Egyedi rendszer', cim: 'Eszköz és szoftver egyben', leiras: 'mint a Rollin állomásai', kod: 'E-03' },
     { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Gépkönyv, rendelőlap, gépadat, automatizálás, CRA‑előszűrés.', kod: 'M-02' },
   ] as const satisfies readonly Ajto[],
   /** The parts list's head row over the doors (a drawing's parts list; draft of the "B · Rajzlap" UI, 2026-12-14, not yet approved). Shown in capitals by the stylesheet. */
@@ -44,5 +43,5 @@ export const ASZTAL = {
    */
   szunet: { nev: 'Mozgás: szünet', felirat: 'Mozgás', be: 'BE', szunet: 'SZÜNET' },
   /** The drawing's text alternative: what the picture shows, for a screen reader (the picture itself is decoration beside the doors, which carry the meaning). */
-  rajzAlt: 'Éjszakai műhelyasztal: egy laptop, egy töltőoszlop és egy mérőműszer, kábellel összekötve.',
+  rajzAlt: 'Éjszakai műhelyasztal: egy laptop, egy mérőműszer és egy áramköri lap, kábellel összekötve.',
 } as const

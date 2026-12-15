@@ -1,14 +1,13 @@
 /* The part pages and the contact page as sheets of the technical drawing (the Rajzlap design system, owner-approved plan of 2026-12-15; src/site/asztal/Reszek.tsx, DESIGN.md).
    They share the home page's base, header, frame, drawing and title block (muhely.css) and add: the part's sentence beside the close-up of its object, each section as a detail
    ("Részlet A · …" with its balloon, ReszletCim) and each offer as a specification row (Specifikacio: 330 px | the rest, a 1.4 px ink rule on top; no rounded card).
-   One page, one colour: the part's colour (--resz: gold on /weboldal/ and /kapcsolat/, cyan on /mernoki/, ink on /egyedi/) marks the balloons, the position numbers, the request
+   One page, one colour: the part's colour (--resz: gold on /weboldal/ and /kapcsolat/, cyan on /mernoki/) marks the balloons, the position numbers, the request
    tags, the links' underline and the header's active underline; gold stays only on the Kapcsolat tag and the focus ring. Body text is ink or soft ink. */
 
 @import "./muhely.css";
 
 .resz { --resz: var(--jel); }
 .resz-mernoki { --resz: var(--cian); }
-.resz-egyedi { --resz: var(--tinta); }
 .resz > main { max-width: 1440px; margin: 0 auto; padding: 0 var(--szel) var(--ter-18); }
 
 /* ---------- the part's sentence and the close-up ---------- */
@@ -51,7 +50,6 @@
 .aj .aj-gombok { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ter-4); margin-top: var(--ter-5); }
 /* the request tag: the part's colour, no code, one line */
 .resz-mernoki .gomb .cimke { background: var(--cian); color: var(--cian-tinta); }
-.resz-egyedi .gomb .cimke { background: var(--tinta); color: var(--papir); }
 /* The tag never wraps (DESIGN.md). One stopgap: an English request label longer than ~28 characters ("I would like my own order form" is the longest left) does not fit a
    360 px screen with a little wider text (it ends 8 px from the edge at 360 px); until the owner shortens it, it wraps there rather than push the page sideways (WCAG 1.4.10). Hungarian labels never take this branch. */
 @media (max-width: 379.98px) {

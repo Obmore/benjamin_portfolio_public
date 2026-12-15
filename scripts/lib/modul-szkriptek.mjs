@@ -6,13 +6,13 @@ import { NYELVEK, nyelviFajlok, nyelviOldalak } from './nyelv-nezet.mjs'
 // The one place that says which local module scripts each built page carries (in document order, names without Vite's content hash).
 // A page that is not listed expects none (demos, redirect stubs): a new page or entry module is added here, in the same change that adds it.
 const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum']
-const RESZ_OLDALAK = ['weboldal', 'mernoki', 'egyedi', 'kapcsolat']
+const RESZ_OLDALAK = ['weboldal', 'mernoki', 'kapcsolat']
 export const VART_MODULOK = new Map([
   // The home page (the workbench): its entry is built as fooldal-<hash>.js (the entry's key).
   ['index.html', ['fooldal']],
   // The legal pages: the entry (src/site/asztal/jogi.ts) is the only module script; there is no theme module any more (one dark brand).
   ...JOGI_OLDALAK.map((p) => [p.endsWith('.html') ? p : `${p}/index.html`, ['jogi']]),
-  // The three part pages and the contact page: each entry appends the analytics as a script of its own (`?worker&url&<page>`), the head carries the entry only.
+  // The two part pages and the contact page: each entry appends the analytics as a script of its own (`?worker&url&<page>`), the head carries the entry only.
   ...RESZ_OLDALAK.map((p) => [`${p}/index.html`, [p]]),
   // /cra-elozures/ (Hungarian only, built where its gate is open: src/content/oldalak.ts): the entry appends the legal pages' script and the analytics as scripts of their own (`?worker&url&cra`).
   ['cra-elozures/index.html', ['craElozures']],
@@ -20,7 +20,6 @@ export const VART_MODULOK = new Map([
   ['en/index.html', ['en-fooldal']],
   ['en/website/index.html', ['en-weboldal']],
   ['en/engineering/index.html', ['en-mernoki']],
-  ['en/custom/index.html', ['en-egyedi']],
   ['en/contact/index.html', ['en-kapcsolat']],
   ['en/imprint/index.html', ['en-imprint']],
 ])

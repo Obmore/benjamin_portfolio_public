@@ -26,7 +26,7 @@ export const PAROK: readonly Par[] = [
  * The words of the header's links in Hungarian, for the live build while an English page is not approved yet: the link then leads to the Hungarian page and carries the Hungarian word with lang="hu"
  * (src/site/utvonal.ts, `cel`; the English imprint's header always did this). They reach an English script only in that state: the live build replaces the condition by a constant and drops them otherwise.
  */
-export const MAGYAR_NAV = { weboldal: 'Weboldal', mernoki: 'Mérnöki megoldások', egyedi: 'Egyedi rendszer', kapcsolat: 'Kapcsolat' } as const
+export const MAGYAR_NAV = { weboldal: 'Weboldal', mernoki: 'Mérnöki megoldások', kapcsolat: 'Kapcsolat' } as const
 
 /** Whether the English page is part of the build: a preview build has all of them, the live build only the pages the owner has approved (src/content/beallitasok.ts, ANGOL_ELES). */
 export const angolElo = (id: AngolOldalId, eles: boolean): boolean => !eles || ANGOL_ELES[id]

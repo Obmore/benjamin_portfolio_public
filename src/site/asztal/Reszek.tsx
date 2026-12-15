@@ -473,36 +473,10 @@ export function Mernoki() {
         )}
         <Feltetelek />
       </section>
-    </ReszOldal>
-  )
-}
-
-export function Egyedi() {
-  const R = RESZEK.egyedi
-  return (
-    <ReszOldal resz="egyedi" lap={utvonal('egyedi')}>
-      <ReszHos resz="egyedi" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
-      <section className="munkak" aria-labelledby="pelda-cim">
-        <ReszletCim id="pelda-cim" betu="A" cim={R.peldaCim} />
+      {/* The one engineering work with a team: Rollin was a software task (the rental software and the program that runs the docking stations), no longer a part of its own (2026-12-15). */}
+      <section className="munkak" aria-labelledby="munkak-cim">
+        <ReszletCim id="munkak-cim" betu="B" cim={R.munkakCim} />
         <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
-      </section>
-      <section className="ajanlatok" aria-labelledby="indul-cim">
-        <ReszletCim id="indul-cim" betu="B" cim={R.ajanlatCim} />
-        <article className="aj" aria-labelledby="indul-cim">
-          <div className="aj-bal">
-            <p className="aj-kinek">
-              <code aria-hidden="true">{poz('egyedi', 1)}</code>
-            </p>
-            <p className="aj-ar">{CSOMAGOK_OLDAL.egyediAjanlat}</p>
-            <p className="aj-gombok">
-              <Gomb href={mailto(szolgaltatasLevel(R.kicker))} felirat={szolgaltatas('egyedi').gomb} esemeny="email" />
-            </p>
-          </div>
-          <div className="aj-jobb">
-            <p>{R.ajanlatSzoveg}</p>
-            <p>{EVEK.zaro}</p>
-          </div>
-        </article>
       </section>
     </ReszOldal>
   )

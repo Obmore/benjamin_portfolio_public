@@ -9,28 +9,29 @@ Rajzlap design-system plan; its first part (PR A) is in the code: one palette (s
 time scale enforced by `npm run check:skala` (section 3b), the leader line with the Jelvonal motion (section 3c), a home
 sheet that fits the screen and a whole-site responsive sweep (section 3d). The 3D scene of section 4 is in the code
 (`src/vilag/index.ts`, model `public/vilag/asztal.glb`): from 1100 px, on a hardware WebGL2 and a 4g-class line, it
-replaces the drawing's objects in `.jelenet3d`, with the SVG drawing as its fallback. Not yet built: the camera flight
-and exploded view on a door click, and the automatic quality step down (the plan's PR B).
+replaces the drawing's objects in `.jelenet3d`, with the SVG drawing as its fallback. The camera flight, the quality tiers
+and the part pages' baked stills (the plan's PR B) are in it too (section 4).
 
 ## 1. The idea in one sentence
 
-A night workbench in the 3D world with three objects a stranger recognises at once: a **laptop** (Weboldal, for small
-businesses), a **measuring instrument** (Mérnöki megoldások, for technical companies) and a **charging pillar** (Egyedi
-rendszer, device and software in one, like Rollin's stations). A cable carries a signal from one to the other: that is
-the brand's line, "A jeltől a böngészőig."
+A night workbench in the 3D world with objects a stranger recognises at once: a **laptop** (Weboldal, for small
+businesses) and a **measuring instrument** with a test board (Mérnöki megoldások, for technical companies). A cable
+carries a signal from one to the other: that is the brand's line, "A jeltől a böngészőig." (The site had a third part,
+"Egyedi rendszer" with a charging pillar; the owner took it out on 2026-12-15 because the Rollin job was software work.
+Rollin stays as one work item on the engineering page, and `/egyedi/` redirects to `/mernoki/`.)
 
 ## 2. First screen contract
 
 - One sentence of real HTML text is readable at once, before the world loads, on every device.
-- Two equal doors by the visitor's situation ("Weboldalt szeretnék", "Műszaki feladatom van"), as the first two rows of
-  the drawing's parts list; the hybrid is a smaller third row. A visitor who reads only the first screen can name which
+- Two equal doors by the visitor's situation ("Weboldalt szeretnék", "Műszaki feladatom van"), as the two rows of
+  the drawing's parts list. A visitor who reads only the first screen can name which
   door is theirs.
-- The header holds at most: the OB mark, three part links (sentence case, a small mono number before each), one
+- The header holds at most: the OB mark, two part links (sentence case, a small mono number before each), one
   Kapcsolat tag (gold, code K-00), HU · EN. No side rail, no theme picker, no motion picker.
 - A permanent, small motion control (WCAG 2.2.2) wherever something moves: the title block's left cell, a real toggle
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
-- Real paths (`/weboldal/`, `/mernoki/`, `/egyedi/`, `/kapcsolat/`), never a `#` in the address bar for navigation.
+- Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation.
 
 ## 3. Brand: "Éjszakai műhely"
 
@@ -59,7 +60,7 @@ Contrast on paper / paper 2 / sheet: ink 16.84 / 16.01 / 13.68, soft ink 9.13 / 
 cyan 11.44 / 10.88 / 9.30, drawing label 4.90 / 4.66 (3.98 on the sheet, so never there), hatching 3.18 (a graphic);
 tag text 10.14 on gold, 10.71 on cyan. `scripts/tokens-contrast.test.mjs` computes every pair from the file.
 
-- Gold means the web part, cyan the engineering part, ink the hybrid. **Colour is meaning**: one accent rules a page
+- Gold means the web part, cyan the engineering part. **Colour is meaning**: one accent rules a page
   (`--resz` on a part page), the Kapcsolat tag in the header does not count.
 - Body text is always ink or soft ink; gold and cyan only on short labels, lines and marks.
 - A tag (a button) takes its part's colour. The focus ring is always gold.
@@ -78,12 +79,12 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Frame** (from 1100 px): a 1 px page-edge line 12 px inside the window, zone numbers 1–8 above it, letters A–D beside it;
   decoration only (`aria-hidden`, no pointer events), gone on a phone.
 - **The drawing** (`rajz.ts`): one oblique projection for every object (sx = ox + x + z·0.5, sy = oy − y − z·0.3): the
-  pillar behind, the laptop front-left, the instrument front-right with a test board and a probe cable. Lines from the
+  laptop front-left, the instrument front-right with a test board and a probe cable. Lines from the
   line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its pens: outlines 1.4 px,
   details 1 px, hairlines 0.7 px; side faces hatched at 45°, centre lines dash-dot `18 4 2 4`, numbered balloons with
   leader lines (the same numbers as the parts list), the dimension line "A jeltől a böngészőig." under the desk. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
-  title and line | the part's small tag with its code (W-01, M-02, E-03). The hybrid row is smaller. Each row carries
+  title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
 - **Cable-marker tag** (`.cimke`): 40 px high (`cimke-s` 34, `cimke-l` 48; 44 px on a touch screen), a pointed end with
   a punched hole (a mask, a real hole on any background), an optional mono code behind a 1 px divider, no radius.
@@ -134,8 +135,7 @@ scale itself exact.
 - **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
   row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
   the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
-  2.6 px dot at the start. It never crosses an object's body: the hybrid's balloon stands behind the laptop, so its
-  line turns up in the gap between the columns. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
+  2.6 px dot at the start. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
   focusable. A fast row change does not queue: the old line goes at once.
 - **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
   break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or
@@ -163,7 +163,7 @@ scale itself exact.
 
 - **B · Szkóp** (chosen 2026-12-15) behind every page of the site (not the demos): `src/site/hatter-futtat.ts`, a standalone
   script (no shared chunk), one fixed Canvas2D behind the sheet, `aria-hidden`, no pointer events. A graticule drawn once on
-  its own canvas; a phosphor beam sweeps the page's own signal every 4.2 s (home cycles the three parts' signals in their
+  its own canvas; a phosphor beam sweeps the page's own signal every 4.2 s (home cycles the two parts' signals in their
   colours; CRA a stepped check pulse; Kapcsolat a beam that ends in a pulse above the e-mail; legal pages a quiet baseline;
   404 a flat line "CH1 · NINCS JEL"). **No light under text**: a hard 6 px cut plus a 16 px stepped fringe round every text
   line box (measured alpha 0 under text on every page by `e2e/hatter.spec.ts`); 35 % of the light behind the drawing and the
@@ -182,11 +182,11 @@ scale itself exact.
   main path, no scroll-jacking (the scroll is the browser's own).
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
-- **The 3D look ("professional models in light particles", chosen 2026-12-15).** Three downloaded CC BY models (laptop,
-  oscilloscope, charger; credit in the imprint and `public/third-party-notices.txt`) plus the board, built by
+- **The 3D look ("professional models in light particles", chosen 2026-12-15).** Two downloaded CC BY models (laptop,
+  oscilloscope; credit in the imprint and `public/third-party-notices.txt`) plus the board, built by
   `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. Each body is filled with the page paper colour (it hides
   what is behind it), its surface is drawn as additive particles (seeded, so every visit shows the same picture) in the
-  part's colour (gold web, cyan engineering, ink custom), plus thin edge lines. Screens are real pictures with our own
+  part's colour (gold web, cyan engineering), plus thin edge lines. Screens are real pictures with our own
   content, never particles. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
   runs through the objects; its particles carry the signal.
 - Highlight: the chosen object gets brighter and thicker edges, the others fade; the arrival is 700 ms (the particles run
@@ -198,12 +198,10 @@ scale itself exact.
   click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels;
   `pageshow` (back/forward cache) resets it. The part page starts from the baked still of the same object.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
-  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen,
-  the charger's display and top bar), a dash-dot centre line, two numbered balloons (decoration; the alt text describes).
+  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line, two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
 - Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
-  texts (an invented bakery) are drafts. The charger is shown at tabletop scale (0.42 m) so the three objects share
-  one desk; the real unit is about 1.3 m.
+  texts (an invented bakery) are drafts.
 - **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no
   flight; T3 the scene is gone and the SVG stays. The meter reads rAF deltas in 90-frame windows (the first 30 skipped); a
   window is bad when its median exceeds max(1.6 x the fastest quartile, clamped to 8-34 ms, 40 ms); two bad windows in a

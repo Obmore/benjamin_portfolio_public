@@ -76,7 +76,7 @@ test('the real index.html preloads resolve to files in public/ and are all count
 })
 
 test('every page template preloads the same two Archivo files, so no page draws ő or ű in the fallback font (the legal pages too)', () => {
-  for (const file of ['index.html', 'weboldal/index.html', 'mernoki/index.html', 'egyedi/index.html', 'kapcsolat/index.html', 'impresszum/index.html', 'adatkezeles/index.html', 'aszf/index.html', 'en/imprint/index.html']) {
+  for (const file of ['index.html', 'weboldal/index.html', 'mernoki/index.html', 'kapcsolat/index.html', 'impresszum/index.html', 'adatkezeles/index.html', 'aszf/index.html', 'en/imprint/index.html']) {
     assert.deepEqual(preloadedFonts(read(file)), ['/fonts/archivo-latin.woff2', '/fonts/archivo-latin-ext.woff2'], file)
   }
 })
