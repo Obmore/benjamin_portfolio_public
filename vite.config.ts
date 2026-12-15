@@ -142,7 +142,9 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
         for (const [jelolo, mit] of keretek) ki = insertAt(ki, jelolo, modul.renderKeret(mit, { eles: ELES, oldal: ctx.path.replace(/index\.html$/, '') }))
         if (!jel) return ki
         const { fej, test } = modul.renderOldal(jel[1], { eles: ELES, demok: bemutatok(), ev: new Date().getFullYear() })
-        return insertAt(insertAt(ki, '<!--oldal-fej-->', fej), jel[0], test)
+        const kesz = insertAt(insertAt(ki, '<!--oldal-fej-->', fej), jel[0], test)
+        // A rendered page holds its list's place as <div class="toc-hely" data-toc="Label"></div> (src/site/pages/CraElozures.tsx): filled from the finished page.
+        return kesz.replace(/<div class="toc-hely" data-toc="([^"]+)"><\/div>/, (_m, cimke: string) => tartalomjegyzek(kesz, cimke))
       },
     },
     async closeBundle() {

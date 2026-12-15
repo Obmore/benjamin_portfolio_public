@@ -30,15 +30,27 @@ export function CraElozures() {
     <div className="muhely jogi" id="top" data-hatter="cra">
       <MuhelyFejlec lap={utvonal('craElozures')} />
       <main id="tartalom" className="tsec" tabIndex={-1}>
-        <section className="ph" aria-labelledby="h1">
-          <div className="in">
+        <section className="ph cra-hos" aria-labelledby="h1">
+          <div className="in cra-hos-racs">
             <h1 className="ph-h1 cra-h1" id="h1">
               {O.cim}
             </h1>
+            {/* The Mérnöki part's close-up (the baked still of scripts/allokep.mjs), decoration beside the title: the title says the page. */}
+            <img
+              className="cra-allo"
+              src="/allo/mernoki-1x.webp"
+              srcSet="/allo/mernoki-1x.webp 480w, /allo/mernoki-2x.webp 960w"
+              sizes="(min-width: 1000px) 360px, min(70vw, 360px)"
+              width="480"
+              height="440"
+              alt=""
+              decoding="async"
+            />
           </div>
         </section>
         <section className="pr">
-          <div className="in">
+          <div className="in pr-racs">
+            <div className="toc-hely" data-toc="Tartalom" />
             <article className="pr-szoveg">
               <p className="cra-bev">
                 <Egysoros szoveg={O.bevezeto} vedett={O.egysoros} />

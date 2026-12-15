@@ -7,7 +7,7 @@ import { NyelvValto } from '../fooldal/NyelvValto'
 import { MAGYAR_NAV } from '@/content/en/nyelvek'
 import { cel, utvonal } from '../utvonal'
 import { ErtekJel, craOldalVan, useEpites } from '../util'
-import { asztalRajz, type KOZELI } from './rajz'
+import { asztalRajz } from './rajz'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
 // the parts list (the three doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
@@ -32,8 +32,8 @@ export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, egyedi: 4, kapcsolat
 const LAPOK_SZAMA = Object.keys(LAPOK).length
 
 /** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
-export function rajz(cim: string, kozeli?: keyof typeof KOZELI): string {
-  return asztalRajz({ kep: KEPERNYO, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK, ...(kozeli ? { kozeli } : {}) })
+export function rajz(cim: string): string {
+  return asztalRajz({ kep: KEPERNYO, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
 }
 
 /** The OB stamp with the signal line ("Jelvonal", the brand's mark): a raw cyan signal enters, the clean gold one leaves and ends in a node. */

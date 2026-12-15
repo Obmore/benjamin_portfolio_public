@@ -159,6 +159,22 @@ scale itself exact.
   screens: no scrollbar, and nothing of the stage runs into the title block or under the drawing (a fixed-height grid
   does not grow the page when its content is too tall, so the scroll height alone does not show it).
 
+## 3e. The live background and the legal pages' contents list
+
+- **B · Szkóp** (chosen 2026-12-15) behind every page of the site (not the demos): `src/site/hatter-futtat.ts`, a standalone
+  script (no shared chunk), one fixed Canvas2D behind the sheet, `aria-hidden`, no pointer events. A graticule drawn once on
+  its own canvas; a phosphor beam sweeps the page's own signal every 4.2 s (home cycles the three parts' signals in their
+  colours; CRA a stepped check pulse; Kapcsolat a beam that ends in a pulse above the e-mail; legal pages a quiet baseline;
+  404 a flat line "CH1 · NINCS JEL"). **No light under text**: a hard 6 px cut plus a 16 px stepped fringe round every text
+  line box (measured alpha 0 under text on every page by `e2e/hatter.spec.ts`); 35 % of the light behind the drawing and the
+  3D scene. Still when: reduced motion, SZÜNET, hidden tab, Save-Data, below 4g, a frame median over 4 ms (software GL), the
+  home 3D at T2 or worse. A phone draws at 30 fps with a coarser grid. Not printed.
+- **The motion switch** ("Mozgás BE/KI", the title block's pause control) is on every page, not only home.
+- **The contents list** of `/aszf/` and `/adatkezeles/` (and the CRA page): `src/site/tartalomjegyzek.ts` builds it at build
+  time from the article's own `<h2 id>` headings (a heading without an id fails the build). From 1000 px it stands beside the
+  text, sticky, the chapter being read marked with a gold line (`jogi.ts`); below that it is a folded `<details>`. The
+  privacy article's headings carry ids, so its fingerprint (`docs/privacy-content.sha256`) changed with the owner's review.
+
 ## 4. The world and its fallback
 
 - The world is the home page, not a background. Text and doors frame it; they never cover it with old page UI.
@@ -176,11 +192,22 @@ scale itself exact.
 - Highlight: the chosen object gets brighter and thicker edges, the others fade; the arrival is 700 ms (the particles run
   out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
-- A door click takes the camera to its object with an exploded view and leader labels (planned, not built yet).
+- **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`): a plain click on a door row (or on the object)
+  flies the camera to the object for 700 ms (`--kamera-lagy`, time-based, not frame-based), the balloons fade, then the page
+  opens at 600 ms by a `setTimeout`, independent of frames. Only a plain click flies (no modifier, not Enter, not a middle
+  click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels;
+  `pageshow` (back/forward cache) resets it. The part page starts from the baked still of the same object.
+- **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
+  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen,
+  the charger's display and top bar), a dash-dot centre line, two numbered balloons (decoration; the alt text describes).
+  Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
 - Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
   texts (an invented bakery) are drafts. The charger is shown at tabletop scale (0.42 m) so the three objects share
   one desk; the real unit is about 1.3 m.
-- Quality tiers (full, reduced, fallback) with an automatic step down when frame times stay bad.
+- **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no
+  flight; T3 the scene is gone and the SVG stays. The meter reads rAF deltas in 90-frame windows (the first 30 skipped); a
+  window is bad when its median exceeds max(1.6 x the fastest quartile, clamped to 8-34 ms, 40 ms); two bad windows in a
+  row step down one tier, only at rest, never up. A software rasteriser is T2 at once; a lost WebGL context is T3.
 - **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same
   words, no motion and no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
   a stalled world download (20 s), screens below 1100 px, no script, screen readers and search engines. Under reduced
