@@ -78,8 +78,8 @@ function telefonRetegIndit(keret: HTMLElement) {
     vaszon.height = Math.round(H * dpr)
     vaszon.style.width = `${W}px`
     vaszon.style.height = `${H}px`
-    vaszon.style.left = `${r.left - k.left}px`
-    vaszon.style.top = `${r.top - k.top}px`
+    // placed with a transform, not with left/top: a layout property would count as a layout shift
+    vaszon.style.transform = `translate(${r.left - k.left}px, ${r.top - k.top}px)`
     const vb = svg!.viewBox.baseVal
     sc = Math.min(W / vb.width, H / vb.height)
     ox = (W - vb.width * sc) / 2 - vb.x * sc

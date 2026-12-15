@@ -73,7 +73,9 @@ test('tier 1 keeps the sparkle and the packet but drops the dust and the sway; t
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 20_000 }).toBe(true)
   const lep = async (db: number) => {
     // a window of 90 gaps after the first 30 are thrown away; two bad windows step one tier
-    for (let i = 0; i < db; i++) await page.evaluate(() => (window as VilagAblak).__vilag!.szintMeres(80))
+    await page.evaluate((n) => {
+      for (let i = 0; i < n; i++) (window as VilagAblak).__vilag!.szintMeres(80)
+    }, db)
   }
   await lep(30 + 90 * 2 + 2)
   await expect.poll(() => page.evaluate(() => (window as VilagAblak).__vilag!.szint())).toBe(1)

@@ -173,7 +173,8 @@
 
 /* The drawing's life (src/site/elet-futtat.ts, DESIGN.md section 4): where the SVG is what shows, a small 2D canvas over it carries a signal packet along the cable, rings where it reaches an object and
    a few dust specks. While it runs the CSS dot below stands down (one signal, not two). Not printed. */
-.elet-vaszon { position: absolute; z-index: 3; pointer-events: none; }
+.elet-vaszon { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; visibility: hidden; }
+.rajz-keret[data-elet] .elet-vaszon { visibility: visible; }
 .rajz-keret[data-elet] .r-jel { visibility: hidden; }
 @media print { .elet-vaszon { display: none; } }
 

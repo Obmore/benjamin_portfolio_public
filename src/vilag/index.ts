@@ -391,7 +391,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   for (const k of kepernyok) {
     const m = k.material as MeshBasicMaterial & { map?: { colorSpace: string } | null }
-    const anyag = new MeshBasicMaterial({ map: (k.material as MeshBasicMaterial).map ?? null, toneMapped: false })
+    // transparent from the start: the program is compiled once, with or without the opaque shortcut, and a screen fades by its opacity in a flight
+    const anyag = new MeshBasicMaterial({ map: (k.material as MeshBasicMaterial).map ?? null, toneMapped: false, transparent: true })
     if (anyag.map) anyag.map.colorSpace = SRGBColorSpace
     void m
     ;(k.material as Material).dispose()
@@ -594,13 +595,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       k.opacity = Math.min(1, 0.8 * arany)
       k.linewidth = r === kiemelt ? 1.4 : 1.0
     }
-    // in a flight the other objects' screens leave with their particles: a screen is a picture, so it fades by its opacity (it is only drawn as a transparent mesh while it fades)
+    // in a flight the other objects' screens leave with their particles: a screen is a picture, so it fades by its opacity (a transparent material from the start, so that the opacity always counts)
     for (const k of kepernyok) {
       const r: Resz = k.name.startsWith('l_') ? 'weboldal' : 'mernoki'
       const m = k.material as MeshBasicMaterial
       const op = repulesAllapot ? Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45)) : 1
       m.opacity = op
-      m.transparent = op < 0.999
     }
   }
   function jelol(resz: Resz | '') {
