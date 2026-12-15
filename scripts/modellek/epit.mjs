@@ -12,7 +12,7 @@
 //   - laptop: the display quad is cut out and replaced by our own screen plane, the lid is opened a little further;
 //   - oscilloscope: test leads, probes and stray parts removed, simplified, the screen is our own plane, a kickstand is added and the
 //     instrument is tilted back so that it stands;
-//   - the test board is ours (scripts/modellek/forras/panel.glb, from the previous scene);
+//   - the test board is ours, built from boxes (a plate on standoffs with a chip, two connectors, a pin header and copper pads);
 //   - lays the three objects out on the desk, writes empty anchor nodes for the cable and the balloons, quantises, writes the glb.
 //
 // Part names (the scene code relies on them): laptop > l_test, l_kepernyo; muszer > m_test, m_kepernyo, m_lab; panel > p_*; anchors: a_kabel_*, a_ballon_*.
@@ -319,10 +319,45 @@ async function szkop() {
   return { csoport: 'muszer', reszek }
 }
 
-// ---- the test board (ours, from the previous scene)
+// ---- the test board (ours): a small controller board on four standoffs, built here from boxes (no source model), so that it reads as an object in the drawing:
+// a raised plate with a clear outline, a chip, two connector blocks that stick out over its edge, a pin header and a row of copper pads.
+/** A box with flat normals: centre x/z, base y, size sx/sy/sz (24 vertices, 12 triangles). */
+function kocka(nev, anyag, cx, y0, cz, sx, sy, sz) {
+  const p = [], n = [], i = []
+  const hx = sx / 2, hz = sz / 2
+  const lapok = [
+    [[1, 0, 0], [[hx, 0, -hz], [hx, sy, -hz], [hx, sy, hz], [hx, 0, hz]]],
+    [[-1, 0, 0], [[-hx, 0, hz], [-hx, sy, hz], [-hx, sy, -hz], [-hx, 0, -hz]]],
+    [[0, 1, 0], [[-hx, sy, -hz], [-hx, sy, hz], [hx, sy, hz], [hx, sy, -hz]]],
+    [[0, -1, 0], [[-hx, 0, hz], [-hx, 0, -hz], [hx, 0, -hz], [hx, 0, hz]]],
+    [[0, 0, 1], [[-hx, 0, hz], [hx, 0, hz], [hx, sy, hz], [-hx, sy, hz]]],
+    [[0, 0, -1], [[hx, 0, -hz], [-hx, 0, -hz], [-hx, sy, -hz], [hx, sy, -hz]]],
+  ]
+  for (const [nn, q] of lapok) {
+    const o = p.length / 3
+    for (const v of q) { p.push(cx + v[0], y0 + v[1], cz + v[2]); n.push(...nn) }
+    i.push(o, o + 1, o + 2, o, o + 2, o + 3)
+  }
+  return { nev, anyag, p: Float32Array.from(p), n: Float32Array.from(n), i: Uint32Array.from(i) }
+}
+
 async function panel() {
-  const mind = beolvas(await io.read(path.join(here, 'forras/panel.glb'))).filter((r) => r.nev.startsWith('p_'))
-  const reszek = mind.map((r) => ({ ...r, nev: r.nev, anyag: /pad|lyuk/.test(r.nev) ? 'rez' : /led/.test(r.nev) ? 'jelzo' : 'test' }))
+  const L = 0.17, W = 0.11, VAST = 0.005, LAB = 0.011, T = LAB + VAST // plate length (x), width (z), thickness, standoff height, top of the plate
+  const reszek = [
+    kocka('p_lap', 'test', 0, LAB, 0, L, VAST, W),
+    // standoffs: one part, four posts
+    egyesit([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b], k) => kocka(`t${k}`, 'test', a * (L / 2 - 0.011), 0, b * (W / 2 - 0.011), 0.007, LAB, 0.007)), 'p_tart', 'test'),
+    kocka('p_chip', 'test', -0.012, T, 0.002, 0.036, 0.005, 0.036),
+    kocka('p_chip2', 'test', 0.036, T, -0.024, 0.018, 0.003, 0.013),
+    // two connector blocks sticking out over the +x edge (a plug and a network socket)
+    kocka('p_csatl', 'test', L / 2 - 0.004, T, -0.027, 0.028, 0.013, 0.015),
+    kocka('p_csatl2', 'test', L / 2 - 0.006, T, 0.024, 0.032, 0.015, 0.017),
+    // the pin header along the back edge
+    kocka('p_tuske', 'test', -0.014, T, -W / 2 + 0.01, 0.1, 0.0085, 0.0055),
+    kocka('p_led', 'jelzo', -0.062, T, 0.034, 0.003, 0.0012, 0.003),
+  ]
+  // a row of copper pads along the front edge
+  for (let k = 0; k < 8; k++) reszek.push(kocka(`p_pad${k}`, 'rez', -0.066 + k * 0.0125, T, W / 2 - 0.01, 0.006, 0.0012, 0.006))
   const b = doboz(reszek)
   alakit(reszek, eltol([-b.kozep[0], -b.mn[1], -b.kozep[2]]))
   return { csoport: 'panel', reszek }
