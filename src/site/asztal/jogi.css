@@ -12,7 +12,7 @@
 
 /* the page title and its date line */
 .ph { padding: var(--ter-8) 0 0; }
-.ph-h1 { margin: 0; max-width: 20ch; }
+.ph-h1 { margin: 0; max-width: 20ch; hyphens: manual; }
 .ph-datum { margin-top: var(--ter-4); font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .ph-datum .mono { color: var(--tinta); }
 
@@ -54,7 +54,7 @@
   .pr-racs { display: grid; grid-template-columns: 320px minmax(0, 680px); column-gap: var(--ter-12); align-items: start; }
   .toc { position: sticky; top: var(--ter-8); margin-bottom: 0; max-height: calc(100svh - 2 * var(--ter-8)); overflow-y: auto; }
   .toc summary { pointer-events: none; cursor: default; }
-  .toc summary::after { content: none; }
+  .toc summary::after, .toc-d[open] summary::after { content: none; }
   .toc summary::marker, .toc summary::-webkit-details-marker { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -72,6 +72,11 @@
 .hiba-sor { display: flex; align-items: center; gap: var(--ter-3); margin-bottom: var(--ter-4); }
 .hiba-lampa { width: 10px; height: 10px; border-radius: var(--kor); background: var(--jel); }
 .hiba-kod { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .08em; color: var(--rajz-cimke); }
+.hiba-pult { position: relative; width: min(100%, 360px); aspect-ratio: 360 / 152; margin-top: var(--ter-6); background: var(--papir); border: var(--vonal-vekony) solid var(--oldal); }
+.hiba-pult .hiba-kod { position: absolute; left: var(--ter-3); top: var(--ter-2); }
+.hiba-pult svg { display: block; width: 100%; height: 100%; }
+.hp-racs { fill: none; stroke: var(--oldal); stroke-width: var(--vonal-vekony); vector-effect: non-scaling-stroke; }
+.hp-jel { fill: none; stroke: var(--cian); stroke-width: var(--vonal-kozep); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .hiba-jel { font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .hiba-en { margin-top: var(--ter-4); color: var(--tinta-halk); }
 .hiba-vissza { margin-top: var(--ter-6); }

@@ -134,6 +134,10 @@
 .kapcs-email .aj-cimke { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); font-weight: 600; color: var(--tinta-halk); }
 /* the mail address: a large link, a 44 px tall target on every screen */
 .kapcs-email a { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; min-height: 44px; font-stretch: 112%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); color: var(--tinta); text-decoration: underline; text-decoration-color: var(--jel); text-decoration-thickness: var(--vonal-vastag); text-underline-offset: 6px; overflow-wrap: anywhere; }
+/* a narrow phone: the address steps down one size and may break after the @ (never in the middle of a word) */
+@media (max-width: 419.98px) {
+  .kapcs-email a { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); overflow-wrap: normal; }
+}
 .kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
 .kapcs-partnerek { display: grid; gap: var(--ter-3); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
 .kapcs-partnerek li { padding-bottom: var(--ter-3); border-bottom: var(--vonal-vekony) solid var(--oldal); }

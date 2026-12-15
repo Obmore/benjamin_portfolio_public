@@ -40,8 +40,10 @@ const HALVANYODAS = 2.6
 const SZINT = { asztal: 0.62, telefon: 0.78 }
 const OSZTAS = { asztal: 96, telefon: 39 }
 /** The cut-out: hard margin, the soft fringe's width, and the light that stays behind a picture. */
-const KEMENY = 6
-const PEREM = 16
+const KEMENY = 10
+const PEREM = 24
+/** From 1100 px the sheet has a frame hairline 12 px inside the edge with zone numbers and letters beside it: no light within this many px of the edges there. */
+const KERET_SAV = 30
 const KEP_FENY = 0.35
 /** The boxes of pictures and of the 3D scene: only 35 % of the light behind them. */
 const KEP_DOBOZ = '.rajz-keret, .rh-rajz, .cra-allo, [data-hatter-kep]'
@@ -198,6 +200,15 @@ function indit(lap: HTMLElement) {
     const sy = window.scrollY
     kodG!.clearRect(0, 0, W, H)
     kodG!.fillStyle = '#0c0a08'
+    // a picture: 65 % of the light out over its box, feathered over 24 px so the box has no hard edge
+    for (const [e, a] of [[24, 0.1], [16, 0.12], [8, 0.16]] as const) {
+      kodG!.globalAlpha = a
+      for (const k of kepek) {
+        const x = k.x - sx - e
+        const y = k.y - sy - e
+        if (x < W && x + k.w + 2 * e > 0 && y < H && y + k.h + 2 * e > 0) kodG!.fillRect(x, y, k.w + 2 * e, k.h + 2 * e)
+      }
+    }
     kodG!.globalAlpha = 1 - KEP_FENY
     for (const k of kepek) {
       const x = k.x - sx
@@ -222,6 +233,13 @@ function indit(lap: HTMLElement) {
       }
     }
     kodG!.globalAlpha = 1
+    // the sheet's frame and its zone marks: nothing is drawn over them
+    if (W >= 1100) {
+      kodG!.fillRect(0, 0, KERET_SAV, H)
+      kodG!.fillRect(W - KERET_SAV, 0, KERET_SAV, H)
+      kodG!.fillRect(0, 0, W, KERET_SAV)
+      kodG!.fillRect(0, H - KERET_SAV, W, KERET_SAV)
+    }
   }
 
   // ---- the signals: each gives the beam's height (in units of the amplitude, up positive) at a fraction u of the width
@@ -268,9 +286,10 @@ function indit(lap: HTMLElement) {
     const n = Math.floor(ido / SOPRES)
     const jel = jelek[n % jelek.length]
     // the contact page: the beam runs just above the e-mail address and ends in a pulse a little beyond it
-    const kozepY = jel === 'kapcsolat' && cel ? cel.y - 24 - window.scrollY : H * (jel === 'jogi' ? 0.82 : telefon.matches ? SZINT.telefon : SZINT.asztal)
+    const kozepY = jel === 'kapcsolat' && cel ? cel.y - 72 - window.scrollY : H * (jel === 'jogi' ? 0.82 : telefon.matches ? SZINT.telefon : SZINT.asztal)
     const veg = jel === 'kapcsolat' && cel ? Math.min(W, cel.x + cel.w + 72 - window.scrollX) : W
-    const A = Math.min(80, Math.max(24, H * 0.09))
+    // a phone or a tablet: a calmer wave (the same signal, half as tall)
+    const A = Math.min(80, Math.max(24, H * 0.09)) * (W < 1100 ? 0.5 : 1)
     const fv = JEL_FV[jel]
     const [toll, forro] = TOLL[jel]
     g!.setTransform(dpr, 0, 0, dpr, 0, 0)
