@@ -40,8 +40,10 @@ export const KERET = {
     /**
      * The footer as a drawing's title block ("B · Rajzlap" UI, owner-approved 2026-12-14): the cells' captions (drafts, not yet approved; shown in capitals by the stylesheet)
      * and the sheet number of the five workbench pages ("Lap 1 / 5"; the legal pages carry none).
+     * `kelt`: the caption of the first cell where nothing moves (its value is the build's month, "2026-12"), and `lapok` now "Dokumentumok" (was "Lapok", so that "Lap n / 5"
+     * is not mistaken for it): both drafts of the Rajzlap plan of 2026-12-15 ("Kisebb pontok", 3), not yet approved.
      */
-    fejlec: { keszitette: 'Készítette', jelmondat: 'Jelmondat', lapok: 'Lapok', lap: 'Lap' },
+    fejlec: { keszitette: 'Készítette', jelmondat: 'Jelmondat', lapok: 'Dokumentumok', lap: 'Lap', kelt: 'Kelt' },
   },
   /** The slogan (approved): the title block's motto and the drawing's dimension line under the desk. */
   jelmondat: 'A jeltől a böngészőig.',

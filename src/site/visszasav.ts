@@ -2,13 +2,11 @@
 // self-contained files under public/demos/ that the build copies as they are, so vite.config.ts puts the strip in after the build (the same way as the page-turn
 // opt-in): a head part (fonts, the strip's colours per theme, print) and the strip itself as the first element of <body>.
 // The strip is a declarative shadow root: nothing of the demo's own CSS reaches it and it reaches nothing of the demo, and it shows without script.
-// Its colours are custom properties of the host that follow the theme the shared head snippet sets on <html> (data-tema; no stored choice: the system's);
-// the values come from jel-tokens.css (src/site/jel-fej.ts), one set per palette: the default palette is the strip's base rule, the others override it under
-// html[data-paletta]. The demo's document gets no colour-scheme and no token file.
+// Its colours are custom properties of the host, the site's one night palette (jel-tokens.css, read by src/site/jel-fej.ts): a dark strip in the Rajzlap system on every demo,
+// whatever the demo's own theme is. The link is the system's one link pattern (ink, underlined in gold). The demo's document gets no colour-scheme and no token file.
 
 import { OB_UT } from './ob-jel.ts'
-import { jelFejjel, type PalettaErtekek, type TemaErtekek } from './jel-fej.ts'
-import { PALETTAK, PALETTA_ALAP } from './tema-kulcs.ts'
+import { jelFejjel, type TokenErtekek } from './jel-fej.ts'
 
 export interface DemoSav {
   /** The link's label (existing copy). */
@@ -31,45 +29,37 @@ const JELOLO = 'data-ob-sav'
 const NEV = 'Ott Benjámin'
 const MARK_NEV = `${NEV}, főoldal`
 
-function temaBlokk(t: TemaErtekek['vilagos']): string {
-  return `--papir:${t.papir};--lap:${t.lap};--tinta:${t.tinta};--kezel:${t.kezel}`
+function tokenBlokk(t: TokenErtekek): string {
+  return `--papir:${t.papir};--lap:${t.lap};--tinta:${t.tinta};--jel:${t.jel}`
 }
 
-/** The head part: the strip's own font name, the host's colours per palette and theme, and its place in print (none). */
-function savFej(ertekek: PalettaErtekek): string {
-  const alap: TemaErtekek = ertekek[PALETTA_ALAP]
-  // A non-default palette overrides the base rules: light under html[data-paletta], dark under html[data-paletta][data-tema="sotet"] (one attribute more, so it wins over the default dark rule).
-  const masok = PALETTAK.filter((p) => p !== PALETTA_ALAP)
-    .map((p) => `:root[data-paletta="${p}"] #ob-sav{${temaBlokk(ertekek[p].vilagos)}}\n      :root[data-paletta="${p}"][data-tema="sotet"] #ob-sav{${temaBlokk(ertekek[p].sotet)}}`)
-    .join('\n      ')
+/** The head part: the strip's own font name, the host's colours, and its place in print (none). */
+function savFej(ertekek: TokenErtekek): string {
   return `<style ${JELOLO}>
       @font-face{font-family:'ObArchivo';font-style:normal;font-weight:400 800;font-stretch:68% 112%;font-display:block;src:url(/fonts/archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191-2193,U+2197,U+2212,U+2215,U+2713}
       @font-face{font-family:'ObArchivo';font-style:normal;font-weight:400 800;font-stretch:68% 112%;font-display:block;src:url(/fonts/archivo-latin-ext.woff2) format('woff2');unicode-range:U+0150-0151,U+0170-0171}
-      #ob-sav{display:block;width:100%;flex:none;grid-column:1/-1;margin:0;padding:0;${temaBlokk(alap.vilagos)}}
-      :root[data-tema="sotet"] #ob-sav{${temaBlokk(alap.sotet)}}
-      @media (prefers-color-scheme:dark){:root:not([data-tema]) #ob-sav{${temaBlokk(alap.sotet)}}}
-      ${masok}
+      #ob-sav{display:block;width:100%;flex:none;grid-column:1/-1;margin:0;padding:0;${tokenBlokk(ertekek)}}
       @media print{#ob-sav{display:none}}
     </style>`
 }
 
 const CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
-.sav{height:44px;background:var(--lap);border-bottom:1.5px solid var(--tinta);font-family:ObArchivo,Arial,sans-serif;font-weight:400;font-stretch:100%;font-size:16px;line-height:22px;color:var(--tinta);-webkit-text-size-adjust:100%}
+.sav{height:44px;background:var(--papir);border-bottom:1px solid var(--lap);font-family:ObArchivo,Arial,sans-serif;font-weight:400;font-stretch:100%;font-size:16px;line-height:22px;color:var(--tinta);-webkit-text-size-adjust:100%}
 .be{max-width:1280px;height:100%;margin:0 auto;padding:0 16px;display:flex;align-items:flex-start;gap:12px}
 @media (min-width:727px){.be{padding:0 64px;gap:16px}}
 @media (max-width:359px){.be{padding:0 12px;gap:8px}}
 .m{display:block;width:32px;height:32px;line-height:0;flex:none;margin-top:6px}
 .m svg{display:block;width:32px;height:32px}
 a{text-decoration:none}
-.vissza{position:relative;display:inline-flex;align-items:flex-start;gap:12px;min-height:44px;margin-bottom:-1.5px;color:var(--kezel);font-weight:650;white-space:nowrap}
-.vissza:after{content:"";position:absolute;left:0;right:0;bottom:11px;height:2px;background:var(--kezel)}
+.vissza{position:relative;display:inline-flex;align-items:flex-start;gap:12px;min-height:44px;color:var(--tinta);font-weight:600;white-space:nowrap}
+.vissza:after{content:"";position:absolute;left:0;right:0;bottom:11px;height:1px;background:var(--jel)}
 .vissza.egy{gap:16px}.vissza.egy:after{left:48px}
 .t{align-self:center}
 @media (max-width:726px){.vissza.egy{gap:12px}.vissza.egy:after{left:44px}}
 @media (max-width:359px){.vissza{font-size:15px}}
-a:focus-visible{outline:3px solid var(--kezel);outline-offset:3px;border-radius:0}
-@media (prefers-reduced-motion:no-preference){.vissza:hover:after,.vissza:focus-visible:after{animation:ujra 160ms linear}@keyframes ujra{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}}
+a:focus-visible{outline:2px dashed var(--jel);outline-offset:3px;border-radius:0}
+@media (prefers-reduced-motion:no-preference){.vissza:hover:after,.vissza:focus-visible:after{animation:ujra 120ms linear}@keyframes ujra{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}}
 `.replace(/\n/g, '')
 
 const JEL_SVG = `<svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" focusable="false"><rect width="64" height="64" fill="var(--tinta)"/><path fill="var(--papir)" d="${OB_UT}"/></svg>`
@@ -84,7 +74,7 @@ function savTest(demo: DemoSav, ugras = ''): string {
 }
 
 /** A built demo page with the shared head and the strip. Idempotent; throws when the page has no <head> or no <body>. */
-export function demoKerettel(html: string, nev: string, ertekek: PalettaErtekek): string {
+export function demoKerettel(html: string, nev: string, ertekek: TokenErtekek): string {
   const demo = DEMO_SAV[nev]
   if (!demo) throw new Error(`demoKerettel: no strip is defined for the demo "${nev}"`)
   if (html.includes(JELOLO)) return html

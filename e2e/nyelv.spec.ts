@@ -179,7 +179,8 @@ test.describe('the language pair focus ring', () => {
           i.remove()
           return { stilus: s.outlineStyle, szel: parseFloat(s.outlineWidth), azonos: s.outlineColor === jel }
         })
-        expect(gyuru.stilus, ut).toBe('solid')
+        // the Rajzlap system's focus ring (DESIGN.md): a 2 px dashed gold line
+        expect(gyuru.stilus, ut).toBe('dashed')
         expect(gyuru.szel, ut).toBeGreaterThanOrEqual(2)
         expect(gyuru.azonos, `${ut}: the ring is the gold signal colour`).toBe(true)
       }

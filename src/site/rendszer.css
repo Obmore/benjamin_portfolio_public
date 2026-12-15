@@ -1,0 +1,37 @@
+/* The Rajzlap design system's scales (owner-approved plan of 2026-12-15; DESIGN.md): type, line, spacing, corner and time. Colours are in src/site/fooldal/jel-tokens.css.
+   Every font size and every line width of the site's stylesheets comes from here: scripts/check-skala.mjs fails on any other value (rules in scripts/lib/skala-szabaly.mjs).
+
+   Type: eleven styles, each a size and a line box. The numbers are px on the reference sheet (1440 × 860) and are multiplied by --k, one px of the sheet: 1px everywhere,
+   except on the home sheet of a big screen, where the sheet grows with the screen up to 1.5× (asztal.css). Under 1100 px the page title (cim-1) is 30 px: the same style
+   on a phone's width. The tokens are declared on :root and again on .muhely, so a page that sets its own --k gets its sizes from it. */
+:root { --k: 1px; }
+:root, .muhely {
+  --cim-1-meret: calc(48 * var(--k)); --cim-1-sor: calc(50 * var(--k));
+  --cim-2-meret: calc(25 * var(--k)); --cim-2-sor: calc(29 * var(--k));
+  --cim-3-meret: calc(19 * var(--k)); --cim-3-sor: calc(24 * var(--k));
+  --torzs-l-meret: calc(17 * var(--k)); --torzs-l-sor: calc(25 * var(--k));
+  --torzs-meret: calc(15 * var(--k)); --torzs-sor: calc(21 * var(--k));
+  --torzs-xs-meret: calc(14 * var(--k)); --torzs-xs-sor: calc(20 * var(--k));
+  --torzs-s-meret: calc(13 * var(--k)); --torzs-s-sor: calc(18 * var(--k));
+  --mono-ar-meret: calc(30 * var(--k)); --mono-ar-sor: calc(34 * var(--k));
+  --mono-ballon-meret: calc(13 * var(--k)); --mono-ballon-sor: calc(13 * var(--k));
+  --mono-meret-meret: calc(12 * var(--k)); --mono-meret-sor: calc(14 * var(--k));
+  --mono-kod-meret: calc(11 * var(--k)); --mono-kod-sor: calc(14 * var(--k));
+  /* spacing: a 4 px base, ten steps */
+  --ter-1: calc(4 * var(--k)); --ter-2: calc(8 * var(--k)); --ter-3: calc(12 * var(--k)); --ter-4: calc(16 * var(--k)); --ter-5: calc(20 * var(--k));
+  --ter-6: calc(24 * var(--k)); --ter-7: calc(28 * var(--k)); --ter-8: calc(32 * var(--k)); --ter-12: calc(48 * var(--k)); --ter-18: calc(72 * var(--k));
+}
+@media (max-width: 1099.98px) {
+  :root, .muhely { --cim-1-meret: calc(30 * var(--k)); --cim-1-sor: calc(32 * var(--k)); }
+}
+:root {
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+  /* Lines: the ISO 128 √2 series, four steps, and the focus ring. A line never scales with the sheet. The ring was 1.5 px in the design system, but Chromium snaps an
+     outline to whole device pixels, so on a 1x screen it drew 1 px: it is 2 px dashed (WCAG 2.4.13's 2 px perimeter). */
+  --vonal-hajszal: 0.7px; --vonal-vekony: 1px; --vonal-kozep: 1.4px; --vonal-vastag: 2px; --vonal-fokusz: 2px;
+  /* corners: none, except the balloon, the tag's hole and the switch's contacts */
+  --sarok: 0; --kor: 50%;
+  /* time: 120 ms short, 200 ms UI, 600 ms first drawing and navigation, 700 ms camera; one UI curve and one camera curve */
+  --ido-gyors: 120ms; --ido-alap: 200ms; --ido-rajzol: 600ms; --ido-kamera: 700ms;
+  --lagy: cubic-bezier(0.2, 0, 0, 1); --kamera-lagy: cubic-bezier(0.65, 0, 0.35, 1);
+}

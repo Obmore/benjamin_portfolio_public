@@ -1,0 +1,182 @@
+import { expect, test, type Page } from '@playwright/test'
+import { ALL_PATHS, DEMOS } from './pages'
+
+// The whole site is responsive (the owner's ask of 2026-12-15; DESIGN.md "Responsive"). Every page, in twelve views from a 320 px phone to a 2560 px screen, with a
+// landscape phone and a 200 % zoom (720 × 450 CSS px at device scale 2): no horizontal scroll, every control at least 24 × 24 px (WCAG 2.5.8; a link inside a sentence
+// is exempt), text never under the type scale's smallest style (11 px, a demo's invented client look included), and a cable tag on one line
+// inside the screen. Then the home sheet's fit: on every screen whose shorter side is at least 600 px the whole sheet, header to title block, shows without a scrollbar.
+
+const NEZETEK = [
+  { nev: '320', width: 320, height: 640 },
+  { nev: '360', width: 360, height: 740 },
+  { nev: '390', width: 390, height: 844 },
+  { nev: 'fekvő telefon', width: 844, height: 390 },
+  { nev: '200 % nagyítás', width: 720, height: 450, dsf: 2 },
+  { nev: '768', width: 768, height: 1024 },
+  { nev: '1024', width: 1024, height: 768 },
+  { nev: '1280', width: 1280, height: 800 },
+  { nev: '1366', width: 1366, height: 657 },
+  { nev: '1440', width: 1440, height: 900 },
+  { nev: '1920', width: 1920, height: 1080 },
+  { nev: '2560', width: 2560, height: 1440 },
+] as const
+
+const OLDALAK = [...new Set([...ALL_PATHS, ...Object.keys(DEMOS), '/nincs-ilyen-oldal/'])]
+
+interface Meres {
+  tul: number
+  kicsi: string[]
+  minBetu: number
+  minHol: string
+  cimkek: string[]
+}
+
+function meres(page: Page): Promise<Meres> {
+  return page.evaluate(() => {
+    const W = document.documentElement.clientWidth
+    const sel = (e: Element) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '')
+    const kicsi: string[] = []
+    for (const e of document.querySelectorAll('a[href], button, input, select, textarea, summary, [role=button]')) {
+      const r = e.getBoundingClientRect()
+      if (!r.width || !r.height) continue
+      const cs = getComputedStyle(e)
+      if (cs.visibility === 'hidden') continue
+      // a link inside a sentence is exempt (WCAG 2.5.8 "inline")
+      const mondatban = cs.display === 'inline' && /^(P|LI|TD|DD|SPAN|SMALL|EM|STRONG)$/.test(e.parentElement?.tagName ?? '')
+      if (!mondatban && (r.height < 24 || r.width < 24)) kicsi.push(`${sel(e)} ${Math.round(r.width)}x${Math.round(r.height)}`)
+    }
+    let minBetu = 99
+    let minHol = ''
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (tw.nextNode()) {
+      const n = tw.currentNode
+      if (!n.textContent?.trim()) continue
+      const e = n.parentElement
+      if (!e || e.closest('svg')) continue
+      if (!e.getBoundingClientRect().width) continue
+      const f = parseFloat(getComputedStyle(e).fontSize)
+      if (f < minBetu) {
+        minBetu = f
+        minHol = sel(e)
+      }
+    }
+    const cimkek: string[] = []
+    for (const c of document.querySelectorAll<HTMLElement>('.cimke')) {
+      const r = c.getBoundingClientRect()
+      if (!r.width) continue
+      const egySor = getComputedStyle(c).whiteSpace === 'nowrap'
+      if (c.scrollWidth > c.clientWidth + 1 || r.right > W + 1 || (egySor && r.height > 60)) cimkek.push(`${(c.textContent ?? '').trim().slice(0, 40)} (${Math.round(r.right)} > ${W})`)
+    }
+    return { tul: document.documentElement.scrollWidth - W, kicsi, minBetu, minHol, cimkek }
+  })
+}
+
+for (const n of NEZETEK) {
+  test(`every page at ${n.nev}: no sideways scroll, 24 px targets, the smallest text style, tags inside the screen`, async ({ browser }) => {
+    test.setTimeout(120_000)
+    const mobil = n.width < 500 || n.height < 500
+    const context = await browser.newContext({
+      viewport: { width: n.width, height: n.height },
+      deviceScaleFactor: 'dsf' in n ? n.dsf : 1,
+      hasTouch: n.width < 1100 && !('dsf' in n),
+      isMobile: mobil && !('dsf' in n),
+    })
+    const page = await context.newPage()
+    const hibak: string[] = []
+    for (const ut of OLDALAK) {
+      await page.goto(ut, { waitUntil: 'load' })
+      await page.evaluate(() => document.fonts.ready)
+      const m = await meres(page)
+      if (m.tul > 0) hibak.push(`${ut}: scrolls sideways by ${m.tul} px`)
+      if (m.kicsi.length) hibak.push(`${ut}: small targets ${m.kicsi.slice(0, 4).join(', ')}`)
+      if (m.minBetu < 11) hibak.push(`${ut}: ${m.minBetu} px text at ${m.minHol}`)
+      if (m.cimkek.length) hibak.push(`${ut}: tag does not fit: ${m.cimkek.join(', ')}`)
+    }
+    await context.close()
+    expect(hibak).toEqual([])
+  })
+}
+
+// ---------- the home sheet fits the screen ----------
+const KIFER = [
+  [1280, 631],
+  [1366, 657],
+  [1536, 730],
+  [1440, 789],
+  [1440, 860],
+  [1920, 955],
+  [2560, 1305],
+  [1024, 704],
+  [820, 1106],
+  [1100, 600],
+  [768, 954],
+  [912, 1300],
+  [1280, 800],
+  [1024, 768],
+  [768, 1024],
+] as const
+
+test.describe('the home sheet fits the screen', () => {
+  for (const [width, height] of KIFER) {
+    test(`${width}×${height}: header to title block without a scrollbar, the drawing's box has room, no text under its style`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await page.evaluate(() => document.fonts.ready)
+      const m = await page.evaluate(() => {
+        const d = document.documentElement
+        const ml = document.querySelector('.ml')!.getBoundingClientRect()
+        const keret = document.querySelector('.rajz-keret')!.getBoundingClientRect()
+        const betu = [...document.querySelectorAll('.muhely *')]
+          .filter((e) => !e.closest('svg') && e.getBoundingClientRect().width && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()))
+          .map((e) => parseFloat(getComputedStyle(e).fontSize))
+        // nothing of the stage runs past it (into the title block) and the drawing overlaps neither the sentence nor the doors: a fixed-height grid
+        // does not grow the page when its content is too tall, so the scroll height alone would not see it
+        const szinpad = document.querySelector('.szinpad')!.getBoundingClientRect()
+        const doboz = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+        const kilog = ['.hos', '.tetelek', '.rajz-keret'].filter((s) => doboz(s).bottom > szinpad.bottom + 0.5)
+        const fed = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+        const atfed = ['.hos', '.tetelek'].filter((s) => fed(doboz(s), keret))
+        return { le: d.scrollHeight - innerHeight, oldalra: d.scrollWidth - d.clientWidth, alja: ml.bottom - innerHeight, keret: [keret.width, keret.height], min: Math.min(...betu), kilog, atfed }
+      })
+      expect(m.kilog, 'runs past the stage into the title block').toEqual([])
+      expect(m.atfed, 'the drawing overlaps').toEqual([])
+      expect(m.le, 'vertical over-scroll').toBeLessThanOrEqual(0)
+      expect(m.oldalra, 'sideways').toBeLessThanOrEqual(0)
+      expect(m.alja, 'title block inside the screen').toBeLessThanOrEqual(0.5)
+      expect(Math.min(...m.keret), "the drawing's box").toBeGreaterThan(160)
+      expect(m.min).toBeGreaterThanOrEqual(11)
+    })
+  }
+
+  test('a big screen grows the sheet (h1 over 48 px at 1920 × 1080)', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.goto('/')
+    const h1 = await page.locator('h1').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    expect(h1).toBeGreaterThan(48)
+    expect(h1).toBeLessThanOrEqual(72)
+  })
+
+  test('the reference sheet (1440 × 860) has the 48 px h1', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 860 })
+    await page.goto('/')
+    await expect(page.locator('h1')).toHaveCSS('font-size', '48px')
+  })
+
+  test('a phone and a 200 % zoom scroll in the flowing layout, never clip', async ({ browser }) => {
+    for (const [width, height, dsf] of [
+      [390, 844, 3],
+      [720, 450, 2],
+    ] as const) {
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf })
+      const page = await context.newPage()
+      await page.goto('/')
+      const m = await page.evaluate(() => ({
+        le: document.documentElement.scrollHeight - innerHeight,
+        rejt: [...document.querySelectorAll('.muhely, .szinpad, main')].map((e) => getComputedStyle(e).overflowY).filter((o) => o !== 'visible'),
+      }))
+      expect(m.le).toBeGreaterThan(0)
+      expect(m.rejt).toEqual([])
+      await context.close()
+    }
+  })
+})
