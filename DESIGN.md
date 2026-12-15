@@ -78,11 +78,14 @@ The page is a technical drawing. The approved spec and its pictures live outside
 
 - **Frame** (from 1100 px): a 1 px page-edge line 12 px inside the window, zone numbers 1–8 above it, letters A–D beside it;
   decoration only (`aria-hidden`, no pointer events), gone on a phone.
-- **The drawing** (`rajz.ts`): one oblique projection for every object (sx = ox + x + z·0.5, sy = oy − y − z·0.3): the
-  laptop front-left, the instrument front-right with a test board and a probe cable. Lines from the
-  line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its pens: outlines 1.4 px,
-  details 1 px, hairlines 0.7 px; side faces hatched at 45°, centre lines dash-dot `18 4 2 4`, numbered balloons with
-  leader lines (the same numbers as the parts list), the dimension line "A jeltől a böngészőig." under the desk. No glow.
+- **The drawing** (`rajz.ts`, data in `rajz-adat.ts`): since PR C it is **taken from the 3D model**, not drawn by hand. The same laptop,
+  oscilloscope and test board as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
+  (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
+  pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
+  from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the gold and cyan
+  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list), the dimension line "A jeltől a
+  böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
+  instrument's screen a vector graticule and trace. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
@@ -202,6 +205,15 @@ scale itself exact.
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
 - Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
   texts (an invented bakery) are drafts.
+- **4b. The line drawing from the model** (`scripts/modellek/rajz-epit.mjs` -> `src/site/asztal/rajz-adat.ts`, committed;
+  nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
+  camera direction), walks the feature edges (open boundary, silhouette, creases over 40°; the test board's outline is its
+  footprint hull) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
+  (0.8, 2, 0.5)), chains and thins the runs (Ramer-Douglas-Peucker) and writes path data with one decimal. A crease chain
+  whose extent is under 14 drawing units gets the finest pen. Budget: 70 KiB of path data (the script fails above it); now about
+  37 KiB, the home HTML 18.7 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
+  commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
+  `--svg /tmp/preview.svg`.
 - **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no
   flight; T3 the scene is gone and the SVG stays. The meter reads rAF deltas in 90-frame windows (the first 30 skipped); a
   window is bad when its median exceeds max(1.6 x the fastest quartile, clamped to 8-34 ms, 40 ms); two bad windows in a
