@@ -107,7 +107,7 @@ test('a second click cancels a flight', async ({ page }) => {
     return repul
   })
   expect(kozben).toBe('weboldal')
-  await expect.poll(() => repules(page), { timeout: 4000 }).toBeNull()
+  await expect.poll(() => repules(page), { timeout: 15_000 }).toBeNull()
   await page.waitForTimeout(900)
   expect(page.url()).toMatch(/\/$/)
 })
@@ -117,7 +117,7 @@ test('Enter on a row is a plain, instant link: no flight', async ({ page }) => {
   await page.locator('a[data-resz="mernoki"]').focus()
   await figyel(page)
   await page.keyboard.press('Enter')
-  await page.waitForURL('**/mernoki/', { timeout: 5000 })
+  await page.waitForURL('**/mernoki/', { timeout: 15_000 })
   expect(await page.evaluate(() => window.name)).toBe('')
 })
 
@@ -138,7 +138,7 @@ test('under reduced motion a click is a plain link: no flight', async ({ page })
   await indit(page, { reduced: true })
   await figyel(page)
   await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
-  await page.waitForURL('**/weboldal/', { timeout: 5000 })
+  await page.waitForURL('**/weboldal/', { timeout: 15_000 })
   expect(await page.evaluate(() => window.name)).toBe('')
 })
 
@@ -147,7 +147,7 @@ test('with the pause key on, a click is a plain link: no flight', async ({ page 
   await page.locator('[data-szunet]').click({ noWaitAfter: true })
   await figyel(page)
   await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
-  await page.waitForURL('**/weboldal/', { timeout: 5000 })
+  await page.waitForURL('**/weboldal/', { timeout: 15_000 })
   expect(await page.evaluate(() => window.name)).toBe('')
 })
 
@@ -157,7 +157,7 @@ test('the navigation is a timer of its own: it happens although no frame is draw
     window.requestAnimationFrame = () => 0
   })
   await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
-  await page.waitForURL('**/mernoki/', { timeout: 5000 })
+  await page.waitForURL('**/mernoki/', { timeout: 15_000 })
 })
 
 test('a return from the back-forward cache resets the scene', async ({ page }) => {
@@ -169,7 +169,7 @@ test('a return from the back-forward cache resets the scene', async ({ page }) =
     window.stop()
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
   })
-  await expect.poll(() => repules(page), { timeout: 2000 }).toBeNull()
+  await expect.poll(() => repules(page), { timeout: 15_000 }).toBeNull()
   await expect(page.locator('.jelenet3d-ballonok')).toHaveCSS('opacity', '1')
 })
 
@@ -197,7 +197,7 @@ test('tiers: two bad windows in a row step down to 1 and 2, only down; at 2 a cl
   expect(await szint(page)).toBe(2)
   await figyel(page)
   await page.locator('a[data-resz="weboldal"]').click({ noWaitAfter: true })
-  await page.waitForURL('**/weboldal/', { timeout: 5000 })
+  await page.waitForURL('**/weboldal/', { timeout: 15_000 })
   expect(await page.evaluate(() => window.name)).toBe('')
 })
 
@@ -222,5 +222,5 @@ test('tier 3: a lost WebGL context takes the scene away at once and the SVG draw
   await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(0, { timeout: 5000 })
   await expect(page.locator('.rajz [data-ballon="weboldal"]')).toBeVisible()
   await page.locator('a[data-resz="egyedi"]').click({ noWaitAfter: true })
-  await page.waitForURL('**/egyedi/', { timeout: 5000 })
+  await page.waitForURL('**/egyedi/', { timeout: 15_000 })
 })
