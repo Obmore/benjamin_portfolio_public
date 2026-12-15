@@ -207,19 +207,23 @@ function telefonRetegIndit(keret: HTMLElement) {
 
 // ---------- 2. the part page's still forms out of particles ----------
 async function osszeallIndit(img: HTMLImageElement) {
-  // too late (a slow line: the still shows at 2.4 s whatever happens) or not allowed: the still stays as it is
-  if (!engedett() || performance.now() > KESES) return
+  // not allowed (reduced motion, the pause key, save-data) or too late (a slow line: the still shows at 2.4 s whatever happens): the still shows at once, as it always did
+  const mutat = () => void (img.style.opacity = '1')
+  if (!engedett() || performance.now() > KESES) return mutat()
   try {
     await img.decode()
   } catch {
-    return
+    return mutat()
   }
-  if (!engedett() || performance.now() > KESES + 200) return
+  if (!engedett() || performance.now() > KESES + 200) return mutat()
   const r0 = img.getBoundingClientRect()
-  if (r0.width < 40 || r0.height < 40) return
+  if (r0.width < 40 || r0.height < 40) return mutat()
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
   // the canvas runs from the screen's left edge to the still's right edge, over the still's height: the cloud comes in from the left, along a signal line
-  const sx0 = Math.max(0, r0.left - 640)
+  let sx0 = Math.max(0, r0.left - 640)
+  // on the two-column sheet the text stands beside the still: the cloud keeps to the still's own column and never crosses the text
+  const szoveg = document.querySelector<HTMLElement>('.rh-szoveg')?.getBoundingClientRect()
+  if (szoveg && szoveg.bottom > r0.top && szoveg.top < r0.bottom && szoveg.right <= r0.left + 4) sx0 = Math.max(sx0, szoveg.right)
   const cw = r0.right - sx0
   const ch = r0.height
   const vaszon = document.createElement('canvas')
@@ -229,7 +233,7 @@ async function osszeallIndit(img: HTMLImageElement) {
   vaszon.height = Math.round(ch * dpr)
   Object.assign(vaszon.style, { position: 'fixed', left: '0', top: '0', width: `${cw}px`, height: `${ch}px`, pointerEvents: 'none', zIndex: '5' })
   const g = vaszon.getContext('2d')
-  if (!g) return
+  if (!g) return mutat()
   // the picture's own pixels, at half resolution
   const W = Math.round(r0.width / 2)
   const H = Math.round(r0.height / 2)
@@ -237,13 +241,13 @@ async function osszeallIndit(img: HTMLImageElement) {
   kicsi.width = W
   kicsi.height = H
   const kg = kicsi.getContext('2d', { willReadFrequently: true })
-  if (!kg) return
+  if (!kg) return mutat()
   let d: Uint8ClampedArray
   try {
     kg.drawImage(img, 0, 0, W, H)
     d = kg.getImageData(0, 0, W, H).data
   } catch {
-    return
+    return mutat()
   }
   const rnd = veletlen(20261216)
   interface Resz {
@@ -257,12 +261,17 @@ async function osszeallIndit(img: HTMLImageElement) {
   }
   const P: Resz[] = []
   const ox = r0.left - sx0
+  // where the cloud starts: 640 px of run-up when there is room, else the room between the canvas's edge and the still
+  const sxLo = ox >= 640 ? ox - 640 + 20 : 0
+  const sxSzel = ox >= 640 ? 560 : Math.max(40, ox - 30)
+  // a phone draws fewer particles
+  const arany = matchMedia('(max-width: 767px)').matches ? 0.3 : 0.55
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4
       const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]
-      if (d[i + 3] < 60 || lum < 38 || rnd() > 0.55) continue
-      P.push({ tx: ox + x * 2, ty: y * 2, kulcs: ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4), szin: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`, kesl: rnd() * 0.5, sx: rnd() * 560 + 20 + (ox - 640), w: rnd() })
+      if (d[i + 3] < 60 || lum < 38 || rnd() > arany) continue
+      P.push({ tx: ox + x * 2, ty: y * 2, kulcs: ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4), szin: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`, kesl: rnd() * 0.5, sx: sxLo + rnd() * sxSzel, w: rnd() })
     }
   }
   // one colour at a time: sorted by colour key, so that the fill colour changes only between groups
@@ -277,9 +286,11 @@ async function osszeallIndit(img: HTMLImageElement) {
     img.style.opacity = '1'
     vaszon.remove()
   }
+  const koltseg: number[] = []
   function kocka(most: number) {
     const T = (most - t0) / 1000
     if (!engedett()) return vege()
+    const kezd = performance.now()
     const r = img.getBoundingClientRect()
     vaszon.style.transform = `translate(${sx0}px, ${r.top}px)`
     g!.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -308,6 +319,9 @@ async function osszeallIndit(img: HTMLImageElement) {
     g!.globalAlpha = 1
     img.style.opacity = String(Math.min(1, Math.max(0, (T - 0.85) / 0.3)))
     vaszon.style.opacity = String(Math.min(1, Math.max(0, 1 - (T - 1.25) / 0.35)))
+    // a frame cost over 8 ms (median of the first 20: a slow phone) ends the formation at once: the picture shows
+    koltseg.push(performance.now() - kezd)
+    if (koltseg.length === 20 && [...koltseg].sort((a, b) => a - b)[10] > 8) return vege()
     if (T < 1.7) requestAnimationFrame(kocka)
     else vege()
   }

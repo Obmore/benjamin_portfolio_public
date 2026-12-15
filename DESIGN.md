@@ -136,8 +136,8 @@ scale itself exact.
   SVG (`src/site/elet-futtat.ts`): the packet, a hairline ring where it reaches an object, dust. The signal's dot stands
   while a leader line shows; the rest goes on. Still where the visitor wants it still: reduced motion, SZÜNET, a hidden
   tab, Save-Data, tier 2 and up (tier 1 keeps the sparkle and the packet and drops the dust and the sway); a still is
-  exactly the form it was before this life was added. Banned still: blur, glow, light under text, a moving thing on a
-  screen picture.
+  exactly the form it was before this life was added. Banned still: blur, glow, light under text, particles drawn onto a
+  screen picture (the dust drifts in the air in front of the scene and may cross a screen as it crosses any object).
 - Elsewhere a line is drawn once and stays ("plotter"); nothing pulses or loops apart from the signal and this life.
 - **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
   row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to

@@ -22,7 +22,7 @@
 .rh-allo { display: block; width: 100%; height: auto; }
 /* The still forms out of particles (src/site/elet-futtat.ts, DESIGN.md section 4): where motion is allowed it waits, invisible, for the script's particle formation (about 1.7 s) and shows itself at 2.4 s at the latest,
    so that a script that never runs costs only the effect. The page's own text is there from the first paint. */
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .rh-allo { opacity: 0; animation: rh-allo-be var(--ido-alap) var(--lagy) 2.4s forwards; }
   @keyframes rh-allo-be { to { opacity: 1; } }
 }

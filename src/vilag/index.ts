@@ -274,7 +274,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           if (ag > 0.0) p += (vec3(h1(position * 13.1), h1(position * 7.7 + 1.3), h1(position * 5.3 + 2.9)) - 0.5) * 0.007 * ag * (0.5 + 0.5 * sin(uT * 9.0 + h * 40.0));
           vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
           float b = 0.0;
-          if (uCom > 0.5) { float d = uP - ut; d -= floor(d); b = exp(-d * 14.0) * step(d, 0.45); vA *= 1.0 + 3.2 * b; }
+          if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; vA *= 1.0 + 3.2 * b; }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b);
         }`,
@@ -888,10 +888,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       eletBe = true
       // the sway follows the mouse (not in a flight, not from tier 1 down); it is eased, so a jump of the pointer is a glide
       const k = 1 - Math.exp(-dt / KILENG_IDO)
+      // the sway holds still while a leader line shows (the line is drawn to a balloon, which must not move under it)
+      const tart = !o.mozoghat() && !!document.querySelector('[data-vezeto]')
       const celX = szint === 0 && !repulesAllapot ? ptrX : 0
       const celY = szint === 0 && !repulesAllapot ? ptrY : 0
-      kilX += (celX - kilX) * k
-      kilY += (celY - kilY) * k
+      if (!tart) {
+        kilX += (celX - kilX) * k
+        kilY += (celY - kilY) * k
+      }
       if (Math.abs(kilX) + Math.abs(kilY) > 0.0005 || Math.abs(celX) + Math.abs(celY) > 0) {
         kameraKileng()
         ballonHely()
