@@ -1,55 +1,12 @@
-/* The site's colour tokens: three palettes, each light and dark. Aranypor (gold dust on a warm night, the default) is the base rules; Cianotípia (the cyanotype print: cool paper,
-   Prussian-blue ink, one signal orange; owner decision 2026-11-30) and Smaragd (green dust on deep green) are the same tokens under html[data-paletta]. The light page is a
-   print on paper with its grain, the dark page is flat and without grain. The head snippet (src/site/jel-fej.ts) sets data-paletta and data-tema before the first paint from the
-   visitor's stored choices (src/site/tema-tar.ts: "jel-paletta", "jel-tema"); without script the page is Aranypor and follows the system theme through prefers-color-scheme.
-   Ten colours per palette and theme as three pens with fixed jobs: --jel (the signal), --kezel (blue, what can be operated), --be (on/ok), plus paper, sheet, light, page, ink and
-   soft ink; and --jel-szoveg, the signal as small text (below). Hex everywhere (sRGB); Cianotípia's two warm pens get their wider P3 values where the screen has them.
-   Contrast (WCAG 2.x, computed by scripts/tokens-contrast.test.mjs for every palette and theme): text and soft ink on paper and sheet >= 4.5, links (--kezel) as text >= 4.5,
-   the pens against paper and sheet >= 3 (graphics), --jel-tinta (the text on the signal button) on --jel >= 4.5, --jel-szoveg (the signal pen as small text: the opening's kicker, the stops' numbers) on paper, sheet and the second paper >= 4.5. In the light themes --jel is the deeper, pen-safe shade of the
-   palette's signal colour (amber, orange, green) and --jel-szoveg a further step of the same hue toward the ink (a pen needs 3:1, small text 4.5:1); the bright dust colours are the dark themes', where --jel-szoveg is the same colour. Sections carry data-tema for a moment while the menu turns the page over, one after
-   the other; the descendant selectors serve them, so a section turns to the same palette's other theme.
-   The world follows the theme too: its scenes always draw a night picture with the dark set's pens, and in a light theme the post stack prints that picture as ink on the palette's light paper (src/vilag),
-   so the opening and the control bar carry the page's own set in both themes. */
-@property --papir { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --papir-2 { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --lap { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --oldal { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --tinta { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --tinta-halk { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --jel { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --jel-forro { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --jel-szoveg { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --jel-tinta { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --kezel { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --be { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --cian { syntax: '<color>'; inherits: true; initial-value: #888888; }
-@property --cian-forro { syntax: '<color>'; inherits: true; initial-value: #888888; }
-/* "Éjszakai műhely" (owner decision 2026-12-14, DESIGN.md section 3): the one brand of the new site. The site's pages are always the Aranypor night (the head snippet sets
-   data-tema="sotet" and data-paletta="aranypor" on them, src/site/jel-fej.ts); the cyan pen marks the engineering part, gold the web part. The other palettes and the light
-   sets stay only for the demos until the rebuild removes them. */
-/* The drawing sheet's pens ("B · Rajzlap", owner-approved UI spec of 2026-12-14): --cian-tinta is the text on a cyan cable-marker tag (10.71:1 on --cian); --rajz-cimke the
-   drawing's small labels (zone numbers, table heads, codes: 4.90:1 on paper, 4.66:1 on the second paper; never on --lap); --rajz-sraff the 45° hatching of the drawn objects'
-   side faces (3.18:1 on paper, a graphic). scripts/tokens-contrast.test.mjs reads them from this rule. */
-:root{--cian:#6FD3E8;--cian-forro:#BDEFF8;--cian-tinta:#04161B;--rajz-cimke:#8A7D66;--rajz-sraff:#6D5F48;}
-/* Aranypor (the default) */
-:root:not([data-tema="sotet"]),:root [data-tema="vilagos"]{--papir:#F5F0E5;--papir-2:#ECE5D6;--lap:#FBF8F0;--oldal:#DCD2BC;--tinta:#1D170E;--tinta-halk:#5A5140;--jel:#A06A00;--jel-forro:#B5790A;--jel-szoveg:#865903;--jel-tinta:#FFFFFF;--kezel:#1D4FA8;--be:#0B7A5A;--grain:var(--grain-l);--gblend:multiply;}
-:root[data-tema="sotet"],:root [data-tema="sotet"]{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-szoveg:#F2B84B;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-szoveg:#F2B84B;--jel-tinta:#1E1405;--kezel:#9CC4F5;--be:#7BD8B0;--grain:none;--gblend:normal;}}
-/* Cianotípia */
-:root[data-paletta="cianotipia"]:not([data-tema="sotet"]),:root[data-paletta="cianotipia"] [data-tema="vilagos"]{--papir:#EEF1EF;--papir-2:#E3E8E7;--lap:#F9FBFA;--oldal:#CFD8DA;--tinta:#0A1A33;--tinta-halk:#425268;--jel:#D2430F;--jel-forro:#B7580A;--jel-szoveg:#AA3B16;--jel-tinta:#FFFFFF;--kezel:#1D46B8;--be:#0B7466;--grain:var(--grain-l);--gblend:multiply;}
-:root[data-paletta="cianotipia"][data-tema="sotet"],:root[data-paletta="cianotipia"] [data-tema="sotet"]{--papir:#07111F;--papir-2:#0D1A2C;--lap:#16253B;--oldal:#22354F;--tinta:#E5EEF8;--tinta-halk:#A8B9CF;--jel:#FF7A45;--jel-forro:#FFB55E;--jel-szoveg:#FF7A45;--jel-tinta:#1B0C06;--kezel:#86B8FF;--be:#4ED2B4;--grain:none;--gblend:normal;}
-@media (color-gamut: p3){@supports (color: oklch(0.5 0.1 100)){
-:root[data-paletta="cianotipia"]:not([data-tema="sotet"]),:root[data-paletta="cianotipia"] [data-tema="vilagos"]{--jel:oklch(0.58 0.21 37);--jel-forro:oklch(0.57 0.16 51);}
-:root[data-paletta="cianotipia"][data-tema="sotet"],:root[data-paletta="cianotipia"] [data-tema="sotet"]{--jel:oklch(0.73 0.20 41);--jel-forro:oklch(0.83 0.15 68);}
-}}
-/* Smaragd */
-:root[data-paletta="smaragd"]:not([data-tema="sotet"]),:root[data-paletta="smaragd"] [data-tema="vilagos"]{--papir:#EDF3EE;--papir-2:#E0EAE3;--lap:#F8FBF9;--oldal:#CBD8CF;--tinta:#0A2018;--tinta-halk:#425A4E;--jel:#0B7A4A;--jel-forro:#0F9D6B;--jel-szoveg:#0B6840;--jel-tinta:#FFFFFF;--kezel:#1B4FB5;--be:#0B6E80;--grain:var(--grain-l);--gblend:multiply;}
-:root[data-paletta="smaragd"][data-tema="sotet"],:root[data-paletta="smaragd"] [data-tema="sotet"]{--papir:#06100D;--papir-2:#0C1A15;--lap:#142921;--oldal:#22443A;--tinta:#E3F1EA;--tinta-halk:#9FB8AC;--jel:#3EE0A0;--jel-forro:#9BF5CF;--jel-szoveg:#3EE0A0;--jel-tinta:#03150E;--kezel:#7CC4FF;--be:#B6F26B;--grain:none;--gblend:normal;}
-/* the palette picker's swatches (src/site/tema-menu.css): each palette's night paper, signal and link blue, whatever palette is active */
-.tmenu-sw[data-paletta="aranypor"]{--sw-a:#0C0A08;--sw-b:#F2B84B;--sw-c:#9CC4F5;}
-.tmenu-sw[data-paletta="cianotipia"]{--sw-a:#07111F;--sw-b:#FF7A45;--sw-c:#86B8FF;}
-.tmenu-sw[data-paletta="smaragd"]{--sw-a:#06100D;--sw-b:#3EE0A0;--sw-c:#7CC4FF;}
-:root{--grain-l:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.1 0 0 0 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>")}
-:root:not([data-tema="sotet"]){color-scheme:light}
-:root[data-tema="sotet"]{color-scheme:dark}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){color-scheme:dark}}
+/* The site's colour tokens: one palette, the "Éjszakai műhely" night of the Rajzlap design system (owner-approved plan of 2026-12-15; DESIGN.md, "Szín"). There is no theme, no palette
+   picker and no light set on screen: the head snippet (src/site/jel-fej.ts) reads the paper colour for the browser chrome and the demos' return strip from this one rule, and the 3D
+   scene (src/vilag) reads its pens from it at run time. This file is the only place a colour literal may live (scripts/check-site.mjs, scripts/lib/colour-literals.mjs).
+   Fifteen tokens, each with one job:
+   - surfaces: --papir (the page), --papir-2 (a raised face: a display, the 3D sheet), --lap (a rare panel), --oldal (a hairline and a divider only, 1.55:1: never a control's only edge);
+   - text: --tinta (main), --tinta-halk (secondary);
+   - the drawing's pens: --rajz-cimke (the drawing's small labels: zone numbers, codes; never on --lap), --rajz-sraff (the 45° hatching, a graphic);
+   - the part colours, each with its hot shade and the text that sits on it: --jel / --jel-forro / --jel-tinta (gold: Weboldal and Kapcsolat, the focus ring),
+     --cian / --cian-forro / --cian-tinta (Mérnöki megoldások); the hybrid part (Egyedi rendszer) is --tinta;
+   - --be (on/ok, always beside a word).
+   Contrast (WCAG 2.x) of every pair the site relies on is computed from this file by scripts/tokens-contrast.test.mjs. */
+:root{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--rajz-cimke:#8A7D66;--rajz-sraff:#6D5F48;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-tinta:#1E1405;--cian:#6FD3E8;--cian-forro:#BDEFF8;--cian-tinta:#04161B;--be:#7BD8B0;color-scheme:dark}

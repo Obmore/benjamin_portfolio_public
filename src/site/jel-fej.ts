@@ -1,31 +1,19 @@
 // The shared head of every page and of the four demos: the one source of the theme snippet and
 // of the colours it needs. vite.config.ts puts it into the <head> of every page the build processes and, after the build, into the demos.
-// No colour is typed here or in a page template: the paper colours for the browser chrome and the strip's colours are read from
-// src/site/fooldal/jel-tokens.css, the only place the palette is declared.
+// No colour is typed here or in a page template: the paper colour for the browser chrome and the strip's colours are read from
+// src/site/fooldal/jel-tokens.css, the only place the palette is declared (one palette, the :root rule).
 
-import { PALETTAK, PALETTA_ALAP, PALETTA_KULCS, TEMA_ERTEKEK, TEMA_KULCS, type Paletta } from './tema-kulcs.ts'
+import { PALETTAK, PALETTA_ALAP, PALETTA_KULCS, TEMA_ERTEKEK, TEMA_KULCS } from './tema-kulcs.ts'
 
-const MEZOK = ['papir', 'lap', 'tinta', 'kezel'] as const
+/** The tokens the head and the demos' return strip need: the paper (the browser chrome's colour), the panel, the ink and the gold (the strip's link and focus). */
+const MEZOK = ['papir', 'lap', 'tinta', 'jel'] as const
 type Mezo = (typeof MEZOK)[number]
-export type TemaErtekek = Record<'vilagos' | 'sotet', Record<Mezo, string>>
-
-// Selectors are compared after the same normalisation (whitespace runs, spaces around , ( ) = and inside [ ], single quotes as double).
-const norm = (s: string) =>
-  s.replace(/\s+/g, ' ').replace(/'/g, '"').replace(/ ?([,=)]) ?/g, '$1').replace(/([([]) /g, '$1').replace(/ \]/g, ']').trim()
-/** The token rules' selectors: the default palette is the base rule, every other palette is the same rule under html[data-paletta]. */
-function szelektor(paletta: Paletta, mod: 'vilagos' | 'sotet'): string {
-  if (paletta === PALETTA_ALAP) {
-    return norm(mod === 'vilagos' ? ':root:not([data-tema="sotet"]),:root [data-tema="vilagos"]' : ':root[data-tema="sotet"],:root [data-tema="sotet"]')
-  }
-  const p = `:root[data-paletta="${paletta}"]`
-  return norm(mod === 'vilagos' ? `${p}:not([data-tema="sotet"]),${p} [data-tema="vilagos"]` : `${p}[data-tema="sotet"],${p} [data-tema="sotet"]`)
-}
-export type PalettaErtekek = Record<Paletta, TemaErtekek>
+export type TokenErtekek = Record<Mezo, string>
 
 /**
  * Every `selector { declarations }` block of the CSS at any depth (inside @media / @supports too). `torzs` is the block's own declaration text:
  * nested blocks are left out. Comments are dropped and strings are copied whole (with backslash escapes) in the same pass, so braces and `/*`
- * inside the grain data URLs are text; an unquoted url(...) is copied whole up to its `)`. Limitation: escapes inside an unquoted url().
+ * inside a data URL are text; an unquoted url(...) is copied whole up to its `)`. Limitation: escapes inside an unquoted url().
  */
 function szabalyok(css: string): { szelektor: string; torzs: string }[] {
   const ki: { szelektor: string; torzs: string }[] = []
@@ -46,7 +34,7 @@ function szabalyok(css: string): { szelektor: string; torzs: string }[] {
       felso.fuggo += css.slice(i, j + 1)
       i = j
     } else if (c === '{') {
-      verem.push({ szelektor: norm(felso.fuggo), torzs: '', fuggo: '' })
+      verem.push({ szelektor: felso.fuggo.replace(/\s+/g, ' ').trim(), torzs: '', fuggo: '' })
       felso.fuggo = ''
     } else if (c === '}' && verem.length > 1) {
       felso.torzs += felso.fuggo
@@ -61,41 +49,32 @@ function szabalyok(css: string): { szelektor: string; torzs: string }[] {
   return ki
 }
 
-/** Reads the sRGB hex values of the four tokens the page chrome needs, per theme, of one palette (the default one unless named), from the token file's text. */
-export function temaErtekek(css: string, paletta: Paletta = PALETTA_ALAP): TemaErtekek {
-  const mind = szabalyok(css)
-  const ki = {} as TemaErtekek
-  const hol = paletta === PALETTA_ALAP ? '' : ` of ${paletta}`
-  for (const nev of ['vilagos', 'sotet'] as const) {
-    const blokkok = mind.filter((s) => s.szelektor === szelektor(paletta, nev)).map((s) => s.torzs)
-    if (!blokkok.length) throw new Error(`jel-fej: the ${nev} token rule${hol} was not found in jel-tokens.css`)
-    ki[nev] = {} as Record<Mezo, string>
-    for (const mezo of MEZOK) {
-      // Every hex declaration of the token in every block with the exact selector: none or two different values throw, never a silent pick.
-      // A restatement in another notation (the P3 oklch blocks) is not a hex value and is ignored; an identical hex restatement passes.
-      const re = new RegExp(`(?:^|[\\s;])--${mezo}\\s*:\\s*(#[0-9a-fA-F]{6})(?![0-9a-fA-F])`, 'g')
-      const gyujt = new Map<string, string>() // lower-case value -> first spelling
-      for (const b of blokkok) for (const m of b.matchAll(re)) if (!gyujt.has(m[1].toLowerCase())) gyujt.set(m[1].toLowerCase(), m[1])
-      const ertekek = [...gyujt.values()]
-      if (!ertekek.length) throw new Error(`jel-fej: --${mezo} (${nev}${hol}) is not a hex value in jel-tokens.css`)
-      if (ertekek.length > 1) throw new Error(`jel-fej: --${mezo} (${nev}${hol}) has different hex values in jel-tokens.css: ${ertekek.join(', ')}`)
-      ki[nev][mezo] = ertekek[0]
-    }
+/**
+ * Reads the sRGB hex values of the four tokens from the token file's text: the one palette is the `:root` rule (src/site/fooldal/jel-tokens.css). A missing
+ * rule, a missing or non-hex token and two different hex values of one token all throw: a value is never picked silently.
+ */
+export function tokenErtekek(css: string): TokenErtekek {
+  const blokkok = szabalyok(css)
+    .filter((s) => s.szelektor === ':root')
+    .map((s) => s.torzs)
+  if (!blokkok.length) throw new Error('jel-fej: the :root token rule was not found in jel-tokens.css')
+  const ki = {} as TokenErtekek
+  for (const mezo of MEZOK) {
+    const re = new RegExp(`(?:^|[\\s;])--${mezo}\\s*:\\s*(#[0-9a-fA-F]{6})(?![0-9a-fA-F])`, 'g')
+    const gyujt = new Map<string, string>() // lower-case value -> first spelling
+    for (const b of blokkok) for (const m of b.matchAll(re)) if (!gyujt.has(m[1].toLowerCase())) gyujt.set(m[1].toLowerCase(), m[1])
+    const ertekek = [...gyujt.values()]
+    if (!ertekek.length) throw new Error(`jel-fej: --${mezo} is not a hex value in the :root rule of jel-tokens.css`)
+    if (ertekek.length > 1) throw new Error(`jel-fej: --${mezo} has different hex values in jel-tokens.css: ${ertekek.join(', ')}`)
+    ki[mezo] = ertekek[0]
   }
   return ki
 }
 
-/** The same values for every palette. */
-export function palettaErtekek(css: string): PalettaErtekek {
-  return Object.fromEntries(PALETTAK.map((p) => [p, temaErtekek(css, p)])) as PalettaErtekek
-}
-
 /**
- * Before first paint: the "js" class, the palette (html[data-paletta]: the stored choice under "jel-paletta", else the default one) and the theme
- * (html[data-tema]: the stored choice under "jel-tema", else the system's). A blocked, empty or invalid storage is not an error. With `metak`, the
- * browser's colour (every theme-color meta that has a media query) is set to the paper colour of the palette whenever the page is not in the default
- * palette with the system's theme: a stored theme sets both metas, a stored palette alone sets each meta in its own theme. Without script the pages
- * show the default palette and follow the system through prefers-color-scheme in jel-tokens.css.
+ * Before first paint: the "js" class and, on the site's pages, `data-tema="sotet"` and the palette's name on <html> (the one dark brand; nothing on screen depends on
+ * them any more, the selectors are kept for the demos and the tests). A demo still reads its stored choices ("jel-tema", "jel-paletta") as before; the colours no longer
+ * depend on them (jel-tokens.css has one palette), and the strip on a demo is the night set (src/site/visszasav.ts).
  * On the site's pages (`metak`), in a browser that has the ::-webkit-scrollbar parts (Chrome, Edge, Brave, Safari; not Firefox), it also measures the
  * width of the browser's own classic bar on a hidden box and, when there is one (Windows, Linux, a Mac set to always show bars; not an overlay bar),
  * puts `data-sav` and `--sav` (that width) on <html>: src/site/keret.css then draws the bar's parts at exactly that width, so no page gets narrower or
@@ -128,16 +107,16 @@ function temaSzkript(metak: boolean): string {
     </script>`
 }
 
-/** The two theme-color metas with their media queries, in the paper colour of each theme of the default palette. */
-function temaMetak(ertekek: PalettaErtekek): string {
-  return `<meta name="theme-color" content="${ertekek[PALETTA_ALAP].sotet.papir}" />`
+/** The browser chrome's colour: the paper. */
+function temaMetak(ertekek: TokenErtekek): string {
+  return `<meta name="theme-color" content="${ertekek.papir}" />`
 }
 
 const FEJ_VEGE = /<\/head>/i
 const JELZO = 'data-jel-fej'
 
 /** The shared head: the theme-color metas (site pages only: a demo keeps its own) and the theme snippet. */
-export function jelFejResz(ertekek: PalettaErtekek, oldal: boolean): string {
+export function jelFejResz(ertekek: TokenErtekek, oldal: boolean): string {
   const szkript = temaSzkript(oldal).replace('<script>', `<script ${JELZO}>`)
   return (oldal ? `${temaMetak(ertekek)}\n    ` : '') + szkript
 }
@@ -146,7 +125,7 @@ export function jelFejResz(ertekek: PalettaErtekek, oldal: boolean): string {
  * Puts the shared head before </head> (the built demos). A page that already has it is returned as it is, so a build and a rebuild give the
  * same file. Throws without a </head>.
  */
-export function jelFejjel(html: string, ertekek: PalettaErtekek, oldal: boolean): string {
+export function jelFejjel(html: string, ertekek: TokenErtekek, oldal: boolean): string {
   if (html.includes(JELZO)) return html
   if (!FEJ_VEGE.test(html)) throw new Error('jelFejjel: no </head> in the page')
   return html.replace(FEJ_VEGE, () => jelFejResz(ertekek, oldal) + '\n  </head>')

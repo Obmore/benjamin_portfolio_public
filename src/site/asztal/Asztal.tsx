@@ -24,6 +24,9 @@ const SORREND = ['weboldal', 'mernoki', 'egyedi'] as const satisfies readonly Aj
 export const SZAMOK = Object.fromEntries(SORREND.map((id, i) => [id, i + 1])) as Record<AjtoId, number>
 const ajto = (id: AjtoId): Ajto => ASZTAL.ajtok.find((a) => a.id === id)!
 
+/** The sheet's date in the title block: the month of the build (a drawing is dated when it is issued). */
+const KELT = new Date().toISOString().slice(0, 7)
+
 /** The five workbench sheets and their numbers in the title block ("Lap 1 / 5"); the legal pages carry no sheet number. */
 export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, egyedi: 4, kapcsolat: 5 } as const
 const LAPOK_SZAMA = Object.keys(LAPOK).length
@@ -185,17 +188,26 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
   const { eles } = useEpites()
   return (
     <footer className="ml">
-      {mozgas && (
-        <div className="ml-mozgas" data-mozgas-cella="" hidden>
-          <button type="button" className="szunet" aria-pressed="false" aria-label={S.nev} data-szunet="">
-            <Kapcsolo />
-            <span className="szunet-felirat">{S.felirat}</span>
-            {/* the state's code is drawn by CSS from data-kod: the button's name stays "Mozgás: szünet" and its state is aria-pressed, so no visible text may be missing from the name */}
-            <code className="szunet-be" aria-hidden="true" data-kod={S.be} />
-            <code className="szunet-ki" aria-hidden="true" data-kod={S.szunet} />
-          </button>
+      {/* The first cell is never empty: the motion control where something moves (shown by the page script once motion is allowed), else the sheet's date. */}
+      <div className="ml-elso">
+        {mozgas && (
+          <div className="ml-mozgas" data-mozgas-cella="" hidden>
+            <button type="button" className="szunet" aria-pressed="false" aria-label={S.nev} data-szunet="">
+              <Kapcsolo />
+              <span className="szunet-felirat">{S.felirat}</span>
+              {/* the state's code is drawn by CSS from data-kod: the button's name stays "Mozgás: szünet" and its state is aria-pressed, so no visible text may be missing from the name */}
+              <code className="szunet-be" aria-hidden="true" data-kod={S.be} />
+              <code className="szunet-ki" aria-hidden="true" data-kod={S.szunet} />
+            </button>
+          </div>
+        )}
+        <div className="ml-kelt">
+          <span className="ml-cimke">{F.kelt}</span>
+          <p>
+            <time dateTime={KELT}>{KELT}</time>
+          </p>
         </div>
-      )}
+      </div>
       <div className="ml-tabla">
         <div className="ml-cella ml-keszitette">
           <span className="ml-cimke">{F.keszitette}</span>

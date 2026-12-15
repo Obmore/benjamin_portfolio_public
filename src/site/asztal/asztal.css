@@ -1,52 +1,136 @@
-/* The home page as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md). One dark brand: the tokens of src/site/fooldal/jel-tokens.css.
-   From 1100 px: the left column (about 560 px) holds the name line, the sentence and the parts list (the doors); the right column holds the drawing, and over the same box the
-   mount point of the 3D scene (.jelenet3d, empty until the scene comes). Narrower, the page flows: the sentence, the drawing about 300 px wide at the right, the parts list.
-   Gold marks the web part, cyan the engineering part, ink the hybrid. Body text is ink or soft ink only. */
+/* The home page as a technical drawing sheet (the Rajzlap design system, owner-approved plan of 2026-12-15; DESIGN.md). Tokens: src/site/fooldal/jel-tokens.css (colour) and
+   src/site/rendszer.css (type, line, spacing, time). Gold marks the web part, cyan the engineering part, ink the hybrid. Body text is ink or soft ink only.
+
+   "The home page always fits the screen" (the plan's done condition, the owner's ask of 2026-12-14): on every screen whose shorter side is at least 600 px the whole sheet, from
+   the header to the title block, shows on the first load without a scrollbar, the 3D cell (.jelenet3d) as well as the drawing. How:
+   - the page is a grid one screen tall (100svh): header | the sheet | title block; the drawing's cell (and over it the 3D cell) takes what is left and gives way first, the text last;
+   - from 1000 px wide two columns (text | drawing), under it one column with the drawing between the sentence and the doors;
+   - two densities: under 880 px of height the tight one (header 56 px, one-line title block, smaller gaps, the doors' line in torzs-s), above it the full one;
+   - from 860 px of height and 1440 px of width the sheet grows with the screen (--k, one px of the sheet, up to 1.5 px), so a big screen is not a small island;
+   - text never goes under its style (code 11 px, body 13 px): where the sheet does not fit even so (a 200 % zoom, a phone, a low window) the page simply scrolls, in the
+     flowing layout below. Nothing is clipped: there is no overflow: hidden on the sheet (WCAG 1.4.4, 1.4.10). */
 
 @import "./muhely.css";
 
 /* ---------- the sentence ---------- */
-.hos-elo { font-size: 15px; line-height: 1.4; color: var(--tinta-halk); }
+.hos-elo { font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .hos-elo b { color: var(--tinta); font-weight: 600; }
-.hos h1 { font-size: 44px; line-height: 1.06; font-stretch: 108%; letter-spacing: -.012em; margin: 18px 0 0; overflow-wrap: break-word; }
+.hos h1 { margin: var(--ter-4) 0 0; }
 .hos h1 span { display: block; }
-.hos-lead { margin-top: 16px; font-size: 17px; line-height: 1.45; color: var(--tinta-halk); }
+.hos-lead { margin-top: var(--ter-4); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); color: var(--tinta-halk); }
 
-/* ---------- the parts list: the doors (54 px balloon | title and line | the part's tag) ---------- */
-.tetelek { border-top: 1.5px solid var(--tinta); }
-.tetelek-fej { display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--oldal); font-family: "Martian Mono", ui-monospace, monospace; font-weight: 500; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); }
-.ajto a { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; min-height: 44px; padding: 16px 0; border-bottom: 1px solid var(--oldal); text-decoration: none; }
-.ballon { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 13px; line-height: 1; }
+/* ---------- the parts list (Tetel): the doors, each row one link (balloon | title and line | the part's tag) ---------- */
+.tetelek { border-top: var(--vonal-kozep) solid var(--tinta); }
+/* the list's head: information, so sans, sentence case, in the soft ink (not the drawing's mono furniture) */
+.tetelek-fej { display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: var(--ter-4); padding: var(--ter-2) 0; border-bottom: var(--vonal-vekony) solid var(--oldal); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.ajto a { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-areas: "b c t" "b l t"; align-items: center; column-gap: var(--ter-4); min-height: 44px; padding: var(--ter-4) 0; border-bottom: var(--vonal-vekony) solid var(--oldal); text-decoration: none; }
+.ajto .ballon { grid-area: b; }
+.ajto-szoveg { display: contents; }
+.ajto .cimke { grid-area: t; }
+.ballon { display: grid; place-items: center; width: 32px; height: 32px; border: var(--vonal-kozep) solid currentColor; border-radius: var(--kor); background: var(--papir); font-size: var(--mono-ballon-meret); line-height: var(--mono-ballon-sor); }
 .ajto-weboldal .ballon { color: var(--jel); }
 .ajto-mernoki .ballon { color: var(--cian); }
 .ajto-egyedi .ballon { color: var(--tinta); }
-.ajto-szoveg { min-width: 0; }
-.ajto-cim { display: block; font-size: 25px; line-height: 1.15; font-stretch: 110%; font-weight: 700; letter-spacing: -.01em; overflow-wrap: break-word; }
-.ajto-leiras { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--tinta-halk); }
-/* the hybrid: a smaller row */
-.ajto-egyedi a { padding: 11px 0; }
-.ajto-egyedi .ajto-cim { font-size: 18px; }
-.ajto-egyedi .ajto-leiras { font-size: 14px; }
-.ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 3px; font-size: 11px; }
-/* the row's tag: the part's colour, its code and an arrow */
-.cimke-kicsi { min-height: 34px; font-size: 13px; }
+.ajto-cim { grid-area: c; align-self: end; display: block; min-width: 0; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); font-stretch: 110%; font-weight: 700; letter-spacing: -.01em; overflow-wrap: break-word; }
+.ajto-leiras { grid-area: l; align-self: start; display: block; min-width: 0; margin-top: var(--ter-1); font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
+/* the hybrid: a smaller row (ballon 26 px, title cim-3) */
+.ajto-egyedi a { padding: var(--ter-3) 0; }
+.ajto-egyedi .ajto-cim { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); font-stretch: 104%; }
+.ajto-egyedi .ajto-leiras { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 3px; font-size: var(--mono-kod-meret); }
+/* the row's tag (S): the part's colour, its code and the tag's one arrow (a tag without words) */
+.cimke-kicsi { min-height: 34px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .ajto-mernoki .cimke { background: var(--cian); color: var(--cian-tinta); }
 .ajto-egyedi .cimke { background: var(--tinta); color: var(--papir); }
-.ajto a:hover .ajto-cim { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.ajto a:hover .ajto-cim { text-decoration: underline; text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 5px; }
 .ajto a:hover .cimke { translate: 3px 0; }
 /* the focus ring goes around the whole row (the tag's clip-path would cut it) */
-.ajto a:focus-visible { outline: 1.5px dashed var(--jel); outline-offset: 5px; border-radius: 0; }
+.ajto a:focus-visible { outline: var(--vonal-fokusz) dashed var(--jel); outline-offset: 5px; border-radius: var(--sarok); }
 
-/* the 3D scene's mount point: over the drawing's box from 1100 px, nothing below */
+/* ---------- the drawing's box and over it the 3D scene's cell (.jelenet3d: shown from 1100 px; the scene fits its objects to this box) ---------- */
 .rajz-keret { position: relative; }
 .jelenet3d { display: none; }
 
-/* ---------- the sheet from 1100 px: two columns ---------- */
+/* ---------- the flowing page: a phone, a low window, a 200 % zoom. The sentence, the drawing about 300 px wide at the right, the parts list; the page scrolls. ---------- */
+.szinpad { display: flex; flex-direction: column; padding: var(--ter-5) var(--szel) 0; }
+.rajz-keret { width: clamp(280px, 56vw, 560px); max-width: 100%; margin: var(--ter-1) 0 0 auto; }
+.r-meret { display: none; }
+.tetelek { margin-top: var(--ter-2); }
+.tetelek-fej { display: none; }
+.ajto a { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: var(--ter-3); padding: var(--ter-3) 0; }
+.ballon { width: 28px; height: 28px; }
+.ajto-cim { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
+.ajto-leiras { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.ajto-egyedi .ballon { margin-left: 1px; }
+/* the title block's top rule closes the list */
+.ajto:last-child a { border-bottom: 0; }
+/* on a phone the tags drop their codes and keep the arrow */
+.cimke-kicsi { min-height: 30px; padding: 0 var(--ter-3) 0 var(--ter-6); }
+.cimke-kicsi code { display: none; }
+
+/* ---------- the sheet that fits the screen: shorter side >= 600 px ---------- */
+@media (min-width: 600px) and (min-height: 600px) {
+  .muhely { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100svh; min-height: 0; }
+  .muhely > main { display: grid; min-height: 0; }
+  /* one column (a tablet held upright, a narrow window): the sentence, the drawing (it takes the rest), the doors */
+  .szinpad { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; padding: var(--ter-6) var(--szel) 0; }
+  .rajz-keret { display: flex; justify-content: center; width: 100%; height: 100%; min-height: 120px; margin: var(--ter-3) 0; contain: size; }
+  .rajz-keret .rajz { width: 100%; height: 100%; }
+  .tetelek { margin-top: 0; }
+  .ajto a { grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: var(--ter-4); }
+  .ballon { width: 32px; height: 32px; }
+  .ajto-cim { font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); }
+  .ajto-egyedi .ajto-cim { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
+  .ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 3px; }
+  .cimke-kicsi { min-height: 34px; padding: 0 var(--ter-4) 0 var(--ter-7); }
+  .cimke-kicsi code { display: inline; }
+  /* the title block as one band: the first cell, then the cells (caption over value), which wrap onto a second line only where the screen is too narrow */
+  .ml { flex-direction: row; flex-wrap: wrap; margin: 0; }
+  .ml-elso { flex: none; min-width: 180px; padding: 0 var(--ter-6) 0 var(--szel); border-bottom: 0; border-right: var(--vonal-vekony) solid var(--oldal); }
+  .ml-tabla { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 1 1 0; min-width: 0; margin-left: 0; border-left: 0; }
+  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding: var(--ter-2) var(--ter-5); border: 0; border-left: var(--vonal-vekony) solid var(--oldal); }
+  .ml-nev, .ml-jelmondat p { white-space: nowrap; }
+}
+
+/* two columns from 1000 px: the text (the sentence over the doors) in the left column, centred in the height; the drawing fills the right column */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .szinpad { grid-template-columns: calc(560 * var(--k)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); column-gap: var(--ter-8); padding: var(--ter-6) var(--szel); }
+  .hos { grid-column: 1; grid-row: 2; }
+  .tetelek { grid-column: 1; grid-row: 3; margin-top: var(--ter-8); }
+  .tetelek-fej { display: grid; }
+  .ajto:last-child a { border-bottom: var(--vonal-vekony) solid var(--oldal); }
+  .rajz-keret { grid-column: 2; grid-row: 1 / -1; width: 100%; height: 100%; margin: 0; }
+  .r-meret { display: inline; }
+  .ajto-leiras { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+  .ajto-egyedi .ajto-leiras { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+}
+
+/* the tight density (600-879 px of height): smaller gaps, a 56 px header, the doors' line in torzs-s, the title block one line */
+@media (min-width: 600px) and (min-height: 600px) and (max-height: 879.98px) {
+  .mf { height: 56px; }
+  .szinpad { padding-top: var(--ter-3); padding-bottom: var(--ter-3); }
+  .hos h1 { margin-top: var(--ter-2); }
+  .hos-lead { margin-top: var(--ter-2); font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+  .tetelek { margin-top: var(--ter-4); }
+  .tetelek-fej { padding: var(--ter-1) 0; }
+  .ajto a, .ajto-egyedi a { padding: var(--ter-2) 0; }
+  .ajto-leiras, .ajto-egyedi .ajto-leiras { margin-top: 0; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
+  /* the doors' line runs on under the tag, so it keeps to one line */
+  .ajto a { grid-template-areas: "b c t" "b l l"; }
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .ml { margin: 0 12px 12px; }
+  .ml-elso { padding: 0 var(--ter-6) 0 calc(var(--szel) - 12px); }
+}
+
+/* a big screen: the sheet grows with the screen, up to 1.5 times the reference sheet (1440 × 860) */
+@media (min-width: 1440px) and (min-height: 880px) {
+  .muhely { --k: clamp(1px, min(100vw / 1440, 100vh / 860), 1.5px); --k: clamp(1px, min(100vw / 1440, 100svh / 860), 1.5px); }
+  .mf { height: calc(84 * var(--k)); }
+}
+
+/* ---------- the 3D scene's cell, over the drawing's box from 1100 px ---------- */
 @media (min-width: 1100px) {
-  .szinpad { display: grid; grid-template-columns: 560px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 28px; padding: 44px var(--szel) 28px; }
-  .hos { grid-column: 1; grid-row: 1; padding-top: 26px; }
-  .tetelek { grid-column: 1; grid-row: 2; align-self: start; margin-top: 34px; }
-  .rajz-keret { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-self: end; width: 100%; max-width: 880px; margin: -30px -10px 0 0; }
   .jelenet3d { display: block; position: absolute; inset: 0; pointer-events: none; }
   /* the 3D scene (src/vilag/index.ts): once its first frame is drawn, it takes the drawing's place; the dimension line of the sheet stays */
   .van-3d .jelenet3d { pointer-events: auto; }
@@ -54,31 +138,6 @@
   .jelenet3d-ballonok { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; }
   .van-3d .jelenet3d-vaszon, .van-3d .jelenet3d-ballonok { opacity: 1; }
   .van-3d .rajz > :not(.r-meret):not(defs):not(style) { visibility: hidden; }
-}
-
-/* ---------- the flowing page, under 1100 px (tablet, phone) ---------- */
-@media (max-width: 1099.98px) {
-  .szinpad { display: flex; flex-direction: column; padding: 22px var(--szel) 8px; }
-  .hos-elo { font-size: 14px; }
-  .hos h1 { font-size: clamp(22px, 7.7vw, 44px); line-height: 1.1; margin-top: 12px; hyphens: auto; }
-  .hos-lead { font-size: 16px; margin-top: 10px; }
-  .rajz-keret { width: clamp(280px, 56vw, 560px); max-width: 100%; margin: 4px 0 0 auto; }
-  .r-meret { display: none; }
-  .tetelek { margin-top: 6px; }
-  .tetelek-fej { display: none; }
-  .ajto a { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 10px; padding: 14px 0; }
-  .ballon { width: 28px; height: 28px; font-size: 12px; }
-  .ajto-cim { font-size: 20px; }
-  .ajto-leiras { font-size: 14px; }
-  .ajto-egyedi .ajto-cim { font-size: 18px; }
-  .ajto-egyedi .ballon { width: 26px; height: 26px; margin-left: 1px; }
-  /* the title block's top rule closes the list */
-  .szinpad { padding-bottom: 0; }
-  .ajto:last-child a { border-bottom: 0; }
-  /* codes are hidden on a phone; the tag keeps the arrow */
-  .cimke-kicsi { min-height: 30px; padding: 0 10px 0 22px; }
-  .cimke-kicsi code { display: none; }
-  .cimke-kicsi::before { left: 8px; width: 6px; height: 6px; margin-top: -3px; }
 }
 
 /* ---------- motion: only where the visitor allows it. The one moving thing is the signal dot along the probe cable (its path is the cable's own, from rajz.ts). ---------- */
@@ -91,10 +150,9 @@
     70% { offset-distance: 100%; opacity: 1; }
     76%, 100% { offset-distance: 100%; opacity: 0; }
   }
-  .ajto a .cimke { transition: translate .15s ease; }
 }
 
 /* the drawing gives way to the 3D scene with a short cross-fade, only where motion is allowed */
 @media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
-  .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity .6s ease; }
+  .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity var(--ido-rajzol) var(--lagy); }
 }
