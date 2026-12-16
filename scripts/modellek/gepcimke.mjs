@@ -4,7 +4,8 @@
 //
 //   CHROMIUM=<browser binary> node scripts/modellek/gepcimke.mjs
 //
-// The plate is drawn as HTML in the page's own fonts and tokens (the colours below are the Rajzlap tokens, DESIGN.md section 1), shot by Playwright and re-encoded as WebP
+// The plate is drawn as HTML in the page's own fonts. It is a dark display (the colours below are the dark navy set of the Cianotípia family, not the page's light tokens: an object's own surface,
+// the same on a light page and on a dark one; DESIGN.md section 1; the QR is dark on a light square, as a reader wants it), shot by Playwright and re-encoded as WebP
 // in the browser, so nothing beyond the repository's dev dependencies is needed. The QR code is a real one: the vendored generator of the QR manual demo
 // (public/demos/kezikonyv/qrcode-generator.min.js, MIT) encodes the demo's own address, so scanning the machine on the home page opens the QR manual demo.
 // The words on the plate are a draft until the owner approves them (the title is the door's own word, "gépkönyv"); the field lines are bars, not invented data.
@@ -31,13 +32,13 @@ const n = qr.getModuleCount()
 let modulok = ''
 for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) modulok += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`
 const QR_PX = 560
-const qrSvg = `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" width="${QR_PX}" height="${QR_PX}" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#F4ECDD"/><g fill="#0C0A08">${modulok}</g></svg>`
+const qrSvg = `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" width="${QR_PX}" height="${QR_PX}" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#EEF1EF"/><g fill="#0A1A33">${modulok}</g></svg>`
 
 const css = `
 @font-face{font-family:Archivo;src:url(${font('archivo-latin.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%}
 @font-face{font-family:Archivo;src:url(${font('archivo-latin-ext.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%;unicode-range:U+0100-02AF,U+1E00-1EFF}
 @font-face{font-family:Mono;src:url(${font('martian-mono-500-latin.woff2')}) format('woff2')}
-:root{--papir-2:#15110C;--tinta:#F4ECDD;--halk:#BBAF99;--sraff:#6D5F48;--cian:#6FD3E8}
+:root{--papir-2:#0D1A2C;--tinta:#E5EEF8;--halk:#A8B9CF;--sraff:#5A7090;--cian:#86B8FF}
 *{box-sizing:border-box;margin:0}
 body{font-family:Archivo,sans-serif;color:var(--tinta);overflow:hidden;background:var(--papir-2)}
 .mono{font-family:Mono,monospace}

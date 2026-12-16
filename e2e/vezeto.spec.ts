@@ -33,7 +33,7 @@ test.describe('the leader line', () => {
     const cx = kor!.x + kor!.width / 2 - sv!.x
     const cy = kor!.y + kor!.height / 2 - sv!.y
     expect(Math.abs(Math.hypot(pts[2][0] - cx, pts[2][1] - cy) - kor!.width / 2)).toBeLessThan(1.5)
-    await expect(reteg).toHaveCSS('color', 'rgb(111, 211, 232)')
+    await expect(reteg).toHaveCSS('color', 'rgb(29, 70, 184)')
     await page.mouse.move(5, 5)
     await expect(reteg).toBeHidden()
     await expect(page.locator('.muhely')).not.toHaveAttribute('data-vezeto', /.*/)

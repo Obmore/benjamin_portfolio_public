@@ -12,7 +12,7 @@
 @font-face { font-family: "Martian Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/martian-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0150-0151, U+0170-0171; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--papir); color-scheme: dark; }
+html { -webkit-text-size-adjust: 100%; background: var(--papir); }
 /* In-page anchors scroll smoothly once the page has loaded (asztal/jogi.ts sets data-sima on <html> after the load): the jump to a shared link at load stays instant. */
 @media (prefers-reduced-motion: no-preference) { html[data-sima] { scroll-behavior: smooth; } }
 body.muhely-oldal { margin: 0; background: var(--papir); color: var(--tinta); font-family: var(--font-sans); font-size: var(--torzs-meret); line-height: var(--torzs-sor); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }

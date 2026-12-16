@@ -72,9 +72,9 @@ export function tokenErtekek(css: string): TokenErtekek {
 }
 
 /**
- * Before first paint: the "js" class and, on the site's pages, `data-tema="sotet"` and the palette's name on <html> (the one dark brand; nothing on screen depends on
- * them any more, the selectors are kept for the demos and the tests). A demo still reads its stored choices ("jel-tema", "jel-paletta") as before; the colours no longer
- * depend on them (jel-tokens.css has one palette), and the strip on a demo is the night set (src/site/visszasav.ts).
+ * Before first paint: the "js" class and, on the site's pages, `data-tema="vilagos"` and the palette's name on <html> (the one light brand, "Cianotípia"; nothing on screen depends on
+ * them yet, the selectors are kept for the demos and the tests, and for a second set). A demo still reads its stored choices ("jel-tema", "jel-paletta") as before; the colours no longer
+ * depend on them (jel-tokens.css has one palette), and the strip on a demo is the site's one set (src/site/visszasav.ts).
  * On the site's pages (`metak`), in a browser that has the ::-webkit-scrollbar parts (Chrome, Edge, Brave, Safari; not Firefox), it also measures the
  * width of the browser's own classic bar on a hidden box and, when there is one (Windows, Linux, a Mac set to always show bars; not an overlay bar),
  * puts `data-sav` and `--sav` (that width) on <html>: src/site/keret.css then draws the bar's parts at exactly that width, so no page gets narrower or
@@ -88,7 +88,7 @@ function temaSzkript(metak: boolean): string {
         r.classList.add('js')${
           metak
             ? `
-        r.setAttribute('data-tema', 'sotet')
+        r.setAttribute('data-tema', 'vilagos')
         r.setAttribute('data-paletta', '${PALETTA_ALAP}')`
             : `
         var t = null, p = null

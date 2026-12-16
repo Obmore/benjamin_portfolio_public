@@ -14,7 +14,7 @@ for (const width of [360, 390, 1024, 1440]) test(`${width}: privacy notice is co
   const normalize = (text: string | null) => text!.replace(/\s+/g, ' ').trim()
   expect(normalize(text)).toBe(normalize(expected))
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  // The page's scripts are its own (the page module of the legal pages; one dark brand, no theme module); no third-party or measurement script.
+  // The page's scripts are its own (the page module of the legal pages; one brand, no theme module); no third-party or measurement script.
   expect(await page.locator('script[src]').evaluateAll((els) => els.map((e) => e.getAttribute('src')))).toEqual([expect.stringMatching(/^\/assets\/jogi-[\w-]+\.js$/)])
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ev.ottbenjamin.hu/adatkezeles/')
   await page.screenshot({ path: `tmp/privacy-review/privacy-${width}.png`, fullPage: true })

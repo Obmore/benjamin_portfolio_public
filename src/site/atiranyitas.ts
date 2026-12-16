@@ -75,7 +75,7 @@ export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek): string 
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light" />
     <meta name="robots" content="noindex" />
     <meta http-equiv="refresh" content="0; url=${atiranyitasHtml(a.to)}" />
     <link rel="canonical" href="${ATIRANYITAS_HELYE}${atiranyitasHtml(ut)}" />

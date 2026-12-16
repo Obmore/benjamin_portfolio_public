@@ -69,7 +69,7 @@ for (const { from, to, cim, link, nyelv } of ATIRANYITASOK) {
 
 if (notFound) {
   mustInclude('404', notFound, '<meta name="robots" content="noindex" />')
-  mustInclude('404', notFound, '<meta name="color-scheme" content="dark" />')
+  mustInclude('404', notFound, '<meta name="color-scheme" content="light" />')
   mustInclude('404', notFound, 'Ez az oldal nem található.')
   mustInclude('404', notFound, 'This page could not be found.')
   mustInclude('404', notFound, 'href="/"')

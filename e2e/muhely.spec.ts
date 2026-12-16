@@ -5,7 +5,7 @@ import { ATIRANYITASOK } from '../src/content/atiranyitasok'
 import { ALL_PATHS } from './pages'
 
 // The site as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the first screen contract, the two doors as the parts list,
-// the part pages, the header, real paths without #, the motion control in the title block, the redirects of the old addresses, one dark brand with no theme key, and the
+// the part pages, the header, real paths without #, the motion control in the title block, the redirects of the old addresses, one brand with no theme key, and the
 // drawing language (no glow, no pill radii, codes on desktop only, the 3D mount point over the drawing).
 
 const RESZ_UTAK = { weboldal: '/weboldal/', mernoki: '/mernoki/' } as const
@@ -115,10 +115,10 @@ test.describe('the doors and the part pages', () => {
 })
 
 test.describe('one brand', () => {
-  test('every page is dark and has no theme key; the header has two part links and one contact button', async ({ page }) => {
+  test('every page is the one light brand and has no theme key; the header has two part links and one contact button', async ({ page }) => {
     for (const ut of ALL_PATHS) {
       await page.goto(ut)
-      await expect(page.locator('html'), ut).toHaveAttribute('data-tema', 'sotet')
+      await expect(page.locator('html'), ut).toHaveAttribute('data-tema', 'vilagos')
       await expect(page.locator('.tkey, [data-tema-menu]'), ut).toHaveCount(0)
       await expect(page.locator('header .mf-link'), ut).toHaveCount(2)
       await expect(page.locator('header .mf-kapcsolat'), ut).toHaveCount(1)

@@ -7,9 +7,9 @@ import { tokenErtekek } from '../src/site/jel-fej.ts'
 
 const real = fs.readFileSync(new URL('../src/site/fooldal/jel-tokens.css', import.meta.url), 'utf8')
 
-const V = ['#0C0A08', '#282015', '#F4ECDD', '#F2B84B']
+const V = ['#EEF1EF', '#F9FBFA', '#0A1A33', '#B93C0F']
 const want = { papir: V[0], lap: V[1], tinta: V[2], jel: V[3] }
-const rule = (v = V, sel = ':root') => `${sel}{--papir:${v[0]};--lap:${v[1]};--tinta:${v[2]};--jel:${v[3]};--cian:#6FD3E8}`
+const rule = (v = V, sel = ':root') => `${sel}{--papir:${v[0]};--lap:${v[1]};--tinta:${v[2]};--jel:${v[3]};--cian:#1D46B8}`
 
 test('the real token file gives the four hex values', () => {
   assert.deepEqual(tokenErtekek(real), want)
@@ -29,9 +29,9 @@ test('a missing rule, a missing token or a non-hex token throws and names it', (
 })
 
 test('a value is never picked silently: two different hex values of one token throw, an identical restatement passes', () => {
-  assert.throws(() => tokenErtekek(`@media (min-width:1px){:root{--papir:#AAAAAA}}${rule()}`), /--papir has different hex values.*#AAAAAA, #0C0A08/)
+  assert.throws(() => tokenErtekek(`@media (min-width:1px){:root{--papir:#AAAAAA}}${rule()}`), /--papir has different hex values.*#AAAAAA, #EEF1EF/)
   assert.throws(() => tokenErtekek(`:root{--papir:${V[0]};--papir:#AAAAAA;--lap:${V[1]};--tinta:${V[2]};--jel:${V[3]}}`), /--papir has different hex values/)
-  assert.deepEqual(tokenErtekek(`${rule()}@media all{:root{--papir:#0c0a08}}`), want)
+  assert.deepEqual(tokenErtekek(`${rule()}@media all{:root{--papir:#eef1ef}}`), want)
 })
 
 test('a nested rule is not the block, and another selector is not :root', () => {

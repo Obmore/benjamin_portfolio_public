@@ -1,12 +1,15 @@
-/* The site's colour tokens: one palette, the "Éjszakai műhely" night of the Rajzlap design system (owner-approved plan of 2026-12-15; DESIGN.md, "Szín"). There is no theme, no palette
-   picker and no light set on screen: the head snippet (src/site/jel-fej.ts) reads the paper colour for the browser chrome and the demos' return strip from this one rule, and the 3D
-   scene (src/vilag) reads its pens from it at run time. This file is the only place a colour literal may live (scripts/check-site.mjs, scripts/lib/colour-literals.mjs).
+/* The site's colour tokens: one palette, "Cianotípia" (blueprint ink on cool paper), the light set of the Rajzlap design system (owner pick of 2026-12-16, replacing the night palette
+   "Éjszakai műhely" of 2026-12-15; DESIGN.md, "Szín"). There is no theme picker and no second set on screen yet: the head snippet (src/site/jel-fej.ts) reads the paper colour for the browser
+   chrome and the demos' return strip from this one rule, and the 3D scene (src/vilag) reads its pens from it at run time, choosing its blend by the paper's lightness (nothing in the scene
+   assumes a dark page). A second (dark) set would be one more rule under it. This file is the only place a colour literal may live (scripts/check-site.mjs, scripts/lib/colour-literals.mjs).
    Fifteen tokens, each with one job:
-   - surfaces: --papir (the page), --papir-2 (a raised face: a display, the 3D sheet), --lap (a rare panel), --oldal (a hairline and a divider only, 1.55:1: never a control's only edge);
+   - surfaces: --papir (the page), --papir-2 (a raised face: a display, the 3D sheet), --lap (a rare panel, lighter than the paper), --oldal (a hairline and a divider only, 1.43:1: never a control's only edge);
    - text: --tinta (main), --tinta-halk (secondary);
    - the drawing's pens: --rajz-cimke (the drawing's small labels: zone numbers, codes; never on --lap), --rajz-sraff (the 45° hatching, a graphic);
-   - the part colours, each with its hot shade and the text that sits on it: --jel / --jel-forro / --jel-tinta (gold: Weboldal and Kapcsolat, the focus ring),
-     --cian / --cian-forro / --cian-tinta (Mérnöki megoldások);
+   - the part colours, each with its hot shade and the text that sits on it: --jel / --jel-forro / --jel-tinta (orange: Weboldal and Kapcsolat, the focus ring),
+     --cian / --cian-forro / --cian-tinta (sea blue: Mérnöki megoldások);
    - --be (on/ok, always beside a word).
+   The names --jel and --cian are the roles' old names (gold, cyan): the roles did not change, the colours did. --jel is a hair darker than the orange the owner picked, so that small orange text keeps 4.5:1 on --papir-2 too;
+   --oldal is a hair darker than the picked divider grey, so that the hairline stays visible (>= 1.4:1).
    Contrast (WCAG 2.x) of every pair the site relies on is computed from this file by scripts/tokens-contrast.test.mjs. */
-:root{--papir:#0C0A08;--papir-2:#15110C;--lap:#282015;--oldal:#3E301E;--tinta:#F4ECDD;--tinta-halk:#BBAF99;--rajz-cimke:#8A7D66;--rajz-sraff:#6D5F48;--jel:#F2B84B;--jel-forro:#FFD98A;--jel-tinta:#1E1405;--cian:#6FD3E8;--cian-forro:#BDEFF8;--cian-tinta:#04161B;--be:#7BD8B0;color-scheme:dark}
+:root{--papir:#EEF1EF;--papir-2:#E3E8E7;--lap:#F9FBFA;--oldal:#C2CDD0;--tinta:#0A1A33;--tinta-halk:#425268;--rajz-cimke:#54667C;--rajz-sraff:#78899E;--jel:#B93C0F;--jel-forro:#E8601C;--jel-tinta:#FFFFFF;--cian:#1D46B8;--cian-forro:#4A6FE0;--cian-tinta:#FFFFFF;--be:#0B7466;color-scheme:light}

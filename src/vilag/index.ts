@@ -23,6 +23,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   NoToneMapping,
+  NormalBlending,
   Object3D,
   OrthographicCamera,
   PlaneGeometry,
@@ -270,6 +271,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     alap: number
   }
   const pontAnyagok: Pontok[] = []
+  // The blend follows the page's paper, so that nothing here assumes a dark page: on a dark paper the points add their light (a glow, the brightness is the colour's strength); on a light paper
+  // glow cannot show, so a point is plain ink over the paper (normal blending) and the brightness drives its strength as an alpha, with the resting level 1 (hot: denser, dimmed: fainter).
+  const papirSzin = new Color(tollak.papir)
+  const vilagosPapir = 0.2126 * papirSzin.r + 0.7152 * papirSzin.g + 0.0722 * papirSzin.b > 0.4 // relative luminance (the colour's channels are linear)
   const pontAnyag = (szin: Color, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
@@ -295,12 +300,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         void main(){
           float d = length(gl_PointCoord - 0.5) * 2.0;
           float a = smoothstep(1.0, 0.0, d); a = a * a * vA;
-          gl_FragColor = vec4(szin * fenyero * a, a);
+          gl_FragColor = ${vilagosPapir ? `vec4(szin, min(a * fenyero / ${fenyero.toFixed(2)}, 1.0))` : 'vec4(szin * fenyero * a, a)'};
           #include <colorspace_fragment>
         }`,
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      blending: vilagosPapir ? NormalBlending : AdditiveBlending,
     })
     pontAnyagok.push({ anyag, resz, alap: fenyero })
     return anyag

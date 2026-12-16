@@ -477,14 +477,14 @@ fs.writeFileSync(tsOut, ts)
 console.log(`wrote ${tsOut} (${(fs.statSync(tsOut).size / 1024).toFixed(1)} KiB)`)
 
 if (svgOut) {
-  const stil = `<style>svg{background:#0c0a08}path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.kontur{stroke:#f4ecdd;stroke-width:1.4}.el{stroke:#f4ecdd;stroke-width:1}.hajszal{stroke:#bbaf99;stroke-width:.7}.sraff{stroke:#6d5f48;stroke-width:.7}.alatet{stroke:#3e301e;stroke-width:.7}.arany{stroke:#f2b84b;stroke-width:2}.cian{stroke:#6fd3e8;stroke-width:2}.w .kontur{stroke:#f4ecdd}</style>`
+  const stil = `<style>svg{background:#eef1ef}path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.kontur{stroke:#0a1a33;stroke-width:1.4}.el{stroke:#0a1a33;stroke-width:1}.hajszal{stroke:#425268;stroke-width:.7}.sraff{stroke:#78899e;stroke-width:.7}.alatet{stroke:#c2cdd0;stroke-width:.7}.arany{stroke:#b93c0f;stroke-width:2}.cian{stroke:#1d46b8;stroke-width:2}.w .kontur{stroke:#0a1a33}</style>`
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 40 920 800" width="1380" height="1200">${stil}`
   s += `<path class="alatet" d="${adat.alatet.join('')}"/>`
   s += `<path class="sraff" d="${adat.sraff.join('')}"/>`
   for (const r of ['weboldal', 'mernoki']) for (const [tip, lista] of Object.entries(adat[r])) s += `<path class="${tip}" d="${lista.join('')}"/>`
   for (const k of adat.kabel) s += `<path class="${k.szin}" d="${k.d}"/>`
-  for (const [r, p] of Object.entries(ballonok)) s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${r === 'weboldal' ? '#f2b84b' : '#6fd3e8'}"/>`
-  for (const [n, m] of Object.entries(kepernyok)) s += `<polygon points="${[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `${m[0] * u + m[2] * v + m[4]},${m[1] * u + m[3] * v + m[5]}`).join(' ')}" fill="none" stroke="${n.startsWith('l') ? '#f2b84b' : '#6fd3e8'}" stroke-width="1"/>`
+  for (const [r, p] of Object.entries(ballonok)) s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${r === 'weboldal' ? '#b93c0f' : '#1d46b8'}"/>`
+  for (const [n, m] of Object.entries(kepernyok)) s += `<polygon points="${[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `${m[0] * u + m[2] * v + m[4]},${m[1] * u + m[3] * v + m[5]}`).join(' ')}" fill="none" stroke="${n.startsWith('l') ? '#b93c0f' : '#1d46b8'}" stroke-width="1"/>`
   fs.writeFileSync(svgOut, s + '</svg>')
   console.log(`wrote ${svgOut}`)
 }

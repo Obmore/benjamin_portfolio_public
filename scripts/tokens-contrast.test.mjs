@@ -5,7 +5,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 // WCAG 2.x contrast of the colour pairs the site relies on, computed from src/site/fooldal/jel-tokens.css (the values are read, not copied). Since the Rajzlap design system
-// (owner-approved plan of 2026-12-15) the file holds one palette, the night, in one :root rule: fifteen tokens, no theme, no palette picker, no light set.
+// (owner-approved plan of 2026-12-15) the file holds one palette in one :root rule: fifteen tokens, no palette picker. Since 2026-12-16 (owner pick) the palette is the light
+// "Cianotípia" (blueprint ink on cool paper); a second, dark set, when it comes, is one more rule and gets the same pairs.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -30,10 +31,10 @@ test('the type tokens: Archivo and Martian Mono, no other family in the stacks',
 const jelCss = fs.readFileSync(path.join(root, 'src/site/fooldal/jel-tokens.css'), 'utf8')
 const rules = jelCss.replace(/\/\*[\s\S]*?\*\//g, '').trim()
 
-// The palette of the design system (rendszer/tokens.json of 2026-12-14): exactly these fifteen values.
+// The palette of the design system: exactly these fifteen values (the owner's 2026-12-16 pick, "Cianotípia" light; --jel and --oldal a hair darker than picked, see the token file's header).
 const PALETTA = {
-  papir: '#0c0a08', 'papir-2': '#15110c', lap: '#282015', oldal: '#3e301e', tinta: '#f4ecdd', 'tinta-halk': '#bbaf99', 'rajz-cimke': '#8a7d66', 'rajz-sraff': '#6d5f48',
-  jel: '#f2b84b', 'jel-forro': '#ffd98a', 'jel-tinta': '#1e1405', cian: '#6fd3e8', 'cian-forro': '#bdeff8', 'cian-tinta': '#04161b', be: '#7bd8b0',
+  papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#c2cdd0', tinta: '#0a1a33', 'tinta-halk': '#425268', 'rajz-cimke': '#54667c', 'rajz-sraff': '#78899e',
+  jel: '#b93c0f', 'jel-forro': '#e8601c', 'jel-tinta': '#ffffff', cian: '#1d46b8', 'cian-forro': '#4a6fe0', 'cian-tinta': '#ffffff', be: '#0b7466',
 }
 function token(name) {
   const match = new RegExp(`--${name}:(#[0-9a-f]{6})[;}]`, 'i').exec(rules)
@@ -41,15 +42,15 @@ function token(name) {
   return match[1].toLowerCase()
 }
 
-test('one palette: a single :root rule with exactly the fifteen tokens of the design system and the dark colour scheme', () => {
+test('one palette: a single :root rule with exactly the fifteen tokens of the design system and the light colour scheme', () => {
   assert.match(rules, /^:root\{[^{}]*\}$/, 'the file is one :root rule (comments aside)')
   const declared = [...rules.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1])
   assert.deepEqual(declared.sort(), Object.keys(PALETTA).sort())
   for (const [name, hex] of Object.entries(PALETTA)) assert.equal(token(name), hex, `--${name}`)
-  assert.match(rules, /color-scheme:dark/)
+  assert.match(rules, /color-scheme:light/)
 })
 
-test('no remnant of the old palettes or of the light theme', () => {
+test('no remnant of the old palettes, of a theme picker or of a stored choice', () => {
   for (const gone of ['data-tema', 'data-paletta', 'prefers-color-scheme', '@property', 'grain', 'kezel', 'jel-szoveg', 'tmenu', 'oklch', 'vilagos']) {
     assert.ok(!jelCss.includes(gone), `jel-tokens.css does not mention ${gone}`)
   }
@@ -87,7 +88,8 @@ for (const [label, fg, bg, min] of PARS) {
 }
 
 test('the faces keep their separation, and the divider is decoration, not an edge (DESIGN.md)', () => {
-  assert.ok(contrast(token('lap'), token('papir')) >= 1.22, 'the panel on paper')
+  // On a light page the panel can only be lighter than the paper, so the step is small (1.09); the edge line carries the rest.
+  assert.ok(contrast(token('lap'), token('papir')) >= 1.05, 'the panel on paper')
   assert.ok(contrast(token('papir-2'), token('papir')) >= 1.05, 'the second paper on paper')
   const oldal = contrast(token('oldal'), token('papir'))
   assert.ok(oldal >= 1.4 && oldal < 3, `the divider on paper is ${oldal.toFixed(2)}: visible, and below 3 so it is never a control's only edge`)
