@@ -7,8 +7,8 @@
 //   2. the model's feature edges (open boundary, silhouette, crease above CREASE degrees) are walked in small steps and kept only where they are not behind a nearer surface;
 //   3. 45-degree hatch lines (the drawing's "sraff") are kept only where the visible surface turns away from a fixed drawing light;
 //   4. the visible runs are chained into polylines, thinned (Ramer-Douglas-Peucker) and written as SVG path data with one decimal.
-// The screens are not drawn from the model's pictures: the laptop screen is the page's own picture, the instrument's screen is drawn as vector (graticule and trace) by rajz.ts;
-// this script only passes the affine map of each screen quad. Output is deterministic (no random numbers) and committed; nothing runs it at build time.
+// The screens are not drawn from the model's pictures: the laptop screen is the page's own picture, the machine's data plate is its picture too (public/work/gepcimke.webp), both
+// placed by rajz.ts; this script only passes the affine map of each screen quad. Output is deterministic (no random numbers) and committed; nothing runs it at build time.
 // Size is the point: the drawing is inlined in the home page's HTML (the no-script and phone picture), so SIZE_BUDGET below fails the script when the data gets too big.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -56,7 +56,7 @@ const f1 = (n) => Math.round(n * 10) / 10
 // ---------------------------------------------------------------- reading the model
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const doc = await io.read(glb)
-/** @type {{ nev: string, resz: 'weboldal'|'mernoki', kep: boolean, p: Float64Array, i: Uint32Array, uv: Float32Array|null }[]} */
+/** @type {{ nev: string, resz: 'weboldal'|'mernoki', kep: boolean, p: Float64Array, i: Uint32Array, uv: Float32Array|null }[]} (laptop parts l_*, machine parts g_*) */
 const dok = []
 const horgony = {}
 for (const node of doc.getRoot().listNodes()) {
@@ -65,7 +65,7 @@ for (const node of doc.getRoot().listNodes()) {
   const mesh = node.getMesh()
   if (!mesh) continue
   const nev = node.getName()
-  if (!/^[lmp]_/.test(nev)) continue
+  if (!/^[lg]_/.test(nev)) continue
   for (const prim of mesh.listPrimitives()) {
     const P = prim.getAttribute('POSITION')
     const I = prim.getIndices()
@@ -89,7 +89,7 @@ for (const node of doc.getRoot().listNodes()) {
         uv[k * 2 + 1] = t[1]
       }
     }
-    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l|m)_kepernyo$/.test(nev), p, i: Uint32Array.from(I.getArray()), uv })
+    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_cimke)$/.test(nev), p, i: Uint32Array.from(I.getArray()), uv })
   }
 }
 
@@ -201,7 +201,6 @@ const kulcs = (x, y, z) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math
 /** @type {Map<string, { a: number[], b: number[], n: number[][], resz: string, kep: boolean }>} */
 const elek = new Map()
 const cosCrease = Math.cos((CREASE * Math.PI) / 180)
-const cosCreasePanel = Math.cos((6 * Math.PI) / 180) // the test board is a thin plate with rounded edges
 for (const d of dok) {
   const db = d.p.length / 3
   const pt = (k) => [d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]]
@@ -218,7 +217,7 @@ for (const d of dok) {
       if (ka === kb) continue
       const kk = ka < kb ? `${d.nev}|${ka}|${kb}` : `${d.nev}|${kb}|${ka}`
       let r = elek.get(kk)
-      if (!r) elek.set(kk, (r = { a, b, n: [], resz: d.resz, kep: d.kep, nev: d.nev, panel: d.nev.startsWith('p_') }))
+      if (!r) elek.set(kk, (r = { a, b, n: [], resz: d.resz, kep: d.kep, nev: d.nev }))
       r.n.push(n)
     }
   }
@@ -246,42 +245,15 @@ function lathato(a, b, lepes = 0.5, bias = ZBIAS) {
   }
   return futam
 }
-/** The test board is a thin plate with rounded edges: its outline is its footprint's convex hull, top and bottom (the generic edge walk breaks up on the roundings). */
-const hullEk = []
-{
-  const lap = dok.find((d) => d.nev === 'p_lap')
-  const pts = []
-  let top = -Infinity
-  for (let k = 0; k < lap.p.length; k += 3) top = Math.max(top, lap.p[k + 1])
-  for (let k = 0; k < lap.p.length; k += 3) pts.push([lap.p[k], lap.p[k + 2]])
-  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-  const half = (list) => {
-    const h = []
-    for (const q of list) {
-      while (h.length >= 2 && cr(h[h.length - 2], h[h.length - 1], q) <= 1e-12) h.pop()
-      h.push(q)
-    }
-    return h
-  }
-  const lo = half(pts), up = half([...pts].reverse())
-  const hull = [...lo.slice(0, -1), ...up.slice(0, -1)]
-  for (let k = 0; k < hull.length; k++) {
-    const a = hull[k], b = hull[(k + 1) % hull.length]
-    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.002) continue
-    for (const y of [top, 0]) hullEk.push([[a[0], y, a[1]], [b[0], y, b[1]]])
-  }
-}
-for (const [a, b] of hullEk) for (const run of lathato(a, b, 0.5, 0.004)) if (run.length > 1) futamok.push({ resz: 'mernoki', tip: 'kontur', pts: [run[0], run[run.length - 1]] })
 for (const r of elek.values()) {
-  if (r.kep || r.nev === 'p_lap') continue
+  if (r.kep) continue
   const mind = r.n
   let tip = null
   if (mind.length === 1) tip = 'kontur' // open boundary
   else {
     const f0 = dot(mind[0], elore) > 0, f1b = dot(mind[1], elore) > 0
     if (f0 !== f1b) tip = 'kontur' // silhouette
-    else if (dot(mind[0], mind[1]) < (r.panel ? cosCreasePanel : cosCrease)) tip = 'el'
+    else if (dot(mind[0], mind[1]) < cosCrease) tip = 'el'
   }
   if (!tip) continue
   for (const run of lathato(r.a, r.b, 0.5, tip === 'kontur' ? 0.004 : ZBIAS)) {
@@ -422,11 +394,11 @@ const kabelPont = (nev, y) => {
 const kabelUt = []
 {
   const a = kabelPont('a_kabel_laptop', 0.006)
-  const b = kabelPont('a_kabel_muszer_be', 0.006)
-  const c = kabelPont('a_kabel_muszer_ki', 0.006)
-  const d = kabelPont('a_kabel_panel', 0.006)
+  const b = kabelPont('a_kabel_arany_vege', 0.006)
+  const c = kabelPont('a_kabel_cian_eleje', 0.006)
+  const d = kabelPont('a_kabel_gep', 0.006)
   const felezo = (p, q) => [(p[0] + q[0]) / 2, 0.004, (p[2] + q[2]) / 2]
-  // two cables: the gold one laptop -> instrument input, the cyan one instrument output -> test board; each as a sagging polyline of the visible parts
+  // two cables that meet half way: the gold one from the laptop, the cyan one on to the machine; each as a sagging polyline of the visible parts
   for (const [szin, p, q] of [['arany', a, b], ['cian', c, d]]) {
     const futam = []
     const N = 40

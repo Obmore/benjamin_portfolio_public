@@ -180,8 +180,6 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-sraff { stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); }
 .r-kijelzo { fill: var(--papir-2); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
 .r-kep { opacity: .92; }
-.r-racs line { stroke: var(--oldal); stroke-width: var(--vonal-hajszal); }
-.r-jelgorbe { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vastag); stroke-linejoin: round; }
 .r-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-kabel-arany { stroke: var(--jel); }
 .r-kabel-cian { stroke: var(--cian); }

@@ -15,7 +15,8 @@ and the part pages' baked stills (the plan's PR B) are in it too (section 4).
 ## 1. The idea in one sentence
 
 A night workbench in the 3D world with objects a stranger recognises at once: a **laptop** (Weboldal, for small
-businesses) and a **measuring instrument** with a test board (Mérnöki megoldások, for technical companies). A cable
+businesses) and a **machine** with a QR data plate (Mérnöki megoldások, for technical companies; since 2026-12-16 it replaced the
+handheld oscilloscope and the test board, which "looked cheap", and its plate is a real QR code that leads to the QR manual demo). A cable
 carries a signal from one to the other: that is the brand's line, "A jeltől a böngészőig." (The site had a third part,
 "Egyedi rendszer" with a charging pillar; the owner took it out on 2026-12-15 because the Rollin job was software work.
 Rollin stays as one work item on the engineering page, and `/egyedi/` redirects to `/mernoki/`.)
@@ -81,15 +82,15 @@ The page is a technical drawing. The approved spec and its pictures live outside
 
 - **Frame** (from 1100 px): a 1 px page-edge line 12 px inside the window, zone numbers 1–8 above it, letters A–D beside it;
   decoration only (`aria-hidden`, no pointer events), gone on a phone.
-- **The drawing** (`rajz.ts`, data in `rajz-adat.ts`): since PR C it is **taken from the 3D model**, not drawn by hand. The same laptop,
-  oscilloscope and test board as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
+- **The drawing** (`rajz.ts`, data in `rajz-adat.ts`): since PR C it is **taken from the 3D model**, not drawn by hand. The same laptop
+  and machine as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
   from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the gold and cyan
   cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
   the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
   böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
-  instrument's screen a vector graticule and trace. No glow.
+  machine's data plate its picture (`public/work/gepcimke.webp`) on the plate quad. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
@@ -215,19 +216,21 @@ scale itself exact.
   The dust is sharp specks in the label colour, no blur.
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
-- **The 3D look ("professional models in light particles", chosen 2026-12-15).** Two downloaded CC BY models (laptop,
-  oscilloscope; credit in the imprint and `public/third-party-notices.txt`) plus the board, built by
-  `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. Each body is filled with the page paper colour (it hides
+- **The 3D look ("professional models in light particles", chosen 2026-12-15).** One downloaded CC BY model (the laptop;
+  credit in the imprint and `public/third-party-notices.txt`) plus our own machine (`scripts/modellek/gep.mjs`, built from boxes,
+  prisms and cylinders: a housing, a motor stack with cooling fins, a junction box, an inlet flange and the data plate), put together by
+  `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. `epit.mjs -` takes the laptop from the committed glb, so the build runs
+  without the download; the plate picture is made by `scripts/modellek/gepcimke.mjs` (a real QR via the demo's vendored generator). Each body is filled with the page paper colour (it hides
   what is behind it), its surface is drawn as additive particles (seeded, so every visit shows the same picture) in the
   part's colour (gold web, cyan engineering), plus thin edge lines. Screens are real pictures with our own
   content, never particles. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
   runs through the objects; its particles carry the signal.
-- **The instrument and the board are drawn like a pen drawing (2026-12-15, "the multimeter looks cheap")**: light from the
+- **The machine is drawn like a pen drawing (2026-12-15, "the multimeter looks cheap"; the machine since 2026-12-16)**: light from the
   right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
-  the outline carries the form instead of an even grain; fewer crease edges on the instrument (55°), tighter particles, few
-  sparkles. The board is built from boxes in `epit.mjs` (a plate on four standoffs, a chip, two connectors over the edge, a pin
-  header, copper pads): a smudge-like flat plate read as noise. Under the instrument and the board a footprint outline and a
-  hatched cast shadow (falls left and back) show that they stand on the desk; the laptop has none (it lies on its base).
+  the outline carries the form instead of an even grain; fewer crease edges (55°), tighter particles, few
+  sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the machine a footprint
+  outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
+  The cable runs from the laptop's side across the desk to the machine's front; it turns from gold to cyan half way and the signal packet wakes the machine at its end.
 - Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
@@ -248,11 +251,10 @@ scale itself exact.
   texts (an invented bakery) are drafts.
 - **4b. The line drawing from the model** (`scripts/modellek/rajz-epit.mjs` -> `src/site/asztal/rajz-adat.ts`, committed;
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
-  camera direction), walks the feature edges (open boundary, silhouette, creases over 40°; the test board's outline is its
-  footprint hull) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
+  camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
   (0.8, 2, 0.5)), chains and thins the runs (Ramer-Douglas-Peucker) and writes path data with one decimal. A crease chain
   whose extent is under 14 drawing units gets the finest pen. Budget: 70 KiB of path data (the script fails above it); now about
-  37 KiB, the home HTML 18.7 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
+  35 KiB, the home HTML 17.4 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
   commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
   `--svg /tmp/preview.svg`.
 - **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no

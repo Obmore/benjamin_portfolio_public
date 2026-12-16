@@ -1,8 +1,8 @@
 // The home page's 3D workbench (DESIGN.md section 4; owner's pick of 2026-12-14 21:12: "professional models with light particles", the old world's light language).
-// Two real models (a laptop and a handheld oscilloscope; Sketchfab, CC BY, credit in the imprint) and our own test board, prepared by
+// A real laptop model (Sketchfab, CC BY, credit in the imprint) and our own machine with its QR data plate, prepared by
 // scripts/modellek/epit.mjs into public/vilag/asztal.glb, are drawn as LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind
 // them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
-// bakery page and the instrument's trace) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
+// bakery page and the machine's data plate) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
 // One orthographic oblique view, like the drawing it replaces. The workbench is alive (owner's pick "A + C" of 2026-12-15, DESIGN.md sections 3c and 4): the particles sparkle, a signal
 // packet with a tail runs on the cable and each object wakes when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
 // other objects' particles run back onto the cable (the "particle transition"). All of it stands still under reduced motion, while the page's motion control is on pause, and from tier 2.
@@ -127,19 +127,19 @@ export interface Vilag {
   szintMeres: (ms: number) => void
 }
 
-/** Which model group is which part. The test board belongs to the instrument. */
-const RESZEK: Record<string, Resz> = { laptop: 'weboldal', muszer: 'mernoki', panel: 'mernoki' }
-/** The parts that are screens (a real picture, no particles) and the light bar and LEDs (no outline). */
-const KEPERNYO = /^(l_kepernyo|m_kepernyo)$/
-const NINCS_KONTUR = /^(l_kepernyo|m_kepernyo|p_pad|p_lyuk|p_led|m_lab)/
+/** Which model group is which part: the laptop is the web part, the machine the engineering part. */
+const RESZEK: Record<string, Resz> = { laptop: 'weboldal', gep: 'mernoki' }
+/** The parts that are screens (a real picture, no particles, no outline): the laptop's display and the machine's data plate. */
+const KEPERNYO = /^(l_kepernyo|g_cimke)$/
+const NINCS_KONTUR = /^(l_kepernyo|g_cimke)/
 /** Particles per square metre of surface, the cap per mesh, and the fixed seed (the picture is the same on every load and in every test). */
 const SURUSEG = 380000
 const MAX_PONT = 30000
 const MAG = 20261215
-/** The instrument and the test board are drawn like a pen drawing: the light comes from the right front above, so the faces turned from it get the particles (the hatching) and the lit
+/** The machine is drawn like a pen drawing: the light comes from the right front above, so the faces turned from it get the particles (the hatching) and the lit
  *  faces only a few (the outline carries them). Without this the whole body was an even grain and read as noise. */
 const SZORAS_FENY = new Vector3(0.6, 0.7, 0.4).normalize()
-const SZORAS = /^(m_test|p_lap|p_tart|p_csatl|p_tuske)/
+const SZORAS = /^g_test/
 /** The shadow on the ground: the direction it falls (away from the light) and its length as a share of the object's height. */
 const ARNYEK_IRANY = new Vector3(-0.6, 0, -0.4).normalize()
 const ARNYEK_HOSSZ = 0.32
@@ -164,8 +164,8 @@ const REPULES_TOLTES = 0.6
 const REPULES_ELTOL = 0.12
 /** In a flight the other objects' light stays this bright while their particles run back onto the cable (the chosen one is at the highlight); they leave through the arrival's own curve. */
 const REPULES_HALVANY = 0.75
-/** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the instrument half way; an object wakes (brighter, a little more particle jitter) as it passes. */
-const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.5 }
+/** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the machine at the cable's end; an object wakes (brighter, a little more particle jitter) as it passes. */
+const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.95 }
 /** The camera sways with the mouse: the most it turns to either side and up/down (radians), and the time it takes to follow (ms). */
 const KILENG_X = 0.075
 const KILENG_Y = 0.04
@@ -305,12 +305,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     mernoki: pontAnyag(reszSzin.mernoki, 0.9, 'mernoki'),
   }
 
-  // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: laptop -> instrument (it passes through the housing) -> test board.
+  // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: laptop -> machine. It turns from the web part's gold to the engineering part's cyan half way
+  // (the two streams below take a half each), so the two middle anchors lie a hair apart.
   const kabelPontok = [
     horgony('a_kabel_laptop'),
-    horgony('a_kabel_muszer_be'),
-    horgony('a_kabel_muszer_ki'),
-    horgony('a_kabel_panel'),
+    horgony('a_kabel_arany_vege'),
+    horgony('a_kabel_cian_eleje'),
+    horgony('a_kabel_gep'),
   ]
   const kabelEmel = (p: Vector3, y: number) => new Vector3(p.x, y, p.z)
   const utPontok = [
@@ -328,7 +329,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   gyoker.traverse((x) => {
     if (!(x instanceof Mesh)) return
     if (KEPERNYO.test(x.name)) kepernyok.push(x)
-    else if (!/^(p_led|m_led)/.test(x.name)) testek.push(x)
+    else testek.push(x)
   })
 
   const kontur: Record<Resz, { el: LineMaterial; gyokerek: Object3D[] }> = {
@@ -358,7 +359,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     }
     ter *= vilagMeret * vilagMeret
     const szoras = SZORAS.test(h.name)
-    const suruseg = szoras ? 0.8 : /^p_(chip|pad|lyuk)/.test(h.name) ? 3 : 1
+    const suruseg = szoras ? 0.8 : 1
     const db = Math.min(MAX_PONT, Math.max(60, Math.round(ter * SURUSEG * suruseg)))
     const mintavetel = new MeshSurfaceSampler(new Mesh(g))
     // setRandomGenerator is in the library but not in its typings: the seeded generator keeps the picture the same on every load
@@ -400,7 +401,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     h.add(pts)
     if (g !== h.geometry) g.dispose()
     if (NINCS_KONTUR.test(h.name)) continue
-    const el = new EdgesGeometry(h.geometry, h.name === 'm_test' ? 55 : 38)
+    const el = new EdgesGeometry(h.geometry, h.name === 'g_test' ? 55 : 38)
     const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(el.attributes.position.array as Float32Array), kontur[resz].el)
     vonal.renderOrder = 2
     vonal.raycast = () => undefined
@@ -423,7 +424,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const talpok: { m: LineMaterial; alap: number; resz: Resz }[] = []
   for (const [nev, resz] of Object.entries(RESZEK)) {
     const csop = csomopont(nev)
-    if (!csop || nev === 'laptop') continue // the laptop lies flat on its base and already reads as standing; only the instrument and the board get the ground drawing
+    if (!csop || nev === 'laptop') continue // the laptop lies flat on its base and already reads as standing; only the machine gets the ground drawing
     // the points near the ground (the footprint) and the highest point (the shadow's length), in the group's own frame
     const inv = new Matrix4().copy(csop.matrixWorld).invert()
     const w = new Vector3()
@@ -631,7 +632,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const eltol: [number, number] = resz === 'weboldal' ? [-48, -86] : resz === 'mernoki' ? [44, -86] : [80, -50]
     return { g, pont, eltol }
   })
-  // A balloon stays inside the scene's box: on a wide, low window the instrument stands high in the frame, and its balloon, 86 px above the anchor,
+  // A balloon stays inside the scene's box: on a wide, low window the machine stands high in the frame, and its balloon, 86 px above the anchor,
   // ran over the box's top edge into the header, under the Kapcsolat tag (the owner's report, 2026-12-16, at 1700 x 700 and 1536 x 730). Where the
   // balloon would cross the top (or a side), it turns round its anchor on the same leader length towards the side; past the box's side edge it turns
   // to the other side. The turn is continuous, so the sway and the flight move it without a jump.
@@ -1049,7 +1050,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
     keretek: () => rajzolt,
     ekranFeny: (resz) => {
-      const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'm_'))
+      const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'g_'))
       return k ? (k.material as MeshBasicMaterial).opacity : 1
     },
     kiemelt: () => kiemelt,

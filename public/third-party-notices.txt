@@ -466,8 +466,7 @@ The standalone demos under /demos/ carry the licences of the libraries they incl
 
 ----
 
-3D models (shown on the home page as light particles)
+3D model (shown on the home page as light particles)
 Licensed Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
-Changes: meshes simplified and quantized, textures and brand marks removed, screens replaced with own content, rendered as light particles.
+Changes: mesh simplified and quantized, textures and brand marks removed, screen replaced with own content, rendered as light particles.
 "Laptop, notebook" by Mikhail Antonov (xeofox): https://sketchfab.com/models/975bf43d39fd4440aafa511aa85c4693
-"Digital storage oscilloscope Akip 4125/1" by vfrckkkf: https://sketchfab.com/models/46f8af436d894a44bc9617c663666bed

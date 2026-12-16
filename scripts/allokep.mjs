@@ -65,11 +65,11 @@ for (const resz of ['weboldal', 'mernoki']) {
             if (x.isPoints) x.material.uniforms.erk.value = 1
           })
           // only the chosen part (and the ground grid) is drawn: hide the other groups, the cable streams and the dot
-          const GRUPPOK = { weboldal: ['laptop'], mernoki: ['muszer', 'panel'] }
-          for (const n of ['laptop', 'muszer', 'panel']) gyoker.getObjectByName(n).visible = GRUPPOK[resz].includes(n)
+          const GRUPPOK = { weboldal: ['laptop'], mernoki: ['gep'] }
+          for (const n of ['laptop', 'gep']) gyoker.getObjectByName(n).visible = GRUPPOK[resz].includes(n)
           for (const c of scene.children) if (c !== gyoker && c.isPoints) c.visible = false
           for (const c of scene.children) if (c.isMesh && c.geometry.type === 'SphereGeometry') c.visible = false
-          // the ground drawing (footprint and hatched shadow, drawn at renderOrder -0.5 straight into the scene) belongs to the instrument and the board only: none on the laptop's still
+          // the ground drawing (footprint and hatched shadow, drawn at renderOrder -0.5 straight into the scene) belongs to the machine only: none on the laptop's still
           if (resz === 'weboldal') for (const c of scene.children) if (c.isLineSegments2 && c.renderOrder === -0.5) c.visible = false
           gyoker.updateMatrixWorld(true)
           const csomo = (n) => gyoker.getObjectByName(n)
@@ -128,7 +128,7 @@ for (const resz of ['weboldal', 'mernoki']) {
             tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kep)]
             jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else if (resz === 'mernoki') {
-            const kep = csomo('m_kepernyo')
+            const kep = csomo('g_cimke')
             const n = normal(kep)
             const elotte = kozep(kep)
             const helye = csucsok(kep)
