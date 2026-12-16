@@ -11,7 +11,7 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
       'Websites for small businesses and engineering solutions for technical companies: digital machine manuals, order forms, machine data, automation. Benjámin Ott, electrical engineer.',
   },
   kicker: { nev: 'Benjámin Ott', foglalkozas: 'electrical engineer' },
-  // Drafts of the facelift (2026-12-16), not yet approved: the owner's sentence as the title, the plainer engineering door line.
+  // The facelift's lines (2026-12-16), approved by the owner on 2026-12-16 (text card: "Mind mehet így"): the owner's sentence as the title, the plainer engineering door line.
   h1: ['I build websites and custom software for companies where an off-the-shelf solution is not enough.'],
   lead: 'Choose the one that is yours.',
   ajtok: [
