@@ -5,6 +5,7 @@
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import hatterUrl from '../hatter-futtat.ts?worker&url&asztal'
+import eletUrl from '../elet-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
 import { ballonPont, vezetoReteg } from './vezeto'
@@ -50,6 +51,16 @@ try {
   document.head.append(h)
 } catch {
   /* no background: the page is the same without it */
+}
+
+// The life of the flat pictures (src/site/elet-futtat.ts, DESIGN.md section 4): the drawing's packet and dust where the SVG shows (home), the still's particle formation (a part page). A standalone script of its own.
+try {
+  const e = document.createElement('script')
+  e.type = 'module'
+  e.src = eletUrl
+  document.head.append(e)
+} catch {
+  /* no life: the picture is the same without it */
 }
 
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
@@ -120,8 +131,9 @@ async function vilagIndit() {
         cian: toll('--cian'),
       },
       ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki') },
-      // One motion at a time: the signal stands while a leader line is shown.
+      // The signal stands while a leader line is shown (the line is drawn on a quiet sheet); the ambient life (sparkle, wake, dust, sway) goes on, and stops with reduced motion and the pause key.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
+      elet: () => mozoghat.matches && lap?.dataset.szunet !== 'be',
       // A click on an object is a click on its row: the row's handler decides between the flight and a plain link (the same rules for both).
       valaszt: (resz, e) => {
         const a = sorok.find((x) => x.dataset.resz === resz)

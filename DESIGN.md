@@ -132,9 +132,16 @@ scale itself exact.
 
 ## 3c. Motion
 
-- At rest one thing moves: the signal dot on the probe cable. While a leader line shows, during a flight or a tier
-  change the dot stands: one motion at a time.
-- A line is drawn once and stays ("plotter"); nothing pulses or loops apart from the signal.
+- **The workbench is alive** (owner's pick "A + C" of 2026-12-15, after "too little animation" against the old world):
+  the 3D scene's particles sparkle, a signal packet with a tail of sparks runs along the cable, each object wakes
+  (brighter, a little jitter) when the packet passes, a few dust specks rise, and the camera sways a few degrees with the
+  mouse (`src/vilag/index.ts`). The drawing (phone, tablet, no WebGL) gets the same life from a small 2D canvas over the
+  SVG (`src/site/elet-futtat.ts`): the packet, a hairline ring where it reaches an object, dust. The signal's dot stands
+  while a leader line shows; the rest goes on. Still where the visitor wants it still: reduced motion, SZÜNET, a hidden
+  tab, Save-Data, tier 2 and up (tier 1 keeps the sparkle and the packet and drops the dust and the sway); a still is
+  exactly the form it was before this life was added. Banned still: blur, glow, light under text, particles drawn onto a
+  screen picture (the dust drifts in the air in front of the scene and may cross a screen as it crosses any object).
+- Elsewhere a line is drawn once and stays ("plotter"); nothing pulses or loops apart from the signal and this life.
 - **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
   row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
   the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
@@ -181,8 +188,8 @@ scale itself exact.
 ## 4. The world and its fallback
 
 - The world is the home page, not a background. Text and doors frame it; they never cover it with old page UI.
-- One moving thing at a time (section 3c): the signal on the cable, or the camera's path. No dust, no mini-games on the
-  main path, no scroll-jacking (the scroll is the browser's own).
+- The life of the scene is section 3c's; no mini-games on the main path, no scroll-jacking (the scroll is the browser's own).
+  The dust is sharp specks in the label colour, no blur.
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
 - **The 3D look ("professional models in light particles", chosen 2026-12-15).** Two downloaded CC BY models (laptop,
@@ -198,14 +205,19 @@ scale itself exact.
   sparkles. The board is built from boxes in `epit.mjs` (a plate on four standoffs, a chip, two connectors over the edge, a pin
   header, copper pads): a smudge-like flat plate read as noise. Under the instrument and the board a footprint outline and a
   hatched cast shadow (falls left and back) show that they stand on the desk; the laptop has none (it lies on its base).
-- Highlight: the chosen object gets brighter and thicker edges, the others fade; the arrival is 700 ms (the particles run
-  out of the cable). Reduced motion and the pause control show the finished still state.
+- Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
+  the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
 - **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`): a plain click on a door row (or on the object)
-  flies the camera to the object for 700 ms (`--kamera-lagy`, time-based, not frame-based), the balloons fade, then the page
+  flies the camera to the object for 700 ms (`--kamera-lagy`, time-based, not frame-based), the balloons fade and **the other
+  objects' particles run back onto the cable** (their bodies, outlines and screens go with them, the packet runs on to the chosen
+  part and the part flashes as it arrives: the particle transition), then the page
   opens at 600 ms by a `setTimeout`, independent of frames. Only a plain click flies (no modifier, not Enter, not a middle
   click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels;
-  `pageshow` (back/forward cache) resets it. The part page starts from the baked still of the same object.
+  `pageshow` (back/forward cache) resets it. The part page starts from the baked still of the same object, **which forms out of
+  particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
+  in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
+  most, so a script that never runs costs only the effect). A phone, which has no flight, gets the formation too.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line, two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.

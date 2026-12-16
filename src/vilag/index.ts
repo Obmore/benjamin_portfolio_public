@@ -3,8 +3,9 @@
 // scripts/modellek/epit.mjs into public/vilag/asztal.glb, are drawn as LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind
 // them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
 // bakery page and the instrument's trace) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
-// One orthographic oblique view, like the drawing it replaces. The one moving thing at rest is the signal on the cable; it stands still under reduced motion and
-// while the page's motion control is on pause.
+// One orthographic oblique view, like the drawing it replaces. The workbench is alive (owner's pick "A + C" of 2026-12-15, DESIGN.md sections 3c and 4): the particles sparkle, a signal
+// packet with a tail runs on the cable and each object wakes when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
+// other objects' particles run back onto the cable (the "particle transition"). All of it stands still under reduced motion, while the page's motion control is on pause, and from tier 2.
 //
 // This file is built as ONE self-contained module (vite.config.ts, `vilag()`), loaded by the home page's script (src/site/asztal/asztal.ts) only on a wide
 // screen with WebGL2 and a good connection. It has no top-level side effect: `inditas()` starts it. If anything fails, the SVG drawing stays.
@@ -62,6 +63,8 @@ export interface Inditas {
   tollak: Tollak
   /** Is the signal allowed to move now (no reduced motion, no pause)? Asked every frame. */
   mozoghat: () => boolean
+  /** Is the ambient life allowed now (sparkle, wake, dust, sway)? Default: the same as `mozoghat`. The page keeps the signal standing while a leader line shows, but the rest runs on. */
+  elet?: () => boolean
   /** The balloon number of each part, as in the parts list. */
   ballonok: Record<Resz, number>
   /** A click on an object: the page opens that part (the page decides between the camera flight and a plain link). */
@@ -118,6 +121,8 @@ export interface Vilag {
   repules: () => { resz: Resz; fok: number } | null
   /** The quality tier now. */
   szint: () => Szint
+  /** The ambient life now (tests and the PR's numbers): is it running, is the dust drawn, the camera's sway in radians, the signal's place 0..1 on the cable. */
+  elet: () => { aktiv: boolean; por: boolean; kileng: number; jel: number }
   /** Feed one frame time (ms) to the tier meter, as the loop does; for tests, because a software GPU is always slow. */
   szintMeres: (ms: number) => void
 }
@@ -157,8 +162,15 @@ const ERKEZES_MS = 700
 const REPULES_MS = 700
 const REPULES_TOLTES = 0.6
 const REPULES_ELTOL = 0.12
-/** In a flight the other objects drop to this brightness (200 ms), the chosen one stays at the highlight. */
-const REPULES_HALVANY = 0.14
+/** In a flight the other objects' light stays this bright while their particles run back onto the cable (the chosen one is at the highlight); they leave through the arrival's own curve. */
+const REPULES_HALVANY = 0.75
+/** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the instrument half way; an object wakes (brighter, a little more particle jitter) as it passes. */
+const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.5 }
+/** The camera sways with the mouse: the most it turns to either side and up/down (radians), and the time it takes to follow (ms). */
+const KILENG_X = 0.075
+const KILENG_Y = 0.04
+const KILENG_IDO = 240
+const POR_DB = 520
 
 /** cubic-bezier(0.65, 0, 0.35, 1) (--kamera-lagy) solved for t: x(u) = t by Newton steps, then y(u). */
 function kameraLagy(t: number): number {
@@ -213,6 +225,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // The fill: the page's own paper colour, pushed back a little so the outline sits on the surface without z-fighting.
   // (It fades in during the arrival, so that no black silhouette shows while the particles are still on their way.)
   const kitoltes = new MeshBasicMaterial({ color: new Color(tollak.papir), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, transparent: true, opacity: 0 })
+  // one fill per part: in a flight a part's body disappears with its own particles
+  const kitR: Record<Resz, MeshBasicMaterial> = { weboldal: kitoltes.clone(), mernoki: kitoltes.clone() }
   const reszAlatt = (x: Object3D): Resz | '' => {
     for (let y: Object3D | null = x; y; y = y.parent) if (RESZEK[y.name]) return RESZEK[y.name]
     return ''
@@ -253,14 +267,24 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const pontAnyagok: Pontok[] = []
   const pontAnyag = (szin: Color, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
-      uniforms: { szin: { value: szin.clone() }, fenyero: { value: fenyero }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 } },
-      vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; uniform float pr; uniform float erk; varying float vA;
+      // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
+      // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
+      uniforms: { szin: { value: szin.clone() }, fenyero: { value: fenyero }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 } },
+      vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; varying float vA;
+        float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
           vA = 0.12 + 0.88 * e;
-          vec4 mv = modelViewMatrix * vec4(mix(kezdo, position, e), 1.0);
-          gl_Position = projectionMatrix * mv;
-          gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6);
+          float h = h1(position * 91.7);
+          vec3 p = mix(kezdo, position, e);
+          float ag = (uWake + uBoil) * e;
+          if (ag > 0.0) p += (vec3(h1(position * 13.1), h1(position * 7.7 + 1.3), h1(position * 5.3 + 2.9)) - 0.5) * 0.007 * ag * (0.5 + 0.5 * sin(uT * 9.0 + h * 40.0));
+          vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
+          float b = 0.0;
+          if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; vA *= 1.0 + 3.2 * b; }
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b);
         }`,
       fragmentShader: `uniform vec3 szin; uniform float fenyero; varying float vA;
         void main(){
@@ -321,7 +345,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const resz = reszAlatt(h)
     if (!resz) continue
     const eredeti = h.material as Material
-    h.material = kitoltes
+    h.material = kitR[resz]
     eredeti.dispose()
     const vilagMeret = h.getWorldScale(new Vector3()).x || 1
     const g = h.geometry.index ? h.geometry.toNonIndexed() : h.geometry
@@ -385,7 +409,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   for (const k of kepernyok) {
     const m = k.material as MeshBasicMaterial & { map?: { colorSpace: string } | null }
-    const anyag = new MeshBasicMaterial({ map: (k.material as MeshBasicMaterial).map ?? null, toneMapped: false })
+    // transparent from the start: the program is compiled once, with or without the opaque shortcut, and a screen fades by its opacity in a flight
+    const anyag = new MeshBasicMaterial({ map: (k.material as MeshBasicMaterial).map ?? null, toneMapped: false, transparent: true })
     if (anyag.map) anyag.map.colorSpace = SRGBColorSpace
     void m
     ;(k.material as Material).dispose()
@@ -472,10 +497,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const folyam = (g0: number, g1: number, szin: Color) => {
     const hossz = jelUt.getLength() * (g1 - g0)
     const db = Math.round(hossz * 4200)
-    const p = new Float32Array(db * 3), mr = new Float32Array(db), kz = new Float32Array(db * 3), ks = new Float32Array(db)
+    const p = new Float32Array(db * 3), mr = new Float32Array(db), kz = new Float32Array(db * 3), ks = new Float32Array(db), uts = new Float32Array(db)
     const q = new Vector3()
     for (let i = 0; i < db; i++) {
       const t = g0 + (i / db) * (g1 - g0)
+      uts[i] = t
       jelUt.getPointAt(t, q)
       p.set([q.x + (rnd() - 0.5) * 0.006, q.y + rnd() * 0.005, q.z + (rnd() - 0.5) * 0.006], i * 3)
       kz.set([q.x, q.y, q.z], i * 3)
@@ -486,6 +512,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     pg.setAttribute('kezdo', new Float32BufferAttribute(kz, 3))
     pg.setAttribute('kesl', new Float32BufferAttribute(ks, 1))
     pg.setAttribute('meret', new Float32BufferAttribute(mr, 1))
+    pg.setAttribute('ut', new Float32BufferAttribute(uts, 1))
     const pts = new Points(pg, pontAnyag(szin, 0.9, 'kabel'))
     pts.renderOrder = 3
     pts.raycast = () => undefined
@@ -499,8 +526,30 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   scene.add(jelPont)
 
   // ---- the view: fit the orthographic camera to the objects in both axes, in the box of the drawing it replaces
-  kamera.lookAt(new Box3().setFromObject(gyoker).getCenter(new Vector3()))
+  const kozep = new Box3().setFromObject(gyoker).getCenter(new Vector3())
+  kamera.lookAt(kozep)
   kamera.updateMatrixWorld()
+  // The camera's resting pose, and the sway round it: the camera turns a few degrees round the desk's centre with the mouse (yaw to the sides, pitch up and down).
+  const kamHely0 = kamera.position.clone()
+  const kamForg0 = kamera.quaternion.clone()
+  const FUGG = new Vector3(0, 1, 0)
+  const VIZSZ = new Vector3(1, 0, 0).applyQuaternion(kamForg0).normalize()
+  let kilX = 0
+  let kilY = 0
+  function kameraKileng() {
+    const eltol = kamHely0.clone().sub(kozep)
+    eltol.applyAxisAngle(FUGG, -kilX * KILENG_X)
+    eltol.applyAxisAngle(VIZSZ, kilY * KILENG_Y)
+    kamera.position.copy(kozep).add(eltol)
+    kamera.lookAt(kozep)
+    kamera.updateMatrixWorld()
+  }
+  /** The resting pose, for measuring the view (the fit never depends on the sway). */
+  function kameraAlap() {
+    kamera.position.copy(kamHely0)
+    kamera.quaternion.copy(kamForg0)
+    kamera.updateMatrixWorld()
+  }
   const pontForras: Record<Resz, Vector3[]> = { weboldal: [], mernoki: [] }
   gyoker.traverse((x) => {
     if (!(x instanceof Mesh) || x.material === rács) return
@@ -530,6 +579,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   /** The flight: the part, its progress 0..1 in time and the eased progress; null at rest. */
   let repulesAllapot: { resz: Resz; fok: number; irany: 1 | -1 } | null = null
   let lagyFok = 0
+  /** Where the signal's packet was when the flight began (it then runs on to the chosen part). */
+  let repulesCsomag = 0
   function nezetAlkalmaz(n: Nezet) {
     kamera.left = n.cx - n.fel * aranyCanvas
     kamera.right = n.cx + n.fel * aranyCanvas
@@ -543,7 +594,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   /** The view in which one part fills REPULES_TOLTES of the frame, moved so that it sits right of centre (the text is on the left). */
   function reszNezet(resz: Resz): Nezet {
+    // measured from the resting pose, whatever the sway is at this moment
+    kameraAlap()
     const [x0, x1, y0, y1] = dobozKamera(pontForras[resz])
+    if (kilX !== 0 || kilY !== 0) kameraKileng()
     const fel = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) / REPULES_TOLTES
     return { cx: (x0 + x1) / 2 - REPULES_ELTOL * fel * aranyCanvas, cy: (y0 + y1) / 2, fel }
   }
@@ -553,11 +607,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     renderer.setSize(w, h, false)
     rács.uniforms.felbontas.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
     aranyCanvas = w / h
+    kameraAlap()
     const [x0, x1, y0, y1] = dobozKamera(mindPont)
     alapNezet = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, fel: Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * 1.14 }
     if (celNezet && repulesAllapot) celNezet = reszNezet(repulesAllapot.resz)
     nezetAlkalmaz(nezetKever(repulesAllapot ? lagyFok : 0))
     for (const m of vonalAnyagok) m.resolution.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
+    if (kilX !== 0 || kilY !== 0) kameraKileng()
   }
 
   // ---- the balloons of the drawing (numbers as in the parts list), tied to a point on each object; the page's CSS styles them (.r-ballon, muhely.css)
@@ -622,6 +678,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const cel: Record<Resz, number> = { weboldal: FENY.alap, mernoki: FENY.alap }
   const mostani: Record<Resz, number> = { weboldal: FENY.alap, mernoki: FENY.alap }
   let kiemelt: Resz | '' = ''
+  /** How far each part has arrived 0..1: the arrival's own progress at the start, and in a flight the other parts run back to 0 (their particles onto the cable). */
+  const epR: Record<Resz, number> = { weboldal: 1, mernoki: 1 }
   function alkalmaz() {
     for (const r of ['weboldal', 'mernoki'] as const) {
       reszPont[r].uniforms.fenyero.value = mostani[r]
@@ -631,10 +689,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       k.linewidth = r === kiemelt ? 1.4 : 1.0
     }
     for (const t of talpok) t.m.opacity = t.alap * Math.min(1, mostani[t.resz] / FENY.alap)
-    // in a flight the other objects' screens fall dark with their particles (a screen is a picture, so it is dimmed by its colour factor, not by an opacity)
+    // in a flight the other objects' screens leave with their particles: a screen is a picture, so it fades by its opacity (a transparent material from the start, so that the opacity always counts)
     for (const k of kepernyok) {
       const r: Resz = k.name.startsWith('l_') ? 'weboldal' : 'mernoki'
-      ;(k.material as MeshBasicMaterial).color.setScalar(repulesAllapot ? Math.min(1, mostani[r] / FENY.alap) : 1)
+      const m = k.material as MeshBasicMaterial
+      const op = repulesAllapot ? Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45)) : 1
+      m.opacity = op
     }
   }
   function jelol(resz: Resz | '') {
@@ -676,6 +736,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   function repul(resz: Resz) {
     if (szint >= 2) return
     celNezet = reszNezet(resz)
+    if (!repulesAllapot) repulesCsomag = t
     repulesAllapot = { resz, fok: repulesAllapot?.fok ?? 0, irany: 1 }
     erk = 1
     kiemelt = resz
@@ -743,6 +804,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (szint === 1) {
       renderer.setPixelRatio(1)
       for (const p of pontAnyagok) p.anyag.uniforms.pr.value = 1
+      por.material.uniforms.pr.value = 1
       for (const p of reszPontok) p.geometry.setDrawRange(0, Math.floor(p.geometry.attributes.position.count / 2))
       meret()
       ballonHely()
@@ -757,26 +819,103 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     o.szintValt?.(3)
   })
 
+  // ---- the ambient life (DESIGN.md sections 3c and 4). Dust: a few specks rise slowly through the air above the desk, drawn in the page's label colour as sharp points (no blur, no glow); the
+  // shader moves them, the CPU does nothing. Sway: the camera follows the mouse a few degrees, eased over KILENG_IDO ms. Both stand from tier 1 down and under reduced motion.
+  const porPoz = new Float32Array(POR_DB * 3)
+  const porMeret = new Float32Array(POR_DB)
+  for (let i = 0; i < POR_DB; i++) {
+    porPoz.set([(rnd() - 0.5) * 1.9, rnd(), (rnd() - 0.5) * 1.9], i * 3)
+    porMeret[i] = 0.8 + rnd() * 1.4
+  }
+  const porGeo = new BufferGeometry()
+  porGeo.setAttribute('position', new Float32BufferAttribute(porPoz, 3))
+  porGeo.setAttribute('meret', new Float32BufferAttribute(porMeret, 1))
+  const por = new Points(
+    porGeo,
+    new ShaderMaterial({
+      uniforms: { szin: { value: new Color(tollak.halvany) }, uT: { value: 0 }, pr: { value: renderer.getPixelRatio() } },
+      vertexShader: `attribute float meret; uniform float uT; uniform float pr; varying float vA;
+        void main(){
+          vec3 p = position;
+          float sp = 0.012 + meret * 0.006;
+          p.y = fract(p.y + uT * sp) * 1.25;
+          p.x += 0.04 * sin(uT * 0.4 + position.z * 7.0);
+          p.z += 0.04 * cos(uT * 0.33 + position.x * 5.0);
+          vA = smoothstep(0.0, 0.12, p.y) * (1.0 - smoothstep(0.85, 1.25, p.y)) * 0.95;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = meret * pr * 1.7;
+        }`,
+      fragmentShader: `uniform vec3 szin; varying float vA;
+        void main(){
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          gl_FragColor = vec4(szin, (1.0 - smoothstep(0.7, 1.0, d)) * vA);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true,
+      depthWrite: false,
+    }),
+  ) as Points<BufferGeometry, ShaderMaterial>
+  por.renderOrder = 0
+  por.visible = false
+  por.frustumCulled = false
+  por.raycast = () => undefined
+  scene.add(por)
+  // the pointer, as a place on the screen -1..1 (a mouse or a pen; a finger does not sway the camera)
+  let ptrX = 0
+  let ptrY = 0
+  const ptrMozog = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return
+    ptrX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1
+    ptrY = (e.clientY / Math.max(1, innerHeight)) * 2 - 1
+  }
+  addEventListener('pointermove', ptrMozog, { passive: true })
+  /** The part's place on the cable in the signal's run, for the packet and the wake of each object; per frame from the loop. */
+  const eletUniform = (be: boolean, idoMp: number, csomag: number, eletSzint: number) => {
+    const T = idoMp / 1000
+    por.visible = be && eletSzint === 0
+    por.material.uniforms.uT.value = T
+    const hullam = (u0: number, w = 0.075) => Math.exp(-((csomag - u0) ** 2) / (2 * w * w))
+    for (const p of pontAnyagok) {
+      const u = p.anyag.uniforms
+      u.uT.value = T
+      u.uTw.value = be ? 0.34 : 0
+      if (p.resz === 'kabel') {
+        u.uCom.value = be ? 1 : 0
+        u.uP.value = csomag
+      }
+    }
+    for (const r of ['weboldal', 'mernoki'] as const) {
+      let ebred = be ? hullam(CSOMAG_HELY[r]) : 0
+      // in a flight the chosen part flashes once as the packet arrives
+      if (be && repulesAllapot?.resz === r) ebred = Math.max(ebred, 1.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (lagyFok - 0.55) / 0.45))))
+      reszPont[r].uniforms.uWake.value = ebred
+      reszPont[r].uniforms.uBoil.value = be && eletSzint === 0 && kiemelt === r ? 0.55 : 0
+    }
+  }
+  let eletBe = false
+
   // ---- the loop
   const idok: number[] = []
   let elozo = performance.now()
   let t = 0.08
   let rajzolt = 0
   let elozoRajzolt = false
-  const mozgasKezd = o.mozoghat()
+  const eletHat = o.elet ?? o.mozoghat
+  const mozgasKezd = eletHat()
   // The arrival runs only where motion is allowed (reduced motion and the pause key start in the finished state).
   let erk = mozgasKezd ? 0 : 1
   let fagyott: number | null = null
   for (const p of pontAnyagok) p.anyag.uniforms.erk.value = erk
   const elFelirat = (e: number) => Math.max(0, (e - 0.55) / 0.45)
   kitoltes.opacity = erk >= 1 ? 1 : 0
+  for (const k of Object.values(kitR)) k.opacity = kitoltes.opacity
   alkalmaz()
   renderer.setAnimationLoop((most: number) => {
     const dt = Math.min(64, most - elozo)
     const rawDt = most - elozo
     elozo = most
     if (szint >= 3) return
-    const mozog = latszik && szint < 2 && o.mozoghat()
+    const mozog = latszik && szint < 2 && eletHat()
     let valtozott = false
     if (fagyott !== null) {
       erk = fagyott
@@ -808,6 +947,15 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         lagyFok = 0
       }
     }
+    // The ambient life starts and ends as a whole: when it ends (pause, reduced motion, tier 2, scrolled away) it is reset in one frame to the still form.
+    if (!mozog && eletBe) {
+      eletBe = false
+      kilX = kilY = 0
+      kameraKileng()
+      eletUniform(false, most, t, szint)
+      ballonHely()
+      valtozott = true
+    }
     if (!mozog && !piszkos && !valtozott) {
       elozoRajzolt = false
       return
@@ -816,13 +964,40 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (o.sajatMero !== false && elozoRajzolt && !lepesre && !repulesAllapot) szintBe(rawDt)
     elozoRajzolt = true
     piszkos = false
-    if (mozog && erk >= 1) t = (t + dt / 3600) % 1
+    if (mozog && o.mozoghat() && erk >= 1) t = (t + dt / 3600) % 1
     jelPont.visible = erk >= 0.95 && !repulesAllapot
-    jelPont.position.copy(jelUt.getPointAt(t))
+    // each part's arrival: the same for both at the start; in a flight the other parts' particles run back onto the cable and their bodies, outlines and screens go with them
+    epR.weboldal = epR.mernoki = erk
+    if (repulesAllapot) for (const r of ['weboldal', 'mernoki'] as const) if (r !== repulesAllapot.resz) epR[r] = Math.max(0, 1 - lagyFok * 1.2)
     alkalmaz()
-    kitoltes.opacity = Math.min(1, Math.max(0, (erk - 0.3) / 0.45))
-    for (const k of Object.values(kontur)) k.el.opacity *= elFelirat(erk)
-    for (const t of talpok) t.m.opacity *= elFelirat(erk)
+    for (const r of ['weboldal', 'mernoki'] as const) {
+      reszPont[r].uniforms.erk.value = epR[r]
+      kitR[r].opacity = Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
+      kontur[r].el.opacity *= elFelirat(epR[r])
+    }
+    for (const t of talpok) t.m.opacity *= elFelirat(epR[t.resz])
+    // the packet's head: the signal's place, in a flight running on to the chosen part
+    let csomag = t
+    if (repulesAllapot) csomag = repulesCsomag + (CSOMAG_HELY[repulesAllapot.resz] - repulesCsomag) * Math.min(1, lagyFok * 1.5)
+    if (mozog) {
+      eletBe = true
+      // the sway follows the mouse (not in a flight, not from tier 1 down); it is eased, so a jump of the pointer is a glide
+      const k = 1 - Math.exp(-dt / KILENG_IDO)
+      // the sway holds still while a leader line shows (the line is drawn to a balloon, which must not move under it)
+      const tart = !o.mozoghat() && !!document.querySelector('[data-vezeto]')
+      const celX = szint === 0 && !repulesAllapot ? ptrX : 0
+      const celY = szint === 0 && !repulesAllapot ? ptrY : 0
+      if (!tart) {
+        kilX += (celX - kilX) * k
+        kilY += (celY - kilY) * k
+      }
+      if (Math.abs(kilX) + Math.abs(kilY) > 0.0005 || Math.abs(celX) + Math.abs(celY) > 0) {
+        kameraKileng()
+        ballonHely()
+      }
+      eletUniform(true, most, csomag, szint)
+    }
+    jelPont.position.copy(jelUt.getPointAt(Math.min(1, Math.max(0, csomag))))
     const kezd = performance.now()
     renderer.render(scene, kamera)
     idok.push(performance.now() - kezd)
@@ -859,13 +1034,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     keretek: () => rajzolt,
     ekranFeny: (resz) => {
       const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'm_'))
-      return k ? (k.material as MeshBasicMaterial).color.r : 1
+      return k ? (k.material as MeshBasicMaterial).opacity : 1
     },
     kiemelt: () => kiemelt,
     repul,
     visszaall,
     repules: () => (repulesAllapot ? { resz: repulesAllapot.resz, fok: repulesAllapot.fok } : null),
     szint: () => szint,
+    elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t }),
     szintMeres: (ms) => {
       szintBe(ms)
       if (lepesre && !repulesAllapot) szintLep()
@@ -880,7 +1056,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       for (const p of pontAnyagok) p.anyag.dispose()
       for (const m of vonalAnyagok) m.dispose()
       kitoltes.dispose()
+      for (const k of Object.values(kitR)) k.dispose()
       rács.dispose()
+      removeEventListener('pointermove', ptrMozog)
+      porGeo.dispose()
+      por.material.dispose()
       renderer.dispose()
       vaszon.remove()
       fedo.remove()
