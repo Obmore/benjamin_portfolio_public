@@ -151,7 +151,8 @@
 .kapcs-rolam { scroll-margin-top: var(--ter-6); }
 .kapcs-rolam .rh-lead { max-width: 52ch; }
 .kapcs-rolam .kapcs-egyedul + h2 { margin-top: var(--ter-8); }
-.kapcs-lepesek { margin: 0; }
+.kapcs-lepesek { margin: 0; padding: 0; list-style: none; }
+.kapcs-partner .kapcs-partnerek { max-width: 520px; }
 .kapcs-lepesek li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: var(--ter-3); align-items: start; padding: var(--ter-3) 0; border-bottom: var(--vonal-vekony) solid var(--oldal); }
 .kapcs-lepesek h3 { margin: var(--ter-1) 0 0; font-size: var(--torzs-meret); line-height: var(--torzs-sor); font-weight: 700; }
 .kapcs-racs .kapcs-lepesek p { margin: 0; color: var(--tinta-halk); }
