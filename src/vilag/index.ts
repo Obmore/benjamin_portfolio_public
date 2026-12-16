@@ -631,6 +631,23 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const eltol: [number, number] = resz === 'weboldal' ? [-48, -86] : resz === 'mernoki' ? [44, -86] : [80, -50]
     return { g, pont, eltol }
   })
+  // A balloon stays inside the scene's box: on a wide, low window the instrument stands high in the frame, and its balloon, 86 px above the anchor,
+  // ran over the box's top edge into the header, under the Kapcsolat tag (the owner's report, 2026-12-16, at 1700 x 700 and 1536 x 730). Where the
+  // balloon would cross the top (or a side), it turns round its anchor on the same leader length towards the side; past the box's side edge it turns
+  // to the other side. The turn is continuous, so the sway and the flight move it without a jump.
+  const BALLON_SZEL = 16 + 6
+  function ballonPont(ax: number, ay: number, eltol: readonly [number, number], w: number): [number, number] {
+    let bx = ax + eltol[0]
+    let by = ay + eltol[1]
+    if (by >= BALLON_SZEL && bx >= BALLON_SZEL && bx <= w - BALLON_SZEL) return [bx, by]
+    const hossz = Math.hypot(eltol[0], eltol[1])
+    by = Math.max(by, Math.min(BALLON_SZEL, ay))
+    const dx = Math.sqrt(Math.max(0, hossz * hossz - (ay - by) * (ay - by)))
+    const irany = Math.sign(eltol[0]) || 1
+    bx = ax + irany * dx
+    if (bx > w - BALLON_SZEL || bx < BALLON_SZEL) bx = ax - irany * dx
+    return [Math.min(Math.max(bx, BALLON_SZEL), w - BALLON_SZEL), by]
+  }
   function ballonHely() {
     const w = tarolo.clientWidth
     const h = tarolo.clientHeight
@@ -639,8 +656,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       const v = pont.clone().project(kamera)
       const ax = ((v.x + 1) / 2) * w
       const ay = ((1 - v.y) / 2) * h
-      const bx = ax + eltol[0]
-      const by = ay + eltol[1]
+      const [bx, by] = ballonPont(ax, ay, eltol, w)
       const d = Math.hypot(ax - bx, ay - by) || 1
       const [vonal, kor1, kor2, szoveg] = g.children as unknown as SVGElement[]
       vonal.setAttribute('x1', String(bx + ((ax - bx) / d) * 16))

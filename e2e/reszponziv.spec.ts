@@ -182,11 +182,47 @@ test.describe('the home sheet fits the screen', () => {
   })
 })
 
+// The contact sheet fits the screen as the home sheet does (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra rezponzívan, telón persze nem kell"):
+// on the same screens, header to title block without a scrollbar, in both languages; a phone scrolls in one column.
+test.describe('the contact sheet fits the screen', () => {
+  for (const [width, height] of KIFER) {
+    test(`${width}×${height}: /kapcsolat/ and /en/contact/ show header to title block without a scrollbar`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      for (const ut of ['/kapcsolat/', '/en/contact/']) {
+        await page.goto(ut)
+        await betukBetoltve(page)
+        const m = await page.evaluate(() => {
+          const d = document.documentElement
+          const betu = [...document.querySelectorAll('main *')]
+            .filter((e) => e.getBoundingClientRect().width && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()))
+            .map((e) => parseFloat(getComputedStyle(e).fontSize))
+          return { le: d.scrollHeight - innerHeight, oldalra: d.scrollWidth - d.clientWidth, alja: document.querySelector('.ml')!.getBoundingClientRect().bottom - innerHeight, min: Math.min(...betu) }
+        })
+        expect(m.le, `${ut}: vertical over-scroll`).toBeLessThanOrEqual(0)
+        expect(m.oldalra, `${ut}: sideways`).toBeLessThanOrEqual(0)
+        expect(m.alja, `${ut}: title block inside the screen`).toBeLessThanOrEqual(0.5)
+        expect(m.min, ut).toBeGreaterThanOrEqual(11)
+      }
+    })
+  }
+
+  test('a phone scrolls the contact page in one column, in the page order', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/kapcsolat/')
+    const m = await page.evaluate(() => ({
+      le: document.documentElement.scrollHeight - innerHeight,
+      bal: ['.kapcs-uzenet', '.kapcs-rolam', '.kapcs-hogyan', '.kapcs-partner'].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().left)),
+    }))
+    expect(m.le).toBeGreaterThan(0)
+    expect(new Set(m.bal).size).toBe(1)
+  })
+})
+
 // The header stays inside its band. From 1100 px the sheet's frame hairline runs 12 px inside the top edge (zone numbers above it): the header's controls (mark, parts, the Kapcsolat tag,
 // HU · EN) must stand below that line and above the header's own bottom rule, in every height (a 56 px header let the 40 px tag cross the hairline on a 1536 × 864 screen, 2026-12-15).
 test.describe('the header band', () => {
   for (const [w, h] of [[1100, 600], [1280, 720], [1366, 657], [1366, 768], [1440, 860], [1536, 864], [1600, 900], [1920, 1080], [2560, 1440]] as const) {
-    for (const ut of ['/', '/mernoki/'] as const) {
+    for (const ut of ['/', '/mernoki/', '/kapcsolat/'] as const) {
       test(`${ut} at ${w}×${h}: nothing in the header crosses the frame line or the header's bottom`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h })
         await page.goto(ut)

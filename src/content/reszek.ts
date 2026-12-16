@@ -61,7 +61,17 @@ export const RESZEK = {
     emailCim: 'E-mail',
     linkedin: 'LinkedIn',
     partnerekCim: 'Akikkel dolgoztam',
-    partnerek: ['Voltrack', 'Rollin Technologies', 'DomInterior', 'Lélek & Nyelv'],
+    /**
+     * Each partner with one line on the work, and a link where the owner gave one (2026-12-16: "Dominterior portfóliót fejlesztettem, mehetnek linkek is", the address
+     * https://dominterior.hu/ and Voltrack's line "VPN hálózat üzemeltetés, AI fejlesztés", spelled here with the hyphens of Hungarian compounds). The Rollin and Lélek & Nyelv
+     * lines are the facelift's drafts (2026-12-16); Lélek & Nyelv agreed to its name and live link on 2026-11-06 (src/content/szegmensek/bemutatkozo.ts).
+     */
+    partnerek: [
+      { nev: 'Voltrack', sor: 'VPN-hálózat üzemeltetése, AI-fejlesztés' },
+      { nev: 'Rollin Technologies', sor: 'szoftver szállodai roller- és kerékpárbérléshez (csapatmunka)' },
+      { nev: 'DomInterior', sor: 'portfólióoldal fejlesztése', href: 'https://dominterior.hu/' },
+      { nev: 'Lélek & Nyelv', sor: 'bemutatkozó oldal, tervezés és üzemeltetés', href: 'https://lelekesnyelv.hu/' },
+    ],
     /**
      * Who the visitor talks to, and how the work goes (the facelift of 2026-12-16: the "bemutatkozás" and "hogyan dolgozom" of the owner's content list). The home page's name links here (#rolam).
      * Drafts from the owner's own words in the survey (2026-12-16: "a rendetlen dolgot használható rendszerré rakom"; his process "megértés, rendbe rakás, egyszerűsödés"), not yet approved.

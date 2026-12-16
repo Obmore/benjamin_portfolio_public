@@ -145,23 +145,73 @@
   .kapcs-email a { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); overflow-wrap: normal; }
 }
 .kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
-.kapcs-partnerek { display: grid; gap: var(--ter-3); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
-.kapcs-partnerek li { padding-bottom: var(--ter-3); border-bottom: var(--vonal-vekony) solid var(--oldal); }
-/* who the visitor talks to, and the three steps of the work: each a balloon (the part's colour) and two lines, parted by hairlines */
+/* the partners: each name (a link where the owner gave one) over one soft line on the work, parted by hairlines */
+.kapcs-partnerek { display: grid; gap: var(--ter-3); max-width: 520px; }
+.kapcs-partnerek li { display: grid; justify-items: start; gap: var(--ter-1); padding-bottom: var(--ter-3); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+/* the name: a 24 px tall target where it is a link (WCAG 2.5.8), the same box where it is not */
+.kapcs-partnerek li > :first-child { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+.kapcs-partnerek small { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+/* who the visitor talks to, and the three steps of the work: each step a balloon (the part's colour) and two lines, parted by hairlines */
 .kapcs-rolam { scroll-margin-top: var(--ter-6); }
 .kapcs-rolam .rh-lead { max-width: 52ch; }
-.kapcs-rolam .kapcs-egyedul + h2 { margin-top: var(--ter-8); }
 .kapcs-lepesek { margin: 0; padding: 0; list-style: none; }
-.kapcs-partner .kapcs-partnerek { max-width: 520px; }
 .kapcs-lepesek li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: var(--ter-3); align-items: start; padding: var(--ter-3) 0; border-bottom: var(--vonal-vekony) solid var(--oldal); }
+.kapcs-lepesek li:first-child { padding-top: 0; }
 .kapcs-lepesek h3 { margin: var(--ter-1) 0 0; font-size: var(--torzs-meret); line-height: var(--torzs-sor); font-weight: 700; }
 .kapcs-racs .kapcs-lepesek p { margin: 0; color: var(--tinta-halk); }
-@media (min-width: 900px) {
-  /* the message and the partners on the left, who and how on the right (a phone reads them in the page's order: message, who, how, partners) */
-  .kapcs-racs { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); grid-template-areas: "uzenet rolam" "partner rolam"; column-gap: var(--ter-18); row-gap: var(--ter-12); align-items: start; }
-  .kapcs-uzenet { grid-area: uzenet; }
-  .kapcs-rolam { grid-area: rolam; }
-  .kapcs-partner { grid-area: partner; }
+/* Four blocks in the page's order (message, who, how, partners): one column on a phone, two from 600 px, four side by side from 1000 px, like the columns of a parts list. */
+@media (min-width: 600px) {
+  .kapcs-racs { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ter-8); row-gap: var(--ter-8); align-items: start; }
+  .kapcs-partnerek { max-width: none; }
+}
+@media (min-width: 1000px) {
+  .kapcs-racs { grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 4fr)); }
+}
+
+/* ---------- the contact sheet fits the screen (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra, telón persze nem kell") ----------
+   On a screen whose shorter side is at least 600 px the whole sheet, header to title block, shows without a scrollbar (e2e/reszponziv.spec.ts); a phone scrolls.
+   The section stands in the middle of the sheet's height, as the home page's text does. Nothing is clipped: a sheet too tall for its screen scrolls. */
+@media (min-width: 600px) and (min-height: 600px) {
+  .resz-kapcsolat > main { display: flex; flex-direction: column; justify-content: center; padding-bottom: var(--ter-6); }
+  .kapcs { padding: var(--ter-4) 0; }
+  .kapcs .vissza { margin-bottom: var(--ter-3); }
+  .kapcs h1 { max-width: none; margin-bottom: 0; }
+  .kapcs-racs { margin-top: var(--ter-6); padding-top: var(--ter-6); }
+  .kapcs-racs .kapcs-email { margin: var(--ter-5) 0 var(--ter-3); }
+  .kapcs-partnerek { gap: var(--ter-2); }
+  .kapcs-partnerek li { padding-bottom: var(--ter-2); }
+}
+/* below 1100 px the title block is one band, as on the home page (the cells wrap onto a second line only where the screen is too narrow) */
+@media (min-width: 600px) and (max-width: 1099.98px) and (min-height: 600px) {
+  .resz-kapcsolat .ml { flex-direction: row; flex-wrap: wrap; }
+  .resz-kapcsolat .ml-elso { flex: none; min-width: 180px; padding: 0 var(--ter-6) 0 var(--szel); border-bottom: 0; border-right: var(--vonal-vekony) solid var(--oldal); }
+  .resz-kapcsolat .ml-tabla { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 1 1 0; min-width: 0; }
+  .resz-kapcsolat .ml-cella, .resz-kapcsolat .ml-cella:nth-child(even), .resz-kapcsolat .ml-tabla > .ml-cella:last-child { padding: var(--ter-2) var(--ter-5); border: 0; border-left: var(--vonal-vekony) solid var(--oldal); }
+  .resz-kapcsolat .ml-nev, .resz-kapcsolat .ml-jelmondat p { white-space: nowrap; }
+}
+/* the tight density (600-879 px of height): the home page's tight header, the body one step smaller */
+@media (min-width: 600px) and (min-height: 600px) and (max-height: 879.98px) {
+  .resz-kapcsolat .mf { height: 56px; }
+  .resz-kapcsolat > main { padding-bottom: var(--ter-3); }
+  .kapcs { padding: var(--ter-3) 0; }
+  .kapcs .vissza { margin-bottom: var(--ter-2); }
+  .kapcs-racs { margin-top: var(--ter-4); padding-top: var(--ter-5); }
+  .kapcs-racs .rh-lead { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+  .kapcs-racs .kapcs-egyedul, .kapcs-racs .kapcs-lepesek p { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
+  .kapcs-partnerek li { gap: 0; }
+  .kapcs-partnerek li > :first-child { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+  .kapcs-lepesek li { padding: var(--ter-2) 0; }
+}
+/* from 1100 px the header starts below the sheet's frame line, as the home page's (asztal.css), and the h1 steps between its two sizes with the screen's height */
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 699.98px) {
+  .resz-kapcsolat .mf { height: 56px; padding-top: 12px; }
+  .resz-kapcsolat .mf-kapcsolat .cimke { min-height: 36px; }
+}
+@media (min-width: 1100px) and (min-height: 700px) and (max-height: 879.98px) {
+  .resz-kapcsolat .mf { height: 64px; padding-top: 12px; }
+}
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
+  .resz-kapcsolat { --cim-1-meret: clamp(30px, (100vh - 480px) / 4.2, 48px); --cim-1-meret: clamp(30px, (100svh - 480px) / 4.2, 48px); --cim-1-sor: calc(var(--cim-1-meret) * 1.04); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

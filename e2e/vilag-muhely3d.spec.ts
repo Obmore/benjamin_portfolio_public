@@ -52,6 +52,33 @@ test('at 1440 the scene replaces the drawing: canvas and two balloons shown, the
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
 })
 
+// The owner saw the instrument's balloon "2" under the header's Kapcsolat tag (2026-12-16): on a wide, low window the instrument stands high in the frame and its
+// balloon ran over the scene's top edge. Every balloon now stays inside the scene's box, so it is below the header and clear of the tag on every such window.
+test('the balloons stay inside the scene: below the header and clear of the Kapcsolat tag on wide, low windows', async ({ page }) => {
+  await engedve(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1700, height: 700 })
+  await page.goto('/')
+  await megjelent(page)
+  for (const [width, height] of [[1700, 700], [1536, 730], [1366, 657], [1280, 631], [1920, 955], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(400)
+    const m = await page.evaluate(() => {
+      const r = (e: Element | null) => e!.getBoundingClientRect()
+      const doboz = r(document.querySelector('.jelenet3d'))
+      const fej = r(document.querySelector('.mf'))
+      const cimke = r(document.querySelector('.mf-kapcsolat'))
+      return [...document.querySelectorAll('.jelenet3d-ballonok .r-ballon-kor')].map((k) => {
+        const b = k.getBoundingClientRect()
+        const fed = b.left < cimke.right && cimke.left < b.right && b.top < cimke.bottom && cimke.top < b.bottom
+        return { bent: b.top >= doboz.top - 0.5 && b.bottom <= doboz.bottom + 0.5 && b.left >= doboz.left - 0.5 && b.right <= doboz.right + 0.5, fejAlatt: b.top >= fej.bottom, fed }
+      })
+    })
+    expect(m, `${width}×${height}`).toHaveLength(2)
+    for (const b of m) expect(b, `${width}×${height}`).toEqual({ bent: true, fejAlatt: true, fed: false })
+  }
+})
+
 test('a row of the parts list lights its part, and leaving it puts the light out; the same with the keyboard', async ({ page }) => {
   await engedve(page)
   await page.setViewportSize({ width: 1440, height: 900 })

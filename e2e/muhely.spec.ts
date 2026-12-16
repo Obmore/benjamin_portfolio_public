@@ -76,13 +76,23 @@ test.describe('the doors and the part pages', () => {
     await expect(page).toHaveURL(/\/kapcsolat\/#rolam$/)
     const rolam = page.locator('#rolam')
     await expect(rolam).toBeInViewport()
-    await expect(rolam.locator('h2').first()).toHaveText(RESZEK.kapcsolat.rolamCim)
-    await expect(rolam.locator('.kapcs-lepesek h3')).toHaveText(RESZEK.kapcsolat.lepesek.map((l) => l.cim))
+    await expect(rolam.locator('h2')).toHaveText(RESZEK.kapcsolat.rolamCim)
+    await expect(page.locator('.kapcs-hogyan h2')).toHaveText(RESZEK.kapcsolat.lepesekCim)
+    await expect(page.locator('.kapcs-hogyan .kapcs-lepesek h3')).toHaveText(RESZEK.kapcsolat.lepesek.map((l) => l.cim))
+    // the partners: each name with its line, a link where the owner gave one
+    const partnerek = page.locator('.kapcs-partnerek li')
+    await expect(partnerek).toHaveCount(RESZEK.kapcsolat.partnerek.length)
+    for (const [i, p] of RESZEK.kapcsolat.partnerek.entries()) {
+      await expect(partnerek.nth(i).locator('small')).toHaveText(p.sor)
+      if ('href' in p) await expect(partnerek.nth(i).locator('a')).toHaveAttribute('href', p.href)
+      else await expect(partnerek.nth(i).locator('a')).toHaveCount(0)
+    }
     // a phone reads the page in its order: the message, who, how, then the partners
     await page.setViewportSize({ width: 390, height: 844 })
     const y = (s: string) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top)
     expect(await y('.kapcs-uzenet')).toBeLessThan(await y('.kapcs-rolam'))
-    expect(await y('.kapcs-rolam')).toBeLessThan(await y('.kapcs-partner'))
+    expect(await y('.kapcs-rolam')).toBeLessThan(await y('.kapcs-hogyan'))
+    expect(await y('.kapcs-hogyan')).toBeLessThan(await y('.kapcs-partner'))
   })
 
   test('every offer button on the part pages is a mail link with a subject', async ({ page }) => {

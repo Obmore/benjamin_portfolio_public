@@ -50,7 +50,13 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     emailCim: 'Email',
     linkedin: 'LinkedIn',
     partnerekCim: 'I have worked with',
-    partnerek: ['Voltrack', 'Rollin Technologies', 'DomInterior', 'Lélek & Nyelv'],
+    // The lines are drafts (2026-12-16), not yet approved; the names and links are the Hungarian page's.
+    partnerek: [
+      { nev: 'Voltrack', sor: 'VPN network operation, AI development' },
+      { nev: 'Rollin Technologies', sor: 'software for hotel scooter and bike rental (team work)' },
+      { nev: 'DomInterior', sor: 'portfolio site development', href: 'https://dominterior.hu/' },
+      { nev: 'Lélek & Nyelv', sor: 'introductory site, design and operation', href: 'https://lelekesnyelv.hu/' },
+    ],
     // Drafts of the facelift (2026-12-16), not yet approved; step 2 is the approved sentence that stood under the first-message question.
     rolamCim: 'Who you are talking to',
     rolam: 'I am Benjámin Ott, an electrical engineer. I like it when scattered work done by hand becomes a system people can use, and then they really use it.',

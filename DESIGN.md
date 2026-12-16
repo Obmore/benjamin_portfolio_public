@@ -86,7 +86,8 @@ The page is a technical drawing. The approved spec and its pictures live outside
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
   from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the gold and cyan
-  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list), the dimension line "A jeltől a
+  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
+  the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
   böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
   instrument's screen a vector graticule and trace. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
@@ -105,6 +106,12 @@ The page is a technical drawing. The approved spec and its pictures live outside
   price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
   a detail mark: the balloon "A" and the section's name as a `cim-2` heading ("Csomagok és árak").
+- **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
+  shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
+  Four blocks in the page's order, side by side from 1000 px like the columns of a parts list (two from 600 px, one on a
+  phone): the first message with the mail address, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons),
+  "Akikkel dolgoztam" (each name over one soft line on the work, a `.hiv` link where the owner gave one). Under 880 px of
+  height it takes the home page's tight header and one step smaller body text; the section stands in the middle of the height.
 - **Footer = title block**: the first cell is never empty (the motion control where something moves, else "Kelt" with
   the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 4. Captions in sans
   600, soft ink; from 1100 px the motto's cell takes the row's spare room (no empty bordered gap).

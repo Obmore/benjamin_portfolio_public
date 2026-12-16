@@ -509,11 +509,13 @@ export function Kapcsolat() {
               </a>
             </p>
           </div>
-          {/* Who the visitor talks to and how the work goes: the home page's name links here. Beside the message on a wide screen, under it on a phone (before the partners). */}
+          {/* Who the visitor talks to (the home page's name links here) and how the work goes: two blocks beside the message on a wide screen, under it on a phone (before the partners). */}
           <div className="kapcs-rolam" id="rolam">
             <h2>{R.rolamCim}</h2>
             <p className="rh-lead">{R.rolam}</p>
             <p className="kapcs-egyedul">{EVEK.zaro}</p>
+          </div>
+          <div className="kapcs-hogyan">
             <h2>{R.lepesekCim}</h2>
             <ol className="kapcs-lepesek" role="list">
               {R.lepesek.map((l, i) => (
@@ -536,7 +538,16 @@ export function Kapcsolat() {
             <h2>{R.partnerekCim}</h2>
             <ul className="kapcs-partnerek" role="list">
               {R.partnerek.map((p) => (
-                <li key={p}>{p}</li>
+                <li key={p.nev}>
+                  {'href' in p ? (
+                    <a className="hiv" href={p.href} rel="noopener" hrefLang="hu">
+                      {p.nev}
+                    </a>
+                  ) : (
+                    <span>{p.nev}</span>
+                  )}
+                  <small>{p.sor}</small>
+                </li>
               ))}
             </ul>
           </div>
