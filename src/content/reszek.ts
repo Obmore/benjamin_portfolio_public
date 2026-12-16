@@ -62,8 +62,8 @@ export const RESZEK = {
     partnerekCim: 'Akikkel dolgoztam',
     /**
      * Each partner with one line on the work, and a link where the owner gave one (2026-12-16: "Dominterior portfóliót fejlesztettem, mehetnek linkek is", the address
-     * https://dominterior.hu/ and Voltrack's line "VPN hálózat üzemeltetés, AI fejlesztés", spelled here with the hyphens of Hungarian compounds). The Rollin and Lélek & Nyelv
-     * lines are the facelift's drafts (2026-12-16); Lélek & Nyelv agreed to its name and live link on 2026-11-06 (src/content/szegmensek/bemutatkozo.ts). Rollin's address is the one the
+     * https://dominterior.hu/ and Voltrack's line "VPN hálózat üzemeltetés, AI fejlesztés", spelled here with the hyphens of Hungarian compounds). The Rollin, DomInterior and Lélek & Nyelv
+     * lines are the facelift's, approved by the owner on 2026-12-16 (text card: "Mind mehet így"); Lélek & Nyelv agreed to its name and live link on 2026-11-06 (src/content/szegmensek/bemutatkozo.ts). Rollin's address is the one the
      * works section already links (src/content/munkak.ts). `nyelv`: the linked site's language, where it is Hungarian (hreflang).
      */
     partnerek: [
@@ -74,7 +74,7 @@ export const RESZEK = {
     ],
     /**
      * Who the visitor talks to, and how the work goes (the facelift of 2026-12-16: the "bemutatkozás" and "hogyan dolgozom" of the owner's content list). The home page's name links here (#benjamin, `rolamHorgony`).
-     * Drafts from the owner's own words in the survey (2026-12-16: "a rendetlen dolgot használható rendszerré rakom"; his process "megértés, rendbe rakás, egyszerűsödés"), not yet approved.
+     * Written from the owner's own words in the survey (2026-12-16: "a rendetlen dolgot használható rendszerré rakom"; his process "megértés, rendbe rakás, egyszerűsödés"); approved by him on 2026-12-16 (text card: "Mind mehet így").
      * After the sentence stands the approved line on working alone (src/content/munkaim.ts, EVEK.zaro), and step 2 is the approved sentence that stood under the first-message question.
      */
     /** The anchor of "Kivel beszél" (the home page's name links to it): the owner's name, the same in both languages (check:nyelv holds the pages' ids equal; the review of 2026-12-16 found the Hungarian #rolam in an English address). */
