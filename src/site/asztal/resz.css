@@ -167,6 +167,10 @@
 @media (min-width: 1000px) {
   .kapcs-racs { grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 4fr)); }
 }
+/* four narrow columns (1000-1279 px): closer together, so the lines wrap less */
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  .kapcs-racs { column-gap: var(--ter-6); }
+}
 
 /* ---------- the contact sheet fits the screen (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra, telón persze nem kell") ----------
    On a screen whose shorter side is at least 600 px the whole sheet, header to title block, shows without a scrollbar (e2e/reszponziv.spec.ts); a phone scrolls.
@@ -189,18 +193,27 @@
   .resz-kapcsolat .ml-cella, .resz-kapcsolat .ml-cella:nth-child(even), .resz-kapcsolat .ml-tabla > .ml-cella:last-child { padding: var(--ter-2) var(--ter-5); border: 0; border-left: var(--vonal-vekony) solid var(--oldal); }
   .resz-kapcsolat .ml-nev, .resz-kapcsolat .ml-jelmondat p { white-space: nowrap; }
 }
-/* the tight density (600-879 px of height): the home page's tight header, the body one step smaller */
-@media (min-width: 600px) and (min-height: 600px) and (max-height: 879.98px) {
+/* the tight density (600-879 px of height, and a tablet held upright under 1000 px of height): the home page's tight header, smaller gaps, the body one step smaller.
+   The fit has to hold with some room to spare: the CI runner set the same text a line taller than the cloud session did (2026-12-16, 7 and 13 px over at 768 x 954 and 1100 x 600). */
+@media (min-width: 600px) and (min-height: 600px) and (max-height: 879.98px), (min-width: 600px) and (max-width: 999.98px) and (min-height: 600px) and (max-height: 999.98px) {
   .resz-kapcsolat .mf { height: 56px; }
   .resz-kapcsolat > main { padding-bottom: var(--ter-3); }
   .kapcs { padding: var(--ter-3) 0; }
   .kapcs .vissza { margin-bottom: var(--ter-2); }
-  .kapcs-racs { margin-top: var(--ter-4); padding-top: var(--ter-5); }
+  .kapcs-racs { margin-top: var(--ter-3); padding-top: var(--ter-4); row-gap: var(--ter-6); }
+  .kapcs h2 { margin-bottom: var(--ter-2); }
   .kapcs-racs .rh-lead { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
   .kapcs-racs .kapcs-egyedul, .kapcs-racs .kapcs-lepesek p { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
   .kapcs-partnerek li { gap: 0; }
   .kapcs-partnerek li > :first-child { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
   .kapcs-lepesek li { padding: var(--ter-2) 0; }
+}
+/* a low, wide window (600-679 px of height, four columns): the lists close up, so a line that wraps once more still fits (1100 x 600 kept only 26 px to spare) */
+@media (min-width: 1000px) and (min-height: 600px) and (max-height: 679.98px) {
+  .kapcs-partnerek { gap: var(--ter-1); }
+  .kapcs-partnerek li { padding-bottom: var(--ter-1); }
+  .kapcs-lepesek li { padding: var(--ter-1) 0; }
+  .kapcs-racs { padding-top: var(--ter-3); }
 }
 /* from 1100 px the header starts below the sheet's frame line, as the home page's (asztal.css), and the h1 steps between its two sizes with the screen's height */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 699.98px) {

@@ -112,6 +112,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   phone): the first message with the mail address, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons),
   "Akikkel dolgoztam" (each name over one soft line on the work, a `.hiv` link where the owner gave one). Under 880 px of
   height it takes the home page's tight header and one step smaller body text; the section stands in the middle of the height.
+  Keep room to spare (about 50 px at the tightest size): the CI runner wraps the same text a line taller than a cloud session.
 - **Footer = title block**: the first cell is never empty (the motion control where something moves, else "Kelt" with
   the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 4. Captions in sans
   600, soft ink; from 1100 px the motto's cell takes the row's spare room (no empty bordered gap).
