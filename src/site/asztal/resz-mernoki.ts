@@ -3,6 +3,7 @@
 // Each part page has its own copy of these lines for the same reason: an imported helper would be a chunk shared by the pages.
 import meresUrl from '../meres-futtat.ts?worker&url&mernoki'
 import eletUrl from '../elet-futtat.ts?worker&url&mernoki'
+import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&mernoki'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -25,4 +26,14 @@ try {
   document.head.append(e)
 } catch {
   /* no life: the picture is the same without it */
+}
+
+// The small one-shot motions of the sheets (src/site/mozdulat-futtat.ts, DESIGN.md section 3c): the price drum, the pen lines, the frame's zone marks. A standalone script of its own.
+try {
+  const m = document.createElement('script')
+  m.type = 'module'
+  m.src = mozdulatUrl
+  document.head.append(m)
+} catch {
+  /* no motions: the page is the same without them */
 }

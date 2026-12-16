@@ -1,0 +1,42 @@
+/* The home page's one-shot motions (see mozdulat.css for the rules all ten keep and for what is shared). Imported by asztal.css. */
+
+/* ---------- 03: the sheet is put together (home): after the particles have arrived (700 ms) the dimension line stretches from its caption both ways and its ends appear (the sheet number's digit
+   rolls: the drum above) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .r-meret-bal, .r-meret-jobb { transform-box: fill-box; animation: mz-nyujt var(--ido-rajzol) var(--lagy) var(--ido-kamera) both; }
+  .r-meret-bal { transform-origin: 100% 50%; }
+  .r-meret-jobb { transform-origin: 0 50%; }
+  .r-meret-vege { animation: mz-be var(--ido-alap) var(--lagy) calc(var(--ido-kamera) + var(--ido-rajzol)) both; }
+  @keyframes mz-nyujt { from { transform: scaleX(0); } }
+}
+/* the pause key (the page's `data-szunet="be"`): the drawing is whole, nothing of this file moves or starts */
+.muhely[data-szunet="be"] :is(.r-meret-bal, .r-meret-jobb, .r-meret-vege) { animation: none; }
+
+/* ---------- 04: a parts row answers the pointer and the keyboard (home): its hairline is drawn from the left and its balloon fills with the part's colour. It adds to the leader line, it
+   does not replace it. The states are outside the media query (under reduced motion they show at once); the transitions inside. ---------- */
+.ajto a { position: relative; }
+.ajto a::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--vonal-vekony)); height: var(--vonal-vekony); background: var(--resz); pointer-events: none; transform: scaleX(0); transform-origin: left; }
+.ajto a:focus-visible::after { transform: scaleX(1); }
+.ajto a:focus-visible .ballon { background: var(--resz); border-color: var(--resz); color: var(--resz-tinta); }
+@media (hover: hover) {
+  .ajto a:hover::after { transform: scaleX(1); }
+  .ajto a:hover .ballon { background: var(--resz); border-color: var(--resz); color: var(--resz-tinta); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ajto a:focus-visible::after { transition: transform var(--ido-gyors) var(--lagy); }
+  .ajto a:focus-visible .ballon { transition: background-color var(--ido-gyors) var(--lagy), color var(--ido-gyors) var(--lagy), border-color var(--ido-gyors) var(--lagy); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ajto a:hover::after { transition: transform var(--ido-gyors) var(--lagy); }
+  .ajto a:hover .ballon { transition: background-color var(--ido-gyors) var(--lagy), color var(--ido-gyors) var(--lagy), border-color var(--ido-gyors) var(--lagy); }
+}
+.muhely[data-szunet="be"] .ajto a::after, .muhely[data-szunet="be"] .ajto a .ballon { transition: none; }
+
+/* ---------- 09: the motion control's switch tilts (the lever turns about its left contact in 200 ms; the label's code fades in): on the release only. The press itself is at once: it is the stop,
+   and nothing may be left running after it (the page's pause test). ---------- */
+.kapcsolo-karo { stroke: var(--jel); stroke-width: var(--vonal-vastag); transform-origin: 14px 12px; }
+.szunet[aria-pressed="true"] .kapcsolo-karo { stroke: var(--tinta); stroke-width: var(--vonal-kozep); transform: rotate(-32deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .szunet[aria-pressed="false"] .kapcsolo-karo { transition: transform var(--ido-alap) var(--lagy), stroke var(--ido-gyors) var(--lagy), stroke-width var(--ido-gyors) var(--lagy); }
+  .szunet[data-valt][aria-pressed="false"] code { animation: mz-be var(--ido-alap) var(--lagy) both; }
+}

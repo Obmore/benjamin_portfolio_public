@@ -5,7 +5,7 @@
 //    sparks runs along the drawing's cable, a hairline ring opens where it reaches an object, a few dust specks rise. The colours are the page's own (the cable's stroke, the label pen).
 // 2. A part page: the baked still of the part's object (`img.rh-allo`) forms out of particles. They come in along a signal line from the left and settle into the picture's own pixels in
 //    about 1.7 s, then the picture itself takes over. The page's own text is there from the first paint; only the still waits (resz.css hides it for 2.4 s at most, so a script that
-//    never runs costs nothing but the effect).
+//    never runs costs nothing but the effect). When the still is whole it marks its box `data-mz="fut"`: the cue for the overlay's drawing-in (mozdulat-resz.css, 06).
 //
 // Both stand still where something must not move: reduced motion, the pause key (the title block's switch: the home page has it; a part page has none, its formation ends in
 // under 2.5 s), save-data, a hidden tab. Nothing is stored.
@@ -209,7 +209,12 @@ function telefonRetegIndit(keret: HTMLElement) {
 // ---------- 2. the part page's still forms out of particles ----------
 async function osszeallIndit(img: HTMLImageElement) {
   // not allowed (reduced motion, the pause key, save-data) or too late (a slow line: the still shows at 2.4 s whatever happens): the still shows at once, as it always did
-  const mutat = () => void (img.style.opacity = '1')
+  // once the still is whole the page draws its overlay, the centre line and the balloons (src/site/asztal/mozdulat-resz.css, 06)
+  const kesz = () => img.closest('.rh-rajz')?.setAttribute('data-mz', 'fut')
+  const mutat = () => {
+    img.style.opacity = '1'
+    kesz()
+  }
   if (!engedett() || performance.now() > KESES) return mutat()
   try {
     await img.decode()
@@ -289,6 +294,7 @@ async function osszeallIndit(img: HTMLImageElement) {
     img.style.opacity = '1'
     img.style.animation = ''
     vaszon.remove()
+    kesz()
   }
   const koltseg: number[] = []
   function kocka(most: number) {

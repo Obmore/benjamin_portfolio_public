@@ -5,6 +5,8 @@
    tags, the links' underline and the header's active underline; gold stays only on the Kapcsolat tag and the focus ring. Body text is ink or soft ink. */
 
 @import "./muhely.css";
+@import "./mozdulat.css";
+@import "./mozdulat-resz.css";
 
 .resz { --resz: var(--jel); }
 .resz-mernoki { --resz: var(--cian); }

@@ -1,0 +1,45 @@
+/* The part and contact pages' one-shot motions (see mozdulat.css for the rules all ten keep and for what is shared). Imported by resz.css. */
+
+/* ---------- 02: the pen lines of the rows below the fold (the script marks a row `var`, waiting, and then `fut`, drawing) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .aj[data-mz], .munka[data-mz] { position: relative; }
+  .aj[data-mz]::after, .munka[data-mz]::after { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--vonal-kozep)); height: var(--vonal-kozep); background: var(--papir); pointer-events: none; transform-origin: right; }
+  .aj[data-mz="fut"]::after, .munka[data-mz="fut"]::after { animation: mz-felvon var(--ido-vonal) var(--lagy) both; }
+  /* the section's balloon: its ring is drawn (pathLength="1" on the circle, so one dash is the whole ring) */
+  .reszlet-cim[data-mz] circle { stroke-dasharray: 1; }
+  .reszlet-cim[data-mz="var"] circle { stroke-dashoffset: 1; }
+  .reszlet-cim[data-mz="fut"] circle { animation: mz-kor var(--ido-vonal) var(--lagy) both; }
+  /* the cover wipes away to the right: the line is drawn from left to right */
+  @keyframes mz-felvon { to { transform: scaleX(0); } }
+  @keyframes mz-kor { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes mz-kihuz { from { transform: scale(0); } }
+}
+
+/* ---------- 06: the still is finished (a part page): once the still is whole (src/site/elet-futtat.ts marks .rh-rajz `fut` when its particles have formed, about 1.9 s; the picture shows at once where
+   there is no formation) the centre line and the two balloons are drawn, 80 ms a step, 400 ms in all. The overlay is part of the page (ReszHos draws it from src/site/asztal/allo-adat.ts, made by
+   scripts/allokep.mjs with the still), so it is complete without the motion; until the mark comes it waits, and a script that never runs shows it whole at 3.6 s (after the longest formation). ---------- */
+.rh-rajz { position: relative; }
+.rh-fedes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rh-fedes :is(line, circle) { vector-effect: non-scaling-stroke; }
+.rh-fedes .r-kozep line { stroke: var(--tinta-halk); stroke-width: var(--vonal-vekony); }
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .rh-rajz:not([data-mz]) .rh-fedes { animation: mz-be var(--ido-alap) var(--lagy) 3.6s both; }
+  /* the steps: 0 the centre line (it grows from its own start, the page sets that point), then each balloon's ring and its leader line */
+  .rh-rajz[data-mz="fut"] .r-kozep line { animation: mz-kihuz calc(2 * var(--ido-lepes)) var(--lagy) both; }
+  .rh-rajz[data-mz="fut"] .r-ballon:nth-of-type(2) { --mz-n: 1; }
+  .rh-rajz[data-mz="fut"] .r-ballon:nth-of-type(3) { --mz-n: 3; }
+  .rh-rajz[data-mz="fut"] .r-ballon-kor, .rh-rajz[data-mz="fut"] .r-ballon-szam { animation: mz-be calc(2 * var(--ido-lepes)) var(--lagy) calc(var(--mz-n) * 2 * var(--ido-lepes)) both; }
+  .rh-rajz[data-mz="fut"] .r-mutato-vonal { stroke-dasharray: 1; animation: mz-kor calc(2 * var(--ido-lepes)) var(--lagy) calc((var(--mz-n) + 1) * 2 * var(--ido-lepes)) both; }
+  .rh-rajz[data-mz="fut"] .r-mutato-pont { animation: mz-be calc(2 * var(--ido-lepes)) var(--lagy) calc((var(--mz-n) + 1) * 2 * var(--ido-lepes)) both; }
+}
+
+/* ---------- 07: the three steps come together (Kapcsolat, where the sheet fits the screen): the ring of step 1, its line, the ring of 2, its line, the ring of 3, its line; 120 ms each, the text
+   is there all the time ---------- */
+@media (prefers-reduced-motion: no-preference) and (min-width: 600px) and (min-height: 600px) {
+  .kapcs-lepesek li { position: relative; }
+  .kapcs-lepesek li:nth-child(1) { --mz-n: 0; }
+  .kapcs-lepesek li:nth-child(2) { --mz-n: 2; }
+  .kapcs-lepesek li:nth-child(3) { --mz-n: 4; }
+  .kapcs-lepesek .reszlet-ballon circle { stroke-dasharray: 1; animation: mz-kor var(--ido-gyors) var(--lagy) calc(var(--ido-alap) + var(--mz-n) * var(--ido-gyors)) both; }
+  .kapcs-lepesek li::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--vonal-vekony)); height: var(--vonal-vekony); background: var(--papir); pointer-events: none; transform-origin: right; animation: mz-felvon var(--ido-gyors) var(--lagy) calc(var(--ido-alap) + (var(--mz-n) + 1) * var(--ido-gyors)) both; }
+}

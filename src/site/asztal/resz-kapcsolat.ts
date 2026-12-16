@@ -2,6 +2,7 @@
 // (src/site/meres-futtat.ts) as a standalone module: `?worker&url&kapcsolat` bundles it on its own for this entry, so no chunk is shared with another page (scripts/lib/modul-szkriptek.mjs).
 // Each part page has its own copy of these lines for the same reason: an imported helper would be a chunk shared by the pages.
 import meresUrl from '../meres-futtat.ts?worker&url&kapcsolat'
+import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&kapcsolat'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -15,3 +16,12 @@ try {
   /* no analytics: the page works the same */
 }
 
+// The small one-shot motions of the sheets (src/site/mozdulat-futtat.ts, DESIGN.md section 3c): the price drum, the pen lines, the frame's zone marks. A standalone script of its own.
+try {
+  const m = document.createElement('script')
+  m.type = 'module'
+  m.src = mozdulatUrl
+  document.head.append(m)
+} catch {
+  /* no motions: the page is the same without them */
+}

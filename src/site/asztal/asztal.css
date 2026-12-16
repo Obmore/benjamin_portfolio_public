@@ -11,6 +11,8 @@
      flowing layout below. Nothing is clipped: there is no overflow: hidden on the sheet (WCAG 1.4.4, 1.4.10). */
 
 @import "./muhely.css";
+@import "./mozdulat.css";
+@import "./mozdulat-fooldal.css";
 
 /* ---------- the sentence ---------- */
 .hos-elo { font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
@@ -157,8 +159,8 @@
 
 /* ---------- the leader line (Vezetovonal, vezeto.ts): a row's tag to its balloon, on hover or keyboard focus, from 1100 px. One aria-hidden layer over the stage,
    no pointer events, nothing focusable; the part's colour, the thin line, a 2.6 px start dot. Its motion (the Jelvonal) is drawn by the script, only where motion is allowed. ---------- */
-.ajto-weboldal { --resz: var(--jel); }
-.ajto-mernoki { --resz: var(--cian); }
+.ajto-weboldal { --resz: var(--jel); --resz-tinta: var(--jel-tinta); }
+.ajto-mernoki { --resz: var(--cian); --resz-tinta: var(--cian-tinta); }
 .szinpad { position: relative; }
 .vezeto { display: none; }
 @media (min-width: 1100px) {

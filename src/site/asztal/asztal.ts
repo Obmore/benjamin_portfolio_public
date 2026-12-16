@@ -5,6 +5,7 @@
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import eletUrl from '../elet-futtat.ts?worker&url&asztal'
+import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
 import { ballonPont, vezetoReteg } from './vezeto'
@@ -25,7 +26,11 @@ function gombLathato() {
 }
 
 if (lap && gomb) {
-  gomb.addEventListener('click', () => szunetAllit(lap.dataset.szunet !== 'be'))
+  gomb.addEventListener('click', () => {
+    // the mark lets the label's code fade in after a press, not at the page's first paint (mozdulat-fooldal.css, 09)
+    gomb.dataset.valt = ''
+    szunetAllit(lap.dataset.szunet !== 'be')
+  })
   mozoghat.addEventListener('change', gombLathato)
   gombLathato()
 }
@@ -51,6 +56,16 @@ try {
   document.head.append(e)
 } catch {
   /* no life: the picture is the same without it */
+}
+
+// The small one-shot motions of the sheets (src/site/mozdulat-futtat.ts, DESIGN.md section 3c): the price drum, the pen lines, the frame's zone marks. A standalone script of its own.
+try {
+  const m = document.createElement('script')
+  m.type = 'module'
+  m.src = mozdulatUrl
+  document.head.append(m)
+} catch {
+  /* no motions: the page is the same without them */
 }
 
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
