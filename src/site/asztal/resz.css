@@ -44,6 +44,8 @@
 .aj p, .aj ul, .aj dl { margin: 0; }
 .aj-bal { padding: var(--ter-5) 0; }
 .aj-jobb { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-3); align-content: start; padding: 0 0 var(--ter-5); font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+/* the right column reads in lines of about 68 characters (they ran to 140 on a wide screen); the row's rule still spans the sheet */
+.aj-jobb > * { max-width: 68ch; }
 .aj-kinek { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
 .aj-kinek code { margin-right: var(--ter-2); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); letter-spacing: .04em; color: var(--rajz-cimke); }
 .aj h3 { font-stretch: 110%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); letter-spacing: -.01em; margin: var(--ter-2) 0 var(--ter-1); }
@@ -51,7 +53,10 @@
 /* the price between two hairlines, in the mono face (mono-ar); its VAT note under it in sans (information, not furniture) */
 .aj .aj-ar { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ter-1) var(--ter-3); margin-top: var(--ter-5); padding: var(--ter-3) 0; border-top: var(--vonal-vekony) solid var(--oldal); border-bottom: var(--vonal-vekony) solid var(--oldal); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); line-height: var(--mono-meret-sor); color: var(--tinta); }
 .aj-ar b { font-weight: 500; font-size: var(--mono-ar-meret); line-height: var(--mono-ar-sor); letter-spacing: -.02em; }
-.aj-utotag { font-size: var(--mono-kod-meret); color: var(--tinta-halk); }
+/* one price format on every offer (the facelift of 2026-12-16): the amount large, the words around it small ("havi" before it, "egyszeri díj" or "/ 1 gép" after it), so no price
+   breaks into two large lines; where there is no amount, "Egyedi ajánlat" stands in the same place in the sans face */
+.aj-utotag, .aj-elotag { font-size: var(--mono-kod-meret); color: var(--tinta-halk); }
+.aj-ar-egyedi b { font-family: var(--font-sans); font-stretch: 104%; font-weight: 700; font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); letter-spacing: 0; }
 .aj .aj-afa, .aj-afa { font-family: var(--font-sans); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 .aj-bal > .aj-afa { margin-top: var(--ter-2); }
 .aj .aj-gombok { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ter-4); margin-top: var(--ter-5); }
@@ -90,6 +95,8 @@
 .aj-lista li::before { content: "–"; position: absolute; left: 0; color: var(--tinta-halk); }
 .aj-al { padding-top: var(--ter-4); border-top: var(--vonal-vekony) solid var(--oldal); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-2); }
 .aj .aj-al .aj-ar { margin-top: 0; }
+/* a priced row inside an offer (Üzemeltetés módosításokkal, the order form in your own sheet): the same format one size down, under its name */
+.aj-al .aj-ar b { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
 .aj-utana { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-2); padding-top: var(--ter-4); border-top: var(--vonal-vekony) solid var(--oldal); }
 .aj-utana-ar { display: block; color: var(--tinta-halk); font-family: var(--font-mono); font-size: var(--mono-meret-meret); line-height: var(--mono-meret-sor); }
 .aj-mondat { color: var(--tinta-halk); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }

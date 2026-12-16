@@ -105,7 +105,11 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
   price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
-  a detail mark: the balloon "A" and the section's name as a `cim-2` heading ("Csomagok és árak").
+  a detail mark: a balloon letter and the section's name as a `cim-2` heading ("B · Csomagok és árak").
+  One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
+  "/ 20 termék") and a lead word small before it ("havi"); "Egyedi ajánlat" is a word, so sans `cim-3`, not mono.
+  The right column's lines stay under about 68 characters. A part page shows its works first ("A · Munkák", right under
+  the opening), then the offers ("B · Csomagok és árak"): the proof before the price.
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never

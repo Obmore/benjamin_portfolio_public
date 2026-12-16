@@ -149,7 +149,7 @@ for (const [id, page] of Object.entries(PAGES)) {
   }
   // The offers without an amount say "Egyedi ajánlat" in their price line, nowhere else.
   const custom = count(body, /Egyedi ajánlat/g)
-  const customLines = count(body, /<p class="aj-ar">Egyedi ajánlat<\/p>/g)
+  const customLines = count(body, /<p class="aj-ar(?: aj-ar-egyedi)?">(?:<b>)?Egyedi ajánlat(?:<\/b>)?<\/p>/g)
   if (custom !== page.custom || customLines !== page.custom) errors.push(`${label}: "Egyedi ajánlat" must stand exactly in ${page.custom} amount-less price line(s), found ${custom} (${customLines} in a price line)`)
 
   mustNotInclude(label, html, 'alanyi adómentes')
