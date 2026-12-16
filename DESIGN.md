@@ -3,7 +3,7 @@
 How the site should look and move, and how a coding agent proves that it does. Read it before any visible change.
 `README.md` lists the code rules that `npm run check` enforces; this file covers what no check can see.
 
-**Status.** The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand) and the UI direction
+**Status.** On 2026-12-16 the owner chose the **light palette "Cianotípia"** (blueprint ink on cool paper) in place of the night palette; section 3 has it. The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand) and the UI direction
 **"B · Rajzlap"** the same day (the page is a technical drawing sheet; section 3a). On 2026-12-15 he approved the
 Rajzlap design-system plan; its first part (PR A) is in the code: one palette (section 3), one type, line, spacing and
 time scale enforced by `npm run check:skala` (section 3b), the leader line with the Jelvonal motion (section 3c), a home
@@ -14,7 +14,7 @@ and the part pages' baked stills (the plan's PR B) are in it too (section 4).
 
 ## 1. The idea in one sentence
 
-A night workbench in the 3D world with objects a stranger recognises at once: a **laptop** (Weboldal, for small
+A workbench in the 3D world with objects a stranger recognises at once: a **laptop** (Weboldal, for small
 businesses) and a **machine** with a QR data plate (Mérnöki megoldások, for technical companies; since 2026-12-16 it replaced the
 handheld oscilloscope and the test board, which "looked cheap", and its plate is a real QR code that leads to the QR manual demo). A cable
 carries a signal from one to the other: that is the brand's line, "A jeltől a böngészőig." (The site had a third part,
@@ -28,44 +28,48 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   the drawing's parts list. A visitor who reads only the first screen can name which
   door is theirs.
 - The header holds at most: the OB mark, two part links (sentence case, a small mono number before each), one
-  Kapcsolat tag (gold, code K-00), HU · EN. No side rail, no theme picker, no motion picker.
+  Kapcsolat tag (orange, code K-00), HU · EN. No side rail, no theme picker, no motion picker.
 - A permanent, small motion control (WCAG 2.2.2) wherever something moves: the title block's left cell, a real toggle
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
 
-## 3. Brand: "Éjszakai műhely"
+## 3. Brand: "Cianotípia" (light)
 
-One dark brand and **one palette** of 15 tokens, in one `:root` rule of `src/site/fooldal/jel-tokens.css`. No light
-theme on screen (a light view exists only for printing the legal pages), no theme or palette key.
+One brand and **one palette** of 15 tokens, in one `:root` rule of `src/site/fooldal/jel-tokens.css`, `color-scheme: light`. The owner picked it on
+2026-12-16 from four candidates (it replaced the night palette "Éjszakai műhely" of 2026-12-15; he did not like the dark ground with gold and cyan objects). He also decided a **theme switch: this light
+set as the default plus one dark set**; the dark set is still being designed, so today there is one set, no theme or palette key, and the switch comes with it (the code is already free of a
+dark assumption: the page's `color-scheme` comes from the token rule, the 3D scene picks its blend from the paper's lightness). The role names `--jel` and `--cian` are the old names (gold, cyan);
+the roles did not change, the colours did: `--jel` is now orange, `--cian` sea blue.
 
 | Token | Hex | Job |
 | --- | --- | --- |
-| `--papir` paper | `#0C0A08` | page background |
-| `--papir-2` paper 2 | `#15110C` | second background (bands, the demo strip) |
-| `--lap` sheet | `#282015` | panels, the selection, pressed states |
-| `--oldal` page edge | `#3E301E` | hairlines, borders (decoration, 1.55:1) |
-| `--tinta` ink | `#F4ECDD` | body text, outlines |
-| `--tinta-halk` soft ink | `#BBAF99` | secondary text, table heads |
-| `--rajz-cimke` drawing label | `#8A7D66` | zone numbers, codes (never on the sheet) |
-| `--rajz-sraff` hatching | `#6D5F48` | 45° hatching, centre lines (a graphic) |
-| `--jel` gold | `#F2B84B` | the web part, the Kapcsolat tag, the focus ring |
-| `--jel-forro` gold, hot | `#FFD98A` | the signal's highlight on the web side |
-| `--jel-tinta` | `#1E1405` | text on a gold tag |
-| `--cian` cyan | `#6FD3E8` | the engineering part |
-| `--cian-forro` cyan, hot | `#BDEFF8` | the signal dot's highlight |
-| `--cian-tinta` | `#04161B` | text on a cyan tag |
-| `--be` on | `#7BD8B0` | "on / ok", always beside a word |
+| `--papir` paper | `#EEF1EF` | page background |
+| `--papir-2` paper 2 | `#E3E8E7` | second background (bands, the demo strip) |
+| `--lap` sheet (lighter than the paper) | `#F9FBFA` | panels, the selection, pressed states |
+| `--oldal` page edge | `#C2CDD0` | hairlines, borders (decoration, 1.43:1) |
+| `--tinta` ink | `#0A1A33` | body text, outlines |
+| `--tinta-halk` soft ink | `#425268` | secondary text, table heads |
+| `--rajz-cimke` drawing label | `#54667C` | zone numbers, codes (never on the sheet) |
+| `--rajz-sraff` hatching | `#78899E` | 45° hatching, centre lines (a graphic) |
+| `--jel` orange (gold) | `#B93C0F` | the web part, the Kapcsolat tag, the focus ring |
+| `--jel-forro` orange, hot | `#E8601C` | the signal's highlight on the web side |
+| `--jel-tinta` | `#FFFFFF` | white text on an orange tag |
+| `--cian` sea blue (cyan) | `#1D46B8` | the engineering part |
+| `--cian-forro` blue, hot | `#4A6FE0` | the signal dot's highlight |
+| `--cian-tinta` | `#FFFFFF` | white text on a blue tag |
+| `--be` on | `#0B7466` | "on / ok", always beside a word |
 
-Contrast on paper / paper 2 / sheet: ink 16.84 / 16.01 / 13.68, soft ink 9.13 / 8.69 / 7.42, gold 11.04 / 10.50 / 8.97,
-cyan 11.44 / 10.88 / 9.30, drawing label 4.90 / 4.66 (3.98 on the sheet, so never there), hatching 3.18 (a graphic);
-tag text 10.14 on gold, 10.71 on cyan. `scripts/tokens-contrast.test.mjs` computes every pair from the file.
+Contrast on paper / paper 2 / sheet: ink 15.28 / 14.04 / 16.72, soft ink 7.00 / 6.43 / 7.66, orange 4.97 / 4.56 / 5.44,
+blue 7.05 / 6.47 / 7.71, drawing label 5.17 / 4.75 / 5.66, hatching 3.15 on paper (a graphic); tag text 5.65 on orange, 8.01 on blue.
+`scripts/tokens-contrast.test.mjs` computes every pair from the file. Two values are a hair off the owner's pick so that the floors hold: `--jel` (picked `#C23F11`, small orange text on paper 2
+was 4.23) and `--oldal` (picked `#CFD8DA`, the hairline was 1.27, floor 1.4). On a light page the sheet can only be lighter than the paper, so its step is 1.09 and the floor 1.05.
 
-- Gold means the web part, cyan the engineering part. **Colour is meaning**: one accent rules a page
+- Orange means the web part, blue the engineering part. **Colour is meaning**: one accent rules a page
   (`--resz` on a part page), the Kapcsolat tag in the header does not count.
-- Body text is always ink or soft ink; gold and cyan only on short labels, lines and marks.
-- A tag (a button) takes its part's colour. The focus ring is always gold.
+- Body text is always ink or soft ink; orange and blue only on short labels, lines and marks.
+- A tag (a button) takes its part's colour. The focus ring is always orange.
 - Type: Archivo (headings at `font-stretch: 108%`, weight 700; labels in sentence case) and Martian Mono 500 for codes,
   numbers, prices and readings. Captions, table heads, section names and price notes are words, so sans and sentence case
   (the facelift of 2026-12-16 took the last mono uppercase labels out: the section headings, the title block's captions,
@@ -86,7 +90,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   and machine as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
-  from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the gold and cyan
+  from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the orange and blue
   cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
   the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
   böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
@@ -99,7 +103,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   **It never wraps**: where it does not fit, the code goes first, then the size steps down (the request tag is S under
   300 px); a label that still does not fit is a copy question for the owner, not a CSS task (the one stopgap: an English
   request label over ~28 characters wraps under 360 px until it is shortened). The clip-path would cut an outline, so
-  the focus ring (2 px dashed gold, 5 px offset) is on the link around it. Hover moves it 3 px (`--ido-gyors`);
+  the focus ring (2 px dashed orange, 5 px offset) is on the link around it. Hover moves it 3 px (`--ido-gyors`);
   pressed lays a 12 % dark layer on the fill. With a label, no arrow.
 - **Secondary link** (`.hiv`): one pattern on every page: the text in ink, underlined 1 px in the part's colour (2 px on
   hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza az asztalhoz".
@@ -181,11 +185,11 @@ scale itself exact.
   a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
   03 on the home sheet the dimension line stretches from its caption and the sheet number's digit rolls; 04 a parts row's
   hairline is drawn and its balloon fills with the part's colour on hover or focus; 05 from 1100 px, with a mouse, the
-  frame's zone number and letter under the pointer turn gold; 06 on a part page the still's centre line and its two
+  frame's zone number and letter under the pointer turn orange; 06 on a part page the still's centre line and its two
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
   `scripts/allokep.mjs` with the still); 07 on Kapcsolat the three steps' rings and lines come together; 08 a mouse hover
   thickens the secondary link's underline 1 to 2 px in 120 ms (a native underline cannot be drawn from one side); 09 the
-  title block's switch lever turns on the release; 10 the machine reads its plate: a cyan line crosses the QR code in
+  title block's switch lever turns on the release; 10 the machine reads its plate: a blue line crosses the QR code in
   600 ms, once when the packet arrives and again when its row is hovered.
   The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
@@ -227,7 +231,7 @@ scale itself exact.
   shows "Kelt" in the first cell.
 - **The contents list** of `/aszf/` and `/adatkezeles/` (and the CRA page): `src/site/tartalomjegyzek.ts` builds it at build
   time from the article's own `<h2 id>` headings (a heading without an id fails the build). From 1000 px it stands beside the
-  text, sticky, the chapter being read marked with a gold line (`jogi.ts`); below that it is a folded `<details>`. The
+  text, sticky, the chapter being read marked with an orange line (`jogi.ts`); below that it is a folded `<details>`. The
   privacy article's headings carry ids, so its fingerprint (`docs/privacy-content.sha256`) changed with the owner's review.
 
 ## 4. The world and its fallback
@@ -242,16 +246,17 @@ scale itself exact.
   prisms and cylinders: a housing, a motor stack with cooling fins, a junction box, an inlet flange and the data plate), put together by
   `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. `epit.mjs -` takes the laptop from the committed glb, so the build runs
   without the download; the plate picture is made by `scripts/modellek/gepcimke.mjs` (a real QR via the demo's vendored generator). Each body is filled with the page paper colour (it hides
-  what is behind it), its surface is drawn as additive particles (seeded, so every visit shows the same picture) in the
-  part's colour (gold web, cyan engineering), plus thin edge lines. Screens are real pictures with our own
-  content, never particles. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
+  what is behind it), its surface is drawn as particles (seeded, so every visit shows the same picture) in the
+  part's colour (orange web, blue engineering), plus thin edge lines; the blend follows the paper (on a dark paper they add their light, on a light paper they are plain ink with the
+  brightness as their strength). Screens are real pictures with our own
+  content, never particles; the laptop's screen and the machine's data plate are dark navy displays (an object's own surface, the same on any theme), made by `scripts/modellek/kepernyo.mjs` and `gepcimke.mjs`. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
   runs through the objects; its particles carry the signal.
 - **The machine is drawn like a pen drawing (2026-12-15, "the multimeter looks cheap"; the machine since 2026-12-16)**: light from the
   right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
   the outline carries the form instead of an even grain; fewer crease edges (55°), tighter particles, few
   sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the machine a footprint
   outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
-  The cable runs from the laptop's side across the desk to the machine's front; it turns from gold to cyan half way and the signal packet wakes the machine at its end.
+  The cable runs from the laptop's side across the desk to the machine's front; it turns from orange to blue half way and the signal packet wakes the machine at its end.
 - Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
@@ -293,7 +298,7 @@ scale itself exact.
 - A perspective neon grid floor; synthwave sunsets; free-floating "tech" particle fields (particles belong on an object's
   surface or on the cable, never as a background).
 - A split screen with two static halves (tried and reverted: it turned the world into a backdrop).
-- A theme or palette picker; more than one accent per page; coloured body text.
+- A palette picker; more than one accent per page; coloured body text. (The light/dark theme switch the owner decided on 2026-12-16 is a two-set choice, not a palette picker.)
 - Gradient text, glow on body text, emoji as icons, stock illustrations.
 - The eleven AI markers removed with the Rajzlap direction (2026-12-14): a glow filter on outlines and soft light blobs
   in the drawing; 999 px pill radii; mono uppercase tracked eyebrows (kicker, nav, door labels, "MIT TARTALMAZ");

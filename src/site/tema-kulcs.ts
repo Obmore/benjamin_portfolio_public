@@ -13,6 +13,6 @@ export const MODOK: readonly Mod[] = ['rendszer', 'vilagos', 'sotet']
 /** The localStorage key of the visitor's palette choice. */
 export const PALETTA_KULCS = 'jel-paletta'
 /** The palettes; the first is the default (the one the token file's base rules carry and the one a page without script shows). */
-export const PALETTAK = ['aranypor', 'cianotipia', 'smaragd'] as const
+export const PALETTAK = ['cianotipia', 'aranypor', 'smaragd'] as const
 export type Paletta = (typeof PALETTAK)[number]
 export const PALETTA_ALAP: Paletta = PALETTAK[0]

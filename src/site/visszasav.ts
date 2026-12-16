@@ -2,7 +2,7 @@
 // self-contained files under public/demos/ that the build copies as they are, so vite.config.ts puts the strip in after the build (the same way as the page-turn
 // opt-in): a head part (fonts, the strip's colours per theme, print) and the strip itself as the first element of <body>.
 // The strip is a declarative shadow root: nothing of the demo's own CSS reaches it and it reaches nothing of the demo, and it shows without script.
-// Its colours are custom properties of the host, the site's one night palette (jel-tokens.css, read by src/site/jel-fej.ts): a dark strip in the Rajzlap system on every demo,
+// Its colours are custom properties of the host, the site's one palette (jel-tokens.css, read by src/site/jel-fej.ts): a strip in the Rajzlap system's colours on every demo,
 // whatever the demo's own theme is. The link is the system's one link pattern (ink, underlined in gold). The demo's document gets no colour-scheme and no token file.
 
 import { OB_UT } from './ob-jel.ts'
