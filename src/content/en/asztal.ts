@@ -22,5 +22,6 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
   tetelek: { tetel: 'Item', megnevezes: 'Description' },
   fejlec: { kapcsolat: 'Contact', kod: 'K-00' },
   szunet: { nev: 'Motion: pause', felirat: 'Motion', be: 'ON', szunet: 'PAUSED' },
-  rajzAlt: 'A night workbench: a laptop, a measuring instrument and a circuit board, joined by a cable.',
+  // Draft of 2026-12-16, the twin of the Hungarian line: not yet approved by the owner.
+  rajzAlt: 'A night workbench: a laptop and a machine with a QR code on its data plate, joined by a cable.',
 }

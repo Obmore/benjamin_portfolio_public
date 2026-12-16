@@ -34,7 +34,8 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     kicker: 'Engineering solutions',
     h1: 'Engineering solutions for technical companies.',
     lead: 'Machine manuals with a QR code, online order forms, machine data in Python and automation. As an electrical engineer I understand the task from the measurement to the web page.',
-    rajzAlt: 'The workbench instrument: the noisy signal goes in, the clean one comes out.',
+    // Draft of 2026-12-16, the twin of the Hungarian line: not yet approved by the owner.
+    rajzAlt: 'The workbench machine; its data plate carries a QR code.',
     ajanlatokCim: 'Solutions and prices',
     craCim: 'CRA pre-screening',
     munkakCim: 'Work',
