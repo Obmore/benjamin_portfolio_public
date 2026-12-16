@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { VALLALKOZO, levelCim } from '@/content/alapadatok'
 import { ASZF_ELSO_RESZ, CSOMAGOK_KAPCSOLAT, CSOMAGOK_LAB, CSOMAGOK_OLDAL, TOVABBI_SZOLGALTATASOK, szolgaltatasLevel, type Blokk, type Szolgaltatas } from '@/content/csomagok'
 import { GEPRENDELET } from '@/content/jogszabalyok'
+import { isAmountKey } from '@/data/pricing'
 import { isKerdes } from '@/content/kerdes'
 import { GARANCIA_MONDAT } from '@/content/kozos'
 import { EVEK, MUNKAIM_OLDAL, ROLLIN_KEP } from '@/content/munkaim'
@@ -106,14 +107,32 @@ function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: 
   )
 }
 
-/** The price line: the amount from pricing.ts between two hairlines, its VAT mark under it; or "Egyedi ajánlat" where the offer has no amount. */
+/**
+ * The price line between two hairlines, one format on every offer (the facelift of 2026-12-16): the amount from pricing.ts large, the words around it ("havi" before it, "egyszeri díj"
+ * after it) small, the VAT mark under it; or "Egyedi ajánlat" in the same place where the offer has no amount. A text that is not one amount with words around it is shown whole.
+ */
 function Ar({ szoveg }: { szoveg: string | undefined }) {
-  if (szoveg === undefined) return <p className="aj-ar">{CSOMAGOK_OLDAL.egyediAjanlat}</p>
+  if (szoveg === undefined)
+    return (
+      <p className="aj-ar aj-ar-egyedi">
+        <b>{CSOMAGOK_OLDAL.egyediAjanlat}</b>
+      </p>
+    )
+  const resz = /^([^{]*)\{ar:(\w+)\}([^{]*)$/.exec(szoveg)
+  const kulcs = resz?.[2]
   return (
     <>
-      <p className="aj-ar">
-        <b>{arakkal(szoveg)}</b>
-      </p>
+      {resz && kulcs && isAmountKey(kulcs) ? (
+        <p className="aj-ar">
+          {resz[1]!.trim() && <span className="aj-elotag">{resz[1]!.trim()}</span>}
+          <b>{huf(kulcs)}</b>
+          {resz[3]!.trim() && <span className="aj-utotag">{resz[3]!.trim()}</span>}
+        </p>
+      ) : (
+        <p className="aj-ar">
+          <b>{arakkal(szoveg)}</b>
+        </p>
+      )}
       <p className="aj-afa">{AFA}</p>
     </>
   )
@@ -411,16 +430,9 @@ export function Weboldal() {
   return (
     <ReszOldal resz="weboldal" lap={utvonal('weboldal')}>
       <ReszHos resz="weboldal" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
-      <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
-        <ReszletCim id="ajanlatok-cim" betu="A" cim={R.ajanlatokCim} />
-        <Csomag adat={BEMUTATKOZO} arasLepcsok={false} kod={poz('weboldal', 1)} />
-        <Csomag adat={TERMEKLEIRAS} arasLepcsok={false} kod={poz('weboldal', 2)} />
-        <SzolgaltatasLap s={szolgaltatas('egyedi')} kod={poz('weboldal', 3)} />
-        <SzolgaltatasLap s={szolgaltatas('uzemeltetes')} kod={poz('weboldal', 4)} />
-        <Feltetelek />
-      </section>
+      {/* The works come first, right under the sentence (the facelift of 2026-12-16): what was made before what it costs. */}
       <section className="munkak" aria-labelledby="munkak-cim">
-        <ReszletCim id="munkak-cim" betu="B" cim={R.munkakCim} />
+        <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
         <MunkaLap m={munka('lelek-es-nyelv')} />
         <article className="munka munka-sajat" aria-labelledby="munka-sajat">
           <div className="munka-szoveg">
@@ -431,6 +443,14 @@ export function Weboldal() {
             </p>
           </div>
         </article>
+      </section>
+      <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
+        <ReszletCim id="ajanlatok-cim" betu="B" cim={R.ajanlatokCim} />
+        <Csomag adat={BEMUTATKOZO} arasLepcsok={false} kod={poz('weboldal', 1)} />
+        <Csomag adat={TERMEKLEIRAS} arasLepcsok={false} kod={poz('weboldal', 2)} />
+        <SzolgaltatasLap s={szolgaltatas('egyedi')} kod={poz('weboldal', 3)} />
+        <SzolgaltatasLap s={szolgaltatas('uzemeltetes')} kod={poz('weboldal', 4)} />
+        <Feltetelek />
       </section>
     </ReszOldal>
   )
@@ -443,8 +463,14 @@ export function Mernoki() {
   return (
     <ReszOldal resz="mernoki" lap={utvonal('mernoki')}>
       <ReszHos resz="mernoki" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
+      {/* The one engineering work with a team, first under the sentence (the facelift of 2026-12-16): Rollin was a software task (the rental software and the program that runs the docking
+          stations), no longer a part of its own (2026-12-15). */}
+      <section className="munkak" aria-labelledby="munkak-cim">
+        <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
+        <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
+      </section>
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
-        <ReszletCim id="ajanlatok-cim" betu="A" cim={R.ajanlatokCim} />
+        <ReszletCim id="ajanlatok-cim" betu="B" cim={R.ajanlatokCim} />
         <Csomag adat={GEPKONYV} arasLepcsok kod={poz('mernoki', 1)} />
         <Csomag adat={LAPSZABASZAT} arasLepcsok kod={poz('mernoki', 2)} />
         <SzolgaltatasLap s={szolgaltatas('rendelolap')} kod={poz('mernoki', 3)} />
@@ -458,23 +484,19 @@ export function Mernoki() {
                 <code aria-hidden="true">{poz('mernoki', 6)}</code>
               </p>
               <h3 id="cra-cim">{R.craCim}</h3>
-            </div>
-            <div className="aj-jobb">
-              <p>{R.craSzoveg}</p>
-              <p>
+              {/* the way in stands where every offer has its action, under the name (one frame for every row) */}
+              <p className="aj-gombok">
                 <a className="aj-link hiv" href={utvonal('craElozures')}>
                   {R.craCim}
                 </a>
               </p>
             </div>
+            <div className="aj-jobb">
+              <p>{R.craSzoveg}</p>
+            </div>
           </article>
         )}
         <Feltetelek />
-      </section>
-      {/* The one engineering work with a team: Rollin was a software task (the rental software and the program that runs the docking stations), no longer a part of its own (2026-12-15). */}
-      <section className="munkak" aria-labelledby="munkak-cim">
-        <ReszletCim id="munkak-cim" betu="B" cim={R.munkakCim} />
-        <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
       </section>
     </ReszOldal>
   )
