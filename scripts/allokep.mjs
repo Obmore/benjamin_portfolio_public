@@ -1,5 +1,5 @@
 // The part pages' close-ups (public/allo/*.webp): one baked still of the 3D scene per part, in the part's colour, with the exploded view (a layer of the object drawn out along its
-// axis, a dash-dot centre line through it, numbered balloons). The pictures are committed; nothing renders them at build time (DESIGN.md section 4a, owner decision 2026-12-14:
+// axis, a dash-dot centre line that runs behind it, numbered balloons). The pictures are committed; nothing renders them at build time (DESIGN.md section 4a, owner decision 2026-12-14:
 // "baked still with an exploded view, no live 3D on the part pages"; the look is the particle scene's, not a Cycles render).
 //
 //   npm run build && npx vite preview --port 4173 &      then      CHROMIUM=<browser binary> node scripts/allokep.mjs [--alap URL] [--ki public/allo]
@@ -89,6 +89,22 @@ for (const resz of ['weboldal', 'mernoki']) {
             for (let i = 0; i < p.count; i++) s.add(new V3().fromBufferAttribute(p, i))
             return s.divideScalar(p.count).applyMatrix4(m.matrixWorld)
           }
+          /** The convex hull of points on the picture (monotone chain): the outline a drawn-out layer covers. */
+          const burok = (pk) => {
+            const p = [...pk].sort((a, b) => a.x - b.x || a.y - b.y)
+            const kereszt = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+            const also = []
+            for (const q of p) {
+              while (also.length > 1 && kereszt(also[also.length - 2], also[also.length - 1], q) <= 0) also.pop()
+              also.push(q)
+            }
+            const felso = []
+            for (const q of p.reverse()) {
+              while (felso.length > 1 && kereszt(felso[felso.length - 2], felso[felso.length - 1], q) <= 0) felso.pop()
+              felso.push(q)
+            }
+            return also.slice(0, -1).concat(felso.slice(0, -1))
+          }
           /** The mesh's points in world space (every vertex): its box on the picture is where a balloon's leader line ends. */
           const csucsok = (m) => {
             const p = m.geometry.attributes.position
@@ -109,7 +125,7 @@ for (const resz of ['weboldal', 'mernoki']) {
             const elotte = kozep(kep)
             const helye = csucsok(kep)
             mozgat(kep, n.clone().multiplyScalar(0.2))
-            tengely = [elotte.clone().addScaledVector(n, -0.07), kozep(kep).addScaledVector(n, 0.05)]
+            tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kep)]
             jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else if (resz === 'mernoki') {
             const kep = csomo('m_kepernyo')
@@ -117,7 +133,7 @@ for (const resz of ['weboldal', 'mernoki']) {
             const elotte = kozep(kep)
             const helye = csucsok(kep)
             mozgat(kep, n.clone().multiplyScalar(0.16))
-            tengely = [elotte.clone().addScaledVector(n, -0.07), kozep(kep).addScaledVector(n, 0.05)]
+            tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kep)]
             jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else {
             const kij = csomo('o_kijelzo')
@@ -127,7 +143,7 @@ for (const resz of ['weboldal', 'mernoki']) {
             const csik = csomo('o_csik')
             const csikElotte = kozep(csik)
             mozgat(csik, new V3(0, 0.09, 0))
-            tengely = [elotte.clone().addScaledVector(n, -0.07), kozep(kij).addScaledVector(n, 0.05)]
+            tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kij)]
             jel.push([kozep(kij), csucsok(kij)], [csikElotte.clone().add(new V3(0, 0.09, 0)), csucsok(csik)])
           }
           // the frame: the visible part's box, a little loose
@@ -159,7 +175,12 @@ for (const resz of ['weboldal', 'mernoki']) {
           svg.style.color = SZIN[resz]
           const kep0 = k.kepre(tengely[0])
           const kep1 = k.kepre(tengely[1])
-          svg.innerHTML = `<line x1="${kep0.x}" y1="${kep0.y}" x2="${kep1.x}" y2="${kep1.y}" stroke="${toll('--tinta-halk')}" stroke-width="1" stroke-dasharray="18 4 2 4"/>`
+          // the centre line runs behind the drawn-out layer: masked where that layer's outline covers it, so it never crosses the screen's picture (the review of 2026-12-16)
+          const takart = burok(jel[0][1].map((q) => k.kepre(q)))
+          svg.innerHTML =
+            `<defs><mask id="s-tengely" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>` +
+            `<polygon points="${takart.map((e) => `${e.x},${e.y}`).join(' ')}" fill="#000"/></mask></defs>` +
+            `<line x1="${kep0.x}" y1="${kep0.y}" x2="${kep1.x}" y2="${kep1.y}" stroke="${toll('--tinta-halk')}" stroke-width="1" stroke-dasharray="18 4 2 4" mask="url(#s-tengely)"/>`
           // the balloons stand in the margins, beside the object's box: the first on the right, the second on the left, at the height of the point they mark
           let sx0 = Infinity, sx1 = -Infinity
           for (const q of pontok) {

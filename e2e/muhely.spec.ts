@@ -62,7 +62,7 @@ test.describe('the doors and the part pages', () => {
       const rossz = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')]
           .map((a) => a.getAttribute('href') ?? '')
-          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#rolam$/.test(h)),
+          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h)),
       )
       expect(rossz, ut).toEqual([])
     }
@@ -73,8 +73,8 @@ test.describe('the doors and the part pages', () => {
     const nev = page.locator('.hos-elo a')
     await expect(nev).toHaveText(ASZTAL.kicker.nev)
     await nev.click()
-    await expect(page).toHaveURL(/\/kapcsolat\/#rolam$/)
-    const rolam = page.locator('#rolam')
+    await expect(page).toHaveURL(/\/kapcsolat\/#benjamin$/)
+    const rolam = page.locator('#benjamin')
     await expect(rolam).toBeInViewport()
     await expect(rolam.locator('h2')).toHaveText(RESZEK.kapcsolat.rolamCim)
     await expect(page.locator('.kapcs-hogyan h2')).toHaveText(RESZEK.kapcsolat.lepesekCim)
@@ -86,6 +86,8 @@ test.describe('the doors and the part pages', () => {
       await expect(partnerek.nth(i).locator('small')).toHaveText(p.sor)
       if ('href' in p) await expect(partnerek.nth(i).locator('a')).toHaveAttribute('href', p.href)
       else await expect(partnerek.nth(i).locator('a')).toHaveCount(0)
+      // a hyphenated compound ("AI-fejlesztés") never breaks at its hyphen
+      for (const szo of p.sor.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu) ?? []) await expect(partnerek.nth(i).locator('small .nb', { hasText: szo })).toHaveCount(1)
     }
     // a phone reads the page in its order: the message, who, how, then the partners
     await page.setViewportSize({ width: 390, height: 844 })
@@ -93,6 +95,13 @@ test.describe('the doors and the part pages', () => {
     expect(await y('.kapcs-uzenet')).toBeLessThan(await y('.kapcs-rolam'))
     expect(await y('.kapcs-rolam')).toBeLessThan(await y('.kapcs-hogyan'))
     expect(await y('.kapcs-hogyan')).toBeLessThan(await y('.kapcs-partner'))
+  })
+
+  test("the English home page's name leads to who the visitor talks to by an anchor that is no Hungarian word (#benjamin, the same in both languages)", async ({ page }) => {
+    await page.goto('/en/')
+    await expect(page.locator('.hos-elo a')).toHaveAttribute('href', '/en/contact/#benjamin')
+    await page.goto('/en/contact/')
+    await expect(page.locator('#benjamin h2')).toHaveCount(1)
   })
 
   test('every offer button on the part pages is a mail link with a subject', async ({ page }) => {

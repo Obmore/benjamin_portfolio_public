@@ -196,12 +196,25 @@ test.describe('the contact sheet fits the screen', () => {
           const betu = [...document.querySelectorAll('main *')]
             .filter((e) => e.getBoundingClientRect().width && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()))
             .map((e) => parseFloat(getComputedStyle(e).fontSize))
-          return { le: d.scrollHeight - innerHeight, oldalra: d.scrollWidth - d.clientWidth, alja: document.querySelector('.ml')!.getBoundingClientRect().bottom - innerHeight, min: Math.min(...betu) }
+          // the bodies of the blocks (each block's second child) on one row of the grid start on one line however their headings wrap (the review of 2026-12-16)
+          const tetek = [...document.querySelectorAll('.kapcs-racs > div > :nth-child(2)')].map((e) => Math.round(e.getBoundingClientRect().top))
+          const sorok = innerWidth >= 1000 ? [tetek] : [tetek.slice(0, 2), tetek.slice(2)]
+          return {
+            le: d.scrollHeight - innerHeight,
+            oldalra: d.scrollWidth - d.clientWidth,
+            alja: document.querySelector('.ml')!.getBoundingClientRect().bottom - innerHeight,
+            min: Math.min(...betu),
+            // the mail address on one line (it never breaks after the @ on a screen wider than a phone)
+            cimSorai: document.querySelector('.kapcs-email a > span')!.getClientRects().length,
+            elcsuszik: sorok.map((r) => Math.max(...r) - Math.min(...r)),
+          }
         })
         expect(m.le, `${ut}: vertical over-scroll`).toBeLessThanOrEqual(0)
         expect(m.oldalra, `${ut}: sideways`).toBeLessThanOrEqual(0)
         expect(m.alja, `${ut}: title block inside the screen`).toBeLessThanOrEqual(0.5)
         expect(m.min, ut).toBeGreaterThanOrEqual(11)
+        expect(m.cimSorai, `${ut}: the mail address on one line`).toBe(1)
+        expect(Math.max(...m.elcsuszik), `${ut}: the blocks' bodies start on one line`).toBeLessThanOrEqual(1)
       }
     })
   }
@@ -216,6 +229,38 @@ test.describe('the contact sheet fits the screen', () => {
     expect(m.le).toBeGreaterThan(0)
     expect(new Set(m.bal).size).toBe(1)
   })
+})
+
+// From 600 to 1099 px the title block is a band on the home page and the contact sheet: the first cell, then two tidy rows (Készítette | Jelmondat over Dokumentumok | Lap),
+// no cell alone on a row and no empty bordered gap, the first cell's caption on the first row's line (the review of 2026-12-16 found Lap alone and an empty cell at 768 and 1024 px).
+test.describe('the title block band below 1100 px', () => {
+  for (const [w, h] of [[600, 900], [768, 1024], [1024, 768], [1099, 800]] as const) {
+    for (const ut of ['/', '/kapcsolat/', '/en/contact/'] as const) {
+      test(`${ut} at ${w}×${h}: two tidy rows beside the first cell`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h })
+        await page.goto(ut)
+        await betukBetoltve(page)
+        const m = await page.evaluate(() => {
+          const r = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+          const [elso, tabla, kesz, jel, lapok, lap] = ['.ml-elso', '.ml-tabla', '.ml-keszitette', '.ml-jelmondat', '.ml-lapok', '.ml-lap'].map(r)
+          // the first cell shows "Kelt" or, on the home page where something moves, the motion switch: its top stands on the first row's caption line
+          const elsoTeteje = [...document.querySelectorAll('.ml-elso > *')].map((e) => e.getBoundingClientRect()).find((b) => b.height)!.top
+          return {
+            sor1: [kesz.top, jel.top].map(Math.round), sor2: [lapok.top, lap.top].map(Math.round),
+            balrol: Math.round(kesz.left - elso.right), jobbra: Math.round(tabla.right - Math.max(jel.right, lap.right)), alul: Math.round(tabla.right - lap.right),
+            kelt: Math.round(elsoTeteje - document.querySelector('.ml-keszitette .ml-cimke')!.getBoundingClientRect().top),
+          }
+        })
+        expect(new Set(m.sor1).size, 'Készítette and Jelmondat on one row').toBe(1)
+        expect(new Set(m.sor2).size, 'Dokumentumok and Lap on one row').toBe(1)
+        expect(m.sor2[0]).toBeGreaterThan(m.sor1[0])
+        expect(Math.abs(m.balrol), 'no gap after the first cell').toBeLessThanOrEqual(1)
+        expect(Math.abs(m.jobbra), 'the rows reach the right edge').toBeLessThanOrEqual(1)
+        expect(Math.abs(m.alul), 'Lap ends the second row').toBeLessThanOrEqual(1)
+        expect(Math.abs(m.kelt), "the first cell's caption on the first row's line").toBeLessThanOrEqual(2)
+      })
+    }
+  }
 })
 
 // The header stays inside its band. From 1100 px the sheet's frame hairline runs 12 px inside the top edge (zone numbers above it): the header's controls (mark, parts, the Kapcsolat tag,

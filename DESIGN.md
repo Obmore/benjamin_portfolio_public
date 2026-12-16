@@ -32,7 +32,7 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
-  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#rolam`.
+  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
 
 ## 3. Brand: "Éjszakai műhely"
 
@@ -108,14 +108,20 @@ The page is a technical drawing. The approved spec and its pictures live outside
   a detail mark: the balloon "A" and the section's name as a `cim-2` heading ("Csomagok és árak").
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
-  Four blocks in the page's order, side by side from 1000 px like the columns of a parts list (two from 600 px, one on a
-  phone): the first message with the mail address, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons),
-  "Akikkel dolgoztam" (each name over one soft line on the work, a `.hiv` link where the owner gave one). Under 880 px of
+  The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
+  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column).
+  Four blocks in the page's order, four equal columns from 1000 px like the columns of a parts list (two from 600 px, one on a
+  phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
+  over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).
+  Each block is a heading and one body on two rows of a subgrid: the headings stand on their bodies, and the bodies of a row
+  start on one line however the headings wrap (balanced, no lone word). Under 880 px of
   height it takes the home page's tight header and one step smaller body text; the section stands in the middle of the height.
   Keep room to spare (about 50 px at the tightest size): the CI runner wraps the same text a line taller than a cloud session.
 - **Footer = title block**: the first cell is never empty (the motion control where something moves, else "Kelt" with
   the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 4. Captions in sans
-  600, soft ink; from 1100 px the motto's cell takes the row's spare room (no empty bordered gap).
+  600, soft ink; from 1100 px the motto's cell takes the row's spare room (no empty bordered gap). From 600 to 1099 px (the
+  home page and the contact sheet) a band: the first cell, then two tidy rows, Készítette | Jelmondat over
+  Dokumentumok | Lap, the first cell's caption on the first row's line.
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
 - All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
@@ -232,7 +238,7 @@ scale itself exact.
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
   most, so a script that never runs costs only the effect). A phone, which has no flight, gets the formation too.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
-  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line, two numbered balloons (decoration; the alt text describes).
+  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
 - Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
   texts (an invented bakery) are drafts.

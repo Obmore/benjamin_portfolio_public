@@ -480,6 +480,11 @@ export function Mernoki() {
   )
 }
 
+/** A hyphenated compound ("AI-fejlesztés") stays on one line: wrapped in `.nb` (white-space: nowrap), as src/site/kotojeles.ts does for headings. The text stays the same. */
+function egyben(szoveg: string) {
+  return szoveg.split(/([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+)/u).map((d, i) => (i % 2 ? <span key={i} className="nb">{d}</span> : d))
+}
+
 export function Kapcsolat() {
   const R = RESZEK.kapcsolat
   const K = CSOMAGOK_KAPCSOLAT
@@ -489,31 +494,39 @@ export function Kapcsolat() {
         <a className="vissza" href={utvonal('fooldal')}>
           <span aria-hidden="true">←</span> {RESZEK.vissza}
         </a>
-        <h1 id="h1">{R.h1}</h1>
+        {/* The mail address stands with the title, on one line beside it where there is room (under it where there is not): the page's one action, never broken after the @
+            on a screen wider than a phone (the review of 2026-12-16 found it on two lines in the four columns). */}
+        <div className="kapcs-fej">
+          <h1 id="h1">{R.h1}</h1>
+          <p className="kapcs-email">
+            <a href={levelCim({ targy: K.targy })} data-esemeny="email">
+              <span>
+                {VALLALKOZO.email.split('@')[0]}@<wbr />
+                {VALLALKOZO.email.split('@')[1]}
+              </span>
+            </a>
+          </p>
+        </div>
+        {/* Four blocks, each a heading and one body (the body in a div), so that from 600 px the bodies start on one line however the headings wrap (a subgrid, resz.css). */}
         <div className="kapcs-racs">
           <div className="kapcs-uzenet">
             <h2>{K.cim}</h2>
-            <p className="rh-lead">{K.szoveg}</p>
-            <p className="kapcs-email">
-              <span className="aj-cimke">{R.emailCim}</span>
-              <a href={levelCim({ targy: K.targy })} data-esemeny="email">
-                <span>
-                  {VALLALKOZO.email.split('@')[0]}@<wbr />
-                  {VALLALKOZO.email.split('@')[1]}
-                </span>
-              </a>
-            </p>
-            <p>
-              <a className="aj-link hiv" href={VALLALKOZO.linkedin} rel="noopener">
-                {R.linkedin}
-              </a>
-            </p>
+            <div>
+              <p className="rh-lead">{K.szoveg}</p>
+              <p>
+                <a className="aj-link hiv" href={VALLALKOZO.linkedin} rel="noopener">
+                  {R.linkedin}
+                </a>
+              </p>
+            </div>
           </div>
           {/* Who the visitor talks to (the home page's name links here) and how the work goes: two blocks beside the message on a wide screen, under it on a phone (before the partners). */}
-          <div className="kapcs-rolam" id="rolam">
+          <div className="kapcs-rolam" id={R.rolamHorgony}>
             <h2>{R.rolamCim}</h2>
-            <p className="rh-lead">{R.rolam}</p>
-            <p className="kapcs-egyedul">{EVEK.zaro}</p>
+            <div>
+              <p className="rh-lead">{R.rolam}</p>
+              <p className="kapcs-egyedul">{EVEK.zaro}</p>
+            </div>
           </div>
           <div className="kapcs-hogyan">
             <h2>{R.lepesekCim}</h2>
@@ -540,13 +553,13 @@ export function Kapcsolat() {
               {R.partnerek.map((p) => (
                 <li key={p.nev}>
                   {'href' in p ? (
-                    <a className="hiv" href={p.href} rel="noopener" hrefLang="hu">
+                    <a className="hiv" href={p.href} rel="noopener" {...('nyelv' in p ? { hrefLang: p.nyelv } : {})}>
                       {p.nev}
                     </a>
                   ) : (
                     <span>{p.nev}</span>
                   )}
-                  <small>{p.sor}</small>
+                  <small>{egyben(p.sor)}</small>
                 </li>
               ))}
             </ul>

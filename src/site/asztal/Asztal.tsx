@@ -2,6 +2,7 @@ import { ASZTAL, type Ajto, type AjtoId } from '@/content/asztal'
 import { VALLALKOZO } from '@/content/alapadatok'
 import { CRA_LINKEK } from '@/content/cra-elozures'
 import { KERET, type LablecKulcs } from '@/content/keret'
+import { RESZEK } from '@/content/reszek'
 import { OB_UT } from '../ob-jel'
 import { NyelvValto } from '../fooldal/NyelvValto'
 import { MAGYAR_NAV } from '@/content/en/nyelvek'
@@ -273,9 +274,9 @@ export function Asztal({ lap }: { lap: string }) {
       <main id="tartalom" tabIndex={-1}>
         <section className="szinpad" aria-labelledby="nyito-cim">
           <div className="hos">
-            {/* The name leads to who the visitor talks to (the contact page's "Kivel beszél", #rolam). */}
+            {/* The name leads to who the visitor talks to (the contact page's "Kivel beszél", #benjamin in both languages). */}
             <p className="hos-elo">
-              <a className="hiv" href={cel('kapcsolat', '#rolam').href} {...(cel('kapcsolat').hu ? { hrefLang: 'hu' as const } : {})}>
+              <a className="hiv" href={cel('kapcsolat', `#${RESZEK.kapcsolat.rolamHorgony}`).href} {...(cel('kapcsolat').hu ? { hrefLang: 'hu' as const } : {})}>
                 <b>{K.nev}</b>
               </a>
               , {K.foglalkozas}
