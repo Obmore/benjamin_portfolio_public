@@ -195,11 +195,10 @@ export function szolgaltatasLevel(cim: string): Level {
 }
 
 // A kapcsolati szakasz (a tulajdonos jóváhagyta, 2026-11-18). Az első mondat a régi „Mit írjak az első üzenetbe?” kérdés válaszának első mondata, szó szerint
-// (a válasz többi része és a régi kérdések kimaradnak); a másodikat a tulajdonos hagyta jóvá.
+// (a válasz többi része és a régi kérdések kimaradnak). A második, szintén jóváhagyott mondat (2026-12-16 óta) a „Hogyan dolgozom” 2. lépése (src/content/reszek.ts).
 export const CSOMAGOK_KAPCSOLAT = {
   cim: 'Mit írjak az első üzenetbe?',
   szoveg: 'Írja le, hogyan dolgozik most, mi okoz nehézséget, és milyen eredményt szeretne.',
-  masodik: 'Először egy kisebb, már használható változat készül.',
   // A „Levelet írok” hivatkozás levelének tárgya: a korábban jóváhagyott tárgy (a közös kapcsolati végen a tárgy opcionális).
   targy: 'Megrendelés',
 }

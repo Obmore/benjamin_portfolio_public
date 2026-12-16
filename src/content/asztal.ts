@@ -25,12 +25,16 @@ export const ASZTAL = {
   },
   /** The line over the sentence: the name in bold, then the trade ("B · Rajzlap": sentence case, no uppercase kicker; the words are the approved kicker's). */
   kicker: { nev: 'Ott Benjámin', foglalkozas: 'villamosmérnök' },
-  /** The first screen's sentence, in two lines: the one piece of real text a visitor reads at once. */
-  h1: ['Weboldalak kisvállalkozásoknak.', 'Mérnöki megoldások műszaki cégeknek.'] as const,
+  /**
+   * The first screen's sentence: the one piece of real text a visitor reads at once. One line per item (a block each).
+   * The owner's own sentence ("Egy mondatban", chosen 2026-12-16: "legyen ez"); its place as the home page's title is a draft of the facelift (2026-12-16), live only after his approval.
+   */
+  h1: ['Weboldalt és egyedi szoftvert készítek cégeknek, ahol a kész megoldás nem elég.'] as const,
   lead: 'Válassza ki, melyik az Öné.',
   ajtok: [
     { id: 'weboldal', resz: 'Weboldal', cim: 'Weboldalt szeretnék', leiras: 'Bemutatkozó oldal, termékleírás, üzemeltetés. Munkák és fix árak.', kod: 'W-01' },
-    { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Gépkönyv, rendelőlap, gépadat, automatizálás, CRA‑előszűrés.', kod: 'M-02' },
+    // The engineering door's line is a draft of the facelift (2026-12-16, plainer words for a business owner), live only after the owner's approval.
+    { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Egyedi szoftver műszaki cégeknek: digitális gépkönyv, webes rendelőlap, automatizálás.', kod: 'M-02' },
   ] as const satisfies readonly Ajto[],
   /** The parts list's head row over the doors (a drawing's parts list; draft of the "B · Rajzlap" UI, 2026-12-14, not yet approved). Shown in capitals by the stylesheet. */
   tetelek: { tetel: 'Tétel', megnevezes: 'Megnevezés' },

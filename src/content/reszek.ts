@@ -24,8 +24,6 @@ export const RESZEK = {
     tartalmazza: 'Tartalmazza',
     nemTartalmazza: 'Nem tartalmazza:',
   },
-  /** A section's heading is a drawing's detail mark: "Részlet A · Csomagok és árak" (the word is a draft of the "B · Rajzlap" UI, 2026-12-14; the section names are approved). */
-  reszlet: 'Részlet',
   weboldal: {
     meta: {
       cim: 'Weboldal kisvállalkozásoknak – Ott Benjámin',
@@ -64,5 +62,18 @@ export const RESZEK = {
     linkedin: 'LinkedIn',
     partnerekCim: 'Akikkel dolgoztam',
     partnerek: ['Voltrack', 'Rollin Technologies', 'DomInterior', 'Lélek & Nyelv'],
+    /**
+     * Who the visitor talks to, and how the work goes (the facelift of 2026-12-16: the "bemutatkozás" and "hogyan dolgozom" of the owner's content list). The home page's name links here (#rolam).
+     * Drafts from the owner's own words in the survey (2026-12-16: "a rendetlen dolgot használható rendszerré rakom"; his process "megértés, rendbe rakás, egyszerűsödés"), not yet approved.
+     * After the sentence stands the approved line on working alone (src/content/munkaim.ts, EVEK.zaro), and step 2 is the approved sentence that stood under the first-message question.
+     */
+    rolamCim: 'Kivel beszél',
+    rolam: 'Ott Benjámin vagyok, villamosmérnök. Azt szeretem, amikor egy szétszórt, kézzel vitt munkából használható rendszer lesz, és utána tényleg használják.',
+    lepesekCim: 'Hogyan dolgozom',
+    lepesek: [
+      { cim: 'Megértem', szoveg: 'Megnézem, hogyan dolgozik most, és hol akad el a munka.' },
+      { cim: 'Rendbe rakom', szoveg: 'Először egy kisebb, már használható változat készül.' },
+      { cim: 'Egyszerűsítem', szoveg: 'Addig csiszolom, amíg magától megy.' },
+    ],
   },
 } as const

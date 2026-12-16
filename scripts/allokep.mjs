@@ -69,6 +69,8 @@ for (const resz of ['weboldal', 'mernoki']) {
           for (const n of ['laptop', 'muszer', 'panel']) gyoker.getObjectByName(n).visible = GRUPPOK[resz].includes(n)
           for (const c of scene.children) if (c !== gyoker && c.isPoints) c.visible = false
           for (const c of scene.children) if (c.isMesh && c.geometry.type === 'SphereGeometry') c.visible = false
+          // the ground drawing (footprint and hatched shadow, drawn at renderOrder -0.5 straight into the scene) belongs to the instrument and the board only: none on the laptop's still
+          if (resz === 'weboldal') for (const c of scene.children) if (c.isLineSegments2 && c.renderOrder === -0.5) c.visible = false
           gyoker.updateMatrixWorld(true)
           const csomo = (n) => gyoker.getObjectByName(n)
           /** The unit normal of a quad's first triangle in world space, turned towards the camera. */
@@ -87,27 +89,36 @@ for (const resz of ['weboldal', 'mernoki']) {
             for (let i = 0; i < p.count; i++) s.add(new V3().fromBufferAttribute(p, i))
             return s.divideScalar(p.count).applyMatrix4(m.matrixWorld)
           }
+          /** The mesh's points in world space (every vertex): its box on the picture is where a balloon's leader line ends. */
+          const csucsok = (m) => {
+            const p = m.geometry.attributes.position
+            const ki = []
+            for (let i = 0; i < p.count; i++) ki.push(new V3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld))
+            return ki
+          }
           const mozgat = (m, v) => {
             m.position.add(m.parent.worldToLocal(m.getWorldPosition(new V3()).add(v)).sub(m.position))
             gyoker.updateMatrixWorld(true)
           }
-          // the layers drawn out, and the centre line's two ends and the balloons' points (world positions)
+          // the layers drawn out, and the centre line's two ends and the balloons' points (world positions), each with the points of the part it marks
           const jel = []
           let tengely = null
           if (resz === 'weboldal') {
             const kep = csomo('l_kepernyo')
             const n = normal(kep)
             const elotte = kozep(kep)
+            const helye = csucsok(kep)
             mozgat(kep, n.clone().multiplyScalar(0.2))
             tengely = [elotte.clone().addScaledVector(n, -0.07), kozep(kep).addScaledVector(n, 0.05)]
-            jel.push(kozep(kep), elotte.clone())
+            jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else if (resz === 'mernoki') {
             const kep = csomo('m_kepernyo')
             const n = normal(kep)
             const elotte = kozep(kep)
+            const helye = csucsok(kep)
             mozgat(kep, n.clone().multiplyScalar(0.16))
             tengely = [elotte.clone().addScaledVector(n, -0.07), kozep(kep).addScaledVector(n, 0.05)]
-            jel.push(kozep(kep), elotte.clone())
+            jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else {
             const kij = csomo('o_kijelzo')
             const n = normal(kij)
@@ -117,7 +128,7 @@ for (const resz of ['weboldal', 'mernoki']) {
             const csikElotte = kozep(csik)
             mozgat(csik, new V3(0, 0.09, 0))
             tengely = [elotte.clone().addScaledVector(n, -0.07), kozep(kij).addScaledVector(n, 0.05)]
-            jel.push(kozep(kij), csikElotte.clone().add(new V3(0, 0.09, 0)))
+            jel.push([kozep(kij), csucsok(kij)], [csikElotte.clone().add(new V3(0, 0.09, 0)), csucsok(csik)])
           }
           // the frame: the visible part's box, a little loose
           const pontok = []
@@ -155,8 +166,15 @@ for (const resz of ['weboldal', 'mernoki']) {
             const e = k.kepre(q)
             sx0 = Math.min(sx0, e.x); sx1 = Math.max(sx1, e.x)
           }
-          jel.forEach((p, i) => {
-            const a = k.kepre(p)
+          // a leader line ends at the edge of the part it marks, on the balloon's side, never across the part's face (the facelift of 2026-12-16: the lines ran over the screen)
+          jel.forEach(([p, resze], i) => {
+            const kozepe = k.kepre(p)
+            let px0 = Infinity, px1 = -Infinity, py0 = Infinity, py1 = -Infinity
+            for (const q of resze) {
+              const e = k.kepre(q)
+              px0 = Math.min(px0, e.x); px1 = Math.max(px1, e.x); py0 = Math.min(py0, e.y); py1 = Math.max(py1, e.y)
+            }
+            const a = { x: i === 0 ? px1 - 3 : px0 + 3, y: Math.min(py1 - 3, Math.max(py0 + 3, kozepe.y)) }
             const bx = i === 0 ? Math.min(W - 26, sx1 + 34) : Math.max(26, sx0 - 34)
             const by = Math.min(H - 26, Math.max(26, a.y + (i === 0 ? -34 : 34)))
             const d = Math.hypot(a.x - bx, a.y - by) || 1

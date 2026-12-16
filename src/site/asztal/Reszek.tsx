@@ -18,7 +18,7 @@ import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../
 import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
 
 // The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
-// 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail ("Részlet A · …") and each
+// 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail (its balloon letter and its name) and each
 // offer as a specification row (no rounded card): position code and audience, name, price between two hairlines, the request tag and a secondary link on the left; the lead and the
 // contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels are drafts
 // (src/content/reszek.ts). Everything is static HTML; the page script only adds the analytics.
@@ -27,7 +27,7 @@ import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
 const KOD = { ...(Object.fromEntries(ASZTAL.ajtok.map((a) => [a.id, a.kod])) as Record<AjtoId, string>), kapcsolat: ASZTAL.fejlec.kod }
 const poz = (resz: AjtoId, n: number) => `${KOD[resz]}.${n}`
 
-/** A section's heading as the drawing's detail mark: the detail balloon (a letter) and "Részlet A · <the section's name>". */
+/** A section's heading as the drawing's detail mark: the detail balloon (a letter) and the section's name, a plain heading in sentence case (the facelift of 2026-12-16: no mono uppercase label). */
 function ReszletCim({ id, betu, cim }: { id: string; betu: string; cim: string }) {
   return (
     <h2 id={id} className="reszlet-cim">
@@ -37,9 +37,7 @@ function ReszletCim({ id, betu, cim }: { id: string; betu: string; cim: string }
           {betu}
         </text>
       </svg>
-      <span>
-        {RESZEK.reszlet} {betu} · {cim}
-      </span>
+      <span>{cim}</span>
     </h2>
   )
 }
@@ -403,7 +401,7 @@ function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: s
       <main id="tartalom" tabIndex={-1}>
         {children}
       </main>
-      <MuhelyLablec lap={LAPOK[resz]} mozgas />
+      <MuhelyLablec lap={LAPOK[resz]} />
     </div>
   )
 }
@@ -493,14 +491,12 @@ export function Kapcsolat() {
         </a>
         <h1 id="h1">{R.h1}</h1>
         <div className="kapcs-racs">
-          <div>
+          <div className="kapcs-uzenet">
             <h2>{K.cim}</h2>
-            <p className="rh-lead">
-              {K.szoveg} {K.masodik}
-            </p>
+            <p className="rh-lead">{K.szoveg}</p>
             <p className="kapcs-email">
               <span className="aj-cimke">{R.emailCim}</span>
-              <a href={levelCim({ targy: K.targy })} data-esemeny="email" data-hatter-cel="">
+              <a href={levelCim({ targy: K.targy })} data-esemeny="email">
                 <span>
                   {VALLALKOZO.email.split('@')[0]}@<wbr />
                   {VALLALKOZO.email.split('@')[1]}
@@ -512,9 +508,31 @@ export function Kapcsolat() {
                 {R.linkedin}
               </a>
             </p>
-            <p className="kapcs-egyedul">{EVEK.zaro}</p>
           </div>
-          <div>
+          {/* Who the visitor talks to and how the work goes: the home page's name links here. Beside the message on a wide screen, under it on a phone (before the partners). */}
+          <div className="kapcs-rolam" id="rolam">
+            <h2>{R.rolamCim}</h2>
+            <p className="rh-lead">{R.rolam}</p>
+            <p className="kapcs-egyedul">{EVEK.zaro}</p>
+            <h2>{R.lepesekCim}</h2>
+            <ol className="kapcs-lepesek" role="list">
+              {R.lepesek.map((l, i) => (
+                <li key={l.cim}>
+                  <svg className="reszlet-ballon" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+                    <circle cx="15" cy="15" r="13" />
+                    <text x="15" y="16">
+                      {i + 1}
+                    </text>
+                  </svg>
+                  <div>
+                    <h3>{l.cim}</h3>
+                    <p>{l.szoveg}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="kapcs-partner">
             <h2>{R.partnerekCim}</h2>
             <ul className="kapcs-partnerek" role="list">
               {R.partnerek.map((p) => (

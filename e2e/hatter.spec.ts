@@ -1,135 +1,99 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALL_PATHS } from './pages'
-import { betukBetoltve } from './support/betuk'
 
-// The live background of every page ("B · Szkóp", src/site/hatter-futtat.ts, DESIGN.md 3e). What a machine can prove: one aria-hidden canvas on every page that has a root for it and none
-// on the demos, no light under any text box, a click goes through it, it is a still under reduced motion and under the pause key, it is not printed, and a frame is cheap enough.
+// The background of every page (DESIGN.md 3e): a still graticule drawn by CSS alone (`.muhely::before`, muhely.css). The facelift of 2026-12-16 took the sweeping beam out
+// ("Mind a 9, sugár ki"). What a machine can prove: every page that has the sheet has the grid and no canvas or script for it, the demos have none, a click goes through,
+// the grid is the same at any time (nothing moves), it is not printed, a phone gets the finer grid, and only the home page carries the motion control.
 
-const OLDALAK = ALL_PATHS.filter((p) => !p.startsWith('/demos/') && !p.includes('nincs-ilyen'))
+const OLDALAK = ALL_PATHS.filter((p) => !p.startsWith('/demos/'))
 
-async function betolt(page: Page, ut: string): Promise<void> {
-  await page.goto(ut)
-  await betukBetoltve(page)
-  await expect(page.locator('canvas.hatter-vaszon')).toHaveCount(1, { timeout: 10_000 })
-  // a frame or two for the first draw and the first measuring of the text
-  await page.waitForTimeout(400)
-}
-
-/** The largest alpha of the canvas under every text line box of the page that is on screen (device pixels, the box itself without the margin). */
-function szovegAlatt(page: Page): Promise<{ doboz: number; max: number }> {
+/** The graticule's computed style: the `::before` of the sheet. */
+function racs(page: Page) {
   return page.evaluate(() => {
-    const c = document.querySelector<HTMLCanvasElement>('canvas.hatter-vaszon')!
-    const g = c.getContext('2d', { willReadFrequently: true })!
-    const k = c.width / document.documentElement.clientWidth
-    const lap = document.querySelector('[data-hatter]')!
-    const bejaro = document.createTreeWalker(lap, NodeFilter.SHOW_TEXT)
-    const tartomany = document.createRange()
-    let doboz = 0
-    let max = 0
-    for (let n = bejaro.nextNode(); n; n = bejaro.nextNode()) {
-      if (!n.nodeValue?.trim() || (n.parentElement?.closest('script,style,[hidden],canvas'))) continue
-      tartomany.selectNodeContents(n)
-      for (const r of tartomany.getClientRects()) {
-        if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= document.documentElement.clientWidth) continue // off screen (the skip link waits above the page)
-        // the part of the box that is on screen (a line cut by the top edge must not pull the margin below it into the sample)
-        const x = Math.max(0, Math.floor(r.left * k))
-        const y = Math.max(0, Math.floor(r.top * k))
-        const w = Math.min(c.width, Math.ceil(r.right * k)) - x
-        const h = Math.min(c.height, Math.ceil(r.bottom * k)) - y
-        if (w <= 0 || h <= 0) continue
-        doboz++
-        const d = g.getImageData(x, y, w, h).data
-        for (let i = 3; i < d.length; i += 4) if (d[i] > max) max = d[i]
-      }
-    }
-    return { doboz, max }
+    const lap = document.querySelector('.muhely')
+    if (!lap) return null
+    const s = getComputedStyle(lap, '::before')
+    // two layers (the vertical and the horizontal hairlines) share one size and one position: the first stands for both
+    return { kep: s.backgroundImage, meret: s.backgroundSize.split(',')[0].trim(), kijelzes: s.display, esemeny: s.pointerEvents, z: s.zIndex, atlatszo: s.opacity, tartalom: s.content }
   })
 }
 
-const kep = (page: Page) => page.evaluate(() => {
-  const c = document.querySelector<HTMLCanvasElement>('canvas.hatter-vaszon')!
-  const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
-  let h = 0
-  for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i] + d[i + 3]) | 0
-  return h
-})
-
-test.describe('the live background', () => {
+test.describe('the background', () => {
   test.describe.configure({ mode: 'parallel' })
 
   for (const ut of OLDALAK) {
-    test(`${ut}: one hidden canvas behind the page, nothing under the text, a click goes through`, async ({ page }) => {
+    test(`${ut}: a still grid behind the page, no canvas and no background script, a click goes through`, async ({ page }) => {
+      const kerest: string[] = []
+      page.on('request', (r) => kerest.push(r.url()))
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.setViewportSize({ width: 1440, height: 900 })
-      await betolt(page, ut)
-      const c = page.locator('canvas.hatter-vaszon')
-      await expect(c).toHaveAttribute('aria-hidden', 'true')
-      expect(await c.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none')
-      const nyom = await szovegAlatt(page)
-      expect(nyom.doboz, 'text boxes measured').toBeGreaterThan(3)
-      expect(nyom.max, 'the most light under any text box').toBe(0)
-      // the element at a point is the page's, never the canvas
-      expect(await page.evaluate(() => document.elementFromPoint(300, 300)?.classList.contains('hatter-vaszon'))).toBe(false)
+      await page.goto(ut)
+      const r = await racs(page)
+      expect(r, 'the sheet').not.toBeNull()
+      expect(r!.tartalom).toBe('""')
+      expect(r!.kep, 'two hairline gradients').toMatch(/linear-gradient.*linear-gradient/)
+      expect(r!.meret).toBe('96px 96px')
+      expect(r!.esemeny).toBe('none')
+      expect(r!.z).toBe('-1')
+      expect(Number(r!.atlatszo)).toBeLessThan(1)
+      await expect(page.locator('canvas.hatter-vaszon')).toHaveCount(0)
+      expect(kerest.filter((u) => /hatter/.test(u)), 'no background script is loaded').toEqual([])
+      // the element at a point is the page's: the pseudo-element takes no hit
+      expect(await page.evaluate(() => document.elementFromPoint(300, 300)?.closest('.muhely') !== null)).toBe(true)
     })
   }
 
-  test('no light under the text after a scroll either (a long legal page)', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await betolt(page, '/aszf/')
-    for (const y of [700, 2100, 4200]) {
-      await page.evaluate((v) => window.scrollTo(0, v), y)
-      // the mask is redrawn on the next frame after a scroll; a slow runner may need several, so the light must settle to nothing under the text within 5 s
-      await expect.poll(async () => (await szovegAlatt(page)).max, { message: `scrolled to ${y}`, timeout: 5000 }).toBe(0)
-      expect((await szovegAlatt(page)).doboz).toBeGreaterThan(10)
-    }
-  })
-
-  test('the demos have no background', async ({ page }) => {
+  test('the demos have no grid', async ({ page }) => {
     await page.goto('/demos/tudaslap/')
-    await expect(page.locator('canvas.hatter-vaszon')).toHaveCount(0)
+    await expect(page.locator('.muhely')).toHaveCount(0)
   })
 
-  test('under reduced motion the canvas is a still: it does not change; no pause switch is shown', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await betolt(page, '/weboldal/')
-    const a = await kep(page)
-    await page.waitForTimeout(1500)
-    expect(await kep(page)).toBe(a)
-    await expect(page.locator('[data-mozgas-cella]')).toBeHidden()
-  })
-
-  test('with motion allowed the beam moves, and the title block\'s switch on a part page stops it', async ({ page }) => {
+  test('nothing moves in it: the grid is the same a second later, with motion allowed', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 1440, height: 900 })
-    await betolt(page, '/weboldal/')
-    const a = await kep(page)
-    await expect.poll(() => kep(page), { timeout: 4000 }).not.toBe(a)
-    const gomb = page.locator('button[data-szunet]')
-    await expect(gomb).toBeVisible()
-    await gomb.click()
-    await expect(gomb).toHaveAttribute('aria-pressed', 'true')
-    await page.waitForTimeout(500)
-    const b = await kep(page)
-    await page.waitForTimeout(1200)
-    expect(await kep(page)).toBe(b)
-    await gomb.click()
-    await expect.poll(() => kep(page), { timeout: 4000 }).not.toBe(b)
+    await page.goto('/weboldal/')
+    const a = await racs(page)
+    const anim = () => page.evaluate(() => document.getAnimations().filter((x) => (x.effect as KeyframeEffect | null)?.pseudoElement === '::before' && (x.effect as KeyframeEffect).target?.classList.contains('muhely')).length)
+    expect(await anim()).toBe(0)
+    await page.waitForTimeout(1000)
+    expect(await racs(page)).toEqual(a)
   })
 
-  test('the canvas is not printed', async ({ page }) => {
+  test('from 1100 px the grid starts at the sheet\'s frame; under it, it fills the page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await betolt(page, '/impresszum/')
+    await page.goto('/kapcsolat/')
+    const hely = () => page.evaluate(() => {
+      const s = getComputedStyle(document.querySelector('.muhely')!, '::before')
+      return { bal: s.left, fent: s.top, pozicio: s.backgroundPosition.split(',')[0].trim() }
+    })
+    expect(await hely()).toEqual({ bal: '12px', fent: '12px', pozicio: '0px 0px' })
+    await page.setViewportSize({ width: 1000, height: 800 })
+    expect((await hely()).bal).toBe('0px')
+  })
+
+  test('the grid is not printed', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/impresszum/')
     await page.emulateMedia({ media: 'print' })
-    await expect(page.locator('canvas.hatter-vaszon')).toBeHidden()
+    expect((await racs(page))!.kijelzes).toBe('none')
   })
 
-  test('a phone gets the finer graticule and the page has no horizontal scroll', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
+  test('a phone gets the finer grid and the page has no horizontal scroll', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await betolt(page, '/kapcsolat/')
+    await page.goto('/kapcsolat/')
+    expect((await racs(page))!.meret).toBe('39px 39px')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-    expect((await szovegAlatt(page)).max).toBe(0)
+  })
+
+  test('the motion control stands only where something keeps moving: the home page; the other sheets show "Kelt"', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('footer button[data-szunet]')).toHaveCount(1)
+    for (const ut of ['/weboldal/', '/mernoki/', '/kapcsolat/', '/aszf/', '/cra-elozures/', '/nincs-ilyen']) {
+      await page.goto(ut)
+      await expect(page.locator('footer [data-mozgas-cella]'), ut).toHaveCount(0)
+      await expect(page.locator('footer .ml-kelt'), ut).toBeVisible()
+    }
   })
 })

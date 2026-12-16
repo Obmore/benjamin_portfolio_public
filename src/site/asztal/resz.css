@@ -32,9 +32,9 @@
   .rh-rajz { width: 100%; }
 }
 
-/* ---------- a section's heading (ReszletCim): the detail balloon and "Részlet A · …" (the drawing's furniture: mono, the label pen) ---------- */
+/* ---------- a section's heading (ReszletCim): the detail balloon and the section's name, a plain heading in sentence case (cim-2; no mono uppercase label, the facelift of 2026-12-16) ---------- */
 .ajanlatok, .munkak { padding-top: var(--ter-6); }
-.reszlet-cim { display: flex; align-items: center; gap: var(--ter-3); margin: var(--ter-6) 0 var(--ter-3); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; text-transform: uppercase; color: var(--rajz-cimke); }
+.reszlet-cim { display: flex; align-items: center; gap: var(--ter-3); margin: var(--ter-8) 0 var(--ter-4); font-stretch: 108%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); letter-spacing: -.01em; color: var(--tinta); }
 .reszlet-ballon { flex: none; }
 .reszlet-ballon circle { fill: var(--papir); stroke: var(--resz); stroke-width: var(--vonal-kozep); }
 .reszlet-ballon text { font-family: var(--font-mono); font-size: var(--mono-kod-meret); fill: var(--resz); text-anchor: middle; dominant-baseline: central; }
@@ -114,7 +114,8 @@
 .munkak { margin-top: var(--ter-6); }
 .munka { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-5); margin-bottom: var(--ter-7); padding: var(--ter-6) 0; border-top: var(--vonal-kozep) solid var(--tinta); }
 .munka-kep { margin: 0; }
-.munka-kep img { display: block; width: 100%; height: auto; border: var(--vonal-vekony) solid var(--oldal); }
+/* the picture loads late (lazy): until it does, its box is a raised face, not an empty frame */
+.munka-kep img { display: block; width: 100%; height: auto; border: var(--vonal-vekony) solid var(--oldal); background: var(--papir-2); }
 .munka-kep figcaption { margin-top: var(--ter-2); font-size: var(--mono-meret-meret); line-height: var(--mono-meret-sor); color: var(--tinta-halk); }
 .munka-szoveg { display: grid; gap: var(--ter-3); align-content: start; font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
 .munka h3 { font-stretch: 110%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); margin: 0; }
@@ -146,8 +147,20 @@
 .kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
 .kapcs-partnerek { display: grid; gap: var(--ter-3); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
 .kapcs-partnerek li { padding-bottom: var(--ter-3); border-bottom: var(--vonal-vekony) solid var(--oldal); }
+/* who the visitor talks to, and the three steps of the work: each a balloon (the part's colour) and two lines, parted by hairlines */
+.kapcs-rolam { scroll-margin-top: var(--ter-6); }
+.kapcs-rolam .rh-lead { max-width: 52ch; }
+.kapcs-rolam .kapcs-egyedul + h2 { margin-top: var(--ter-8); }
+.kapcs-lepesek { margin: 0; }
+.kapcs-lepesek li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: var(--ter-3); align-items: start; padding: var(--ter-3) 0; border-bottom: var(--vonal-vekony) solid var(--oldal); }
+.kapcs-lepesek h3 { margin: var(--ter-1) 0 0; font-size: var(--torzs-meret); line-height: var(--torzs-sor); font-weight: 700; }
+.kapcs-racs .kapcs-lepesek p { margin: 0; color: var(--tinta-halk); }
 @media (min-width: 900px) {
-  .kapcs-racs { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--ter-18); }
+  /* the message and the partners on the left, who and how on the right (a phone reads them in the page's order: message, who, how, partners) */
+  .kapcs-racs { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); grid-template-areas: "uzenet rolam" "partner rolam"; column-gap: var(--ter-18); row-gap: var(--ter-12); align-items: start; }
+  .kapcs-uzenet { grid-area: uzenet; }
+  .kapcs-rolam { grid-area: rolam; }
+  .kapcs-partner { grid-area: partner; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

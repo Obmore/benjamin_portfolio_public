@@ -14,7 +14,6 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     tartalmazza: 'Contains',
     nemTartalmazza: 'Does not contain:',
   },
-  reszlet: 'Detail',
   weboldal: {
     meta: {
       cim: 'Websites for small businesses – Benjámin Ott',
@@ -52,5 +51,14 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     linkedin: 'LinkedIn',
     partnerekCim: 'I have worked with',
     partnerek: ['Voltrack', 'Rollin Technologies', 'DomInterior', 'Lélek & Nyelv'],
+    // Drafts of the facelift (2026-12-16), not yet approved; step 2 is the approved sentence that stood under the first-message question.
+    rolamCim: 'Who you are talking to',
+    rolam: 'I am Benjámin Ott, an electrical engineer. I like it when scattered work done by hand becomes a system people can use, and then they really use it.',
+    lepesekCim: 'How I work',
+    lepesek: [
+      { cim: 'I understand it', szoveg: 'I look at how you work now and where the work gets stuck.' },
+      { cim: 'I put it in order', szoveg: 'A smaller, already usable version comes first.' },
+      { cim: 'I simplify it', szoveg: 'I keep refining it until it runs by itself.' },
+    ],
   },
 }

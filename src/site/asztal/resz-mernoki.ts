@@ -2,7 +2,6 @@
 // (src/site/meres-futtat.ts) as a standalone module: `?worker&url&mernoki` bundles it on its own for this entry, so no chunk is shared with another page (scripts/lib/modul-szkriptek.mjs).
 // Each part page has its own copy of these lines for the same reason: an imported helper would be a chunk shared by the pages.
 import meresUrl from '../meres-futtat.ts?worker&url&mernoki'
-import hatterUrl from '../hatter-futtat.ts?worker&url&mernoki'
 import eletUrl from '../elet-futtat.ts?worker&url&mernoki'
 
 try {
@@ -17,15 +16,6 @@ try {
   /* no analytics: the page works the same */
 }
 
-// The live background of every page (src/site/hatter-futtat.ts, DESIGN.md section 3e): a standalone script of its own, appended here; it starts where the page has a [data-hatter] root.
-try {
-  const h = document.createElement('script')
-  h.type = 'module'
-  h.src = hatterUrl
-  document.head.append(h)
-} catch {
-  /* no background: the page is the same without it */
-}
 
 // The life of the flat pictures (src/site/elet-futtat.ts, DESIGN.md section 4): the drawing's packet and dust where the SVG shows (home), the still's particle formation (a part page). A standalone script of its own.
 try {

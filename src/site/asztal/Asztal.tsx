@@ -178,7 +178,8 @@ function Kapcsolo() {
 
 /**
  * The footer as the drawing's title block: the motion control (only where something moves), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
- * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the four workbench pages); `mozgas`: whether the page has the moving signal and so its control.
+ * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the four workbench pages); `mozgas`: whether something on the page keeps moving
+ * (only the home page: its 3D scene or its drawing's life; the background is still on every page and a part page's still forms in under 2.5 s), and so whether it has the control.
  * The control is a real toggle button (`aria-pressed`: paused), hidden until the page script has seen that motion is allowed (src/site/asztal/asztal.ts).
  */
 export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: LablecKulcs | 'cra'; lap?: number; mozgas?: boolean } = {}) {
@@ -272,8 +273,12 @@ export function Asztal({ lap }: { lap: string }) {
       <main id="tartalom" tabIndex={-1}>
         <section className="szinpad" aria-labelledby="nyito-cim">
           <div className="hos">
+            {/* The name leads to who the visitor talks to (the contact page's "Kivel beszél", #rolam). */}
             <p className="hos-elo">
-              <b>{K.nev}</b>, {K.foglalkozas}
+              <a className="hiv" href={utvonal('kapcsolat', '#rolam')}>
+                <b>{K.nev}</b>
+              </a>
+              , {K.foglalkozas}
             </p>
             <h1 id="nyito-cim">
               {ASZTAL.h1.map((sor) => (
