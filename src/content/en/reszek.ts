@@ -49,14 +49,14 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     h1: 'Write, and we will talk it through.',
     linkedin: 'LinkedIn',
     partnerekCim: 'I have worked with',
-    // The lines are drafts (2026-12-16), awaiting the owner's approval; the names and links are the Hungarian page's.
+    // The lines are the facelift's (2026-12-16), approved by the owner on 2026-12-16 (text card: "Mind mehet így"); the names and links are the Hungarian page's.
     partnerek: [
       { nev: 'Voltrack', sor: 'VPN network operation, AI development' },
       { nev: 'Rollin Technologies', sor: 'software for hotel scooter and bike rental (teamwork)', href: 'https://rollindocking.com/hotel' },
       { nev: 'DomInterior', sor: 'portfolio site development', href: 'https://dominterior.hu/', nyelv: 'hu' },
       { nev: 'Lélek & Nyelv', sor: 'profile site, design and hosting', href: 'https://lelekesnyelv.hu/', nyelv: 'hu' },
     ],
-    // Drafts of the facelift (2026-12-16), awaiting the owner's approval (the Hungarian lines were approved that day); step 2 is the approved sentence that stood under the first-message question.
+    // The facelift's lines (2026-12-16), approved by the owner on 2026-12-16 (text card: "Mind mehet így"), like the Hungarian ones; step 2 is the approved sentence that stood under the first-message question.
     // The step titles drop the "I" of the Hungarian verbs: English step headings read as plain verbs.
     rolamHorgony: 'benjamin',
     rolamCim: 'Who you are talking to',
