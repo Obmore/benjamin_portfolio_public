@@ -31,7 +31,8 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
 - A permanent, small motion control (WCAG 2.2.2) wherever something moves: the title block's left cell, a real toggle
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
-- Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation.
+- Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
+  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#rolam`.
 
 ## 3. Brand: "Éjszakai műhely"
 
@@ -46,7 +47,7 @@ theme on screen (a light view exists only for printing the legal pages), no them
 | `--oldal` page edge | `#3E301E` | hairlines, borders (decoration, 1.55:1) |
 | `--tinta` ink | `#F4ECDD` | body text, outlines |
 | `--tinta-halk` soft ink | `#BBAF99` | secondary text, table heads |
-| `--rajz-cimke` drawing label | `#8A7D66` | zone numbers, codes, the title block's captions (never on the sheet) |
+| `--rajz-cimke` drawing label | `#8A7D66` | zone numbers, codes (never on the sheet) |
 | `--rajz-sraff` hatching | `#6D5F48` | 45° hatching, centre lines (a graphic) |
 | `--jel` gold | `#F2B84B` | the web part, the Kapcsolat tag, the focus ring |
 | `--jel-forro` gold, hot | `#FFD98A` | the signal's highlight on the web side |
@@ -173,7 +174,7 @@ scale itself exact.
 
 ## 3e. The background and the legal pages' contents list
 
-- **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 60 % every 96 px (39 px
+- **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 50 % every 96 px (39 px
   under 768 px), drawn by CSS alone (`.muhely::before` in `muhely.css`), behind the page and under its text as on drawing
   paper; from 1100 px it starts at the sheet's frame. No script, nothing moves in it, not printed (`e2e/hatter.spec.ts`).
 - **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor

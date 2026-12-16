@@ -4,8 +4,8 @@
 
 @import "./muhely.css";
 
-/* the same left edge as every other sheet (--szel): the prose and the contents list keep their own widths */
-.jogi > main { padding: 0 var(--szel) 72px; }
+/* the same column as the part pages (resz.css): 1440 px at most, centred, --szel inside, so the left edge matches theirs at every width; the prose and the contents list keep their own widths */
+.jogi > main { max-width: 1440px; margin: 0 auto; padding: 0 var(--szel) 72px; }
 .jogi .mono { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); }
 .jogi .nb { white-space: nowrap; }
 /* the e-mail address has no margin at 280 px (1 px over when the text renders a little wider): below 360 px it may break rather than push the page sideways (WCAG 1.4.10) */

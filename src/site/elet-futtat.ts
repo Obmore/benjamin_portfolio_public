@@ -7,7 +7,8 @@
 //    about 1.7 s, then the picture itself takes over. The page's own text is there from the first paint; only the still waits (resz.css hides it for 2.4 s at most, so a script that
 //    never runs costs nothing but the effect).
 //
-// Both stand still where something must not move: reduced motion, the pause key (the title block's switch), save-data, a hidden tab. Nothing is stored.
+// Both stand still where something must not move: reduced motion, the pause key (the title block's switch: the home page has it; a part page has none, its formation ends in
+// under 2.5 s), save-data, a hidden tab. Nothing is stored.
 
 const mozoghat = matchMedia('(prefers-reduced-motion: no-preference)')
 const lap = document.querySelector<HTMLElement>('[data-hatter]') ?? document.body

@@ -36,7 +36,7 @@ export const ASZTAL = {
     // The engineering door's line is a draft of the facelift (2026-12-16, plainer words for a business owner), live only after the owner's approval.
     { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Egyedi szoftver műszaki cégeknek: digitális gépkönyv, webes rendelőlap, automatizálás.', kod: 'M-02' },
   ] as const satisfies readonly Ajto[],
-  /** The parts list's head row over the doors (a drawing's parts list; draft of the "B · Rajzlap" UI, 2026-12-14, not yet approved). Shown in capitals by the stylesheet. */
+  /** The parts list's head row over the doors (a drawing's parts list; draft of the "B · Rajzlap" UI, 2026-12-14, not yet approved). Sentence case. */
   tetelek: { tetel: 'Tétel', megnevezes: 'Megnevezés' },
   /** The header: the home link's name, the navigation's name, the highlighted contact button. */
   /** `kod`: the contact tag's code (draft of the "B · Rajzlap" UI, 2026-12-14). */

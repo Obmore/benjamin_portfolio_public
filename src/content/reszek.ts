@@ -17,7 +17,7 @@ export const RESZEK = {
     /** A monthly fee in the steps after a package: "Havi" before the amount (never "/ hó" after it). */
     havi: 'Havi',
     /**
-     * The offer as a drawing's specification row ("B · Rajzlap" UI, owner-approved 2026-12-14): the contents table's head (shown in capitals by the stylesheet) and the label of its
+     * The offer as a drawing's specification row ("B · Rajzlap" UI, owner-approved 2026-12-14): the contents table's head (sentence case) and the label of its
      * last row, which lists what the package does not contain. Drafts, not yet approved; the rows themselves are the approved package texts.
      */
     poz: 'Poz.',

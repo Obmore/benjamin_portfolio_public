@@ -28,10 +28,10 @@ main:focus { outline: none; }
 .muhely { --szel: 20px; position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .muhely > main { flex: 1 0 auto; width: 100%; }
 .muhely > footer { flex: none; }
-/* The background of every sheet (DESIGN.md 3e): a still graticule, hairlines of the page-edge colour every 96 px (39 px on a phone), behind the page and under its text as on
-   drawing paper. Nothing moves in it and no script draws it (the facelift of 2026-12-16 took the sweeping beam out). From 1100 px it starts at the sheet's frame. Not printed. */
+/* The background of every sheet (DESIGN.md 3e): a still graticule, hairlines of the page-edge colour at 50 % every 96 px (39 px on a phone), behind the page and under its text as
+   on drawing paper (50 %, not the beam's 60 %: with no cut-out, the label pen keeps about 4.1:1 where a hairline crosses it). Nothing moves in it and no script draws it (the facelift of 2026-12-16 took the sweeping beam out). From 1100 px it starts at the sheet's frame. Not printed. */
 .muhely { z-index: 1; }
-.muhely::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .6; background-image: linear-gradient(to right, var(--oldal) var(--vonal-vekony), transparent var(--vonal-vekony)), linear-gradient(to bottom, var(--oldal) var(--vonal-vekony), transparent var(--vonal-vekony)); background-size: 39px 39px; background-position: center top; }
+.muhely::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5; background-image: linear-gradient(to right, var(--oldal) var(--vonal-vekony), transparent var(--vonal-vekony)), linear-gradient(to bottom, var(--oldal) var(--vonal-vekony), transparent var(--vonal-vekony)); background-size: 39px 39px; background-position: center top; }
 @media (min-width: 768px) { .muhely::before { background-size: 96px 96px; } }
 @media (min-width: 1100px) { .muhely::before { inset: 12px; background-position: 0 0; } }
 @media print { .muhely::before { display: none; } }
@@ -200,7 +200,7 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-jel { fill: var(--jel-forro); transform: translate(var(--jel-x), var(--jel-y)); }
 
 /* ---------- the footer (Feliratmezo): the drawing's title block. Its first cell is never empty: the motion control where something moves, else the sheet's date
-   ("Kelt", from the build), in a cell of the same width so the block does not jump. Captions mono-kod 11 px in the label pen, contents torzs-s in the soft ink. ---------- */
+   ("Kelt", from the build), in a cell of the same width so the block does not jump. Captions sans 600 and contents torzs-s, both in the soft ink. ---------- */
 .ml { display: flex; flex-direction: column; border-top: var(--vonal-vekony) solid var(--oldal); color: var(--tinta-halk); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
 .ml p { margin: 0; }
 .ml-elso { display: flex; align-items: center; padding: var(--ter-2) var(--szel); border-bottom: var(--vonal-vekony) solid var(--oldal); }

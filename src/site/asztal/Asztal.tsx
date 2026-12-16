@@ -275,7 +275,7 @@ export function Asztal({ lap }: { lap: string }) {
           <div className="hos">
             {/* The name leads to who the visitor talks to (the contact page's "Kivel beszél", #rolam). */}
             <p className="hos-elo">
-              <a className="hiv" href={utvonal('kapcsolat', '#rolam')}>
+              <a className="hiv" href={cel('kapcsolat', '#rolam').href} {...(cel('kapcsolat').hu ? { hrefLang: 'hu' as const } : {})}>
                 <b>{K.nev}</b>
               </a>
               , {K.foglalkozas}
