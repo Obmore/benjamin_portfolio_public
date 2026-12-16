@@ -257,6 +257,12 @@ scale itself exact.
   sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the machine a footprint
   outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
   The cable runs from the laptop's side across the desk to the machine's front; it turns from orange to blue half way and the signal packet wakes the machine at its end.
+- **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the machine in front and to the right at 1.3 times the
+  laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), machine at (0.10, 0, 0.34)); the machine is the bigger of the two and whole on the stage. **The fit** (`meret()` in
+  `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
+  the mouse goes (the sway used to push the machine off the stage). Measured at 1235x680, 1516x683 and 1920x1080: at least 45 px of room at the extremes (about 70 px at rest at 1516);
+  `e2e/vilag-elter.spec.ts` keeps 30 px (`__vilag.reszDoboz`). **The machine wakes with a band of light** (`uBand` in the particle shader): a soft bright band runs up the
+  machine's body while it reads its plate (the packet's arrival and a hover, 600 ms, the same moment as the plate's reading line, never under reduced motion or the pause key).
 - Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
@@ -266,10 +272,17 @@ scale itself exact.
   part and the part flashes as it arrives: the particle transition), then the page
   opens at 600 ms by a `setTimeout`, independent of frames. Only a plain click flies (no modifier, not Enter, not a middle
   click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels;
-  `pageshow` (back/forward cache) resets it. The part page starts from the baked still of the same object, **which forms out of
-  particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
+  `pageshow` (back/forward cache) resets it. **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked):
+  where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox leaves without the effect) and motion is allowed, the stage's box (`.rajz-keret`, named
+  `obj` by the home page's `pageswap` handler in `asztal.ts`, only for a part's address and only for that moment) and the part page's still (`.rh-rajz`, named `obj` by `resz.css` while
+  `html[data-vonnan="be"]`) are one pair: the browser moves the stage's box onto the still's box in the camera's own time (700 ms, `--kamera-lagy`) and cross-fades the pictures
+  (the machine's assembled picture into the still's exploded view), `object-fit: contain` so neither is stretched. The flag is set before the first frame by the shared head snippet
+  (`src/site/jel-fej.ts`, `pagereveal`: a transition runs and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing
+  forms from particles** and the overlay's drawing-in (06) starts when the transition has ended (`elet-futtat.ts`). The same pair works from the drawing where there is no scene (a phone, a weak GPU).
+  Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
-  most, so a script that never runs costs only the effect). A phone, which has no flight, gets the formation too.
+  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition, reduced motion, the pause key, Save-Data.
+  The way back to the home page and a page that is not a part are not touched (they take the page turn only).
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
