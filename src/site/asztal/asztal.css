@@ -82,6 +82,17 @@
   .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding: var(--ter-2) var(--ter-5); border: 0; border-left: var(--vonal-vekony) solid var(--oldal); }
   .ml-nev, .ml-jelmondat p { white-space: nowrap; }
 }
+/* 600-1099 px: the band's cells on two tidy rows beside the first cell (Készítette | Jelmondat, then Dokumentumok | Lap): no empty bordered gap and no cell alone on a row,
+   the first cell's caption on the first row's line (the review of 2026-12-16). The contact page has the same band (resz.css). */
+@media (min-width: 600px) and (max-width: 1099.98px) and (min-height: 600px) {
+  .ml-elso { align-items: flex-start; padding-top: var(--ter-2); }
+  .ml-tabla { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; }
+  .ml-tabla > .ml-keszitette { border-left: 0; }
+  .ml-tabla > .ml-jelmondat { grid-column: 2 / -1; }
+  .ml-tabla > .ml-lapok { grid-column: 1 / 3; border-top: var(--vonal-vekony) solid var(--oldal); border-left: 0; }
+  .ml-tabla > .ml-cella.ml-lap { grid-column: 3; border-top: var(--vonal-vekony) solid var(--oldal); border-left: var(--vonal-vekony) solid var(--oldal) !important; }
+  .ml-jelmondat p { white-space: normal; }
+}
 
 /* two columns from 1000 px: the text (the sentence over the doors) in the left column, centred in the height; the drawing fills the right column */
 @media (min-width: 1000px) and (min-height: 600px) {

@@ -31,7 +31,8 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
 - A permanent, small motion control (WCAG 2.2.2) wherever something moves: the title block's left cell, a real toggle
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
-- Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation.
+- Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
+  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
 
 ## 3. Brand: "Éjszakai műhely"
 
@@ -46,7 +47,7 @@ theme on screen (a light view exists only for printing the legal pages), no them
 | `--oldal` page edge | `#3E301E` | hairlines, borders (decoration, 1.55:1) |
 | `--tinta` ink | `#F4ECDD` | body text, outlines |
 | `--tinta-halk` soft ink | `#BBAF99` | secondary text, table heads |
-| `--rajz-cimke` drawing label | `#8A7D66` | zone numbers, codes, the title block's captions (never on the sheet) |
+| `--rajz-cimke` drawing label | `#8A7D66` | zone numbers, codes (never on the sheet) |
 | `--rajz-sraff` hatching | `#6D5F48` | 45° hatching, centre lines (a graphic) |
 | `--jel` gold | `#F2B84B` | the web part, the Kapcsolat tag, the focus ring |
 | `--jel-forro` gold, hot | `#FFD98A` | the signal's highlight on the web side |
@@ -65,9 +66,11 @@ tag text 10.14 on gold, 10.71 on cyan. `scripts/tokens-contrast.test.mjs` comput
 - Body text is always ink or soft ink; gold and cyan only on short labels, lines and marks.
 - A tag (a button) takes its part's colour. The focus ring is always gold.
 - Type: Archivo (headings at `font-stretch: 108%`, weight 700; labels in sentence case) and Martian Mono 500 for codes,
-  numbers, prices, readings and the title block's captions. Table heads and price notes are information, so sans and
-  sentence case. No third typeface. No eyebrow over a heading: the line over the home sentence is
-  "**Ott Benjámin**, villamosmérnök" in sans; the part pages have no code eyebrow over their h1.
+  numbers, prices and readings. Captions, table heads, section names and price notes are words, so sans and sentence case
+  (the facelift of 2026-12-16 took the last mono uppercase labels out: the section headings, the title block's captions,
+  the contents list's head). No third typeface. No eyebrow over a heading: the line over the home sentence is
+  "**Ott Benjámin**, villamosmérnök" in sans (the name links to the contact page's "Kivel beszél"); the part pages have no
+  code eyebrow over their h1.
 - The OB stamp stays as it is; the "Jelvonal" (a noisy signal enters, a clean one leaves and ends in a node) is the mark.
 - Colours live only in the token file; `check:site` limits hex colours elsewhere to `scripts/color-allowlist.json`.
 
@@ -83,7 +86,8 @@ The page is a technical drawing. The approved spec and its pictures live outside
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
   from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the gold and cyan
-  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list), the dimension line "A jeltől a
+  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
+  the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
   böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
   instrument's screen a vector graticule and trace. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
@@ -101,14 +105,27 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
   price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
-  a detail mark: the balloon "A" and "Részlet A · Csomagok és árak".
+  a detail mark: the balloon "A" and the section's name as a `cim-2` heading ("Csomagok és árak").
+- **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
+  shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
+  The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
+  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column).
+  Four blocks in the page's order, four equal columns from 1000 px like the columns of a parts list (two from 600 px, one on a
+  phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
+  over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).
+  Each block is a heading and one body on two rows of a subgrid: the headings stand on their bodies, and the bodies of a row
+  start on one line however the headings wrap (balanced, no lone word). Under 880 px of
+  height it takes the home page's tight header and one step smaller body text; the section stands in the middle of the height.
+  Keep room to spare (about 50 px at the tightest size): the CI runner wraps the same text a line taller than a cloud session.
 - **Footer = title block**: the first cell is never empty (the motion control where something moves, else "Kelt" with
-  the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 5. Captions in
-  `mono-kod` (11 px), never smaller.
+  the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 4. Captions in sans
+  600, soft ink; from 1100 px the motto's cell takes the row's spare room (no empty bordered gap). From 600 to 1099 px (the
+  home page and the contact sheet) a band: the first cell, then two tidy rows, Készítette | Jelmondat over
+  Dokumentumok | Lap, the first cell's caption on the first row's line.
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
 - All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
-  "Dokumentumok", "Lap 1 / 5", "Részlet A") is a draft until the owner approves the copy.
+  "Dokumentumok", "Lap 1 / 4") is a draft until the owner approves the copy.
 
 ## 3b. The system's scales (enforced)
 
@@ -169,17 +186,19 @@ scale itself exact.
   screens: no scrollbar, and nothing of the stage runs into the title block or under the drawing (a fixed-height grid
   does not grow the page when its content is too tall, so the scroll height alone does not show it).
 
-## 3e. The live background and the legal pages' contents list
+## 3e. The background and the legal pages' contents list
 
-- **B · Szkóp** (chosen 2026-12-15) behind every page of the site (not the demos): `src/site/hatter-futtat.ts`, a standalone
-  script (no shared chunk), one fixed Canvas2D behind the sheet, `aria-hidden`, no pointer events. A graticule drawn once on
-  its own canvas; a phosphor beam sweeps the page's own signal every 4.2 s (home cycles the two parts' signals in their
-  colours; CRA a stepped check pulse; Kapcsolat a beam that ends in a pulse above the e-mail; legal pages a quiet baseline;
-  404 a flat line "CH1 · NINCS JEL"). **No light under text**: a hard 6 px cut plus a 16 px stepped fringe round every text
-  line box (measured alpha 0 under text on every page by `e2e/hatter.spec.ts`); 35 % of the light behind the drawing and the
-  3D scene. Still when: reduced motion, SZÜNET, hidden tab, Save-Data, below 4g, a frame median over 4 ms (software GL), the
-  home 3D at T2 or worse. A phone draws at 30 fps with a coarser grid. Not printed.
-- **The motion switch** ("Mozgás BE/KI", the title block's pause control) is on every page, not only home.
+- **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 50 % every 96 px (39 px
+  under 768 px), drawn by CSS alone (`.muhely::before` in `muhely.css`), behind the page and under its text as on drawing
+  paper; from 1100 px it starts at the sheet's frame. No script, nothing moves in it, not printed (`e2e/hatter.spec.ts`).
+- **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor
+  trace sweeping each page's own signal every 4.2 s) was the loudest form of the signal motif he had turned down that day,
+  a second moving thing beside the home page's 3D life, and its cut-out round the text left dark boxes and broken signal
+  fragments in the grid. Do not bring a beam, a signal trace or a scope panel back (the 404 lost its "CH1 · NINCS JEL"
+  panel with it).
+- **The motion switch** ("Mozgás BE/SZÜNET", the title block's pause control) is only where something keeps moving: the
+  home page. A part page's still forms in under 2.5 s and stops (WCAG 2.2.2 needs no control for that); every other page
+  shows "Kelt" in the first cell.
 - **The contents list** of `/aszf/` and `/adatkezeles/` (and the CRA page): `src/site/tartalomjegyzek.ts` builds it at build
   time from the article's own `<h2 id>` headings (a heading without an id fails the build). From 1000 px it stands beside the
   text, sticky, the chapter being read marked with a gold line (`jogi.ts`); below that it is a folded `<details>`. The
@@ -219,7 +238,7 @@ scale itself exact.
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
   most, so a script that never runs costs only the effect). A phone, which has no flight, gets the formation too.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
-  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line, two numbered balloons (decoration; the alt text describes).
+  `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
 - Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
   texts (an invented bakery) are drafts.

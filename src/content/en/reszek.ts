@@ -14,7 +14,6 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     tartalmazza: 'Contains',
     nemTartalmazza: 'Does not contain:',
   },
-  reszlet: 'Detail',
   weboldal: {
     meta: {
       cim: 'Websites for small businesses – Benjámin Ott',
@@ -48,9 +47,24 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     },
     kicker: 'Contact',
     h1: 'Write, and we will talk it through.',
-    emailCim: 'Email',
     linkedin: 'LinkedIn',
     partnerekCim: 'I have worked with',
-    partnerek: ['Voltrack', 'Rollin Technologies', 'DomInterior', 'Lélek & Nyelv'],
+    // The lines are drafts (2026-12-16), not yet approved; the names and links are the Hungarian page's.
+    partnerek: [
+      { nev: 'Voltrack', sor: 'VPN network operation, AI development' },
+      { nev: 'Rollin Technologies', sor: 'software for hotel scooter and bike rental (teamwork)', href: 'https://rollindocking.com/hotel' },
+      { nev: 'DomInterior', sor: 'portfolio site development', href: 'https://dominterior.hu/', nyelv: 'hu' },
+      { nev: 'Lélek & Nyelv', sor: 'introductory site, design and operation', href: 'https://lelekesnyelv.hu/', nyelv: 'hu' },
+    ],
+    // Drafts of the facelift (2026-12-16), not yet approved; step 2 is the approved sentence that stood under the first-message question.
+    rolamHorgony: 'benjamin',
+    rolamCim: 'Who you are talking to',
+    rolam: 'I am Benjámin Ott, an electrical engineer. I like it when scattered work done by hand becomes a system people can use, and then they really use it.',
+    lepesekCim: 'How I work',
+    lepesek: [
+      { cim: 'I understand it', szoveg: 'I look at how you work now and where the work gets stuck.' },
+      { cim: 'I put it in order', szoveg: 'A smaller, already usable version comes first.' },
+      { cim: 'I simplify it', szoveg: 'I keep refining it until it runs by itself.' },
+    ],
   },
 }

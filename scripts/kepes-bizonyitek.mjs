@@ -5,8 +5,8 @@
 //   node scripts/kepes-bizonyitek.mjs --elotte https://preview.ottbenjamin.hu / /en/
 //   node scripts/kepes-bizonyitek.mjs --help
 // World mode: the world is admitted on a software renderer through `window.__vilagProba = { szoftveres: true }`, as the world specs do, so the light and the frame rate are not a real GPU's; the
-// owner's look on a real GPU and a real phone stays the judge of the mood. The script waits until the world reports that its opening is done (`__vilagFooldal.vilag().allapot().fazis`), and
-// notes on the sheet when the world was refused and the fallback was shot instead.
+// owner's look on a real GPU and a real phone stays the judge of the mood. On a page with the drawing's box (the home page) the script waits until the 3D scene has the stage
+// (`.rajz-keret.van-3d`), and notes on the sheet when the scene was refused and the drawing was shot instead.
 // Every page is asked with Global Privacy Control on (the header and the navigator property), so a shot of the live site is not counted as a visit.
 // Browser: Playwright's Chromium; in a cloud container CHROMIUM=/opt/pw-browsers/chromium, on the owner's PC (Smart App Control blocks Playwright's build) CHANNEL=msedge.
 import fs from 'node:fs'
@@ -57,22 +57,16 @@ for (const loves of terv(a)) {
   try {
     await oldal.goto(loves.url, { waitUntil: 'load', timeout: 60_000 })
     await oldal.evaluate(() => document.fonts.ready)
-    if (nezet.vilag) {
+    // only the home page has a 3D scene (in its drawing's box): the other pages are shot as they are
+    if (nezet.vilag && (await oldal.locator('.rajz-keret').count())) {
+      // the scene has the stage when the drawing's box carries `van-3d` (src/site/asztal/asztal.ts)
       const vilagos = await oldal
-        .waitForFunction(() => document.documentElement.classList.contains('vilag-fooldal'), null, { timeout: 30_000 })
+        .waitForSelector('.rajz-keret.van-3d', { timeout: 30_000 })
         .then(() => true)
         .catch(() => false)
-      if (!vilagos) megjegyzes = 'no world within 30 s (a page without one, or the world refused): shot as the page shows itself'
-      else {
-        const nyitva = await oldal
-          .waitForFunction(() => {
-            const v = window.__vilagFooldal?.vilag?.()
-            return !v || v.allapot().fazis === 'nyitva'
-          }, null, { timeout: 120_000, polling: 500 })
-          .then(() => true)
-          .catch(() => false)
-        if (!nyitva) megjegyzes = 'the world started but its opening did not finish within 120 s'
-      }
+      if (!vilagos) megjegyzes = 'no 3D scene within 30 s (a page without one, or the scene refused): shot as the page shows itself'
+      // a moment for the first frames and the balloons to settle
+      else await oldal.waitForTimeout(1500)
     }
     await oldal.waitForTimeout(800)
     await oldal.screenshot({ path: path.join(ki, loves.fajl), fullPage: a.egesz })

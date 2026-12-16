@@ -11,11 +11,12 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
       'Websites for small businesses and engineering solutions for technical companies: digital machine manuals, order forms, machine data, automation. Benjámin Ott, electrical engineer.',
   },
   kicker: { nev: 'Benjámin Ott', foglalkozas: 'electrical engineer' },
-  h1: ['Websites for small businesses.', 'Engineering solutions for technical companies.'],
+  // Drafts of the facelift (2026-12-16), not yet approved: the owner's sentence as the title, the plainer engineering door line.
+  h1: ['I build websites and custom software for companies where an off-the-shelf solution is not enough.'],
   lead: 'Choose the one that is yours.',
   ajtok: [
     { id: 'weboldal', resz: 'Website', cim: 'I need a website', leiras: 'Introduction site, product texts, hosting. Work and fixed prices.', kod: 'W-01' },
-    { id: 'mernoki', resz: 'Engineering solutions', cim: 'I have a technical task', leiras: 'Machine manual, order form, machine data, automation, CRA pre-screening.', kod: 'M-02' },
+    { id: 'mernoki', resz: 'Engineering solutions', cim: 'I have a technical task', leiras: 'Custom software for technical companies: digital machine manuals, web order forms, automation.', kod: 'M-02' },
   ],
   // Drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved: the parts list's head, the codes, the motion control's visible words.
   tetelek: { tetel: 'Item', megnevezes: 'Description' },

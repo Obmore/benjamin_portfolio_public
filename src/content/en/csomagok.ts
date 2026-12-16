@@ -156,6 +156,5 @@ export function szolgaltatasLevel(cim: string): Level {
 export const CSOMAGOK_KAPCSOLAT: Iker<typeof HU.CSOMAGOK_KAPCSOLAT> = {
   cim: 'What should I write in the first message?',
   szoveg: 'Describe how you work now, what is difficult, and what result you would like.',
-  masodik: 'A smaller, already usable version comes first.',
   targy: 'Order',
 }

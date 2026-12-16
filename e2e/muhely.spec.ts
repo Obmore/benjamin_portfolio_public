@@ -56,16 +56,52 @@ test.describe('the doors and the part pages', () => {
     await expect(page.locator('.kapcs-email a')).toHaveAttribute('href', /^mailto:/)
   })
 
-  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link and the terms anchor', async ({ page }) => {
+  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor and the home name\'s "Kivel beszél" anchor', async ({ page }) => {
     for (const ut of ALL_PATHS) {
       await page.goto(ut)
       const rossz = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')]
           .map((a) => a.getAttribute('href') ?? '')
-          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#')),
+          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h)),
       )
       expect(rossz, ut).toEqual([])
     }
+  })
+
+  test('the home page\'s name leads to who the visitor talks to: "Kivel beszél" and the three steps of "Hogyan dolgozom" on the contact page', async ({ page }) => {
+    await page.goto('/')
+    const nev = page.locator('.hos-elo a')
+    await expect(nev).toHaveText(ASZTAL.kicker.nev)
+    await nev.click()
+    await expect(page).toHaveURL(/\/kapcsolat\/#benjamin$/)
+    const rolam = page.locator('#benjamin')
+    await expect(rolam).toBeInViewport()
+    await expect(rolam.locator('h2')).toHaveText(RESZEK.kapcsolat.rolamCim)
+    await expect(page.locator('.kapcs-hogyan h2')).toHaveText(RESZEK.kapcsolat.lepesekCim)
+    await expect(page.locator('.kapcs-hogyan .kapcs-lepesek h3')).toHaveText(RESZEK.kapcsolat.lepesek.map((l) => l.cim))
+    // the partners: each name with its line, a link where the owner gave one
+    const partnerek = page.locator('.kapcs-partnerek li')
+    await expect(partnerek).toHaveCount(RESZEK.kapcsolat.partnerek.length)
+    for (const [i, p] of RESZEK.kapcsolat.partnerek.entries()) {
+      await expect(partnerek.nth(i).locator('small')).toHaveText(p.sor)
+      if ('href' in p) await expect(partnerek.nth(i).locator('a')).toHaveAttribute('href', p.href)
+      else await expect(partnerek.nth(i).locator('a')).toHaveCount(0)
+      // a hyphenated compound ("AI-fejlesztés") never breaks at its hyphen
+      for (const szo of p.sor.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu) ?? []) await expect(partnerek.nth(i).locator('small .nb', { hasText: szo })).toHaveCount(1)
+    }
+    // a phone reads the page in its order: the message, who, how, then the partners
+    await page.setViewportSize({ width: 390, height: 844 })
+    const y = (s: string) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top)
+    expect(await y('.kapcs-uzenet')).toBeLessThan(await y('.kapcs-rolam'))
+    expect(await y('.kapcs-rolam')).toBeLessThan(await y('.kapcs-hogyan'))
+    expect(await y('.kapcs-hogyan')).toBeLessThan(await y('.kapcs-partner'))
+  })
+
+  test("the English home page's name leads to who the visitor talks to by an anchor that is no Hungarian word (#benjamin, the same in both languages)", async ({ page }) => {
+    await page.goto('/en/')
+    await expect(page.locator('.hos-elo a')).toHaveAttribute('href', '/en/contact/#benjamin')
+    await page.goto('/en/contact/')
+    await expect(page.locator('#benjamin h2')).toHaveCount(1)
   })
 
   test('every offer button on the part pages is a mail link with a subject', async ({ page }) => {
@@ -170,15 +206,15 @@ test.describe('the drawing sheet', () => {
     for (const a of await page.locator('.ajto a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 
-  test('the title block: the sheet number on the four workbench sheets, none on a legal page; the motion control on every page (the live background has one switch)', async ({ page }) => {
+  test('the title block: the sheet number on the four workbench sheets, none on a legal page; the motion control only on the home page (the background is still)', async ({ page }) => {
     for (const [ut, lap] of [['/', '1 / 4'], ['/weboldal/', '2 / 4'], ['/mernoki/', '3 / 4'], ['/kapcsolat/', '4 / 4']] as const) {
       await page.goto(ut)
       await expect(page.locator('footer .ml-lap p'), ut).toHaveText(lap)
-      await expect(page.locator('footer button[data-szunet]'), ut).toHaveCount(1)
+      await expect(page.locator('footer button[data-szunet]'), ut).toHaveCount(ut === '/' ? 1 : 0)
     }
     await page.goto('/impresszum/')
     await expect(page.locator('footer .ml-lap')).toHaveCount(0)
-    await expect(page.locator('footer button[data-szunet]')).toHaveCount(1)
+    await expect(page.locator('footer button[data-szunet]')).toHaveCount(0)
   })
 
   test('a keyboard focus on a tag is a dashed gold ring around the whole tag (the clip-path does not cut it)', async ({ page }) => {

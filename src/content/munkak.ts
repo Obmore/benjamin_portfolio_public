@@ -109,7 +109,8 @@ const MUNKAIM_SZOVEG = {
   rollin: {
     // „Csapatmunka egy korábbi munkahelyen” (K5, Benjámin jóváhagyta, 2026-11-05): a régi főoldal „Szoftverfejlesztő” bejegyzése szerint 2023–2025 (munkáltató neve nélkül);
     // a Rollin megnevezése a munkahelyi csapatmunka projektjeként szintén ekkor.
-    sorok: ['Csapatmunka egy korábbi munkahelyen', 'Elektromos rollerek és kerékpárok bérlése szállodáknak'],
+    // A „Csapatmunka” szó a sor fölötti címkében áll (fajta): a sor 2026-12-16 óta nem ismétli (a ráncfelvarrás apró javítása; a jóváhagyott szöveg rövidítése, jóváhagyásra vár).
+    sorok: ['Egy korábbi munkahelyen', 'Elektromos rollerek és kerékpárok bérlése szállodáknak'],
     // Forrás: régi főoldal, „Rollin Technologies”; Benjámin leírása (2026-11-05): a recepció nyit, a lezárás, a bérlés befejezése és a töltés automatikus.
     // Piszkozat (2026-12-15), Benjámin jóváhagyására vár: a Rollin szoftverfejlesztési feladat volt (a bérlési szoftver és a Raspberry Pi-n futó állomásvezérlő program), nem külön „egyedi rendszer”.
     feladat: 'Elektromos rollerek és kerékpárok szállodai bérlését kiszolgáló szoftver: a bérlési szoftver és a dokkolóállomásokat vezérlő program.',

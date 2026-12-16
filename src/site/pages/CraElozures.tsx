@@ -134,7 +134,7 @@ export function CraElozures() {
           </div>
         </section>
       </main>
-      <MuhelyLablec aktualis="cra" mozgas />
+      <MuhelyLablec aktualis="cra" />
     </div>
   )
 }

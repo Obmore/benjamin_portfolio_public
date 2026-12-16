@@ -163,7 +163,7 @@ export function renderKeret(jel: string, beallitas: { eles: boolean; oldal: stri
   if (nyelv !== 'hu' && nyelv !== 'en') throw new Error("Ismeretlen keret-jelölő: " + jel)
   if (nyelv !== NYELV) throw new Error(`keret-jelölő: "${jel}" says ${nyelv}, but this build is ${NYELV}`)
   const elem =
-    mit === 'fejlec' ? <MuhelyFejlec lap={beallitas.oldal} /> : mit === 'lablec' ? <MuhelyLablec mozgas {...(aktualis ? { aktualis: aktualis as LablecKulcs } : {})} /> : null
+    mit === 'fejlec' ? <MuhelyFejlec lap={beallitas.oldal} /> : mit === 'lablec' ? <MuhelyLablec {...(aktualis ? { aktualis: aktualis as LablecKulcs } : {})} /> : null
   if (!elem) throw new Error("Ismeretlen keret-jelölő: " + jel)
   return kotojelesekEgyben(renderToStaticMarkup(<EpitesContext.Provider value={{ eles: beallitas.eles, demok: [], ev: new Date().getFullYear() }}>{elem}</EpitesContext.Provider>))
 }

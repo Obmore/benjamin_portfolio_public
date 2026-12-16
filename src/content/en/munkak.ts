@@ -54,7 +54,8 @@ const MUNKAIM_SZOVEG = {
     alt: 'The opening screen of the Lélek & Nyelv site (in Hungarian): a headline reading “Biztos tér. Bátrabb hang.” (“A safe space. A braver voice.”), a short introduction below it, and a button.',
   },
   rollin: {
-    sorok: ['Team project at a former employer', 'Electric scooter and bicycle rental for hotels'],
+    // The label above already says "Team project" (fajta): the line no longer repeats it (2026-12-16, awaiting the owner's approval).
+    sorok: ['At a former employer', 'Electric scooter and bicycle rental for hotels'],
     // Draft (2026-12-15), awaiting the owner's approval (the English twin of the Hungarian draft).
     feladat: 'Software for the hotel rental of electric scooters and bicycles: the rental software and the program that runs the docking stations.',
     amitCsinaltam: 'In the team I worked on two pieces of software: the rental software (web interface, server-side system, remote control of the electric bicycles) and the station software running on a Raspberry Pi.',
