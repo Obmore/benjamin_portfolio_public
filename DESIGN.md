@@ -199,6 +199,12 @@ scale itself exact.
   part's colour (gold web, cyan engineering), plus thin edge lines. Screens are real pictures with our own
   content, never particles. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
   runs through the objects; its particles carry the signal.
+- **The instrument and the board are drawn like a pen drawing (2026-12-15, "the multimeter looks cheap")**: light from the
+  right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
+  the outline carries the form instead of an even grain; fewer crease edges on the instrument (55°), tighter particles, few
+  sparkles. The board is built from boxes in `epit.mjs` (a plate on four standoffs, a chip, two connectors over the edge, a pin
+  header, copper pads): a smudge-like flat plate read as noise. Under the instrument and the board a footprint outline and a
+  hatched cast shadow (falls left and back) show that they stand on the desk; the laptop has none (it lies on its base).
 - Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.

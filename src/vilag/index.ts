@@ -18,6 +18,7 @@ import {
   Color,
   EdgesGeometry,
   Float32BufferAttribute,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   NoToneMapping,
@@ -135,6 +136,13 @@ const NINCS_KONTUR = /^(l_kepernyo|m_kepernyo|p_pad|p_lyuk|p_led|m_lab)/
 const SURUSEG = 380000
 const MAX_PONT = 30000
 const MAG = 20261215
+/** The instrument and the test board are drawn like a pen drawing: the light comes from the right front above, so the faces turned from it get the particles (the hatching) and the lit
+ *  faces only a few (the outline carries them). Without this the whole body was an even grain and read as noise. */
+const SZORAS_FENY = new Vector3(0.6, 0.7, 0.4).normalize()
+const SZORAS = /^(m_test|p_lap|p_tart|p_csatl|p_tuske)/
+/** The shadow on the ground: the direction it falls (away from the light) and its length as a share of the object's height. */
+const ARNYEK_IRANY = new Vector3(-0.6, 0, -0.4).normalize()
+const ARNYEK_HOSSZ = 0.32
 
 /** A small seeded generator (mulberry32). */
 function veletlen(mag: number): () => number {
@@ -349,17 +357,27 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       ter += b.sub(a).cross(c.sub(a)).length() / 2
     }
     ter *= vilagMeret * vilagMeret
-    const suruseg = h.name === 'p_lap' ? 0.3 : /^p_(chip|pad|lyuk)/.test(h.name) ? 3 : 1
+    const szoras = SZORAS.test(h.name)
+    const suruseg = szoras ? 0.8 : /^p_(chip|pad|lyuk)/.test(h.name) ? 3 : 1
     const db = Math.min(MAX_PONT, Math.max(60, Math.round(ter * SURUSEG * suruseg)))
     const mintavetel = new MeshSurfaceSampler(new Mesh(g))
     // setRandomGenerator is in the library but not in its typings: the seeded generator keeps the picture the same on every load
     ;(mintavetel as unknown as { setRandomGenerator: (f: () => number) => void }).setRandomGenerator(rnd)
     mintavetel.build()
     const p = new Float32Array(db * 3), kz = new Float32Array(db * 3), mr = new Float32Array(db), ks = new Float32Array(db)
-    const v = new Vector3(), n = new Vector3(), kv = new Vector3()
+    const v = new Vector3(), n = new Vector3(), kv = new Vector3(), nv = new Vector3()
     for (let i = 0; i < db; i++) {
       mintavetel.sample(v, n)
-      v.addScaledVector(n, (0.0004 + rnd() * 0.0012) / vilagMeret)
+      if (szoras) {
+        // a lit face keeps 14 % of its points, a face turned from the light all of them (resampled until it passes)
+        for (let k = 0; k < 24; k++) {
+          const fenyes = nv.copy(n).transformDirection(h.matrixWorld).dot(SZORAS_FENY)
+          const s = Math.min(1, Math.max(0, (0.45 - fenyes) / 0.6))
+          if (rnd() < 0.14 + 0.86 * s) break
+          mintavetel.sample(v, n)
+        }
+      }
+      v.addScaledVector(n, ((szoras ? 0.0001 : 0.0004) + rnd() * (szoras ? 0.0004 : 0.0012)) / vilagMeret)
       p.set([v.x, v.y, v.z], i * 3)
       // the start of the arrival: a point on the cable, in this mesh's own space
       jelUt.getPointAt(rnd(), kv)
@@ -369,7 +387,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       h.worldToLocal(kv)
       kz.set([kv.x, kv.y, kv.z], i * 3)
       ks[i] = rnd() * 0.55
-      mr[i] = rnd() < 0.06 ? 3.2 + rnd() * 2 : 1.1 + rnd() * 1.3
+      mr[i] = rnd() < (szoras ? 0.015 : 0.06) ? 3.2 + rnd() * 2 : 1.1 + rnd() * 1.3
     }
     const pg = new BufferGeometry()
     pg.setAttribute('position', new Float32BufferAttribute(p, 3))
@@ -382,7 +400,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     h.add(pts)
     if (g !== h.geometry) g.dispose()
     if (NINCS_KONTUR.test(h.name)) continue
-    const el = new EdgesGeometry(h.geometry, 38)
+    const el = new EdgesGeometry(h.geometry, h.name === 'm_test' ? 55 : 38)
     const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(el.attributes.position.array as Float32Array), kontur[resz].el)
     vonal.renderOrder = 2
     vonal.raycast = () => undefined
@@ -398,6 +416,81 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     ;(k.material as Material).dispose()
     k.material = anyag
     k.renderOrder = 1
+  }
+
+  // ---- the ground under each object: a thin footprint outline and the hatched cast shadow (light from the right front, so the shadow falls to the left back). Without it the
+  // objects floated. Lines only (no fill), in the part's own colour, drawn under the bodies; they dim and fade with the part's outline.
+  const talpok: { m: LineMaterial; alap: number; resz: Resz }[] = []
+  for (const [nev, resz] of Object.entries(RESZEK)) {
+    const csop = csomopont(nev)
+    if (!csop || nev === 'laptop') continue // the laptop lies flat on its base and already reads as standing; only the instrument and the board get the ground drawing
+    // the points near the ground (the footprint) and the highest point (the shadow's length), in the group's own frame
+    const inv = new Matrix4().copy(csop.matrixWorld).invert()
+    const w = new Vector3()
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, magas = 0
+    csop.traverse((x) => {
+      if (!(x instanceof Mesh) || !testek.includes(x)) return
+      const poz = x.geometry.attributes.position
+      for (let i = 0; i < poz.count; i++) {
+        w.fromBufferAttribute(poz, i).applyMatrix4(x.matrixWorld)
+        magas = Math.max(magas, w.y)
+        if (w.y > 0.03) continue
+        w.applyMatrix4(inv)
+        x0 = Math.min(x0, w.x); x1 = Math.max(x1, w.x); z0 = Math.min(z0, w.z); z1 = Math.max(z1, w.z)
+      }
+    })
+    if (!isFinite(x0)) continue
+    const pad = 0.004
+    x0 -= pad; x1 += pad; z0 -= pad; z1 += pad
+    const iranyHelyi = ARNYEK_IRANY.clone().transformDirection(inv).multiplyScalar(magas * ARNYEK_HOSSZ)
+    const sarkok: [number, number][] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+    const mind8 = [...sarkok, ...sarkok.map(([x, z]): [number, number] => [x + iranyHelyi.x, z + iranyHelyi.z])]
+    // convex hull (monotone chain) of the footprint and the footprint shifted by the shadow, in world x/z
+    const vilagXZ = mind8.map(([x, z]) => { const q = new Vector3(x, 0, z).applyMatrix4(csop.matrixWorld); return [q.x, q.z] as [number, number] })
+    vilagXZ.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    const kereszt = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    const also: [number, number][] = [], felso: [number, number][] = []
+    for (const q of vilagXZ) { while (also.length > 1 && kereszt(also[also.length - 2], also[also.length - 1], q) <= 0) also.pop(); also.push(q) }
+    for (const q of [...vilagXZ].reverse()) { while (felso.length > 1 && kereszt(felso[felso.length - 2], felso[felso.length - 1], q) <= 0) felso.pop(); felso.push(q) }
+    const hull = [...also.slice(0, -1), ...felso.slice(0, -1)]
+    // hatching at 45 degrees on the ground, every 7 mm, clipped to the hull (Cyrus-Beck)
+    const hatch: number[] = []
+    const LEPES = 0.007
+    const ux = Math.SQRT1_2, uz = -Math.SQRT1_2 // the hatch direction; its normal (nx, nz) is the spacing axis
+    const nx = Math.SQRT1_2, nz = Math.SQRT1_2
+    let n0 = Infinity, n1 = -Infinity
+    for (const q of hull) { const d = q[0] * nx + q[1] * nz; n0 = Math.min(n0, d); n1 = Math.max(n1, d) }
+    for (let d = Math.ceil(n0 / LEPES) * LEPES; d < n1; d += LEPES) {
+      const px = nx * d, pz = nz * d
+      let ta = -Infinity, tb = Infinity
+      for (let i = 0; i < hull.length; i++) {
+        const A = hull[i], B = hull[(i + 1) % hull.length]
+        const ex = B[0] - A[0], ez = B[1] - A[1]
+        // inside is the left of an edge of a counter-clockwise hull: cross(e, p - A) >= 0
+        const den = ex * uz - ez * ux
+        const num = ex * (pz - A[1]) - ez * (px - A[0])
+        if (Math.abs(den) < 1e-9) { if (num < 0) { ta = Infinity; break } continue }
+        const t = -num / den
+        if (den > 0) ta = Math.max(ta, t); else tb = Math.min(tb, t)
+      }
+      if (ta < tb && isFinite(ta) && isFinite(tb)) hatch.push(px + ux * ta, 0.0006, pz + uz * ta, px + ux * tb, 0.0006, pz + uz * tb)
+    }
+    const keret: number[] = []
+    for (let i = 0; i < 4; i++) {
+      const A = sarkok[i], B = sarkok[(i + 1) % 4]
+      const a = new Vector3(A[0], 0, A[1]).applyMatrix4(csop.matrixWorld), b = new Vector3(B[0], 0, B[1]).applyMatrix4(csop.matrixWorld)
+      keret.push(a.x, 0.0006, a.z, b.x, 0.0006, b.z)
+    }
+    for (const [pontok, alap] of [[keret, 0.55], [hatch, 0.2]] as const) {
+      if (!pontok.length) continue
+      const m = new LineMaterial({ color: elSzin[resz], linewidth: 1.0, transparent: true, opacity: alap })
+      const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(pontok), m)
+      vonal.renderOrder = -0.5
+      vonal.raycast = () => undefined
+      scene.add(vonal)
+      vonalAnyagok.push(m)
+      talpok.push({ m, alap, resz })
+    }
   }
 
   // The signal on the cable: a stream of particles (the old world's signal wave), brightest at the head, and the dot that runs on it.
@@ -595,6 +688,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       k.opacity = Math.min(1, 0.8 * arany)
       k.linewidth = r === kiemelt ? 1.4 : 1.0
     }
+    for (const t of talpok) t.m.opacity = t.alap * Math.min(1, mostani[t.resz] / FENY.alap)
     // in a flight the other objects' screens leave with their particles: a screen is a picture, so it fades by its opacity (a transparent material from the start, so that the opacity always counts)
     for (const k of kepernyok) {
       const r: Resz = k.name.startsWith('l_') ? 'weboldal' : 'mernoki'
@@ -881,6 +975,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       kitR[r].opacity = Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
       kontur[r].el.opacity *= elFelirat(epR[r])
     }
+    for (const t of talpok) t.m.opacity *= elFelirat(epR[t.resz])
     // the packet's head: the signal's place, in a flight running on to the chosen part
     let csomag = t
     if (repulesAllapot) csomag = repulesCsomag + (CSOMAG_HELY[repulesAllapot.resz] - repulesCsomag) * Math.min(1, lagyFok * 1.5)
