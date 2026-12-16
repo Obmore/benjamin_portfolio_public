@@ -123,12 +123,14 @@ export interface Vilag {
   repules: () => { resz: Resz; fok: number } | null
   /** The quality tier now. */
   szint: () => Szint
-  /** The ambient life now (tests and the PR's numbers): is it running, is the dust drawn, the camera's sway in radians, the signal's place 0..1 on the cable. */
-  elet: () => { aktiv: boolean; por: boolean; kileng: number; jel: number }
+  /** The ambient life now (tests and the PR's numbers): is it running, is the dust drawn, the camera's sway in radians, the signal's place 0..1 on the cable, the band of light's place 0..1 on the machine (-1: none). */
+  elet: () => { aktiv: boolean; por: boolean; kileng: number; jel: number; sav: number }
   /** Feed one frame time (ms) to the tier meter, as the loop does; for tests, because a software GPU is always slow. */
   szintMeres: (ms: number) => void
   /** The machine reads its data plate: a line runs once over the QR code (600 ms). Ignored while one runs, in a flight, and where the life stands (reduced motion, the pause key, tier 2). */
   olvas: () => void
+  /** Where a part's points are on the stage now, in CSS pixels of the stage box (tests and the PR's numbers: the sway's extremes must keep it inside the stage). */
+  reszDoboz: (resz: Resz) => { x0: number; y0: number; x1: number; y1: number }
   /** The reading now (tests and the PR's numbers): is the line running, its progress 0..1, and how many readings have started (the first comes when the packet reaches the machine, more on a hover). */
   olvasas: () => { aktiv: boolean; fok: number; db: number }
 }
@@ -175,6 +177,8 @@ const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.95 }
 /** The camera sways with the mouse: the most it turns to either side and up/down (radians), and the time it takes to follow (ms). */
 const KILENG_X = 0.075
 const KILENG_Y = 0.04
+/** The resting frame's margin round the objects and round the sway's reach: about 8 % of the stage's width on each side at 1.2. It was 1.14 (without the sway) with the objects side by side. */
+const ALAP_RAHAGYAS = 1.2
 const KILENG_IDO = 240
 const POR_DB = 520
 
@@ -279,9 +283,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
       // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
-      uniforms: { szin: { value: szin.clone() }, fenyero: { value: fenyero }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 } },
+      uniforms: { szin: { value: szin.clone() }, fenyero: { value: fenyero }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 }, uBand: { value: -1 }, uYr: { value: new Vector2(0, 1) } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; varying float vA;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; uniform float uBand; uniform vec2 uYr; varying float vA;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
@@ -293,8 +297,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
           float b = 0.0;
           if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; vA *= 1.0 + 3.2 * b; }
+          // the band of light that runs up the machine while it reads its plate (uBand 0..1, -1 = none; uYr the machine's height range in its own space): a soft bump in the point's relative height
+          float sav = 0.0;
+          if (uBand >= 0.0) { float yb = (position.y - uYr.x) / max(uYr.y - uYr.x, 1e-4); sav = exp(-pow((yb - (-0.15 + 1.3 * uBand)) / 0.08, 2.0)); vA *= 1.0 + 2.4 * sav; }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b);
+          gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b + 0.6 * sav);
         }`,
       fragmentShader: `uniform vec3 szin; uniform float fenyero; varying float vA;
         void main(){
@@ -619,8 +626,21 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     rács.uniforms.felbontas.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
     aranyCanvas = w / h
     kameraAlap()
-    const [x0, x1, y0, y1] = dobozKamera(mindPont)
-    alapNezet = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, fel: Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * 1.14 }
+    let [x0, x1, y0, y1] = dobozKamera(mindPont)
+    // The frame is the union of the resting pose and the sway's four extremes (the mouse in a corner of the window): nothing is pushed out of the frame by the sway, so no object
+    // can sit cut off at the stage's edge (the owner's note of 2026-12-16: the machine hung half out of the stage). The margin comes on top.
+    const [sx, sy] = [kilX, kilY]
+    for (const [ax, ay] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      kilX = ax
+      kilY = ay
+      kameraKileng()
+      const b = dobozKamera(mindPont)
+      x0 = Math.min(x0, b[0]); x1 = Math.max(x1, b[1]); y0 = Math.min(y0, b[2]); y1 = Math.max(y1, b[3])
+    }
+    kilX = sx
+    kilY = sy
+    kameraAlap()
+    alapNezet = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, fel: Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * ALAP_RAHAGYAS }
     if (celNezet && repulesAllapot) celNezet = reszNezet(repulesAllapot.resz)
     nezetAlkalmaz(nezetKever(repulesAllapot ? lagyFok : 0))
     for (const m of vonalAnyagok) m.resolution.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
@@ -943,6 +963,15 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       vonal.visible = fok > 0 && fok < 1
     }
   })()
+  // the machine's height range in its own space, for the band of light (set once; the group's scale is not in it)
+  {
+    const test = csomopont('g_test') as Mesh | undefined
+    if (test) {
+      test.geometry.computeBoundingBox()
+      const bb = test.geometry.boundingBox!
+      reszPont.mernoki.uniforms.uYr.value.set(bb.min.y, bb.max.y)
+    }
+  }
   /** The part's place on the cable in the signal's run, for the packet and the wake of each object; per frame from the loop. */
   const eletUniform = (be: boolean, idoMp: number, csomag: number, eletSzint: number) => {
     const T = idoMp / 1000
@@ -964,6 +993,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       // in a flight the chosen part flashes once as the packet arrives
       if (be && repulesAllapot?.resz === r) ebred = Math.max(ebred, 1.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (lagyFok - 0.55) / 0.45))))
       reszPont[r].uniforms.uWake.value = ebred
+      if (r === 'mernoki') reszPont[r].uniforms.uBand.value = be && skanKezd >= 0 ? skanFok : -1
       reszPont[r].uniforms.uBoil.value = be && eletSzint === 0 && kiemelt === r ? 0.55 : 0
     }
   }
@@ -1138,6 +1168,15 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       piszkos = true
     },
     olvasas: () => ({ aktiv: skanKezd >= 0, fok: skanFok, db: skanDb }),
+    reszDoboz: (resz) => {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+      for (const q of pontForras[resz]) {
+        const v = q.clone().project(kamera)
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y)
+      }
+      const w = tarolo.clientWidth, h = tarolo.clientHeight
+      return { x0: ((x0 + 1) / 2) * w, x1: ((x1 + 1) / 2) * w, y0: ((1 - y1) / 2) * h, y1: ((1 - y0) / 2) * h }
+    },
     ekranFeny: (resz) => {
       const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'g_'))
       return k ? (k.material as MeshBasicMaterial).opacity : 1
@@ -1147,7 +1186,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     visszaall,
     repules: () => (repulesAllapot ? { resz: repulesAllapot.resz, fok: repulesAllapot.fok } : null),
     szint: () => szint,
-    elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t }),
+    elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t, sav: reszPont.mernoki.uniforms.uBand.value as number }),
     szintMeres: (ms) => {
       szintBe(ms)
       if (lepesre && !repulesAllapot) szintLep()

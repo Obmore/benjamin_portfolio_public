@@ -10,6 +10,8 @@ interface Elet {
   por: boolean
   kileng: number
   jel: number
+  /** The band of light on the machine, 0..1 while it reads its plate, -1 otherwise. */
+  sav: number
 }
 interface VilagAblak {
   __vilag?: {
@@ -103,17 +105,19 @@ const olvasas = (page: Page) => page.evaluate(() => (window as VilagAblak).__vil
 const olvas = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise<{ latott: boolean; legtobbFok: number; db: number; vegen: boolean }>((kesz) => {
+      new Promise<{ latott: boolean; legtobbFok: number; legtobbSav: number; db: number; vegen: boolean }>((kesz) => {
         const v = (window as VilagAblak).__vilag!
         v.olvas()
         let latott = false
         let legtobbFok = 0
+        let legtobbSav = -1
         const t0 = performance.now()
         const kor = () => {
           const o = v.olvasas()
           if (o.aktiv) latott = true
           legtobbFok = Math.max(legtobbFok, o.fok)
-          if (performance.now() - t0 > 1800) kesz({ latott, legtobbFok, db: o.db, vegen: !o.aktiv })
+          legtobbSav = Math.max(legtobbSav, v.elet().sav)
+          if (performance.now() - t0 > 1800) kesz({ latott, legtobbFok, legtobbSav, db: o.db, vegen: !o.aktiv })
           else requestAnimationFrame(kor)
         }
         requestAnimationFrame(kor)
@@ -130,9 +134,12 @@ test('the machine reads its plate once by itself when the packet arrives, and th
   const r = await olvas(page)
   expect(r.latott).toBe(true)
   expect(r.legtobbFok).toBeGreaterThan(0.2)
+  // the band of light runs up the machine with the reading (from the base, 0 to 1) and is gone when it ends
+  expect(r.legtobbSav).toBeGreaterThan(0.2)
   expect(r.vegen).toBe(true)
   expect(r.db).toBe(2)
   expect((await olvasas(page)).fok).toBe(0)
+  expect((await elet(page)).sav).toBe(-1)
 })
 
 test('hovering the machine\'s row asks for a reading', async ({ page }) => {
@@ -147,6 +154,7 @@ test('under reduced motion and on the pause key there is no reading', async ({ p
   await indit(page, true)
   const r = await olvas(page)
   expect(r.latott).toBe(false)
+  expect(r.legtobbSav).toBe(-1)
   expect(r.db).toBe(0)
   await page.close()
 })

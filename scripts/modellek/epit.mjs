@@ -213,9 +213,11 @@ async function gepCsoport() {
 }
 
 // ---------------------------------------------------------------- layout (metres; +z towards the viewer, camera at the left front)
+// Since 2026-12-16 (owner pick "A · Átlós, gép elöl"): the machine stands in front and on the right, 1.3x, the laptop behind it on the left, so that the machine is whole and in the
+// foreground whatever the mouse sway does to the camera (`s` is a group's scale; the anchors below are scaled with it).
 const ASZTAL = {
-  laptop: { h: [-0.27, 0, 0.12], fordul: -24 },
-  gep: { h: [0.22, 0, 0.0], fordul: -18 },
+  laptop: { h: [-0.3, 0, -0.14], fordul: -24, s: 1 },
+  gep: { h: [0.1, 0, 0.34], fordul: -18, s: 1.3 },
 }
 
 // ---------------------------------------------------------------- the document
@@ -249,6 +251,7 @@ for (const f of [laptop, gepCsoport]) {
   const g = doc.createNode(csoport)
   const h = ASZTAL[csoport]
   g.setTranslation(h.h)
+  g.setScale([h.s, h.s, h.s])
   const q = [0, Math.sin(rad(h.fordul) / 2), 0, Math.cos(rad(h.fordul) / 2)]
   g.setRotation(q)
   for (const r of reszek) g.addChild(doc.createNode(r.nev).setMesh(mesh(r)))
@@ -260,6 +263,7 @@ for (const f of [laptop, gepCsoport]) {
 const nodeAnchor = (nev, p) => scene.addChild(doc.createNode(nev).setTranslation(p))
 const vil = (csoport, lok) => {
   const h = ASZTAL[csoport]
+  lok = lok.map((x) => x * h.s)
   const th = rad(h.fordul)
   return [h.h[0] + lok[0] * Math.cos(th) + lok[2] * Math.sin(th), h.h[1] + lok[1], h.h[2] - lok[0] * Math.sin(th) + lok[2] * Math.cos(th)]
 }
