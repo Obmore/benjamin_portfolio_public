@@ -169,14 +169,13 @@ function Ajtok() {
   )
 }
 
-/** The motion control's schematic switch: closed (a gold segment, motion on) or open (the lever up, paused); the stylesheet shows the one that fits `aria-pressed`. */
+/** The motion control's schematic switch: one lever that lies closed (gold, motion on) or turns up about its left contact (paused); the stylesheet turns it with `aria-pressed` (mozdulat-fooldal.css, 09). */
 function Kapcsolo() {
   return (
     <svg className="kapcsolo" width="46" height="18" viewBox="0 0 46 18" aria-hidden="true" focusable="false">
       <line className="kapcsolo-vezetek" x1="0" y1="12" x2="11.6" y2="12" />
       <circle className="kapcsolo-pont" cx="14" cy="12" r="2.4" />
-      <line className="kapcsolo-zart" x1="16.4" y1="12" x2="30.6" y2="12" />
-      <line className="kapcsolo-nyitott" x1="16" y1="11" x2="30" y2="2" />
+      <line className="kapcsolo-karo" x1="16.4" y1="12" x2="30.6" y2="12" />
       <circle className="kapcsolo-pont" cx="33" cy="12" r="2.4" />
       <line className="kapcsolo-vezetek" x1="35.4" y1="12" x2="46" y2="12" />
     </svg>
@@ -263,7 +262,15 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
           <div className="ml-cella ml-lap">
             <span className="ml-cimke">{F.lap}</span>
             <p>
-              {lap} / {LAPOK_SZAMA}
+              {/* on the home sheet the number's digit rolls once when the sheet has been put together (src/site/mozdulat-futtat.ts, 03) */}
+              {lap === LAPOK.fooldal ? (
+                <span data-porog="" data-porog-kesl="700">
+                  {lap}
+                </span>
+              ) : (
+                lap
+              )}{' '}
+              / {LAPOK_SZAMA}
             </p>
           </div>
         )}

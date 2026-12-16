@@ -230,7 +230,7 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
   .ml-tabla > .ml-cella:last-child { border-right: 0; }
 }
 
-/* The motion control (MozgasKapcsolo, WCAG 2.2.2): a toggle button with the schematic switch; closed (gold segment) "BE" while the signal moves, open (the lever up)
+/* The motion control (MozgasKapcsolo, WCAG 2.2.2): a toggle button with the schematic switch; closed (gold lever lying) "BE" while the signal moves, open (the lever turned up)
    "SZÜNET" when pressed. A 44 px tall target. */
 .szunet { display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 44px; padding: 0 var(--ter-1); background: none; border: 0; color: var(--tinta-halk); font-family: var(--font-sans); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); cursor: pointer; }
 .szunet:hover { color: var(--tinta); }
@@ -239,10 +239,9 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .kapcsolo { flex: none; }
 .kapcsolo-vezetek { stroke: var(--tinta-halk); stroke-width: var(--vonal-kozep); }
 .kapcsolo-pont { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
-.kapcsolo-zart { stroke: var(--jel); stroke-width: var(--vonal-vastag); }
-.kapcsolo-nyitott { stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linecap: round; }
-.szunet[aria-pressed="true"] .szunet-be, .szunet[aria-pressed="true"] .kapcsolo-zart,
-.szunet[aria-pressed="false"] .szunet-ki, .szunet[aria-pressed="false"] .kapcsolo-nyitott { display: none; }
+/* the lever (.kapcsolo-karo): gold and lying closed, or turned up about its left contact and ink while paused (mozdulat-fooldal.css, 09) */
+.szunet[aria-pressed="true"] .szunet-be,
+.szunet[aria-pressed="false"] .szunet-ki { display: none; }
 /* the first cell shows the motion control where something moves, else the date */
 .ml-elso:has(.ml-mozgas:not([hidden])) .ml-kelt { display: none; }
 .ml-mozgas[hidden] { display: none; }

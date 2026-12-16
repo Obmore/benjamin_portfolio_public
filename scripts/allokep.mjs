@@ -1,11 +1,13 @@
 // The part pages' close-ups (public/allo/*.webp): one baked still of the 3D scene per part, in the part's colour, with the exploded view (a layer of the object drawn out along its
-// axis, a dash-dot centre line that runs behind it, numbered balloons). The pictures are committed; nothing renders them at build time (DESIGN.md section 4a, owner decision 2026-12-14:
-// "baked still with an exploded view, no live 3D on the part pages"; the look is the particle scene's, not a Cycles render).
+// axis). The pictures are committed; nothing renders them at build time (DESIGN.md section 4a, owner decision 2026-12-14: "baked still with an exploded view, no live 3D on the part
+// pages"; the look is the particle scene's, not a Cycles render). Since 2026-12-16 the picture carries only the object: the dash-dot centre line and the two numbered balloons are NOT
+// baked in; this script measures them on the same view and writes them to src/site/asztal/allo-adat.ts, and the page draws them over the picture as inline SVG (ReszHos in Reszek.tsx),
+// so that they can be drawn in one after the other once the still has formed (mozdulat-resz.css, 06) and stay crisp at any pixel ratio.
 //
 //   npm run build && npx vite preview --port 4173 &      then      CHROMIUM=<browser binary> node scripts/allokep.mjs [--alap URL] [--ki public/allo]
 //
 // It opens /weboldal/ (for the page's tokens and balloon styles), starts the same scene module the home page loads (dist/vilag/vilag-*.js) in a transparent box with only the
-// chosen part drawn, pulls the layers apart through the module's `kiegeszit` hook, draws the centre line and the balloons over it, shoots the box at 2x with a transparent
+// chosen part drawn, pulls the layers apart through the module's `kiegeszit` hook, measures the centre line and the balloons on that view, shoots the box at 2x with a transparent
 // background and re-encodes it as WebP (1x and 2x) in the browser itself, so the script needs nothing beyond Playwright. A software GPU draws the picture (that is fine: it is a
 // picture, the light is the same); look at the files before committing them.
 import fs from 'node:fs'
@@ -32,6 +34,7 @@ const bongeszo = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
+const fedesek = {}
 for (const resz of ['weboldal', 'mernoki']) {
   const lap = await bongeszo.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   await lap.goto(`${alap}/${resz}/`)
@@ -43,13 +46,11 @@ for (const resz of ['weboldal', 'mernoki']) {
       document.body.style.cssText = 'margin:0;background:transparent'
       const tarolo = document.createElement('div')
       tarolo.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;background:transparent`
-      tarolo.innerHTML = '<style>.s-vaszon{position:absolute;inset:0;width:100%;height:100%}.s-ballonok{position:absolute;inset:0;width:100%;height:100%;overflow:visible}</style>'
+      tarolo.innerHTML = '<style>.s-vaszon{position:absolute;inset:0;width:100%;height:100%}</style>'
       document.body.append(tarolo)
       const st = getComputedStyle(document.documentElement)
       const toll = (n) => st.getPropertyValue(n).trim()
-      const NS = 'http://www.w3.org/2000/svg'
       const modul = await import(/* @vite-ignore */ url)
-      const SZIN = { weboldal: toll('--jel'), mernoki: toll('--cian') }
       await modul.inditas({
         tarolo,
         modell: '/vilag/asztal.glb',
@@ -168,19 +169,48 @@ for (const resz of ['weboldal', 'mernoki']) {
           // (the module's own resize observer resets the view once after the hook: the view is set again after the start, window.__beallit)
           window.__beallit = () => (tarolo.querySelector('.jelenet3d-ballonok')?.remove(), scene.children.forEach((c) => c.isMesh && c.geometry.type === 'SphereGeometry' && (c.visible = false)), k.nezet((x0 + x1) / 2, (y0 + y1) / 2, fel))
           window.__beallit()
-          // the overlay: dash-dot centre line, two balloons with leader lines
-          const svg = document.createElementNS(NS, 'svg')
-          svg.setAttribute('class', 's-ballonok')
-          svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
-          svg.style.color = SZIN[resz]
+          // the overlay is measured here and drawn by the page: the dash-dot centre line (in the pieces that show; it runs behind the drawn-out layer, so it is cut where that layer's outline
+          // covers it and never crosses the screen's picture: the review of 2026-12-16) and two balloons with leader lines
+          const fedes = { tengely: [], ballonok: [] }
           const kep0 = k.kepre(tengely[0])
           const kep1 = k.kepre(tengely[1])
-          // the centre line runs behind the drawn-out layer: masked where that layer's outline covers it, so it never crosses the screen's picture (the review of 2026-12-16)
           const takart = burok(jel[0][1].map((q) => k.kepre(q)))
-          svg.innerHTML =
-            `<defs><mask id="s-tengely" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>` +
-            `<polygon points="${takart.map((e) => `${e.x},${e.y}`).join(' ')}" fill="#000"/></mask></defs>` +
-            `<line x1="${kep0.x}" y1="${kep0.y}" x2="${kep1.x}" y2="${kep1.y}" stroke="${toll('--tinta-halk')}" stroke-width="1" stroke-dasharray="18 4 2 4" mask="url(#s-tengely)"/>`
+          /** The parts of the segment a -> b that lie outside the convex polygon (Cyrus-Beck): the centre line's visible pieces. */
+          const kivul = (a, b, poli) => {
+            let teruletElojel = 0
+            for (let i = 0; i < poli.length; i++) {
+              const p = poli[i]
+              const q = poli[(i + 1) % poli.length]
+              teruletElojel += p.x * q.y - q.x * p.y
+            }
+            const e = Math.sign(teruletElojel) || 1
+            const d = { x: b.x - a.x, y: b.y - a.y }
+            let be = -Infinity
+            let ki = Infinity
+            for (let i = 0; i < poli.length; i++) {
+              const p = poli[i]
+              const q = poli[(i + 1) % poli.length]
+              const el = { x: q.x - p.x, y: q.y - p.y }
+              const n0 = e * (el.x * (a.y - p.y) - el.y * (a.x - p.x))
+              const n1 = e * (el.x * d.y - el.y * d.x)
+              if (Math.abs(n1) < 1e-9) {
+                if (n0 < 0) return [[0, 1]]
+                continue
+              }
+              const t = -n0 / n1
+              if (n1 > 0) be = Math.max(be, t)
+              else ki = Math.min(ki, t)
+            }
+            if (!(be < ki) || ki <= 0 || be >= 1) return [[0, 1]]
+            const reszek = []
+            if (be > 0) reszek.push([0, be])
+            if (ki < 1) reszek.push([ki, 1])
+            return reszek
+          }
+          const r1 = (n) => Math.round(n * 10) / 10
+          for (const [t0, t1] of kivul(kep0, kep1, takart)) {
+            fedes.tengely.push([r1(kep0.x + (kep1.x - kep0.x) * t0), r1(kep0.y + (kep1.y - kep0.y) * t0), r1(kep0.x + (kep1.x - kep0.x) * t1), r1(kep0.y + (kep1.y - kep0.y) * t1)])
+          }
           // the balloons stand in the margins, beside the object's box: the first on the right, the second on the left, at the height of the point they mark
           let sx0 = Infinity, sx1 = -Infinity
           for (const q of pontok) {
@@ -199,9 +229,9 @@ for (const resz of ['weboldal', 'mernoki']) {
             const bx = i === 0 ? Math.min(W - 26, sx1 + 34) : Math.max(26, sx0 - 34)
             const by = Math.min(H - 26, Math.max(26, a.y + (i === 0 ? -34 : 34)))
             const d = Math.hypot(a.x - bx, a.y - by) || 1
-            svg.innerHTML += `<g class="r-ballon"><line x1="${bx + ((a.x - bx) / d) * 16}" y1="${by + ((a.y - by) / d) * 16}" x2="${a.x}" y2="${a.y}" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="${a.x}" cy="${a.y}" r="2.6" fill="currentColor"/><circle cx="${bx}" cy="${by}" r="16" fill="${toll('--papir')}" stroke="currentColor" stroke-width="1.4"/><text x="${bx}" y="${by + 1}" fill="currentColor" text-anchor="middle" dominant-baseline="central" font-family="Martian Mono, monospace" font-weight="500" font-size="13">${i + 1}</text></g>`
+            fedes.ballonok.push({ n: i + 1, bx: r1(bx), by: r1(by), ax: r1(a.x), ay: r1(a.y), ex: r1(bx + ((a.x - bx) / d) * 16), ey: r1(by + ((a.y - by) / d) * 16) })
           })
-          tarolo.append(svg)
+          window.__fedes = fedes
           renderer.domElement.className = 's-vaszon'
         },
       })
@@ -213,6 +243,7 @@ for (const resz of ['weboldal', 'mernoki']) {
     { W, H, resz, url: `/vilag/${vilagFajl}` },
   )
   void png
+  fedesek[resz] = await lap.evaluate(() => window.__fedes)
   const kep = await lap.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, omitBackground: true })
   // re-encode as WebP in the browser: the 2x picture as shot, and a 1x copy made from it
   const webp = await lap.evaluate(
@@ -243,3 +274,30 @@ for (const resz of ['weboldal', 'mernoki']) {
   await lap.close()
 }
 await bongeszo.close()
+// the overlays the pages draw over the stills (the page's own SVG: ReszHos in src/site/asztal/Reszek.tsx)
+const adat = `// The overlay of each part page's still: the dash-dot centre line (the pieces of it that show) and the two numbered balloons with their leader lines, in the still's own 480 x 440 box.
+// GENERATED by scripts/allokep.mjs together with public/allo/*.webp (the two must be made in the same run); do not edit by hand. The page draws it as inline SVG over the picture
+// (ReszHos), so it can be drawn in once the still has formed (src/site/asztal/mozdulat-resz.css, 06) and stays crisp at any pixel ratio.
+export interface AlloBallon {
+  /** The balloon's number (1, 2), its centre, the point it marks, and where its leader line leaves the balloon's edge. */
+  readonly n: number
+  readonly bx: number
+  readonly by: number
+  readonly ax: number
+  readonly ay: number
+  readonly ex: number
+  readonly ey: number
+}
+export interface AlloFedes {
+  /** The centre line's visible pieces: x1, y1, x2, y2 (the first piece starts at the line's start). */
+  readonly tengely: readonly (readonly [number, number, number, number])[]
+  readonly ballonok: readonly AlloBallon[]
+}
+export const ALLO_FEDES: Record<'weboldal' | 'mernoki', AlloFedes> = {
+${Object.entries(fedesek).map(([r, f]) => `  ${r}: ${JSON.stringify(f).replace(/"(\w+)":/g, '$1:')},\n`).join('')}}
+`
+// (only for the default output folder: a run into another folder is a trial and must not touch the page's data)
+if (ki === path.join(root, 'public/allo')) {
+  fs.writeFileSync(path.join(root, 'src/site/asztal/allo-adat.ts'), adat)
+  console.log('src/site/asztal/allo-adat.ts written')
+}

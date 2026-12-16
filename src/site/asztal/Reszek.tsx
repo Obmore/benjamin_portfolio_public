@@ -17,12 +17,13 @@ import { ASZTAL, type AjtoId } from '@/content/asztal'
 import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
 import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
+import { ALLO_FEDES } from './allo-adat'
 
 // The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
 // 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail (its balloon letter and its name) and each
 // offer as a specification row (no rounded card): position code and audience, name, price between two hairlines, the request tag and a secondary link on the left; the lead and the
 // contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels are drafts
-// (src/content/reszek.ts). Everything is static HTML; the page script only adds the analytics.
+// (src/content/reszek.ts). Everything is static HTML; the page scripts only add the analytics, the still's particle formation and the small one-shot motions (mozdulat*.css).
 
 /** A part's code (W-01, M-02, E-03; the contact page K-00), and an offer's position code under it (W-01.1, W-01.2, …). Drafts of the "B · Rajzlap" UI. */
 const KOD = { ...(Object.fromEntries(ASZTAL.ajtok.map((a) => [a.id, a.kod])) as Record<AjtoId, string>), kapcsolat: ASZTAL.fejlec.kod }
@@ -33,7 +34,7 @@ function ReszletCim({ id, betu, cim }: { id: string; betu: string; cim: string }
   return (
     <h2 id={id} className="reszlet-cim">
       <svg className="reszlet-ballon" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-        <circle cx="15" cy="15" r="13" />
+        <circle cx="15" cy="15" r="13" pathLength="1" />
         <text x="15" y="16">
           {betu}
         </text>
@@ -79,6 +80,34 @@ function Lista({ elemek }: { elemek: readonly (string | { kerdes: string } | nul
   )
 }
 
+/**
+ * The still's overlay (the dash-dot centre line and the two numbered balloons with their leader lines), drawn over the picture in the picture's own 480 x 440 box. It was baked into the picture
+ * until 2026-12-16; now scripts/allokep.mjs writes its geometry (allo-adat.ts) and the page draws it, so it can be drawn in once the still has formed (mozdulat-resz.css, 06). Decoration: the picture's
+ * alt text says what the picture shows. Each centre-line piece scales from its own start, so its transform origin is that point.
+ */
+function AlloFedes({ resz }: { resz: AjtoId }) {
+  const f = ALLO_FEDES[resz]
+  return (
+    <svg className="rh-fedes" viewBox="0 0 480 440" aria-hidden="true" focusable="false">
+      <g className="r-kozep">
+        {f.tengely.map(([x1, y1, x2, y2]) => (
+          <line key={`${x1},${y1}`} x1={x1} y1={y1} x2={x2} y2={y2} style={{ transformOrigin: `${x1}px ${y1}px` }} />
+        ))}
+      </g>
+      {f.ballonok.map((b) => (
+        <g key={b.n} className={`r-ballon r-ballon-${resz}`}>
+          <line className="r-mutato-vonal" x1={b.ex} y1={b.ey} x2={b.ax} y2={b.ay} pathLength="1" />
+          <circle className="r-mutato-pont" cx={b.ax} cy={b.ay} r="2.6" />
+          <circle className="r-ballon-kor" cx={b.bx} cy={b.by} r="16" />
+          <text className="r-ballon-szam" x={b.bx} y={b.by + 1}>
+            {b.n}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 /** The way back and the part's sentence beside the close-up of its object. */
 function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: string; rajzAlt: string }) {
   return (
@@ -102,12 +131,14 @@ function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: 
           alt={rajzAlt}
           decoding="async"
         />
+        <AlloFedes resz={resz} />
       </div>
     </section>
   )
 }
 
 /**
+ * (The amount carries `data-porog`: it rolls once like a meter drum when it comes into view, src/site/mozdulat-futtat.ts, 01; its text never changes.)
  * The price line between two hairlines, one format on every offer (the facelift of 2026-12-16): the amount from pricing.ts large, the words around it ("havi" before it, "egyszeri díj"
  * after it) small, the VAT mark under it; or "Egyedi ajánlat" in the same place where the offer has no amount. A text that is not one amount with words around it is shown whole.
  */
@@ -125,7 +156,7 @@ function Ar({ szoveg }: { szoveg: string | undefined }) {
       {resz && kulcs && isAmountKey(kulcs) ? (
         <p className="aj-ar">
           {resz[1]!.trim() && <span className="aj-elotag">{resz[1]!.trim()}</span>}
-          <b>{huf(kulcs)}</b>
+          <b data-porog="">{huf(kulcs)}</b>
           {resz[3]!.trim() && <span className="aj-utotag">{resz[3]!.trim()}</span>}
         </p>
       ) : (
@@ -198,7 +229,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
         </p>
         <h3 id={`${adat.id}-cim`}>{belepo.nev}</h3>
         <p className="aj-ar">
-          <b>{huf(ar.osszeg)}</b>
+          <b data-porog="">{huf(ar.osszeg)}</b>
           <span className="aj-utotag">{ar.utotag}</span>
         </p>
         <p className="aj-afa">{AFA}</p>
@@ -556,7 +587,7 @@ export function Kapcsolat() {
               {R.lepesek.map((l, i) => (
                 <li key={l.cim}>
                   <svg className="reszlet-ballon" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-                    <circle cx="15" cy="15" r="13" />
+                    <circle cx="15" cy="15" r="13" pathLength="1" />
                     <text x="15" y="16">
                       {i + 1}
                     </text>

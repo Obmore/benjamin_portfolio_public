@@ -1,0 +1,390 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+// The small one-shot motions of the sheets (the owner's pick "Mind a 10" of 2026-12-16; DESIGN.md section 3c; src/site/mozdulat-futtat.ts and src/site/asztal/mozdulat*.css). The rules under test:
+// each motion runs once and only where motion is allowed, it changes no word, and under reduced motion the page is exactly what it was. (Item 10, the plate reading in the 3D scene, is in
+// vilag-elet.spec.ts.) What this cannot judge is how the motion looks and feels on a real screen and a real touch: that is the owner's eye.
+
+const mozog = (page: Page) => page.emulateMedia({ reducedMotion: 'no-preference' })
+const nyugodt = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
+
+/** Records, from before the page's own scripts, every state of the amounts while a roll runs: the largest number of drums at once and each distinct text the amounts showed. */
+async function dobFigyel(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __dob: { legtobb: number; szovegek: Set<string> } }
+    w.__dob = { legtobb: 0, szovegek: new Set() }
+    const mer = () => {
+      w.__dob.legtobb = Math.max(w.__dob.legtobb, document.querySelectorAll('.porgo-dob').length)
+      w.__dob.szovegek.add([...document.querySelectorAll('[data-porog]')].map((e) => e.textContent).join('|'))
+    }
+    new MutationObserver(mer).observe(document, { childList: true, subtree: true })
+  })
+}
+const dob = (page: Page) => page.evaluate(() => {
+  const d = (window as unknown as { __dob: { legtobb: number; szovegek: Set<string> } }).__dob
+  return { legtobb: d.legtobb, szovegek: [...d.szovegek] }
+})
+
+test.describe('01 the price drum', () => {
+  test('an amount rolls once when it comes into view, and its text is the same all the time', async ({ page }) => {
+    await dobFigyel(page)
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/weboldal/')
+    const ar = page.locator('[data-porog]').first()
+    const eredeti = await ar.evaluate((e) => e.textContent)
+    await ar.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    // the drums come and go: they are there at some moment, and gone when the roll is over
+    await expect.poll(async () => (await dob(page)).legtobb, { timeout: 10_000 }).toBeGreaterThan(0)
+    await expect(page.locator('.porgo-dob')).toHaveCount(0, { timeout: 10_000 })
+    // textContent never differed from the page's own text (assistive technology and search read the same amount), and the amount is back as one text node
+    const mind = await dob(page)
+    expect(new Set(mind.szovegek.filter((s) => s !== '').map((s) => s.split('|')[0]))).toEqual(new Set([eredeti]))
+    expect(await ar.evaluate((e) => e.childNodes.length)).toBe(1)
+    expect(await ar.evaluate((e) => e.hasAttribute('data-mz'))).toBe(false)
+  })
+
+  test('under reduced motion no drum is ever made', async ({ page }) => {
+    await dobFigyel(page)
+    await nyugodt(page)
+    await page.goto('/weboldal/')
+    await page.locator('[data-porog]').first().evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(900)
+    expect((await dob(page)).legtobb).toBe(0)
+  })
+})
+
+test.describe('02 the pen lines of the rows below the fold', () => {
+  test('a row below the fold waits, is drawn when it comes into view, and then is exactly what it was', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/weboldal/')
+    await expect(page.locator('.aj[data-mz="var"]').first()).toHaveCount(1, { timeout: 10_000 })
+    // a stable handle: the row's own id (the attribute locator would move on to the next waiting row)
+    const var_ = page.locator(`#${await page.locator('.aj[data-mz="var"]').first().getAttribute('id')}`)
+    // a row already on the first screen is left as it is (never marked, so never a flash of nothing at the first paint)
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.aj, .munka, .reszlet-cim')].filter((e) => e.getBoundingClientRect().top < innerHeight && e.dataset.mz).length)).toBe(0)
+    await var_.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await expect(var_).toHaveAttribute('data-mz', 'fut')
+    await expect(var_).not.toHaveAttribute('data-mz', /.+/, { timeout: 5_000 })
+  })
+
+  test('under reduced motion no row waits or is drawn', async ({ page }) => {
+    await nyugodt(page)
+    await page.goto('/weboldal/')
+    await page.waitForTimeout(500)
+    expect(await page.locator('.aj[data-mz], .munka[data-mz], .reszlet-cim[data-mz]').count()).toBe(0)
+  })
+
+  test('a script that never runs leaves every row whole (no waiting mark is ever set)', async ({ page }) => {
+    await page.route(/mozdulat-futtat-[\w-]+\.js/, (r) => r.abort())
+    await mozog(page)
+    await page.goto('/weboldal/')
+    await page.waitForTimeout(500)
+    expect(await page.locator('[data-mz]').count()).toBe(0)
+    await expect(page.locator('.aj').first()).toBeVisible()
+  })
+})
+
+test.describe('03 the sheet is put together (home)', () => {
+  test('the dimension line stretches and the sheet number rolls its digit, and the number still reads "1 / 4"', async ({ page }) => {
+    await dobFigyel(page)
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('.r-meret-bal').first()).toHaveCount(1)
+    expect(await page.locator('.r-meret-bal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-nyujt')
+    expect(await page.locator('.r-meret-jobb').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-nyujt')
+    await expect.poll(async () => (await dob(page)).legtobb, { timeout: 10_000 }).toBeGreaterThan(0)
+    await expect(page.locator('.porgo-dob')).toHaveCount(0, { timeout: 10_000 })
+    // the digit is rolled in its own span: the title block's line reads the same ("1 / 4") during and after
+    expect(await page.locator('[data-porog]').first().evaluate((e) => e.parentElement!.textContent!.replace(/\s+/g, ' ').trim())).toMatch(/1 \/ 4$/)
+  })
+
+  test('under reduced motion the dimension line is whole at once (no animation)', async ({ page }) => {
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    for (const k of ['.r-meret-bal', '.r-meret-jobb', '.r-meret-vege']) {
+      expect(await page.locator(k).first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+    }
+  })
+})
+
+test.describe('04 a parts row answers the pointer and the keyboard', () => {
+  test('hover and focus draw the row\'s hairline and fill its balloon with the part\'s colour', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const a = page.locator('.ajto-mernoki a')
+    const ballon = a.locator('.ballon')
+    const allapot = () =>
+      a.evaluate((el) => ({
+        vonal: getComputedStyle(el, '::after').transform,
+        ballon: getComputedStyle(el.querySelector('.ballon')!).backgroundColor,
+      }))
+    const nyugalom = await allapot()
+    expect(nyugalom.vonal).toBe('matrix(0, 0, 0, 1, 0, 0)')
+    await a.hover()
+    await expect.poll(async () => (await allapot()).vonal, { timeout: 3_000 }).toBe('matrix(1, 0, 0, 1, 0, 0)')
+    await expect.poll(async () => (await allapot()).ballon).not.toBe(nyugalom.ballon)
+    // the transition belongs to the state it arrives in: the hairline is drawn in 120 ms, and taking the pointer away is at once
+    expect(await a.evaluate((el) => getComputedStyle(el, '::after').transitionDuration)).toBe('0.12s')
+    await page.mouse.move(2, 2)
+    expect(await a.evaluate((el) => getComputedStyle(el, '::after').transitionDuration)).toBe('0s')
+    await expect.poll(async () => (await allapot()).vonal, { timeout: 3_000 }).toBe('matrix(0, 0, 0, 1, 0, 0)')
+    // the keyboard: the same end state
+    await a.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(a).toBeFocused()
+    await expect.poll(async () => (await allapot()).vonal, { timeout: 3_000 }).toBe('matrix(1, 0, 0, 1, 0, 0)')
+    await expect(ballon).toBeVisible()
+  })
+
+  test('under reduced motion the end state shows at once and nothing is animated', async ({ page }) => {
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const a = page.locator('.ajto-mernoki a')
+    await a.hover()
+    expect(await a.evaluate((el) => getComputedStyle(el, '::after').transitionDuration)).toBe('0s')
+    expect(await a.evaluate((el) => getComputedStyle(el, '::after').transform)).toBe('matrix(1, 0, 0, 1, 0, 0)')
+  })
+})
+
+test.describe('05 the frame\'s zone marks', () => {
+  async function kozepe(page: Page, o: number, s: number) {
+    const r = await page.locator('.lapkeret').evaluate((e) => {
+      const b = e.getBoundingClientRect()
+      return { x: b.left, y: b.top, w: b.width, h: b.height }
+    })
+    return { x: r.x + (r.w * (o + 0.5)) / 8, y: r.y + (r.h * (s + 0.5)) / 4, r }
+  }
+  const jelek = (page: Page) =>
+    page.evaluate(() => ({
+      oszlop: [...document.querySelectorAll('.lapkeret-f span.mz-jel')].map((e) => e.textContent),
+      sor: [...document.querySelectorAll('.lapkeret-b span.mz-jel')].map((e) => e.textContent),
+    }))
+
+  test('with a mouse the number and the letter of the zone under the pointer are marked, and only those', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('.lapkeret')).toBeVisible()
+    await page.waitForTimeout(300)
+    const p = await kozepe(page, 4, 2)
+    await page.mouse.move(p.x, p.y)
+    await expect.poll(() => jelek(page)).toEqual({ oszlop: ['5'], sor: ['C'] })
+    const q = await kozepe(page, 0, 0)
+    await page.mouse.move(q.x, q.y)
+    await expect.poll(() => jelek(page)).toEqual({ oszlop: ['1'], sor: ['A'] })
+    // outside the frame (the 12 px margin of the page) nothing is marked
+    await page.mouse.move(3, 3)
+    await expect.poll(() => jelek(page)).toEqual({ oszlop: [], sor: [] })
+  })
+
+  test('under reduced motion nothing is marked', async ({ page }) => {
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.waitForTimeout(300)
+    const p = await kozepe(page, 4, 2)
+    await page.mouse.move(p.x, p.y)
+    await page.waitForTimeout(200)
+    expect(await jelek(page)).toEqual({ oszlop: [], sor: [] })
+  })
+
+  test('a pen or a finger marks nothing (only a mouse does)', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.waitForTimeout(300)
+    const p = await kozepe(page, 4, 2)
+    await page.evaluate(({ x, y }) => {
+      for (const pointerType of ['touch', 'pen']) window.dispatchEvent(new PointerEvent('pointermove', { pointerType, clientX: x, clientY: y, bubbles: true }))
+    }, p)
+    await page.waitForTimeout(200)
+    expect(await jelek(page)).toEqual({ oszlop: [], sor: [] })
+  })
+
+  test('below 1100 px the frame is not shown and nothing is marked', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await page.goto('/')
+    await page.mouse.move(500, 400)
+    await page.waitForTimeout(200)
+    expect(await jelek(page)).toEqual({ oszlop: [], sor: [] })
+  })
+})
+
+test.describe('06 the still is finished (the overlay of a part page)', () => {
+  async function elet(page: Page): Promise<void> {
+    // a slow runner may reach the script later than the real 1.8 s limit (as in elet.spec.ts)
+    await page.addInitScript(() => {
+      ;(window as unknown as { __vilagProba: object }).__vilagProba = { alloMs: 60_000 }
+    })
+  }
+  const fedes = (page: Page) => page.locator('.rh-fedes')
+
+  for (const oldal of ['/weboldal/', '/mernoki/']) {
+    test(`${oldal}: the overlay is part of the page (the centre line and two numbered balloons), and the drawing starts when the still is whole`, async ({ page }) => {
+      await elet(page)
+      await mozog(page)
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(oldal)
+      await expect(fedes(page).locator('.r-ballon')).toHaveCount(2)
+      await expect(fedes(page).locator('.r-ballon-szam')).toHaveText(['1', '2'])
+      await expect(fedes(page).locator('.r-kozep line')).toHaveCount(1)
+      await expect(page.locator('.rh-rajz')).toHaveAttribute('data-mz', 'fut', { timeout: 20_000 })
+      // its parts: the ring is drawn, the leader line is drawn, the dot appears
+      expect(await fedes(page).locator('.r-ballon-kor').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-be')
+      expect(await fedes(page).locator('.r-mutato-vonal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-kor')
+      // the overlay is decoration: hidden from assistive technology, no pointer events
+      await expect(fedes(page)).toHaveAttribute('aria-hidden', 'true')
+      expect(await fedes(page).evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none')
+    })
+  }
+
+  test('under reduced motion the overlay is there at once and nothing is animated', async ({ page }) => {
+    await elet(page)
+    await nyugodt(page)
+    await page.goto('/mernoki/')
+    await expect(fedes(page)).toBeVisible()
+    expect(await fedes(page).evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1)
+    expect(await fedes(page).locator('.r-ballon-kor').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+    expect(await fedes(page).locator('.r-kozep line').evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+  })
+
+  test('a script that never runs costs only the effect: the overlay shows by itself after the longest formation', async ({ page }) => {
+    await page.route(/elet-futtat-[\w-]+\.js/, (r) => r.abort())
+    await mozog(page)
+    await page.goto('/mernoki/')
+    await expect.poll(() => fedes(page).evaluate((e) => Number(getComputedStyle(e).opacity)), { timeout: 10_000 }).toBe(1)
+  })
+})
+
+test.describe('07 the three steps come together (Kapcsolat)', () => {
+  const kor = (page: Page) => page.locator('.kapcs-lepesek .reszlet-ballon circle').evaluateAll((l) => l.map((e) => getComputedStyle(e).animationName))
+
+  test('where the sheet fits the screen each step\'s ring and line are drawn in turn, and the steps\' words are there all the time', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/kapcsolat/')
+    const szoveg = await page.locator('.kapcs-lepesek').evaluate((e) => e.textContent)
+    expect(await kor(page)).toEqual(['mz-kor', 'mz-kor', 'mz-kor'])
+    expect(await page.locator('.kapcs-lepesek li').nth(2).evaluate((e) => getComputedStyle(e, '::after').animationName)).toBe('mz-felvon')
+    await page.waitForTimeout(1_500)
+    // done: every animation of the steps has finished, the words are the same, and the rows' own lines are not replaced
+    expect(await page.locator('.kapcs-lepesek').evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0)
+    expect(await page.locator('.kapcs-lepesek').evaluate((e) => e.textContent)).toBe(szoveg)
+  })
+
+  test('on a phone (the page scrolls) and under reduced motion the steps are drawn as they are', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/kapcsolat/')
+    expect(await kor(page)).toEqual(['none', 'none', 'none'])
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/kapcsolat/')
+    expect(await kor(page)).toEqual(['none', 'none', 'none'])
+  })
+})
+
+test.describe('08 the link\'s underline', () => {
+  test('on a mouse the underline thickens with a short transition; under reduced motion it changes at once', async ({ page }) => {
+    await mozog(page)
+    await page.goto('/kapcsolat/')
+    const hiv = page.locator('a.hiv').first()
+    const vastagsag = () => hiv.evaluate((e) => getComputedStyle(e).textDecorationThickness)
+    const nyugalom = await vastagsag()
+    await hiv.hover()
+    expect(await hiv.evaluate((e) => getComputedStyle(e).transitionProperty)).toContain('text-decoration-thickness')
+    expect(await hiv.evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0.12s')
+    await expect.poll(vastagsag).not.toBe(nyugalom)
+    await page.mouse.move(2, 2)
+    await nyugodt(page)
+    await hiv.hover()
+    expect(await hiv.evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0s')
+  })
+})
+
+test.describe('09 the motion control\'s switch', () => {
+  const kar = (page: Page) => page.locator('.kapcsolo-karo').evaluate((e) => getComputedStyle(e).transform)
+
+  test('the lever lies closed and turns up about its left contact when the page is paused; the label\'s code fades in after a press', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const gomb = page.locator('button[data-szunet]')
+    await expect(gomb).toBeVisible()
+    expect(await kar(page)).toBe('none')
+    await expect(gomb).not.toHaveAttribute('data-valt', /.*/)
+    const fok = async () => {
+      const m = /matrix\(([-\d.e]+), ([-\d.e]+)/.exec(await kar(page))
+      return m ? Math.round((Math.atan2(Number(m[2]), Number(m[1])) * 180) / Math.PI) : null
+    }
+    await gomb.click()
+    await expect(gomb).toHaveAttribute('aria-pressed', 'true')
+    await expect(gomb).toHaveAttribute('data-valt', '')
+    // the press is the stop: the lever is up at once (about 32 degrees) and nothing is left running (the page's pause test counts it)
+    expect(await fok()).toBe(-32)
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
+    // the release: the lever turns back in 200 ms
+    await gomb.click()
+    await expect(gomb).toHaveAttribute('aria-pressed', 'false')
+    expect(await page.locator('.kapcsolo-karo').evaluate((e) => getComputedStyle(e).transitionDuration)).toContain('0.2s')
+    await expect.poll(() => kar(page)).toBe('none')
+  })
+
+  test('the pause key stops a roll in progress and keeps every motion of the sheet from starting', async ({ page }) => {
+    await dobFigyel(page)
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const gomb = page.locator('button[data-szunet]')
+    await expect(gomb).toBeVisible()
+    await gomb.click()
+    await expect(gomb).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.porgo-dob')).toHaveCount(0, { timeout: 2_000 })
+    await page.waitForTimeout(1_800)
+    // the sheet number was never left in a roll, and it reads as it always does; the dimension line is whole and still
+    await expect(page.locator('.porgo-dob')).toHaveCount(0)
+    expect(await page.locator('[data-porog]').first().evaluate((e) => e.parentElement!.textContent!.replace(/\s+/g, ' ').trim())).toMatch(/1 \/ 4$/)
+    expect(await page.locator('.r-meret-bal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
+    // a mouse over the frame marks nothing while paused
+    const r = await page.locator('.lapkeret').evaluate((e) => {
+      const b = e.getBoundingClientRect()
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+    })
+    await page.mouse.move(r.x, r.y)
+    await page.waitForTimeout(200)
+    expect(await page.locator('.mz-jel').count()).toBe(0)
+    // and the row's hairline appears with no transition
+    await page.locator('.ajto-mernoki a').hover()
+    expect(await page.locator('.ajto-mernoki a').evaluate((el) => getComputedStyle(el, '::after').transitionDuration)).toBe('0s')
+  })
+
+  test('under reduced motion the lever has no transition (the switch changes at once)', async ({ page }) => {
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    // (the pause key is not drawn where there is no motion to pause, so the lever is read in the DOM)
+    expect(await page.locator('.kapcsolo-karo').evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0s')
+  })
+})
+
+test('no motion of this file moves anything under reduced motion (the repo rule, on the three page types)', async ({ page }) => {
+  await nyugodt(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  for (const oldal of ['/', '/weboldal/', '/mernoki/', '/kapcsolat/']) {
+    await page.goto(oldal)
+    await page.waitForTimeout(600)
+    const mozgo = await page.evaluate(() =>
+      document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith('mz-') || (a as CSSTransition).transitionProperty).map((a) => (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty),
+    )
+    expect(mozgo, oldal).toEqual([])
+  }
+})

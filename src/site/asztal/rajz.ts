@@ -92,11 +92,11 @@ export function asztalRajz({
   const mp = RAJZ.ballonok.mernoki
   s += ballon(lp[0] - 50, lp[1] - 70, lp[0], lp[1], szamok.weboldal, 'weboldal')
   s += ballon(mp[0] + 56, mp[1] - 56, mp[0], mp[1], szamok.mernoki, 'mernoki')
-  // the dimension line under the desk: "from the signal to the browser"
+  // the dimension line under the desk: "from the signal to the browser" (its two halves stretch from the caption and its ends appear once, on the home page: mozdulat-fooldal.css, 03)
   const y = 820
   const x0 = 40
   const x1 = 905
   const kx = (x0 + x1) / 2
-  s += `<g class="r-meret"><line x1="${x0}" y1="${y - 26}" x2="${x0}" y2="${y + 8}"/><line x1="${x1}" y1="${y - 64}" x2="${x1}" y2="${y + 8}"/><line x1="${x0}" y1="${y}" x2="${kx - 136}" y2="${y}"/><line x1="${kx + 136}" y1="${y}" x2="${x1}" y2="${y}"/><path class="r-meret-nyil" d="M${x0},${y} l12,-3.5 v7 z M${x1},${y} l-12,-3.5 v7 z"/><text class="r-meret-szoveg" x="${kx}" y="${y + 4}">${attr(jelmondat)}</text></g>`
+  s += `<g class="r-meret"><line class="r-meret-vege" x1="${x0}" y1="${y - 26}" x2="${x0}" y2="${y + 8}"/><line class="r-meret-vege" x1="${x1}" y1="${y - 64}" x2="${x1}" y2="${y + 8}"/><line class="r-meret-bal" x1="${x0}" y1="${y}" x2="${kx - 136}" y2="${y}"/><line class="r-meret-jobb" x1="${kx + 136}" y1="${y}" x2="${x1}" y2="${y}"/><path class="r-meret-nyil r-meret-vege" d="M${x0},${y} l12,-3.5 v7 z M${x1},${y} l-12,-3.5 v7 z"/><text class="r-meret-szoveg" x="${kx}" y="${y + 4}">${attr(jelmondat)}</text></g>`
   return s + '</svg>'
 }

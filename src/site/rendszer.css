@@ -31,7 +31,9 @@
   --vonal-hajszal: 0.7px; --vonal-vekony: 1px; --vonal-kozep: 1.4px; --vonal-vastag: 2px; --vonal-fokusz: 2px;
   /* corners: none, except the balloon, the tag's hole and the switch's contacts */
   --sarok: 0; --kor: 50%;
-  /* time: 120 ms short, 200 ms UI, 600 ms first drawing and navigation, 700 ms camera; one UI curve and one camera curve */
+  /* time: 120 ms short, 200 ms UI, 600 ms first drawing and navigation, 700 ms camera; one UI curve and one camera curve. The one-shot motions of the sheets (mozdulat*.css) add
+     three steps: 40 ms between two neighbours (the price drum), 300 ms for a drum, 400 ms for a pen line. */
   --ido-gyors: 120ms; --ido-alap: 200ms; --ido-rajzol: 600ms; --ido-kamera: 700ms;
+  --ido-lepes: 40ms; --ido-dob: 300ms; --ido-vonal: 400ms;
   --lagy: cubic-bezier(0.2, 0, 0, 1); --kamera-lagy: cubic-bezier(0.65, 0, 0.35, 1);
 }

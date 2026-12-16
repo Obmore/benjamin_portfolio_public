@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 // The ambient life of the 3D workbench (src/vilag/index.ts; DESIGN.md sections 3c and 4, the owner's pick "A + C" of 2026-12-15): the particles sparkle, the signal's packet runs, dust rises,
-// the camera sways with the mouse; all of it stands under reduced motion and the pause key, and from tier 1 down the dust and the sway go. Chromium on SwiftShader through the CI hook;
+// the camera sways with the mouse, and the machine reads its plate (item 10 of the owner's "Mind a 10" of 2026-12-16); all of it stands under reduced motion and the pause key, and from tier 1 down the dust and the sway go. Chromium on SwiftShader through the CI hook;
 // what this cannot prove is the frame time on a real GPU.
 
 interface Elet {
@@ -12,7 +12,14 @@ interface Elet {
   jel: number
 }
 interface VilagAblak {
-  __vilag?: { elet: () => Elet; szintMeres: (ms: number) => void; szint: () => number; keretek: () => number }
+  __vilag?: {
+    elet: () => Elet
+    szintMeres: (ms: number) => void
+    szint: () => number
+    keretek: () => number
+    olvas: () => void
+    olvasas: () => { aktiv: boolean; fok: number; db: number }
+  }
 }
 
 test.describe.configure({ timeout: 90_000 })
@@ -88,4 +95,70 @@ test('tier 1 keeps the sparkle and the packet but drops the dust and the sway; t
   await lep(30 + 90 * 2 + 2)
   await expect.poll(() => page.evaluate(() => (window as VilagAblak).__vilag!.szint())).toBe(2)
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 10_000 }).toBe(false)
+})
+
+// ---------- item 10: the machine reads its plate (a cyan line crosses the data plate, 600 ms, once on the packet's arrival and again on a hover) ----------
+const olvasas = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag!.olvasas())
+/** Asks for a reading and watches the frames for a second: did it run, how far, how many readings in all. */
+const olvas = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<{ latott: boolean; legtobbFok: number; db: number; vegen: boolean }>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        v.olvas()
+        let latott = false
+        let legtobbFok = 0
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.olvasas()
+          if (o.aktiv) latott = true
+          legtobbFok = Math.max(legtobbFok, o.fok)
+          if (performance.now() - t0 > 1800) kesz({ latott, legtobbFok, db: o.db, vegen: !o.aktiv })
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+
+test('the machine reads its plate once by itself when the packet arrives, and then only on a request (a hover)', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await olvasas(page)).db, { timeout: 30_000 }).toBe(1)
+  // longer than a whole cycle of the signal (3.6 s): no second reading without a request
+  await page.waitForTimeout(4_500)
+  expect((await olvasas(page)).db).toBe(1)
+  // a request: it runs (the line crosses the plate, from 0 to the end), ends by itself and counts
+  const r = await olvas(page)
+  expect(r.latott).toBe(true)
+  expect(r.legtobbFok).toBeGreaterThan(0.2)
+  expect(r.vegen).toBe(true)
+  expect(r.db).toBe(2)
+  expect((await olvasas(page)).fok).toBe(0)
+})
+
+test('hovering the machine\'s row asks for a reading', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await olvasas(page)).db, { timeout: 30_000 }).toBe(1)
+  await page.waitForTimeout(800)
+  await page.locator('.ajto-mernoki a').hover()
+  await expect.poll(async () => (await olvasas(page)).db, { timeout: 10_000 }).toBe(2)
+})
+
+test('under reduced motion and on the pause key there is no reading', async ({ page }) => {
+  await indit(page, true)
+  const r = await olvas(page)
+  expect(r.latott).toBe(false)
+  expect(r.db).toBe(0)
+  await page.close()
+})
+
+test('the pause key stops a reading and no new one starts', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await olvasas(page)).db, { timeout: 30_000 }).toBeGreaterThan(0)
+  await page.locator('button[data-szunet]').click()
+  await expect.poll(async () => (await elet(page)).aktiv, { timeout: 10_000 }).toBe(false)
+  await expect.poll(async () => (await olvasas(page)).aktiv, { timeout: 5_000 }).toBe(false)
+  const db = (await olvasas(page)).db
+  const r = await olvas(page)
+  expect(r.latott).toBe(false)
+  expect(r.db).toBe(db)
 })

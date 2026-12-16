@@ -16,6 +16,7 @@ import {
   BufferGeometry,
   CatmullRomCurve3,
   Color,
+  DoubleSide,
   EdgesGeometry,
   Float32BufferAttribute,
   Matrix4,
@@ -125,6 +126,10 @@ export interface Vilag {
   elet: () => { aktiv: boolean; por: boolean; kileng: number; jel: number }
   /** Feed one frame time (ms) to the tier meter, as the loop does; for tests, because a software GPU is always slow. */
   szintMeres: (ms: number) => void
+  /** The machine reads its data plate: a line runs once over the QR code (600 ms). Ignored while one runs, in a flight, and where the life stands (reduced motion, the pause key, tier 2). */
+  olvas: () => void
+  /** The reading now (tests and the PR's numbers): is the line running, its progress 0..1, and how many readings have started (the first comes when the packet reaches the machine, more on a hover). */
+  olvasas: () => { aktiv: boolean; fok: number; db: number }
 }
 
 /** Which model group is which part: the laptop is the web part, the machine the engineering part. */
@@ -716,6 +721,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   function jelol(resz: Resz | '') {
     if (repulesAllapot) return
+    // the machine reads its plate when it is lit (a hover on it or its row, a keyboard focus on the row)
+    if (resz === 'mernoki' && kiemelt !== 'mernoki' && skanVonal) skanKeres = true
     kiemelt = resz
     for (const r of ['weboldal', 'mernoki'] as const) cel[r] = !resz ? FENY.alap : r === resz ? FENY.ki : FENY.be
     vaszon.style.cursor = resz ? 'pointer' : ''
@@ -886,6 +893,51 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     ptrY = (e.clientY / Math.max(1, innerHeight)) * 2 - 1
   }
   addEventListener('pointermove', ptrMozog, { passive: true })
+  // ---- the machine reads its plate (DESIGN.md section 3c, motion 10): a thin line in the engineering part's colour runs once over the QR code, top row to bottom row, in 600 ms; the machine's
+  // particles flare a little at the same time. It comes when the signal packet first reaches the machine (the packet is already moving, so the reading is tied to it, not a motion of its own) and
+  // whenever the machine is lit by the pointer or the keyboard (its object, or its row of the parts list). A still scene never draws it.
+  const SKAN_MS = 600
+  /** The QR code's span on the plate's picture, in uv: 560 px square, 92 px from the right and 176 px from the top of the 1400 x 900 plate (scripts/modellek/gepcimke.mjs); v runs up. */
+  const SKAN_U = [0.534, 0.934] as const
+  const SKAN_V = [0.804, 0.182] as const
+  let skanKeres = false
+  let skanKezd = -1
+  let skanElso = false
+  let skanDb = 0
+  let skanFok = 0
+  let skanFeny = 0
+  const skanVonal = (() => {
+    const tabla = kepernyok.find((k) => k.name === 'g_cimke')
+    const p = tabla?.geometry.attributes.position
+    const uv = tabla?.geometry.attributes.uv
+    if (!tabla || !p || !uv) return null
+    const sarok = (u: number, v: number) => {
+      for (let i = 0; i < p.count; i++) if (Math.abs(uv.getX(i) - u) < 1e-3 && Math.abs(uv.getY(i) - v) < 1e-3) return new Vector3().fromBufferAttribute(p, i)
+      return null
+    }
+    const o0 = sarok(0, 0)
+    const u1 = sarok(1, 0)
+    const v1 = sarok(0, 1)
+    if (!o0 || !u1 || !v1) return null
+    const eu = u1.clone().sub(o0)
+    const ev = v1.clone().sub(o0)
+    const en = eu.clone().cross(ev).normalize().multiplyScalar(0.01 * eu.length())
+    const vonal = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: elSzin.mernoki, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, side: DoubleSide }))
+    vonal.matrixAutoUpdate = false
+    vonal.visible = false
+    vonal.renderOrder = 4
+    vonal.raycast = () => undefined
+    tabla.add(vonal)
+    const hely = new Vector3()
+    return (fok: number) => {
+      const v = SKAN_V[0] + (SKAN_V[1] - SKAN_V[0]) * fok
+      hely.copy(o0).addScaledVector(eu, (SKAN_U[0] + SKAN_U[1]) / 2).addScaledVector(ev, v).add(en)
+      vonal.matrix.makeBasis(eu.clone().multiplyScalar(SKAN_U[1] - SKAN_U[0]), ev.clone().multiplyScalar(0.016), en).setPosition(hely)
+      vonal.matrixWorldNeedsUpdate = true
+      ;(vonal.material as MeshBasicMaterial).opacity = Math.min(1, fok * 12, (1 - fok) * 12)
+      vonal.visible = fok > 0 && fok < 1
+    }
+  })()
   /** The part's place on the cable in the signal's run, for the packet and the wake of each object; per frame from the loop. */
   const eletUniform = (be: boolean, idoMp: number, csomag: number, eletSzint: number) => {
     const T = idoMp / 1000
@@ -903,6 +955,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     }
     for (const r of ['weboldal', 'mernoki'] as const) {
       let ebred = be ? hullam(CSOMAG_HELY[r]) : 0
+      if (be && r === 'mernoki') ebred = Math.max(ebred, skanFeny)
       // in a flight the chosen part flashes once as the packet arrives
       if (be && repulesAllapot?.resz === r) ebred = Math.max(ebred, 1.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (lagyFok - 0.55) / 0.45))))
       reszPont[r].uniforms.uWake.value = ebred
@@ -962,6 +1015,32 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         repulesAllapot = null
         celNezet = null
         lagyFok = 0
+      }
+    }
+    // The machine reads its plate: the first reading when the packet reaches it, more on a hover; one at a time, never in a flight, and only where the life runs.
+    if (skanVonal) {
+      if (mozog && !skanElso && !repulesAllapot && erk >= 1 && t >= CSOMAG_HELY.mernoki - 0.03) {
+        skanElso = true
+        skanKeres = true
+      }
+      if (skanKeres && skanKezd < 0 && mozog && !repulesAllapot) {
+        skanKezd = most
+        skanDb++
+      }
+      skanKeres = false
+      if (skanKezd >= 0) {
+        const u = (most - skanKezd) / SKAN_MS
+        if (u >= 1 || !mozog || repulesAllapot) {
+          skanKezd = -1
+          skanFok = 0
+          skanFeny = 0
+          skanVonal(0)
+        } else {
+          skanFok = u
+          skanFeny = 0.7 * Math.sin(Math.PI * u)
+          skanVonal(u)
+        }
+        valtozott = true
       }
     }
     // The ambient life starts and ends as a whole: when it ends (pause, reduced motion, tier 2, scrolled away) it is reset in one frame to the still form.
@@ -1049,6 +1128,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     },
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
     keretek: () => rajzolt,
+    olvas: () => {
+      skanKeres = true
+      piszkos = true
+    },
+    olvasas: () => ({ aktiv: skanKezd >= 0, fok: skanFok, db: skanDb }),
     ekranFeny: (resz) => {
       const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'g_'))
       return k ? (k.material as MeshBasicMaterial).opacity : 1

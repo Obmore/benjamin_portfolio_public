@@ -148,7 +148,8 @@ scale itself exact.
   device pixels, so a 1x screen drew 1 px.
 - **Spacing: 4 px steps**, `--ter-1` … `--ter-8`, `--ter-12`, `--ter-18`.
 - **Time**: `--ido-gyors` 120 ms (hover), `--ido-alap` 200 ms, `--ido-rajzol` 600 ms (a first draw), `--ido-kamera`
-  700 ms; curves `--lagy` for the UI, `--kamera-lagy` for the camera only.
+  700 ms; curves `--lagy` for the UI, `--kamera-lagy` for the camera only. The small one-shot motions (section 3c) add
+  `--ido-lepes` 40 ms (one step of a sequence), `--ido-dob` 300 ms (one drum) and `--ido-vonal` 400 ms (a pen line).
 - **The sheet's unit** `--k` (1 px): type and spacing are `calc(N * var(--k))`, so the home sheet grows as one piece on
   a big screen (section 3d). Lines never scale.
 
@@ -172,6 +173,26 @@ scale itself exact.
 - **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
   break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or
   SZÜNET it is straight at once.
+- **The ten small motions** (owner's pick "Mind a 10" of 2026-12-16; `src/site/mozdulat-futtat.ts`,
+  `src/site/asztal/mozdulat.css` for what the pages share, `mozdulat-fooldal.css` and `mozdulat-resz.css` for the home
+  page and the part and contact pages; the plate reading is in the 3D scene). Each runs once, 100-600 ms, and starts from
+  the end state, so a script that never runs costs only the effect: 01 an amount rolls once like a meter drum when it
+  comes into view (the old world's idea of 2026-12-07; the text is the same all the time); 02 the top rule of an offer or
+  a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
+  03 on the home sheet the dimension line stretches from its caption and the sheet number's digit rolls; 04 a parts row's
+  hairline is drawn and its balloon fills with the part's colour on hover or focus; 05 from 1100 px, with a mouse, the
+  frame's zone number and letter under the pointer turn gold; 06 on a part page the still's centre line and its two
+  numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
+  `scripts/allokep.mjs` with the still); 07 on Kapcsolat the three steps' rings and lines come together; 08 a mouse hover
+  thickens the secondary link's underline 1 to 2 px in 120 ms (a native underline cannot be drawn from one side); 09 the
+  title block's switch lever turns on the release; 10 the machine reads its plate: a cyan line crosses the QR code in
+  600 ms, once when the packet arrives and again when its row is hovered.
+  The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
+  (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
+  that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,
+  stroke-dashoffset and a narrow clip-path move; a transition is declared on the state it arrives in, never on the
+  resting state, so nothing is left running after the pause press (`e2e/hardening-a11y.spec.ts` counts); no word is
+  added or changed; no loop, no sound, no light that follows the pointer.
 - Reduced motion or SZÜNET: everything is immediate, the 3D a still.
 
 ## 3d. Responsive
