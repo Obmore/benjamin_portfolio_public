@@ -130,9 +130,8 @@ for (const resz of ['weboldal', 'mernoki']) {
             jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else if (resz === 'mernoki') {
             // the plotter's sheet is lifted off the desk and turned up towards the viewer about its front edge, so that the plan reads (the concept's frame "the sheet lifted",
-            // owner pick of 2026-12-17); the centre line runs from where it lay
+            // owner pick of 2026-12-17); the centre line is the pen's axis (see below)
             const kep = csomo('g_lap')
-            const elotte = kozep(kep)
             const p = kep.geometry.attributes.position
             const uv = kep.geometry.attributes.uv
             const sarok = (u, v) => {
@@ -153,14 +152,21 @@ for (const resz of ['weboldal', 'mernoki']) {
             const SZOG = (55 * Math.PI) / 180
             const proba = hatul.clone().applyMatrix4(forgat(SZOG))
             const F = forgat(proba.y > hatul.y ? SZOG : -SZOG)
-            // then a little up off the desk and towards the viewer (on the ground, the view's direction turned back), so that the pen still shows over the sheet's top edge
+            // then a little up off the desk and towards the viewer (on the ground, the view's direction turned back), so that the pen's top still shows over the sheet's top edge
             const elore = new V3(0, 0, 1).transformDirection(kamera.matrixWorld).setY(0).normalize()
             const eltol = new V3(0, 0.03, 0).addScaledVector(elore, 0.13)
             F.premultiply(new M4().makeTranslation(eltol.x, eltol.y, eltol.z))
             const uj = F.multiply(kep.matrixWorld.clone())
             uj.premultiply(kep.parent.matrixWorld.clone().invert()).decompose(kep.position, kep.quaternion, kep.scale)
             gyoker.updateMatrixWorld(true)
-            tengely = [elotte, kozep(kep)]
+            // the centre line is the pen's own axis (a line from where the sheet lay to where it is now would run behind the sheet): from the tip up past the pen's top; the
+            // piece behind the sheet is cut away below, so it shows over the sheet's edge
+            const tollTest = csomo('g_toll')
+            const tp = csucsok(tollTest)
+            const tk = tp.reduce((a, q) => a.add(q), new V3()).divideScalar(tp.length)
+            const ty0 = Math.min(...tp.map((q) => q.y))
+            const ty1 = Math.max(...tp.map((q) => q.y))
+            tengely = [new V3(tk.x, ty0, tk.z), new V3(tk.x, ty1 + 0.05, tk.z)]
             // the first balloon marks the sheet, the second the plotter's body (the spot where the sheet lay is bare desk now, and the pen stands half behind the sheet)
             const test = csomo('g_test')
             jel.push([kozep(kep), csucsok(kep)], [kozep(test), csucsok(test)])
