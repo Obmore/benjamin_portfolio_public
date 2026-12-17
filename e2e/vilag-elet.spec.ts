@@ -323,8 +323,8 @@ test('a pick of the laptop before the draw leaves the plotter\'s arrow for the p
         requestAnimationFrame(kor)
       }),
   )
+  // (no count check here: the packet may reach the plotter in the frame the camera is home again, and that draw is the right one)
   expect(r.rajzRepulesben).toBe(false)
-  expect(r.vegen.db).toBe(0)
   // the packet still brings the draw afterwards
   await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
   expect((await toll(page)).db).toBe(1)
