@@ -32,6 +32,8 @@ interface VilagAblak {
     keretek: () => number
     koppint: () => void
     toll: () => Toll
+    repul: (resz: 'weboldal' | 'mernoki') => void
+    repules: () => { resz: string; fok: number } | null
   }
 }
 
@@ -163,23 +165,31 @@ test('the plotter draws its arrow once by itself when the packet arrives, and af
   expect((await toll(page)).fok).toBe(0)
 })
 
-test('the draw is seen running: the pen comes down and the strip wipes away under it', async ({ page }) => {
+test('the draw is seen running: it starts when the packet reaches the plotter, the pen comes down and the strip wipes away under it', async ({ page }) => {
   await indit(page)
-  const lepesek = await page.evaluate(
+  const { lepesek, jel } = await page.evaluate(
     () =>
-      new Promise<{ le: number; takar: boolean }[]>((kesz) => {
+      new Promise<{ lepesek: { le: number; takar: boolean }[]; jel: number | null }>((kesz) => {
         const v = (window as VilagAblak).__vilag!
         const ki: { le: number; takar: boolean }[] = []
+        let jel: number | null = null
         const t0 = performance.now()
         const kor = () => {
           const o = v.toll()
-          if (o.aktiv && o.fajta === 'rajz') ki.push({ le: o.le, takar: o.takar })
-          if (o.rajzolt || performance.now() - t0 > 30_000) kesz(ki)
+          if (o.aktiv && o.fajta === 'rajz') {
+            if (jel === null) jel = v.elet().jel
+            ki.push({ le: o.le, takar: o.takar })
+          }
+          if (o.rajzolt || performance.now() - t0 > 30_000) kesz({ lepesek: ki, jel })
           else requestAnimationFrame(kor)
         }
         requestAnimationFrame(kor)
       }),
   )
+  // the packet's place on the cable at the draw's first frame: at the plotter's end (0.95 there, the draw starts a little before it arrives)
+  expect(jel).not.toBeNull()
+  expect(jel!).toBeGreaterThanOrEqual(0.92)
+  expect(jel!).toBeLessThanOrEqual(1)
   expect(lepesek.length).toBeGreaterThan(0)
   expect(Math.max(...lepesek.map((l) => l.le))).toBeGreaterThan(0.3)
   expect(lepesek.some((l) => l.takar)).toBe(true)
@@ -221,4 +231,67 @@ test('the pause key finishes the drawing, stops a pen motion, and no new one sta
   const r = await koppint(page)
   expect(r.latott).toBe(false)
   expect(r.db).toBe(t.db)
+})
+
+test('reduced motion switched on before the draw finishes the drawing, and switching it off again neither takes it back nor draws it twice', async ({ page }) => {
+  await indit(page)
+  const elotte = await toll(page)
+  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 5_000 }).toBe(true)
+  const kesz = await toll(page)
+  expect(kesz.takar).toBe(false)
+  expect(kesz.aktiv).toBe(false)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // longer than a whole cycle of the signal: the packet passes the plotter again
+  await page.waitForTimeout(4_500)
+  const utana = await toll(page)
+  expect(utana.rajzolt).toBe(true)
+  expect(utana.takar).toBe(false)
+  expect(utana.db).toBe(kesz.db)
+})
+
+test('tier 2 before the draw shows the finished drawing at once', async ({ page }) => {
+  await indit(page)
+  const elotte = await toll(page)
+  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  await page.evaluate(() => {
+    for (let i = 0; i < 2 * (30 + 90 * 2 + 2); i++) (window as VilagAblak).__vilag!.szintMeres(80)
+  })
+  await expect.poll(() => page.evaluate(() => (window as VilagAblak).__vilag!.szint())).toBe(2)
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 5_000 }).toBe(true)
+  const t = await toll(page)
+  expect(t.takar).toBe(false)
+  expect(t.aktiv).toBe(false)
+  expect(t.le).toBe(0)
+})
+
+test('a pick before the draw: the pen draws the arrow inside the flight, so the sheet is handed over drawn', async ({ page }) => {
+  await indit(page)
+  const elotte = await toll(page)
+  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  const r = await page.evaluate(
+    () =>
+      new Promise<{ repulesben: boolean; legtobbFok: number; vegen: Toll; repules: number }>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        v.repul('mernoki')
+        let repulesben = false
+        let legtobbFok = 0
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.toll()
+          const f = v.repules()
+          if (o.aktiv && o.fajta === 'rajz' && f) repulesben = true
+          legtobbFok = Math.max(legtobbFok, o.fok)
+          if (o.rajzolt || performance.now() - t0 > 5_000) kesz({ repulesben, legtobbFok, vegen: o, repules: f?.fok ?? -1 })
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+  expect(r.repulesben).toBe(true)
+  expect(r.legtobbFok).toBeGreaterThan(0.2)
+  expect(r.vegen.rajzolt).toBe(true)
+  expect(r.vegen.takar).toBe(false)
+  expect(r.vegen.db).toBe(1)
 })

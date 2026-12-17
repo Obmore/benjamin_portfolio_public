@@ -9,11 +9,13 @@
 //   g_toll  the pen (moves with the carriage, and up and down through the clamp)
 //   g_lap   the sheet (a screen: a picture, no particles, no outline)
 // The rest pose is the finished drawing: the pen lifted at the end of the last arrow (LAP.nyil.x1). The scene finds the sheet's corners from its uv and the pen's lift from the gap between
-// the pen's tip and the sheet, so these numbers live here and in the picture (lapterv.mjs imports LAP) only.
+// the pen's tip and the sheet, so these numbers live here and in the picture (lapterv.mjs imports LAP); the scene (src/vilag/index.ts, NYIL and TAKARO) repeats them, and
+// scripts/plotter-lap.test.mjs keeps the two equal.
 import { Alak, mozgat, forgX, sorban, hengerZ, hengerX, tomb, prof, hossZ, hossX, kepNegy } from './alak.mjs'
 
-/** The sheet's picture in pixels, and the last arrow (data -> screen) that the pen draws: from x0 to the head's tip x1, at height y (from the picture's top). */
-export const LAP = { w: 1400, h: 990, nyil: { x0: 840, x1: 995, y: 380 } }
+/** The sheet's picture in pixels, and the last arrow (data -> screen) that the pen draws: from x0 to the head's tip x1, at height y (from the picture's top), its line's width
+ *  (round caps), and its head's length and half height. */
+export const LAP = { w: 1400, h: 990, nyil: { x0: 840, x1: 995, y: 380, vastag: 18, fej: { l: 54, f: 26 } } }
 
 export function plotter() {
   const test = new Alak(), szan = new Alak(), toll = new Alak()

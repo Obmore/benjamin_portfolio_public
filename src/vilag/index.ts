@@ -34,6 +34,7 @@ import {
   SRGBColorSpace,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   type Material,
 } from 'three'
@@ -925,13 +926,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // and the pen rests lifted at its end: the still form, which is also the model's own pose. A still scene never draws a motion.
   const RAJZ_MS = 600
   const KOPP_MS = 200
-  /** The sheet's picture and its last arrow in pixels: 1400 x 990, the arrow from x 840 to its head's tip at 995, 380 from the top (scripts/modellek/plotter.mjs, LAP). */
+  /** The sheet's picture and its last arrow in pixels: 1400 x 990, the arrow from x 840 to its head's tip at 995, 380 from the top (scripts/modellek/plotter.mjs, LAP; the test
+   *  scripts/plotter-lap.test.mjs keeps these equal to it). */
   const LAP_W = 1400
   const LAP_H = 990
   const NYIL = { x0: 840, x1: 995, y: 380 } as const
-  /** The paper strip over the arrow: from a hair left of its round cap to past its head, and the arrow's head height with its edge; the strip shows a blank band of the same picture
-   *  (BELYEG pixels higher up, where the sheet is empty), so it is the sheet's own paper whatever the colour pipeline does. */
-  const TAKARO = { x0: NYIL.x0 - 8, x1: NYIL.x1 + 8, y0: NYIL.y - 28, y1: NYIL.y + 28 } as const
+  /** The paper strip over the arrow: from a hair left of its round cap (the line is 18 wide) to past its head's tip, and the head's height (26 each way) with a margin. Inside it the
+   *  sheet shows a blank band of its own picture (BELYEG pixels higher up, where the sheet is empty), so it is the sheet's own paper whatever the colour pipeline does. */
+  const TAKARO = { x0: NYIL.x0 - 12, x1: NYIL.x1 + 10, y0: NYIL.y - 36, y1: NYIL.y + 36 } as const
   const BELYEG = 240
   let tollKeres = false
   let tollKezd = -1
@@ -947,8 +949,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const tollTest = csomopont('g_toll') as Mesh | undefined
     const p = lap?.geometry.attributes.position
     const uv = lap?.geometry.attributes.uv
-    if (!lap || !p || !uv || !szan || !tollTest) return null
-    // the sheet's corners from its uv (uv 0,0 is the picture's top left), in the sheet's own (quantised) space, where the paper strip lives
+    const lapAnyag = lap?.material as MeshBasicMaterial | undefined
+    if (!lap || !p || !uv || !szan || !tollTest || !lapAnyag?.map) return null
+    // the sheet's corners from its uv (uv 0,0 is the picture's top left), in the sheet's own (quantised) space
     const sarok = (u: number, v: number) => {
       for (let i = 0; i < p.count; i++) if (Math.abs(uv.getX(i) - u) < 1e-3 && Math.abs(uv.getY(i) - v) < 1e-3) return new Vector3().fromBufferAttribute(p, i)
       return null
@@ -957,11 +960,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const u1 = sarok(1, 0)
     const v1 = sarok(0, 1)
     if (!o0 || !u1 || !v1) return null
-    const eu = u1.clone().sub(o0)
-    const ev = v1.clone().sub(o0)
-    const en = eu.clone().cross(ev).normalize()
-    if (en.y < 0) en.negate()
-    en.multiplyScalar(0.001 * eu.length()) // the strip lies a hair over the paper
     // the same in the plotter group's space, where the moving parts' nodes sit (each part's node carries its mesh quantisation's offset and scale, so the parts move from where they are)
     for (const x of [lap, szan, tollTest]) x.updateMatrix()
     const csop = (v: Vector3) => v.clone().applyMatrix4(lap.matrix)
@@ -974,20 +972,31 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const emel = Math.max(0, hegy.min.clone().sub(csop(o0)).dot(fel))
     const szan0 = szan.position.clone()
     const toll0 = tollTest.position.clone()
-    const hely = (x: number, y: number, ki: Vector3) => ki.copy(o0).addScaledVector(eu, x / LAP_W).addScaledVector(ev, y / LAP_H).add(en)
-    const geo = new BufferGeometry()
-    geo.setAttribute('position', new Float32BufferAttribute(new Float32Array(12), 3))
-    geo.setAttribute('uv', new Float32BufferAttribute(new Float32Array(8), 2))
-    geo.setIndex([0, 1, 2, 0, 2, 3])
-    const lapAnyag = lap.material as MeshBasicMaterial
-    const anyag = new MeshBasicMaterial({ map: lapAnyag.map, toneMapped: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
-    const takaro = new Mesh(geo, anyag)
-    takaro.visible = false
-    takaro.renderOrder = lap.renderOrder + 0.5
-    takaro.frustumCulled = false
-    takaro.raycast = () => undefined
-    lap.add(takaro)
-    const q = new Vector3()
+    // The paper strip lives in the sheet's own material: inside the strip's box (uv; from its moving left edge) the picture is read BELYEG pixels higher up, from blank paper. One layer,
+    // so the sheet fades in a flight as a whole and the hidden arrow never shows through (the review of 2026-12-17: a second, transparent quad over it let it through at a(1-a)).
+    // The texture is read with the true uv's gradients, so the jump at the strip's edge picks no wrong mip level.
+    const takarU = { value: new Vector4(1, 0, 0, 0) }
+    const belyegU = { value: BELYEG / LAP_H }
+    lapAnyag.onBeforeCompile = (sh) => {
+      sh.uniforms.uTakar = takarU
+      sh.uniforms.uBelyeg = belyegU
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', 'uniform vec4 uTakar;\nuniform float uBelyeg;\nvoid main() {')
+        .replace(
+          '#include <map_fragment>',
+          [
+            '#ifdef USE_MAP',
+            '  vec2 takarUv = vMapUv;',
+            '  if (takarUv.x >= uTakar.x && takarUv.x <= uTakar.y && takarUv.y >= uTakar.z && takarUv.y <= uTakar.w) takarUv.y -= uBelyeg;',
+            '  diffuseColor *= textureGrad(map, takarUv, dFdx(vMapUv), dFdy(vMapUv));',
+            '#endif',
+          ].join('\n'),
+        )
+    }
+    lapAnyag.customProgramCacheKey = () => 'g_lap-takaro'
+    lapAnyag.needsUpdate = true
+    // a sheet lying flat is seen at a steep angle: without anisotropic filtering its thin lines bead and blur (the review of 2026-12-17)
+    lapAnyag.map.anisotropy = renderer.capabilities.getMaxAnisotropy()
     const eltol = new Vector3()
     return {
       /** The pen's place along the arrow (0 its start, 1 its end, the rest) and how far it is down (0 lifted, 1 on the paper). */
@@ -1000,25 +1009,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       /** The paper strip from x (picture pixels) to its right end, or none. */
       takar(x: number | null) {
         takaroLatszik = x !== null && x < TAKARO.x1
-        takaro.visible = takaroLatszik
-        if (!takaroLatszik) return
-        const pa = geo.attributes.position as Float32BufferAttribute
-        const ua = geo.attributes.uv as Float32BufferAttribute
-        const sarkok = [[x!, TAKARO.y1], [TAKARO.x1, TAKARO.y1], [TAKARO.x1, TAKARO.y0], [x!, TAKARO.y0]]
-        sarkok.forEach(([sx, sy], i) => {
-          hely(sx, sy, q)
-          pa.setXYZ(i, q.x, q.y, q.z)
-          ua.setXY(i, sx / LAP_W, (sy - BELYEG) / LAP_H)
-        })
-        pa.needsUpdate = true
-        ua.needsUpdate = true
-      },
-      /** The strip goes with the sheet's picture (in a flight the other part's screen fades). */
-      atlatszo() {
-        anyag.opacity = lapAnyag.opacity
-      },
-      eldob() {
-        anyag.dispose()
+        if (takaroLatszik) takarU.value.set(x! / LAP_W, TAKARO.x1 / LAP_W, TAKARO.y0 / LAP_H, TAKARO.y1 / LAP_H)
+        else takarU.value.set(1, 0, 0, 0)
       },
     }
   })()
@@ -1125,14 +1117,16 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         lagyFok = 0
       }
     }
-    // The plotter's pen: the arrow's draw when the packet first reaches the plotter, a dip on a hover after that; one motion at a time, never in a flight, and only where the life runs.
-    // Where the life stands the drawing is finished and stays so (a later start of the life does not take the arrow back off the sheet).
+    // The plotter's pen: the arrow's draw when the packet first reaches the plotter, a dip on a hover after that; one motion at a time, and only where the life runs. Where the life
+    // stands the drawing is finished and stays so (a later start of the life does not take the arrow back off the sheet). A flight out does not cut the draw: one under way runs on,
+    // and one not yet come starts with the flight (600 ms inside its 700), so the sheet is handed over drawn, by the pen, not by a jump (the review of 2026-12-17). A dip ends at once.
     if (toll && tollFagy === null) {
       if (!nyilKesz && (!eletHat() || szint >= 2)) {
         tollNyugszik()
         valtozott = true
       }
-      if (!nyilKesz && tollKezd < 0 && mozog && !repulesAllapot && erk >= 1 && t >= CSOMAG_HELY.mernoki - 0.03) {
+      const kifele = repulesAllapot !== null && repulesAllapot.irany > 0
+      if (!nyilKesz && tollKezd < 0 && mozog && erk >= 1 && (kifele || (!repulesAllapot && t >= CSOMAG_HELY.mernoki - 0.03))) {
         tollFajta = 'rajz'
         tollKezd = most
         tollDb++
@@ -1145,7 +1139,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       tollKeres = false
       if (tollKezd >= 0) {
         const u = (most - tollKezd) / (tollFajta === 'rajz' ? RAJZ_MS : KOPP_MS)
-        if (u >= 1 || !mozog || repulesAllapot) tollNyugszik()
+        if (u >= 1 || !mozog || (repulesAllapot && tollFajta === 'kopp')) tollNyugszik()
         else {
           tollFok = u
           if (tollFajta === 'kopp') toll.poz(1, Math.sin(Math.PI * u))
@@ -1177,7 +1171,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     epR.weboldal = epR.mernoki = erk
     if (repulesAllapot) for (const r of ['weboldal', 'mernoki'] as const) if (r !== repulesAllapot.resz) epR[r] = Math.max(0, 1 - lagyFok * 1.2)
     alkalmaz()
-    toll?.atlatszo()
     for (const r of ['weboldal', 'mernoki'] as const) {
       reszPont[r].uniforms.erk.value = epR[r]
       kitR[r].opacity = Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
@@ -1286,7 +1279,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       })
       for (const p of pontAnyagok) p.anyag.dispose()
       for (const m of vonalAnyagok) m.dispose()
-      toll?.eldob()
       kitoltes.dispose()
       for (const k of Object.values(kitR)) k.dispose()
       rács.dispose()

@@ -20,9 +20,11 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../..')
 const font = (f) => `data:font/woff2;base64,${fs.readFileSync(path.join(root, 'public/fonts', f)).toString('base64')}`
 
-// the light Cianotípia tokens (src/site/fooldal/jel-tokens.css): the sheet, the ink, the label grey, the hatch grey, the engineering part's blue
-const PAPIR = '#FBFCFB', TINTA = '#0A1A33', CIMKE = '#54667C', SRAFF = '#78899E', KEK = '#1D46B8'
-const { x0, x1, y } = LAP.nyil
+// the light Cianotípia tokens (src/site/fooldal/jel-tokens.css): the sheet (--lap), the ink, the label grey, the hatch grey, the engineering part's blue
+const PAPIR = '#F9FBFA', TINTA = '#0A1A33', CIMKE = '#54667C', SRAFF = '#78899E', KEK = '#1D46B8'
+const { x0, x1, y, vastag, fej } = LAP.nyil
+// the strokes are thick for a picture: on the home page the sheet is about 220 px wide at 1x, a sixth of this picture, so a stroke of 18 here is 3 px there (the review of
+// 2026-12-17: at 9 the arrow beaded and fell under 3:1); an arrow's line stops short of its head's tip, so that its round cap stays inside the head
 const css = `
 @font-face{font-family:Archivo;src:url(${font('archivo-latin.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%}
 @font-face{font-family:Archivo;src:url(${font('archivo-latin-ext.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%;unicode-range:U+0100-02AF,U+1E00-1EFF}
@@ -37,33 +39,33 @@ const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>
     <line x1="365" y1="30" x2="365" y2="54"/><line x1="700" y1="30" x2="700" y2="54"/><line x1="1035" y1="30" x2="1035" y2="54"/>
     <line x1="30" y1="340" x2="54" y2="340"/><line x1="30" y1="650" x2="54" y2="650"/>
   </g>
-  <g stroke="${TINTA}" stroke-width="5"><rect x="930" y="800" width="440" height="160"/><line x1="930" y1="858" x2="1370" y2="858"/><line x1="1170" y1="858" x2="1170" y2="960"/></g>
-  <text x="954" y="845" font-family="Archivo" font-weight="700" font-size="40" fill="${TINTA}">Rendszerterv · minta</text>
-  <text x="954" y="925" font-family="Mono" font-size="32" fill="${CIMKE}">Lap 1/1</text>
-  <text x="1346" y="925" font-family="Mono" font-size="34" fill="${KEK}" text-anchor="end">M-02</text>
-  <g stroke="${TINTA}" stroke-width="10">
+  <g stroke="${TINTA}" stroke-width="7"><rect x="740" y="756" width="630" height="204"/><line x1="740" y1="838" x2="1370" y2="838"/><line x1="1130" y1="838" x2="1130" y2="960"/></g>
+  <text x="766" y="815" font-family="Archivo" font-weight="700" font-size="50" fill="${TINTA}">Rendszerterv · minta</text>
+  <text x="766" y="918" font-family="Mono" font-size="40" fill="${CIMKE}">Lap 1/1</text>
+  <text x="1344" y="918" font-family="Mono" font-size="42" fill="${KEK}" text-anchor="end">M-02</text>
+  <g stroke="${TINTA}" stroke-width="14">
     <rect x="120" y="250" width="260" height="250" rx="10"/>
     <circle cx="200" cy="420" r="46"/>
     <rect x="270" y="290" width="80" height="60"/>
     <line x1="120" y1="540" x2="380" y2="540"/>
   </g>
-  <g stroke="${SRAFF}" stroke-width="5"><line x1="270" y1="400" x2="350" y2="400"/><line x1="270" y1="440" x2="350" y2="440"/></g>
-  <g stroke="${TINTA}" stroke-width="10">
+  <g stroke="${SRAFF}" stroke-width="8"><line x1="270" y1="400" x2="350" y2="400"/><line x1="270" y1="440" x2="350" y2="440"/></g>
+  <g stroke="${TINTA}" stroke-width="14">
     <ellipse cx="700" cy="270" rx="120" ry="38"/>
     <path d="M580 270 V490 A120 38 0 0 0 820 490 V270"/>
-    <path d="M580 345 A120 38 0 0 0 820 345 M580 420 A120 38 0 0 0 820 420" stroke-width="6"/>
+    <path d="M580 345 A120 38 0 0 0 820 345 M580 420 A120 38 0 0 0 820 420" stroke-width="9"/>
   </g>
-  <g stroke="${TINTA}" stroke-width="10">
+  <g stroke="${TINTA}" stroke-width="14">
     <rect x="1010" y="230" width="290" height="270" rx="10"/>
     <line x1="1010" y1="290" x2="1300" y2="290"/>
   </g>
   <g fill="${TINTA}"><circle cx="1042" cy="260" r="9"/><circle cx="1070" cy="260" r="9"/><circle cx="1098" cy="260" r="9"/></g>
-  <g stroke="${KEK}" stroke-width="10"><polyline points="1040,460 1100,410 1160,430 1220,350 1270,370"/></g>
-  <g stroke="${SRAFF}" stroke-width="5"><line x1="1040" y1="330" x2="1180" y2="330"/></g>
-  <g stroke="${KEK}" stroke-width="9"><line x1="400" y1="${y}" x2="550" y2="${y}"/><line x1="${x0}" y1="${y}" x2="${x1 - 10}" y2="${y}"/></g>
-  <path d="M560 ${y} l-36 -16 v32 z M${x1} ${y} l-36 -16 v32 z" fill="${KEK}"/>
-  <g font-family="Archivo" font-weight="600" font-size="58" fill="${TINTA}" text-anchor="middle">
-    <text x="250" y="620">Gép</text><text x="700" y="620">Adat</text><text x="1155" y="620">Felület</text>
+  <g stroke="${KEK}" stroke-width="14"><polyline points="1040,460 1100,410 1160,430 1220,350 1270,370"/></g>
+  <g stroke="${SRAFF}" stroke-width="8"><line x1="1040" y1="330" x2="1180" y2="330"/></g>
+  <g stroke="${KEK}" stroke-width="${vastag}"><line x1="400" y1="${y}" x2="${560 - 30}" y2="${y}"/><line x1="${x0}" y1="${y}" x2="${x1 - 30}" y2="${y}"/></g>
+  <path d="M560 ${y} l-${fej.l} -${fej.f} v${2 * fej.f} z M${x1} ${y} l-${fej.l} -${fej.f} v${2 * fej.f} z" fill="${KEK}"/>
+  <g font-family="Archivo" font-weight="600" font-size="76" fill="${TINTA}" text-anchor="middle">
+    <text x="250" y="640">Gép</text><text x="700" y="640">Adat</text><text x="1155" y="640">Felület</text>
   </g>
 </svg>`
 

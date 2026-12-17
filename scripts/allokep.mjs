@@ -259,7 +259,18 @@ for (const resz of ['weboldal', 'mernoki']) {
               const e = k.kepre(q)
               px0 = Math.min(px0, e.x); px1 = Math.max(px1, e.x); py0 = Math.min(py0, e.y); py1 = Math.max(py1, e.y)
             }
-            const a = { x: i === 0 ? px1 - 3 : px0 + 3, y: Math.min(py1 - 3, Math.max(py0 + 3, kozepe.y)) }
+            const ay = Math.min(py1 - 3, Math.max(py0 + 3, kozepe.y))
+            // the end is where the part's outline (its hull on the picture) crosses that height on the balloon's side, not the box's side: a tilted sheet's corner sticks out of its
+            // box, and the box's edge there is bare desk (the review of 2026-12-17)
+            const kerulet = burok(resze.map((q) => k.kepre(q)))
+            const metsz = []
+            for (let j = 0; j < kerulet.length; j++) {
+              const p0 = kerulet[j]
+              const p1 = kerulet[(j + 1) % kerulet.length]
+              if (p0.y !== p1.y && (p0.y - ay) * (p1.y - ay) <= 0) metsz.push(p0.x + ((ay - p0.y) / (p1.y - p0.y)) * (p1.x - p0.x))
+            }
+            const szel = metsz.length ? (i === 0 ? Math.max(...metsz) : Math.min(...metsz)) : i === 0 ? px1 : px0
+            const a = { x: i === 0 ? szel - 3 : szel + 3, y: ay }
             const bx = i === 0 ? Math.min(W - 26, sx1 + 34) : Math.max(26, sx0 - 34)
             const by = Math.min(H - 26, Math.max(26, a.y + (i === 0 ? -34 : 34)))
             const d = Math.hypot(a.x - bx, a.y - by) || 1
