@@ -1081,6 +1081,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const TETLEN_MS = 25000
   let kalibVolt = false
   let kalibKeres = false
+  /** A light or a flight that comes during the homing cuts it short without a jump: the arm eases straight back from where it is (kalibTol, NaN while the homing runs
+   *  its own course) to rest in KALIB_VISSZA_MS, the pen lifted. kalibX is the arm's place now. */
+  const KALIB_VISSZA_MS = 300
+  let kalibTol = NaN
+  let kalibX = 1
   /** The most a pen motion moves on in one frame: on slow frames (a busy machine, a software renderer: CI saw over 200 ms) the 200 ms dip would start and end between two frames and
    *  never be seen, so a motion goes at least four frames, slower there, never skipped. At 60 fps a frame moves the dip on by 0.08 and the draw by 0.03, so this never binds. */
   const TOLL_LEPES = 0.34
@@ -1177,6 +1182,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (!toll) return
     // the idle wait counts from the end of the last pen motion too, so the homing never follows the draw closely
     utolsoBe = Math.max(utolsoBe, performance.now())
+    kalibTol = NaN
+    kalibX = 1
     nyilKesz = true
     tollKezd = -1
     tollFok = 0
@@ -1309,17 +1316,29 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         tollKezd = most
         tollDb++
       }
-      tollKeres = false
+      // a dip asked for while the homing runs waits for its end (a hover that cuts the homing short dips the pen once the arm is back)
+      if (!(tollKezd >= 0 && tollFajta === 'kalib')) tollKeres = false
       if (tollKezd >= 0) {
-        const u = Math.min((most - tollKezd) / (tollFajta === 'rajz' ? RAJZ_MS : tollFajta === 'kalib' ? KALIB_MS : KOPP_MS), tollFok + TOLL_LEPES)
-        if (u >= 1 || !mozog || (repulesAllapot && tollFajta !== 'rajz')) tollNyugszik()
+        if (tollFajta === 'kalib' && Number.isNaN(kalibTol) && mozog && (kiemelt || repulesAllapot)) {
+          kalibTol = kalibX
+          tollKezd = most
+          tollFok = 0
+        }
+        const hossz = tollFajta === 'rajz' ? RAJZ_MS : tollFajta === 'kopp' ? KOPP_MS : Number.isNaN(kalibTol) ? KALIB_MS : KALIB_VISSZA_MS
+        const u = Math.min((most - tollKezd) / hossz, tollFok + TOLL_LEPES)
+        if (u >= 1 || !mozog || (repulesAllapot && tollFajta === 'kopp')) tollNyugszik()
         else {
           tollFok = u
           if (tollFajta === 'kopp') toll.poz(1, Math.sin(Math.PI * u))
           else if (tollFajta === 'kalib') {
-            // out to the home end (40 %), a tap there (40-58 %), back (58-100 %)
-            const x = u < 0.4 ? 1 - 1.8 * lagy(u / 0.4) : u < 0.58 ? -0.8 : -0.8 + 1.8 * lagy((u - 0.58) / 0.42)
-            toll.poz(x, u > 0.43 && u < 0.55 ? Math.sin((Math.PI * (u - 0.43)) / 0.12) * 0.6 : 0)
+            if (!Number.isNaN(kalibTol)) {
+              kalibX = kalibTol + (1 - kalibTol) * lagy(u)
+              toll.poz(kalibX, 0)
+            } else {
+              // out to the home end (40 %), a tap there (40-58 %), back (58-100 %)
+              kalibX = u < 0.4 ? 1 - 1.8 * lagy(u / 0.4) : u < 0.58 ? -0.8 : -0.8 + 1.8 * lagy((u - 0.58) / 0.42)
+              toll.poz(kalibX, u > 0.43 && u < 0.55 ? Math.sin((Math.PI * (u - 0.43)) / 0.12) * 0.6 : 0)
+            }
           }
           else rajzPoz(u)
         }

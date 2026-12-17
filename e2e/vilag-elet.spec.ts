@@ -406,6 +406,41 @@ test('the idle homing: the arm runs home, the pen taps, and the arm comes back, 
   expect(r.vegen.rajzolt).toBe(true)
 })
 
+test('a light during the homing sends the arm straight back, and the hover\'s dip follows', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  await page.waitForTimeout(800)
+  const r = await page.evaluate(
+    () =>
+      new Promise<{ vissza: number; kopp: boolean; vegen: Toll }>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        v.kalibral()
+        let lit = -1
+        let vissza = -1
+        let kopp = false
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.toll()
+          if (lit < 0 && o.aktiv && o.fajta === 'kalib') {
+            v.jelol('mernoki')
+            lit = performance.now()
+          }
+          if (lit >= 0 && vissza < 0 && !(o.aktiv && o.fajta === 'kalib')) vissza = performance.now() - lit
+          if (o.aktiv && o.fajta === 'kopp') kopp = true
+          if ((kopp && !o.aktiv) || performance.now() - t0 > 10_000) kesz({ vissza, kopp, vegen: o })
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+  // the return is 300 ms (a few slow frames on a software renderer), not the rest of the 1.7 s homing
+  expect(r.vissza).toBeGreaterThan(0)
+  expect(r.vissza).toBeLessThan(1_400)
+  expect(r.kopp).toBe(true)
+  expect(r.vegen.le).toBe(0)
+  expect(r.vegen.db).toBe(3)
+})
+
 test('under reduced motion the idle homing does not run', async ({ page }) => {
   await indit(page, true)
   await page.evaluate(() => (window as VilagAblak).__vilag!.kalibral())

@@ -222,11 +222,11 @@ scale itself exact.
   set down when the light goes (1.4 cm in 220 ms, back in 180 ms, four corner marks drawn on the desk round its footprint in the part's colour; under
   reduced motion no lift, the marks at once); when the other object is picked, the object that leaves goes as one (its particles, outline, footprint
   and screen in one window of the flight, not each particle at its own delay). Hidden, each once and small: after 25 s with no input (counted from the
-  last pen motion too) the plotter homes once a visit (the arm runs to its left end, the pen taps, the arm comes back: 1.7 s; never while lit or in a
-  flight); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
+  last pen motion too) the plotter homes once a visit (the arm runs to its left end, the pen taps, the arm comes back: 1.7 s; it never starts while lit
+  or in a flight, and a light or a flight that comes during it sends the arm straight back in 300 ms, the pen lifted); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
   cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); a click on the cable sends one more packet along it (1.4 s; the objects
   wake as it passes); the home sheet's dimension line stretches again when the mouse comes onto it (once a visit); the sheet number's digit rolls on
-  every page; after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
+  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
   and fades (600 + 1600 + 600 ms); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
   title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
   part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
