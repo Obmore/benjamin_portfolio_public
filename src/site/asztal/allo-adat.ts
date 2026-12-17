@@ -17,6 +17,6 @@ export interface AlloFedes {
   readonly ballonok: readonly AlloBallon[]
 }
 export const ALLO_FEDES: Record<'weboldal' | 'mernoki', AlloFedes> = {
-  weboldal: {tengely:[[183.4,90.4,201.1,125.7]],ballonok:[{n:1,bx:450.8,by:179.9,ax:390.8,ay:213.9,ex:436.8,ey:187.8},{n:2,bx:29.2,by:198.5,ax:74.8,ay:164.5,ex:42.1,ey:188.9}]},
-  mernoki: {tengely:[[319,156,319,100]],ballonok:[{n:1,bx:454,by:210.2,ax:397.2,ay:244.2,ex:440.3,ey:218.5},{n:2,bx:26,by:256.3,ax:64.4,ay:222.3,ex:38,ey:245.6}]},
+  weboldal: {tengely:[[187.4,89.9,203.6,124.9]],ballonok:[{n:1,bx:450.8,by:179.8,ax:391.1,ay:213.8,ex:436.8,ey:187.7},{n:2,bx:29.2,by:198.2,ax:75.4,ay:164.2,ex:42.1,ey:188.7}]},
+  mernoki: {tengely:[[317.9,157.2,317.9,101.9]],ballonok:[{n:1,bx:454,by:210,ax:394.5,ay:244,ex:440.1,ey:218},{n:2,bx:26,by:268.1,ax:73.2,ay:234.1,ex:39,ey:258.8}]},
 }

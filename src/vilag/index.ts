@@ -302,9 +302,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
       // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
-      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 }, uEgy: { value: 0 } },
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; uniform float uEgy; varying float vA;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; uniform float uEgy; uniform float uP2; varying float vA;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl * (1.0 - 0.8 * uEgy)) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
@@ -315,7 +315,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           if (ag > 0.0) p += (vec3(h1(position * 13.1), h1(position * 7.7 + 1.3), h1(position * 5.3 + 2.9)) - 0.5) * 0.007 * ag * (0.5 + 0.5 * sin(uT * 9.0 + h * 40.0));
           vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
           float b = 0.0;
-          if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; vA *= 1.0 + 3.2 * b; }
+          if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; float d2 = uP2 - ut; if (uP2 >= 0.0 && d2 >= 0.0) b = max(b, exp(-d2 * 14.0) * step(d2, 0.45)); vA *= 1.0 + 3.2 * b; }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b);
         }`,
@@ -878,6 +878,21 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const kattintas = (e: MouseEvent) => {
     const r = talalat(e as PointerEvent)
     if (r) o.valaszt(r, e)
+    else if (kulonCsomag < 0 && eletBe && kabelKozel(e.clientX, e.clientY)) {
+      // hidden (owner 2026-12-17): a click on the cable sends one more packet along it (KULON_MS, faster than the signal); the objects wake as it passes, as for the signal
+      kulonCsomag = 0
+      piszkos = true
+    }
+  }
+  /** Whether a point of the window is within 12 px of the cable on the screen. */
+  const kabelKozel = (x: number, y: number) => {
+    const r = vaszon.getBoundingClientRect()
+    const q = new Vector3()
+    for (let i = 0; i <= 80; i++) {
+      jelUt.getPointAt(i / 80, q).project(kamera)
+      if (Math.hypot(r.left + ((q.x + 1) / 2) * r.width - x, r.top + ((1 - q.y) / 2) * r.height - y) < 12) return true
+    }
+    return false
   }
   vaszon.addEventListener('pointermove', mozgas)
   vaszon.addEventListener('pointerleave', () => jelol(''))
@@ -1161,10 +1176,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       if (p.resz === 'kabel') {
         u.uCom.value = be ? 1 : 0
         u.uP.value = csomag
+        u.uP2.value = be ? kulonCsomag : -1
       }
     }
     for (const r of ['weboldal', 'mernoki'] as const) {
       let ebred = be ? hullam(CSOMAG_HELY[r]) : 0
+      if (be && kulonCsomag >= 0) ebred = Math.max(ebred, Math.exp(-((kulonCsomag - CSOMAG_HELY[r]) ** 2) / (2 * 0.075 * 0.075)))
       // in a flight the chosen part flashes once as the packet arrives
       if (be && repulesAllapot?.resz === r) ebred = Math.max(ebred, 1.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (lagyFok - 0.55) / 0.45))))
       reszPont[r].uniforms.uWake.value = ebred
@@ -1172,6 +1189,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     }
   }
   let eletBe = false
+  /** The extra packet a click on the cable sends: its head on the cable 0..1, -1 when there is none. */
+  let kulonCsomag = -1
+  const KULON_MS = 1400
 
   // ---- the loop
   const idok: number[] = []
@@ -1297,6 +1317,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     elozoRajzolt = true
     piszkos = false
     if (mozog && o.mozoghat() && erk >= 1) t = (t + dt / 3600) % 1
+    if (kulonCsomag >= 0) {
+      kulonCsomag += dt / KULON_MS
+      if (kulonCsomag > 1.5 || !mozog) kulonCsomag = -1
+    }
     jelPont.visible = erk >= 0.95 && !repulesAllapot
     // each part's arrival: the same for both at the start; in a flight the other parts' particles run back onto the cable and their bodies, outlines and screens go with them
     epR.weboldal = epR.mernoki = erk

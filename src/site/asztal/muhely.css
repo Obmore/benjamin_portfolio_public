@@ -114,6 +114,8 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 /* ---------- selection and scrollbars: carried over from the old shared layer (the owner's picks of 2026-12-09), drawn from the tokens of either theme ---------- */
 /* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
 :root:has(.muhely-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
+/* the engineering part's own colour on its page (2026-12-17, the small details): one accent per page */
+:root:has(.muhely-oldal) .resz-mernoki ::selection { background: color-mix(in srgb, var(--cian) 35%, transparent); }
 
 /* The scrollbars (owner pick 2026-12-09, "B Jelvonal"; built as the browser's own bar in the palette's colours, see below): the soft ink as the stroke on a clear rail, so the bar takes the palette and the theme with the tokens (the thumb is
    --tinta-halk on --papir, 4.5:1 and more, scripts/tokens-contrast.test.mjs). Only `scrollbar-color` is set, in Chrome, Safari and Firefox alike, and it is inherited, so a scrolling card has it too: it changes the colours and not the size,
