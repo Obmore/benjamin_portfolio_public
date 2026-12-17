@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { VALLALKOZO } from '@/content/alapadatok'
 import { CRA_OLDAL } from '@/content/cra-elozures'
 import { MuhelyFejlec, MuhelyLablec } from '../asztal/Asztal'
+import { TEMA_KEPEK } from '../tema-kulcs'
 import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal } from '../util'
 
@@ -35,17 +36,22 @@ export function CraElozures() {
             <h1 className="ph-h1 cra-h1" id="h1">
               {O.cim}
             </h1>
-            {/* The Mérnöki part's close-up (the baked still of scripts/allokep.mjs), decoration beside the title: the title says the page. */}
-            <img
-              className="cra-allo"
-              src="/allo/mernoki-1x.webp"
-              srcSet="/allo/mernoki-1x.webp 480w, /allo/mernoki-2x.webp 960w"
-              sizes="(min-width: 1000px) 360px, min(70vw, 360px)"
-              width="480"
-              height="440"
-              alt=""
-              decoding="async"
-            />
+            {/* The Mérnöki part's close-up (the baked still of scripts/allokep.mjs), decoration beside the title: the title says the page. One per theme, as on the part page (muhely.css, [data-tema-kep]). */}
+            {TEMA_KEPEK.map(([tema, utotag]) => (
+              <img
+                key={tema}
+                className="cra-allo"
+                data-tema-kep={tema}
+                src={`/allo/mernoki${utotag}-1x.webp`}
+                srcSet={`/allo/mernoki${utotag}-1x.webp 480w, /allo/mernoki${utotag}-2x.webp 960w`}
+                sizes="(min-width: 1000px) 360px, min(70vw, 360px)"
+                width="480"
+                height="440"
+                alt=""
+                decoding="async"
+                loading="lazy"
+              />
+            ))}
           </div>
         </section>
         <section className="pr">

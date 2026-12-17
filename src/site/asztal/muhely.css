@@ -107,7 +107,11 @@ main:focus { outline: none; }
 /* the page's one h1 (cim-1): 48 px on every sheet, 30 px under 1100 px; long Hungarian words break rather than push the page wider */
 h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.012em; margin: var(--ter-3) 0 var(--ter-4); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
 
-/* ---------- selection and scrollbars: carried over from the old shared layer (the owner's picks of 2026-12-09), now on the one dark brand ---------- */
+/* ---------- the two themes' pictures (DESIGN.md section 3): a baked still exists once per theme (scripts/allokep.mjs), each <img> marked with its theme. Only the page's theme's picture is displayed;
+   the other is display:none and lazy, so it is not fetched until the theme turns. A page without script has no data-tema: the light one. ---------- */
+:root:not([data-tema="sotet"]) [data-tema-kep="sotet"], :root[data-tema="sotet"] [data-tema-kep="vilagos"] { display: none; }
+
+/* ---------- selection and scrollbars: carried over from the old shared layer (the owner's picks of 2026-12-09), drawn from the tokens of either theme ---------- */
 /* The selection is the palette's own: the signal pen at 40 % under the ink, not the browser's blue (the contrast is held in all six palette and theme sets, scripts/tokens-contrast.test.mjs, which reads the 40 % from here). Tokens only. */
 :root:has(.muhely-oldal) ::selection { background: color-mix(in srgb, var(--jel) 40%, transparent); color: var(--tinta); }
 
@@ -232,10 +236,10 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 
 /* The motion control (MozgasKapcsolo, WCAG 2.2.2): a toggle button with the schematic switch; closed (gold lever lying) "BE" while the signal moves, open (the lever turned up)
    "SZÜNET" when pressed. A 44 px tall target. */
-.szunet { display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 44px; padding: 0 var(--ter-1); background: none; border: 0; color: var(--tinta-halk); font-family: var(--font-sans); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); cursor: pointer; }
-.szunet:hover { color: var(--tinta); }
-.szunet code[data-kod]::before { content: attr(data-kod); }
-.szunet code { font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; color: var(--tinta); }
+.szunet, .tema-valto { display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 44px; padding: 0 var(--ter-1); background: none; border: 0; color: var(--tinta-halk); font-family: var(--font-sans); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); cursor: pointer; }
+.szunet:hover, .tema-valto:hover { color: var(--tinta); }
+.ml-elso code[data-kod]::before { content: attr(data-kod); }
+.szunet code, .tema-valto code { font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; color: var(--tinta); }
 .kapcsolo { flex: none; }
 .kapcsolo-vezetek { stroke: var(--tinta-halk); stroke-width: var(--vonal-kozep); }
 .kapcsolo-pont { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
@@ -246,6 +250,23 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .ml-elso:has(.ml-mozgas:not([hidden])) .ml-kelt { display: none; }
 .ml-mozgas[hidden] { display: none; }
 
+/* The theme switch (TemaValto, the owner's pick of 2026-12-17): a changeover switch whose lever lies on the upper contact (light) or turns onto the lower one (dark), "Téma" and the
+   theme's code. The picture follows the theme on <html>, which the head snippet sets before the first paint; the two codes share one cell, so the button keeps its width. Without
+   script there is no theme to change: the switch is hidden. */
+.ml-elso { flex-wrap: wrap; column-gap: var(--ter-7); }
+:root:not(.js) .tema-valto { display: none; }
+.valto { flex: none; }
+/* the paths by place: the leads (soft ink), the three contacts (rings), the lever (thick, turned about the common contact onto the lower one in the dark theme) */
+.valto path { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.valto path:first-child { stroke: var(--tinta-halk); }
+.valto path:last-child { stroke-width: var(--vonal-vastag); stroke-linecap: round; transform-origin: 12px 12px; }
+:root[data-tema="sotet"] .valto path:last-child { transform: rotate(42.4deg); }
+.tema-kod { display: grid; }
+.tema-kod > code { grid-area: 1 / 1; }
+:root[data-tema="sotet"] .tema-kod > :first-child, :root:not([data-tema="sotet"]) .tema-kod > :last-child { visibility: hidden; }
+
 @media (prefers-reduced-motion: no-preference) {
   .cimke-a .cimke, .ajto a .cimke { transition: translate var(--ido-gyors) var(--lagy); }
+  /* the theme switch's lever turns over in 200 ms when the theme changes (a press, another tab) */
+  .valto path:last-child { transition: transform var(--ido-alap) var(--lagy); }
 }

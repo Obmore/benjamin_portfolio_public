@@ -10,6 +10,9 @@
 // chosen part drawn, pulls the layers apart through the module's `kiegeszit` hook, measures the centre line and the balloons on that view, shoots the box at 2x with a transparent
 // background and re-encodes it as WebP (1x and 2x) in the browser itself, so the script needs nothing beyond Playwright. A software GPU draws the picture (that is fine: it is a
 // picture, the light is the same); look at the files before committing them.
+// Both themes (DESIGN.md section 3: the light "Cianotípia" and the dark "D3" set): the same view is shot twice, once with the light tokens (`<part>-{1x,2x}.webp`) and once with the dark
+// set (`<part>-sotet-{1x,2x}.webp`, the page's `data-tema="sotet"`), because the bodies are filled with the paper and the particles blend by it. The overlay is measured on the light run
+// and must come out the same on the dark one (the geometry does not depend on the colours): the script stops if it does not.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,12 +38,15 @@ const bongeszo = await chromium.launch({
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 const fedesek = {}
-for (const resz of ['weboldal', 'mernoki']) {
+const TEMAK = { vilagos: '', sotet: '-sotet' }
+for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['weboldal', 'mernoki']) {
   const lap = await bongeszo.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   await lap.goto(`${alap}/${resz}/`)
   await lap.evaluate(() => document.fonts.ready)
   const png = await lap.evaluate(
-    async ({ W, H, resz, url }) => {
+    async ({ W, H, resz, url, tema }) => {
+      // the theme's tokens: the dark set is the :root[data-tema="sotet"] rule of jel-tokens.css
+      document.documentElement.setAttribute('data-tema', tema)
       document.body.innerHTML = ''
       document.documentElement.style.background = 'transparent'
       document.body.style.cssText = 'margin:0;background:transparent'
@@ -240,10 +246,12 @@ for (const resz of ['weboldal', 'mernoki']) {
       await new Promise((r) => requestAnimationFrame(r))
       return true
     },
-    { W, H, resz, url: `/vilag/${vilagFajl}` },
+    { W, H, resz, url: `/vilag/${vilagFajl}`, tema },
   )
   void png
-  fedesek[resz] = await lap.evaluate(() => window.__fedes)
+  const fedes = await lap.evaluate(() => window.__fedes)
+  if (tema === 'vilagos') fedesek[resz] = fedes
+  else if (JSON.stringify(fedes) !== JSON.stringify(fedesek[resz])) throw new Error(`${resz}: the dark still's overlay differs from the light one's`)
   const kep = await lap.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, omitBackground: true })
   // re-encode as WebP in the browser: the 2x picture as shot, and a 1x copy made from it
   const webp = await lap.evaluate(
@@ -268,9 +276,9 @@ for (const resz of ['weboldal', 'mernoki']) {
     },
     { b64: kep.toString('base64'), W, H },
   )
-  fs.writeFileSync(path.join(ki, `${resz}-2x.webp`), Buffer.from(webp.x2, 'base64'))
-  fs.writeFileSync(path.join(ki, `${resz}-1x.webp`), Buffer.from(webp.x1, 'base64'))
-  console.log(`${resz}: ${path.relative(root, ki)}/${resz}-1x.webp ${Buffer.from(webp.x1, 'base64').length} B, ${resz}-2x.webp ${Buffer.from(webp.x2, 'base64').length} B`)
+  fs.writeFileSync(path.join(ki, `${resz}${utotag}-2x.webp`), Buffer.from(webp.x2, 'base64'))
+  fs.writeFileSync(path.join(ki, `${resz}${utotag}-1x.webp`), Buffer.from(webp.x1, 'base64'))
+  console.log(`${resz} (${tema}): ${path.relative(root, ki)}/${resz}${utotag}-1x.webp ${Buffer.from(webp.x1, 'base64').length} B, ${resz}${utotag}-2x.webp ${Buffer.from(webp.x2, 'base64').length} B`)
   await lap.close()
 }
 await bongeszo.close()
