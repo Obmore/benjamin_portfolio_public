@@ -354,6 +354,20 @@ test('a lit object is picked up off the desk while it is lit (its corner marks d
   await expect.poll(async () => emel('mernoki'), { timeout: 5_000 }).toEqual({ y: 0, jel: 0 })
 })
 
+test('a flight cut at once (the back/forward cache) sets a lifted object down at once', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await elet(page)).aktiv, { timeout: 20_000 }).toBe(true)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))
+  await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).y, { timeout: 5_000 }).toBeGreaterThan(0.01)
+  const r = await page.evaluate(() => {
+    const v = (window as VilagAblak).__vilag!
+    v.repul('weboldal')
+    v.visszaall(true)
+    return v.emeles('weboldal')
+  })
+  expect(r).toEqual({ y: 0, jel: 0 })
+})
+
 test('under reduced motion a lit object is not lifted (its corner marks show at once)', async ({ page }) => {
   await indit(page, true)
   await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))

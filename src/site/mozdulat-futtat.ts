@@ -187,7 +187,7 @@ if (keret) {
 }
 
 // ---------- 4. hidden: a point marked on the graticule ----------
-// (the owner's ask of 2026-12-17, "rejts el apró animációkat, háttérben is"): a click on the bare paper (not on a link, a control, the drawing or a word) marks the nearest crossing of the
+// (the owner's ask of 2026-12-17, "rejts el apró animációkat, háttérben is"): a click on the bare paper (not on a link, a control, the drawing, the title block or a word) marks the nearest crossing of the
 // background graticule as a draftsman marks a point: a small cross and a ring drawn in 200 ms in the focus colour, gone 1.2 s later. Nothing else changes; under reduced motion, Save-Data or
 // the pause key it does nothing.
 const mezo = document.querySelector<HTMLElement>('.muhely')
@@ -208,26 +208,40 @@ if (mezo) {
   addEventListener('click', (e) => {
     if (!engedett() || e.button !== 0 || getSelection()?.toString()) return
     const cel = e.target as Element | null
-    if (!cel?.closest || cel.closest('a, button, input, select, textarea, label, summary, details, [role], .rajz-keret, .lapkeret, canvas, svg, img, video')) return
+    if (!cel?.closest || cel.closest('a, button, input, select, textarea, label, summary, details, [role], .rajz-keret, .lapkeret, .ml, canvas, svg, img, video')) return
     if (szoveg(e.clientX, e.clientY)) return
     const lapR = mezo.getBoundingClientRect()
     const elo = getComputedStyle(mezo, '::before')
     const meret = parseFloat(elo.backgroundSize) || 96
-    const beljebb = parseFloat(elo.left) || 0
+    // the graticule's own box (the sheet's ::before, inset from 1100 px) and its first crossing
+    const bal = lapR.left + (parseFloat(elo.left) || 0)
+    const jobb = lapR.right - (parseFloat(elo.right) || 0)
+    const fent = lapR.top + (parseFloat(elo.top) || 0)
+    const lent = lapR.bottom - (parseFloat(elo.bottom) || 0)
     const kozepre = elo.backgroundPosition.startsWith('50%')
-    const x0 = lapR.left + beljebb + (kozepre ? (lapR.width - 2 * beljebb - meret) / 2 : 0)
-    const y0 = lapR.top + (parseFloat(elo.top) || 0)
-    const x = x0 + Math.round((e.clientX - x0) / meret) * meret
-    const y = y0 + Math.round((e.clientY - y0) / meret) * meret
+    const x0 = bal + (kozepre ? (jobb - bal - meret) / 2 : 0)
+    // the nearest crossing that is drawn inside the graticule's box and leaves the 28 px mark inside the sheet (so it never makes the page wider or taller); none such: no mark
+    const racsra = (v: number, v0: number, a: number, b: number) => {
+      let r = v0 + Math.round((v - v0) / meret) * meret
+      if (r - 14 < a) r += meret
+      if (r + 14 > b) r -= meret
+      return r - 14 >= a && r + 14 <= b ? r : NaN
+    }
+    const x = racsra(e.clientX, x0, Math.max(bal, lapR.left + 14) - 14, Math.min(jobb, lapR.right - 14) + 14)
+    const y = racsra(e.clientY, fent, Math.max(fent, lapR.top + 14) - 14, Math.min(lent, lapR.bottom - 14) + 14)
+    if (Number.isNaN(x) || Number.isNaN(y)) return
     const jel = document.createElementNS(NS, 'svg')
     jel.setAttribute('class', 'mz-pont')
     jel.setAttribute('aria-hidden', 'true')
     jel.setAttribute('viewBox', '-14 -14 28 28')
-    jel.style.left = `${x + scrollX - 14}px`
-    jel.style.top = `${y + scrollY - 14}px`
+    // inside the sheet (it is the containing block), so the pause key's rule reaches it
+    jel.style.left = `${x - lapR.left - 14}px`
+    jel.style.top = `${y - lapR.top - 14}px`
     jel.innerHTML = '<path d="M-12 0H12M0-12V12" pathLength="1"/><circle r="5" pathLength="1"/>'
-    document.body.append(jel)
+    mezo.append(jel)
     jel.addEventListener('animationend', (a) => { if (a.animationName === 'mz-pont-el') jel.remove() })
+    // a pause or reduced motion switched on hides it (display: none cancels the motion): it goes, rather than play again on the release
+    jel.addEventListener('animationcancel', () => jel.remove())
   })
 }
 
@@ -275,6 +289,7 @@ if (mezo && engedett()) {
     vonal.innerHTML = '<line x1="0" y1="1" x2="100%" y2="1"/>'
     mezo.append(vonal)
     vonal.addEventListener('animationend', (a) => { if (a.animationName === 'mz-szerk-el') vonal.remove() })
+    vonal.addEventListener('animationcancel', () => vonal.remove())
   }, 2000)
 }
 

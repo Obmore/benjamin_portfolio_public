@@ -14,7 +14,8 @@
 /* ---------- 01 + 03: the drum (the script wraps each digit in a .porgo-dob and takes it off after the roll) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   [data-porog][data-mz="fut"] { white-space: nowrap; }
-  .porgo-dob { position: relative; display: inline-block; clip-path: inset(0); -webkit-text-fill-color: transparent; }
+  /* overflow: clip as well as the clip-path: the strip is clipped from the paint and from the page's scrollable size (without it the page grew by the strip's height while a drum ran) */
+  .porgo-dob { position: relative; display: inline-block; overflow: clip; clip-path: inset(0); -webkit-text-fill-color: transparent; }
   /* the drum is a strip 0..9, 0..d, one digit per line (the alternative text after the slash keeps it from assistive technology); it moves up one line per step and stops on the digit */
   .porgo-dob::before { content: attr(data-szalag); content: attr(data-szalag) / ""; position: absolute; inset-inline: -.5em; inset-block-start: 0; white-space: pre; text-align: center; line-height: var(--porgo-sor); -webkit-text-fill-color: currentColor; animation: mz-dob var(--ido-dob) steps(var(--dob-lepes), end) calc(var(--d) * var(--ido-lepes)) both; }
   @keyframes mz-dob { to { translate: 0 calc(var(--dob-lepes) * var(--porgo-sor) * -1); } }
@@ -41,7 +42,7 @@
   @keyframes mz-be { from { opacity: 0; } }
 }
 
-/* ---------- hidden: a point marked on the graticule (the script draws one .mz-pont where the bare paper was clicked; it removes itself) ---------- */
+/* ---------- hidden: a point marked on the graticule (the script draws one .mz-pont inside the sheet where the bare paper was clicked; it removes itself) ---------- */
 .mz-pont { position: absolute; z-index: 5; width: 28px; height: 28px; pointer-events: none; overflow: visible; fill: none; stroke: var(--jel); stroke-width: var(--vonal-vekony); }
 @media (prefers-reduced-motion: no-preference) {
   .mz-pont { animation: mz-pont-el var(--ido-rajzol) var(--lagy) 1.2s both; }
@@ -67,12 +68,13 @@
 /* ---------- hidden: the title block's register marks at the end of a part page (the script sets data-mz="sarok" for 2.2 s) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .resz .ml { position: relative; }
-  .resz .ml[data-mz="sarok"]::after { content: ""; position: absolute; inset: -6px; pointer-events: none;
+  /* inside the title block's own box (inset 0, no scale), so the marks never make the page wider or taller */
+  .resz .ml[data-mz="sarok"]::after { content: ""; position: absolute; inset: 0; pointer-events: none;
     background:
       linear-gradient(var(--resz), var(--resz)) 0 0 / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 0 0 / var(--vonal-vekony) 14px no-repeat,
       linear-gradient(var(--resz), var(--resz)) 100% 0 / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 100% 0 / var(--vonal-vekony) 14px no-repeat,
       linear-gradient(var(--resz), var(--resz)) 0 100% / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 0 100% / var(--vonal-vekony) 14px no-repeat,
       linear-gradient(var(--resz), var(--resz)) 100% 100% / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 100% 100% / var(--vonal-vekony) 14px no-repeat;
     animation: mz-sarok-be var(--ido-alap) var(--lagy) both, mz-be var(--ido-rajzol) var(--lagy) 1.5s reverse both; }
-  @keyframes mz-sarok-be { from { opacity: 0; transform: scale(1.015); } }
+  @keyframes mz-sarok-be { from { opacity: 0; } }
 }

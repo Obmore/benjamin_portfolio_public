@@ -533,15 +533,30 @@ export async function inditas(o: Inditas): Promise<Vilag> {
 
   // ---- the pick-up (owner 2026-12-17: "a kijelölt eszközre is menjen valami animáció, jobban kiemelkedik"; "ha ráviszem oda, ha elviszem visszamegy"): while an object is lit
   // (a hover on it or its row, a keyboard focus on the row) it rises EMEL off the desk in EMEL_FEL_MS and four corner marks are drawn on the desk round where it stood; when it is
-  // no longer lit it sets down in EMEL_LE_MS and the marks go. Where the life stands (reduced motion, the pause key, tier 2) nothing rises and the marks are there at once.
+  // no longer lit it sets down in EMEL_LE_MS and the marks go. Where the life stands (reduced motion, the pause key, tier 2) nothing rises and the marks are there at once; when the life
+  // starts again with an object lit, it rises from the desk (the lift's own progress stays 0 in the still form), and a cancelled flight sets everything down at once.
   const EMEL = 0.014
   const EMEL_FEL_MS = 220
   const EMEL_LE_MS = 180
   const SAROK_L = 0.03
   const reszCsop: Record<Resz, Object3D | undefined> = { weboldal: csomopont('laptop'), mernoki: csomopont('gep') }
   const csopY0: Record<Resz, number> = { weboldal: reszCsop.weboldal?.position.y ?? 0, mernoki: reszCsop.mernoki?.position.y ?? 0 }
+  /** The lift's progress 0..1, the corner marks' progress 0..1, and the lift now in metres. */
   const emelK: Record<Resz, number> = { weboldal: 0, mernoki: 0 }
+  const jelK: Record<Resz, number> = { weboldal: 0, mernoki: 0 }
   const emelY: Record<Resz, number> = { weboldal: 0, mernoki: 0 }
+  const lepes = (v: number, cel: number, dt: number) => (cel > v ? Math.min(cel, v + dt / EMEL_FEL_MS) : Math.max(cel, v - dt / EMEL_LE_MS))
+  /** Everything at rest at once (a cancelled flight, the back/forward cache). */
+  function emelNyugszik() {
+    for (const r of ['weboldal', 'mernoki'] as const) {
+      emelK[r] = 0
+      jelK[r] = 0
+      emelY[r] = 0
+      const csop = reszCsop[r]
+      if (csop) csop.position.y = csopY0[r]
+    }
+    for (const s of sarokJelek) s.vonal.visible = false
+  }
   const sarokJelek = (['weboldal', 'mernoki'] as const).flatMap((resz) => {
     const csop = reszCsop[resz]
     if (!csop) return []
@@ -579,9 +594,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     for (const r of ['weboldal', 'mernoki'] as const) {
       const cel = kiemelt === r ? 1 : 0
       const k0 = emelK[r]
-      emelK[r] = !anim ? cel : cel > k0 ? Math.min(cel, k0 + dt / EMEL_FEL_MS) : Math.max(cel, k0 - dt / EMEL_LE_MS)
-      const y = anim ? EMEL * lagy(emelK[r]) : 0
-      if (emelK[r] !== k0 || y !== emelY[r]) {
+      const j0 = jelK[r]
+      emelK[r] = anim ? lepes(k0, cel, dt) : 0
+      jelK[r] = anim ? lepes(j0, cel, dt) : cel
+      const y = EMEL * lagy(emelK[r])
+      if (emelK[r] !== k0 || jelK[r] !== j0 || y !== emelY[r]) {
         valt = true
         emelY[r] = y
         const csop = reszCsop[r]
@@ -589,7 +606,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       }
     }
     for (const s of sarokJelek) {
-      const k = emelK[s.resz]
+      const k = jelK[s.resz]
       const repFade = repulesAllapot ? Math.max(0, 1 - lagyFok * 2.5) : 1
       s.vonal.visible = k > 0.001
       s.m.opacity = Math.min(1, k * 1.6) * 0.9 * repFade
@@ -786,10 +803,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const h = tarolo.clientHeight
     fedo.setAttribute('viewBox', `0 0 ${w} ${h}`)
     for (const { g, pont, eltol, resz } of ballonok) {
+      // the ring is placed from the object's rest point, so a pick-up never moves it under the row's leader line (which is aimed once); only its own short line and the dot
+      // on the object follow the lift
+      const v0 = pont.clone().project(kamera)
+      const [bx, by] = ballonPont(((v0.x + 1) / 2) * w, ((1 - v0.y) / 2) * h, eltol, w)
       const v = pont.clone().setY(pont.y + emelY[resz]).project(kamera)
       const ax = ((v.x + 1) / 2) * w
       const ay = ((1 - v.y) / 2) * h
-      const [bx, by] = ballonPont(ax, ay, eltol, w)
       const d = Math.hypot(ax - bx, ay - by) || 1
       const [vonal, kor1, kor2, szoveg] = g.children as unknown as SVGElement[]
       vonal.setAttribute('x1', String(bx + ((ax - bx) / d) * 16))
@@ -930,6 +950,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       lagyFok = 0
       for (const r of ['weboldal', 'mernoki'] as const) mostani[r] = FENY.alap
       nezetAlkalmaz(alapNezet)
+      emelNyugszik()
       ballonHely()
     } else repulesAllapot.irany = -1
     piszkos = true
@@ -1434,6 +1455,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       elSzin.weboldal.set(uj.arany)
       elSzin.mernoki.set(uj.cian)
       vilagos = vilagosPapir(uj.papir)
+      for (const s of sarokJelek) s.m.color.copy(elSzin[s.resz])
       for (const p of pontAnyagok) {
         p.anyag.uniforms.szin.value.copy(reszSzin[p.szinje])
         p.anyag.uniforms.uVil.value = vilagos ? 1 : 0
@@ -1462,7 +1484,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     szint: () => szint,
     elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t, kulon: kulonCsomag }),
     kabelPont,
-    emeles: (resz) => ({ y: emelY[resz], jel: emelK[resz] }),
+    emeles: (resz) => ({ y: emelY[resz], jel: jelK[resz] }),
     szintMeres: (ms) => {
       szintBe(ms)
       if (lepesre && !repulesAllapot) szintLep()

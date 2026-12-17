@@ -424,6 +424,30 @@ test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', ()
     await expect(page.locator('svg.mz-pont')).toHaveCount(0, { timeout: 4_000 })
   })
 
+  test('the mark never makes the page wider or taller, and the pause key takes it away', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 860 })
+    await page.goto('/')
+    const meret = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])
+    const elotte = await meret()
+    // the right edge and the bottom margin of the sheet: the nearest crossing inside the sheet is marked, the page keeps its size
+    for (const [x, y] of [[1432, 430], [700, 852]]) {
+      await page.mouse.click(x, y)
+      await page.waitForTimeout(60)
+      expect(await meret()).toEqual(elotte)
+    }
+    for (const j of await pontok(page)) {
+      expect(j.x).toBeLessThanOrEqual(1440 - 14)
+      expect(j.y).toBeLessThanOrEqual(860 - 14)
+    }
+    const p = await ures(page)
+    await page.mouse.click(p!.x, p!.y)
+    expect((await pontok(page)).length).toBeGreaterThan(0)
+    await page.locator('.szunet').first().click()
+    await expect.poll(async () => (await pontok(page)).length).toBe(0)
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith('mz-pont')).length)).toBe(0)
+  })
+
   test('a click on a word or a link marks nothing, and under reduced motion nothing is marked anywhere', async ({ page }) => {
     await mozog(page)
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -488,6 +512,30 @@ test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', ()
     await expect.poll(() => ml.getAttribute('data-mz')).toBe('sarok')
     expect(await ml.evaluate((e) => getComputedStyle(e, '::after').animationName)).not.toBe('none')
     await expect.poll(() => ml.getAttribute('data-mz'), { timeout: 4_000 }).toBeNull()
+  })
+
+  test('at the end of a part page neither the corner marks nor the sheet number\'s roll change the page\'s size', async ({ page }) => {
+    await mozog(page)
+    for (const w of [390, 1000, 1280]) {
+      await page.setViewportSize({ width: w, height: 800 })
+      await page.goto('/weboldal/')
+      await page.waitForTimeout(400)
+      const elotte = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])
+      await page.evaluate(() => {
+        const w = window as unknown as { __mx: number[] }
+        w.__mx = [0, 0]
+        const k = () => {
+          w.__mx = [Math.max(w.__mx[0], document.documentElement.scrollWidth), Math.max(w.__mx[1], document.documentElement.scrollHeight)]
+          requestAnimationFrame(k)
+        }
+        requestAnimationFrame(k)
+        scrollTo(0, document.documentElement.scrollHeight)
+      })
+      await page.waitForTimeout(1_500)
+      const mx = await page.evaluate(() => (window as unknown as { __mx: number[] }).__mx)
+      expect(mx[0], `width at ${w}`).toBe(elotte[0])
+      expect(mx[1] - elotte[1], `height at ${w}`).toBeLessThanOrEqual(2)
+    }
   })
 
   test('after 40 s with no input a construction line is drawn across the sheet once, and leaves nothing behind', async ({ page }) => {
