@@ -214,7 +214,8 @@ scale itself exact.
   once onto the paper (200 ms). Under reduced motion, SZÜNET and from T2 the arrow is on the sheet and the pen rests lifted at its end
   (the model's own pose), and a drawing once finished is never taken back. A flight out (a pick) does not cut the draw: one under way runs on,
   and a pick of the plotter starts one not yet come with the flight, so the sheet is handed to the part page drawn (a pick of the laptop does not). The strip is part of the sheet's own material
-  (the sheet reads blank paper from higher up inside the strip's box), so the sheet fades in a flight as one layer.
+  (the sheet reads blank paper from higher up inside the strip's box), so the sheet fades in a flight as one layer. On slow frames a pen
+  motion moves on at most a third per frame, so it is seen, slower, instead of starting and ending between two frames.
   The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
   that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,

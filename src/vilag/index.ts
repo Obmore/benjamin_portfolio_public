@@ -939,6 +939,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // and the pen rests lifted at its end: the still form, which is also the model's own pose. A still scene never draws a motion.
   const RAJZ_MS = 600
   const KOPP_MS = 200
+  /** The most a pen motion moves on in one frame: on slow frames (a busy machine, a software renderer: CI saw over 200 ms) the 200 ms dip would start and end between two frames and
+   *  never be seen, so a motion goes at least four frames, slower there, never skipped. At 60 fps a frame moves the dip on by 0.08 and the draw by 0.03, so this never binds. */
+  const TOLL_LEPES = 0.34
   /** The sheet's picture and its last arrow in pixels: 1400 x 990, the arrow from x 852 to its head's tip at 995, 380 from the top (scripts/modellek/plotter.mjs, LAP; the test
    *  scripts/plotter-lap.test.mjs keeps these equal to it). */
   const LAP_W = 1400
@@ -1152,7 +1155,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       }
       tollKeres = false
       if (tollKezd >= 0) {
-        const u = (most - tollKezd) / (tollFajta === 'rajz' ? RAJZ_MS : KOPP_MS)
+        const u = Math.min((most - tollKezd) / (tollFajta === 'rajz' ? RAJZ_MS : KOPP_MS), tollFok + TOLL_LEPES)
         if (u >= 1 || !mozog || (repulesAllapot && tollFajta === 'kopp')) tollNyugszik()
         else {
           tollFok = u
