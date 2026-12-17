@@ -47,6 +47,6 @@ export const ASZTAL = {
    */
   szunet: { nev: 'Mozgás: szünet', felirat: 'Mozgás', be: 'BE', szunet: 'SZÜNET' },
   /** The drawing's text alternative: what the picture shows, for a screen reader (the picture itself is decoration beside the doors, which carry the meaning). */
-  // Draft of 2026-12-16 (the machine replaced the instrument and the board): not yet approved by the owner.
-  rajzAlt: 'Éjszakai műhelyasztal: egy laptop és egy gép QR-kódos adattáblával, kábellel összekötve.',
+  // Draft of 2026-12-17 (the arm pen plotter replaced the QR machine): not yet approved by the owner.
+  rajzAlt: 'Éjszakai műhelyasztal: egy laptop és egy tollplotter, amely egy rendszertervet rajzol, kábellel összekötve.',
 } as const

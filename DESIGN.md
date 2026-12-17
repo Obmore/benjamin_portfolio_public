@@ -15,8 +15,10 @@ and the part pages' baked stills (the plan's PR B) are in it too (section 4).
 ## 1. The idea in one sentence
 
 A workbench in the 3D world with objects a stranger recognises at once: a **laptop** (Weboldal, for small
-businesses) and a **machine** with a QR data plate (Mérnöki megoldások, for technical companies; since 2026-12-16 it replaced the
-handheld oscilloscope and the test board, which "looked cheap", and its plate is a real QR code that leads to the QR manual demo). A cable
+businesses) and an **arm pen plotter** that draws a small software system plan, machine to data to screen, on a sheet (Mérnöki megoldások,
+for technical companies; the owner's pick "Karos tollplotter" of 2026-12-17, after the handheld oscilloscope with the test board, which "looked cheap",
+and a machine with a QR data plate, which "did not convince" either, were turned down: a concrete object that says engineering work done in software,
+not a gadget that says electronics). A cable
 carries a signal from one to the other: that is the brand's line, "A jeltől a böngészőig." (The site had a third part,
 "Egyedi rendszer" with a charging pillar; the owner took it out on 2026-12-15 because the Rollin job was software work.
 Rollin stays as one work item on the engineering page, and `/egyedi/` redirects to `/mernoki/`.)
@@ -87,14 +89,14 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Frame** (from 1100 px): a 1 px page-edge line 12 px inside the window, zone numbers 1–8 above it, letters A–D beside it;
   decoration only (`aria-hidden`, no pointer events), gone on a phone.
 - **The drawing** (`rajz.ts`, data in `rajz-adat.ts`): since PR C it is **taken from the 3D model**, not drawn by hand. The same laptop
-  and machine as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
+  and plotter as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
   from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the orange and blue
   cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
   the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
   böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
-  machine's data plate its picture (`public/work/gepcimke.webp`) on the plate quad. No glow.
+  plotter's sheet its picture (`public/work/lapterv.webp`) on the sheet quad. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
@@ -179,7 +181,7 @@ scale itself exact.
   SZÜNET it is straight at once.
 - **The ten small motions** (owner's pick "Mind a 10" of 2026-12-16; `src/site/mozdulat-futtat.ts`,
   `src/site/asztal/mozdulat.css` for what the pages share, `mozdulat-fooldal.css` and `mozdulat-resz.css` for the home
-  page and the part and contact pages; the plate reading is in the 3D scene). Each runs once, 100-600 ms, and starts from
+  page and the part and contact pages; the plotter's draw is in the 3D scene). Each runs once, 100-600 ms, and starts from
   the end state, so a script that never runs costs only the effect: 01 an amount rolls once like a meter drum when it
   comes into view (the old world's idea of 2026-12-07; the text is the same all the time); 02 the top rule of an offer or
   a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
@@ -189,8 +191,11 @@ scale itself exact.
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
   `scripts/allokep.mjs` with the still); 07 on Kapcsolat the three steps' rings and lines come together; 08 a mouse hover
   thickens the secondary link's underline 1 to 2 px in 120 ms (a native underline cannot be drawn from one side); 09 the
-  title block's switch lever turns on the release; 10 the machine reads its plate: a blue line crosses the QR code in
-  600 ms, once when the packet arrives and again when its row is hovered.
+  title block's switch lever turns on the release; 10 the plotter draws: the sheet's last arrow (data to screen) waits under a
+  strip of the sheet's own paper with the pen lifted over its start; when the packet first arrives the pen comes down, draws the arrow
+  left to right as the strip wipes away and lifts at its head (600 ms, once); after that a hover on the plotter or its row dips the pen
+  once onto the paper (200 ms). Under reduced motion, SZÜNET and from T2 the arrow is on the sheet and the pen rests lifted at its end
+  (the model's own pose), and a drawing once finished is never taken back.
   The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
   that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,
@@ -242,27 +247,27 @@ scale itself exact.
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
 - **The 3D look ("professional models in light particles", chosen 2026-12-15).** One downloaded CC BY model (the laptop;
-  credit in the imprint and `public/third-party-notices.txt`) plus our own machine (`scripts/modellek/gep.mjs`, built from boxes,
-  prisms and cylinders: a housing, a motor stack with cooling fins, a junction box, an inlet flange and the data plate), put together by
+  credit in the imprint and `public/third-party-notices.txt`) plus our own arm pen plotter (`scripts/modellek/plotter.mjs` with the solid helpers of
+  `alak.mjs`, built from rounded profiles, boxes and cylinders: a base with the Y motor, a carriage with wheels and the X motor, the arm, the pen carriage with
+  its servo and clamp, the pen, and the sheet; four meshes, `g_test` still, `g_szan` and `g_toll` moving, `g_lap` the sheet), put together by
   `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. `epit.mjs -` takes the laptop from the committed glb, so the build runs
-  without the download; the plate picture is made by `scripts/modellek/gepcimke.mjs` (a real QR via the demo's vendored generator). Each body is filled with the page paper colour (it hides
+  without the download; the sheet's picture is made by `scripts/modellek/lapterv.mjs` (the words on it are drafts). Each body is filled with the page paper colour (it hides
   what is behind it), its surface is drawn as particles (seeded, so every visit shows the same picture) in the
   part's colour (orange web, blue engineering), plus thin edge lines; the blend follows the paper (on a dark paper they add their light, on a light paper they are plain ink with the
   brightness as their strength). Screens are real pictures with our own
-  content, never particles; the laptop's screen and the machine's data plate are dark navy displays (an object's own surface, the same on any theme), made by `scripts/modellek/kepernyo.mjs` and `gepcimke.mjs`. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
+  content, never particles; the laptop's screen is a dark navy display and the plotter's sheet is white paper in the light ink (an object's own surface, the same on any theme), made by `scripts/modellek/kepernyo.mjs` and `lapterv.mjs`. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
   runs through the objects; its particles carry the signal.
-- **The machine is drawn like a pen drawing (2026-12-15, "the multimeter looks cheap"; the machine since 2026-12-16)**: light from the
+- **The engineering object is drawn like a pen drawing (2026-12-15, "the multimeter looks cheap"; the plotter since 2026-12-17)**: light from the
   right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
   the outline carries the form instead of an even grain; fewer crease edges (55°), tighter particles, few
-  sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the machine a footprint
+  sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the plotter a footprint
   outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
-  The cable runs from the laptop's side across the desk to the machine's front; it turns from orange to blue half way and the signal packet wakes the machine at its end.
-- **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the machine in front and to the right at 1.3 times the
-  laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), machine at (0.10, 0, 0.34)); the machine is the bigger of the two and whole on the stage. **The fit** (`meret()` in
+  The cable runs from the laptop's side across the desk to the plotter's base; it turns from orange to blue half way and the signal packet wakes the plotter at its end.
+- **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the engineering object (the plotter since 2026-12-17) in front and to the right at 1.3 times the
+  laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), plotter at (0.10, 0, 0.34)); it is the bigger of the two and whole on the stage. **The fit** (`meret()` in
   `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
-  the mouse goes (the sway used to push the machine off the stage). Measured at 1235x680, 1516x683 and 1920x1080: at least 45 px of room at the extremes (about 70 px at rest at 1516);
-  `e2e/vilag-elter.spec.ts` keeps 30 px (`__vilag.reszDoboz`). **The machine wakes with a band of light** (`uBand` in the particle shader): a soft bright band runs up the
-  machine's body while it reads its plate (the packet's arrival and a hover, 600 ms, the same moment as the plate's reading line, never under reduced motion or the pause key).
+  the mouse goes (the sway used to push the machine of 2026-12-16 off the stage). Measured at 1235x680, 1516x683 and 1920x1080: at least 45 px of room at the extremes (about 70 px at rest at 1516);
+  `e2e/vilag-elter.spec.ts` keeps 30 px (`__vilag.reszDoboz`). (The machine's band of light of 2026-12-16 left with the machine: the plotter's own motion is its pen.)
 - Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
@@ -276,7 +281,7 @@ scale itself exact.
   where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox leaves without the effect) and motion is allowed, the stage's box (`.rajz-keret`, named
   `obj` by the home page's `pageswap` handler in `asztal.ts`, only for a part's address and only for that moment) and the part page's still (`.rh-rajz`, named `obj` by `resz.css` while
   `html[data-vonnan="be"]`) are one pair: the browser moves the stage's box onto the still's box in the camera's own time (700 ms, `--kamera-lagy`) and cross-fades the pictures
-  (the machine's assembled picture into the still's exploded view), `object-fit: contain` so neither is stretched. The flag is set before the first frame by the shared head snippet
+  (the plotter on the desk into the still's exploded view, where the sheet is lifted off the desk and turned up to the viewer), `object-fit: contain` so neither is stretched. The flag is set before the first frame by the shared head snippet
   (`src/site/jel-fej.ts`, `pagereveal`: a transition runs and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing
   forms from particles** and the overlay's drawing-in (06) starts when the transition has ended (`elet-futtat.ts`). The same pair works from the drawing where there is no scene (a phone, a weak GPU).
   Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels

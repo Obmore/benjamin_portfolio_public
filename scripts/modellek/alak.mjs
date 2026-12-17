@@ -1,10 +1,6 @@
-// The engineering part's object on the home page's 3D workbench: a machine (a pump unit with a motor stack, a junction box and a data plate) that carries a QR code.
-// Our own geometry, built here from boxes, prisms and cylinders: no source model, no licence to credit. The data plate is the part's "screen": a flat quad over the machine's front
-// that the scene draws as a real picture (scripts/modellek/forras/kepek/gepcimke.webp, made by scripts/modellek/gepcimke.mjs) and that the part page's exploded view draws out in front.
-//
-// Units: metres, y up, +z towards the viewer (the machine's front, where the plate is). Flat normals (every face has its own vertices), so the scene's pen shading (faces against a fixed
-// light) and its edge detection work as they do on the other objects. epit.mjs places the group on the desk; this module returns the parts in the group's own space,
-// centred on x/z and standing on y = 0, plus the points the cable and the balloon need (anchors, in the same space).
+// Flat-shaded solid modelling for our own objects on the home page's 3D workbench (scripts/modellek/plotter.mjs): boxes, prisms, cylinders and rounded profiles,
+// every face with its own vertices and one normal, so the scene's pen shading (faces against a fixed light) and its edge detection work as they do on the downloaded laptop.
+// Units: metres, y up, +z towards the viewer.
 
 /** Flat-shaded solid modeller: every face is two or more triangles with their own vertices and one normal. */
 class Alak {
@@ -142,75 +138,32 @@ const sorban = (...f) => (p, n) => { for (const g of f) g(p, n) }
 const hengerZ = (cx, cy, z0, r, h, seg = 10) => new Alak().henger(0, 0, 0, r, h, seg).alakit(sorban(forgX(90), mozgat([cx, cy, z0])))
 /** A cylinder along x: from x0 by h, centre y/z. */
 const hengerX = (x0, cy, cz, r, h, seg = 14) => new Alak().henger(0, 0, 0, r, h, seg).alakit(sorban(forgZ(-90), mozgat([x0, cy, cz])))
-const hatszog = (cx, y0, cz, r, h) => new Alak().hasab([0, 1, 2, 3, 4, 5].map((k) => [cx + r * Math.cos((k / 6) * Math.PI * 2), cz + r * Math.sin((k / 6) * Math.PI * 2)]), y0, h)
+const forgY = (fok) => (p, n) => {
+  const c = Math.cos(rad(fok)), s = Math.sin(rad(fok))
+  for (const v of [p, n]) { const x = v[0] * c + v[2] * s, z = -v[0] * s + v[2] * c; v[0] = x; v[2] = z }
+}
+/** A box with its vertical edges chamfered (plan-view corners cut): base centre (cx, y0, cz). */
+const tomb = (cx, y0, cz, sx, sy, sz, r = 0.003, seg = 2) => new Alak().hasab(kor(sx, sz, r, seg).map(([x, z]) => [x + cx, z + cz]), y0, sy)
 
-/** The machine, in design units (its own proportions); the caller scales it to the desk. */
-function test() {
-  const b = new Alak()
-  const BH = 0.11 // the housing's height
-  const LAB = 0.008 // the feet
-  const Y1 = LAB + BH
-  // feet, the housing (corners cut), the top flange with four bolts
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.henger(sx * 0.085, 0, sz * 0.05, 0.0095, LAB, 10)
-  b.hasab(kor(0.2, 0.125, 0.008), LAB, BH)
-  b.hasab(kor(0.21, 0.135, 0.006), Y1, 0.006)
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.hozzaad(hatszog(sx * 0.09, Y1 + 0.006, sz * 0.054, 0.0048, 0.0045))
-  // the motor stack: the shaft housing, six cooling fins, the cap and the lifting eye
-  b.henger(0, Y1 + 0.006, -0.005, 0.047, 0.1, 22)
-  for (let k = 0; k < 6; k++) b.henger(0, Y1 + 0.014 + k * 0.0155, -0.005, 0.054, 0.0045, 22)
-  b.henger(0, Y1 + 0.106, -0.005, 0.038, 0.014, 22)
-  b.henger(0, Y1 + 0.12, -0.005, 0.007, 0.007, 10)
-  b.hozzaad(new Alak().gyuru(0.011, 0.0032).alakit(mozgat([0, Y1 + 0.139, -0.005])))
-  // the junction box on the flange with its lid, four lid screws, a cable gland on the front, a lamp and a push button
-  const JX = 0.085, JZ = -0.005
-  b.doboz(JX, Y1 + 0.006, JZ, 0.05, 0.044, 0.054)
-  b.doboz(JX, Y1 + 0.05, JZ, 0.054, 0.004, 0.058)
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.henger(JX + sx * 0.02, Y1 + 0.054, JZ + sz * 0.022, 0.0032, 0.0025, 8)
-  b.hozzaad(hengerZ(JX - 0.011, Y1 + 0.03, JZ + 0.027, 0.0045, 0.004))
-  b.hozzaad(hengerZ(JX + 0.011, Y1 + 0.03, JZ + 0.027, 0.0058, 0.0055))
-  b.hozzaad(hengerX(JX + 0.025, Y1 + 0.028, JZ, 0.0072, 0.014)) // the conduit to the right
-  // the inlet pipe on the left side with its flange and four bolts
-  const PY = LAB + BH / 2 + 0.012
-  b.hozzaad(hengerX(-0.1 - 0.024, PY, 0, 0.0165, 0.024))
-  b.hozzaad(hengerX(-0.1 - 0.031, PY, 0, 0.0275, 0.007, 16))
-  for (const sy of [-1, 1]) for (const sz of [-1, 1]) b.hozzaad(hengerX(-0.1 - 0.0365, PY + sy * 0.0205, sz * 0.0205, 0.0036, 0.0055, 6))
-  // the data plate: a bezel on the housing's front and four rivets; the plate's picture goes on top (the quad below)
-  const PZ = 0.0625
-  b.doboz(0, LAB + (BH - 0.104) / 2, PZ + 0.0015, 0.158, 0.104, 0.003)
-  const py = LAB + BH / 2
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) b.hozzaad(hengerZ(sx * 0.0735, py + sy * 0.0475, PZ + 0.003, 0.0032, 0.004))
-  return { b, py, PZ, kupFent: Y1 + 0.12 }
+/** A rectangle w x h in a profile plane (first coordinate across, second up), centred, with its own corner radii [tr, tl, bl, br]; a convex polygon. */
+function prof(w, h, r, seg = 3) {
+  const o = []
+  const sark = [[w / 2 - r[0], h / 2 - r[0], 0, r[0]], [-(w / 2 - r[1]), h / 2 - r[1], 90, r[1]], [-(w / 2 - r[2]), -(h / 2 - r[2]), 180, r[2]], [w / 2 - r[3], -(h / 2 - r[3]), 270, r[3]]]
+  for (const [cx, cy, a0, rr] of sark) {
+    if (rr <= 0) { o.push([cx, cy]); continue }
+    for (let k = 0; k <= seg; k++) { const a = ((a0 + (90 * k) / seg) * Math.PI) / 180; o.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]) }
+  }
+  return o
+}
+/** A profile [[x, y]] (centred) extruded along z from z0 by len, its centre at (cx, cy). */
+const hossZ = (pr, cx, cy, z0, len) => new Alak().hasab(pr.map(([x, y]) => [x, -y]), 0, len).alakit(sorban(forgX(90), mozgat([cx, cy, z0])))
+/** A profile [[z, y]] (centred) extruded along x from x0 by len, its centre at (cy, cz). */
+const hossX = (pr, x0, cy, cz, len) => new Alak().hasab(pr.map(([z, y]) => [-y, z]), 0, len).alakit(sorban(forgZ(-90), mozgat([x0, cy, cz])))
+
+/** A picture quad with its own normal: corner o (uv 0,1 = the picture's bottom left), u edge eu, v edge ev. */
+function kepNegy(o, eu, ev, n) {
+  const a = o, b = [o[0] + eu[0], o[1] + eu[1], o[2] + eu[2]], c = [b[0] + ev[0], b[1] + ev[1], b[2] + ev[2]], d = [o[0] + ev[0], o[1] + ev[1], o[2] + ev[2]]
+  return { p: [...a, ...b, ...c, ...d], n: [...n, ...n, ...n, ...n], i: [0, 1, 2, 0, 2, 3], uv: [0, 1, 1, 1, 1, 0, 0, 0] }
 }
 
-/** The machine's parts for epit.mjs, in the group's own space, with the cable's and the balloon's anchors. */
-export function gep() {
-  const { b, py, PZ, kupFent } = test()
-  // the plate quad: the picture's own aspect (1120 x 720), a hair in front of the bezel
-  const SZ = 0.15, MA = SZ * (900 / 1400)
-  const z = PZ + 0.0033
-  const kep = {
-    p: [-SZ / 2, py - MA / 2, z, SZ / 2, py - MA / 2, z, SZ / 2, py + MA / 2, z, -SZ / 2, py + MA / 2, z],
-    n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
-    i: [0, 1, 2, 0, 2, 3],
-    uv: [0, 1, 1, 1, 1, 0, 0, 0],
-  }
-  // the whole object a little larger than the design units (the desk is laid out for a machine about 0.26 m wide), centred on x/z, standing on y = 0
-  const K = 1.1
-  const h = b.hatar()
-  const el = [-(h.mn[0] + h.mx[0]) / 2, -h.mn[1], -(h.mn[2] + h.mx[2]) / 2]
-  b.alakit((p) => { p[0] = (p[0] + el[0]) * K; p[1] = (p[1] + el[1]) * K; p[2] = (p[2] + el[2]) * K })
-  for (let k = 0; k < kep.p.length; k += 3) {
-    kep.p[k] = (kep.p[k] + el[0]) * K; kep.p[k + 1] = (kep.p[k + 1] + el[1]) * K; kep.p[k + 2] = (kep.p[k + 2] + el[2]) * K
-  }
-  const reszek = [
-    { nev: 'g_test', anyag: 'test', p: Float32Array.from(b.p), n: Float32Array.from(b.n), i: Uint32Array.from(b.i) },
-    { nev: 'g_cimke', anyag: 'kepernyo_gep', p: Float32Array.from(kep.p), n: Float32Array.from(kep.n), i: Uint32Array.from(kep.i), uv: Float32Array.from(kep.uv) },
-  ]
-  return {
-    reszek,
-    /** Where the cable lands: on the desk, in front of the plate's left end. */
-    kabel: [(-0.085 + el[0]) * K, 0.006, (PZ + 0.025 + el[2]) * K],
-    /** The balloon's point: on the stack's cap, beside the lifting eye. */
-    ballon: [0, (kupFent + el[1]) * K, (-0.005 + el[2]) * K - 0.02],
-  }
-}
+export { Alak, kor, rad, mozgat, forgX, forgY, forgZ, sorban, hengerZ, hengerX, tomb, prof, hossZ, hossX, kepNegy }

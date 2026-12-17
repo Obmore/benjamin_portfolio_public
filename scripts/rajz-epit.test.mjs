@@ -23,7 +23,7 @@ test('the committed home drawing is what the model gives (hidden lines removed),
 test('the drawing data has both screens, both balloons and both cables', () => {
   const t = fs.readFileSync(path.join(root, 'src/site/asztal/rajz-adat.ts'), 'utf8')
   const adat = JSON.parse(/RajzAdat = (.*) as RajzAdat/s.exec(t)[1])
-  assert.deepEqual(Object.keys(adat.kepernyok).sort(), ['g_cimke', 'l_kepernyo'])
+  assert.deepEqual(Object.keys(adat.kepernyok).sort(), ['g_lap', 'l_kepernyo'])
   assert.deepEqual(Object.keys(adat.ballonok).sort(), ['mernoki', 'weboldal'])
   assert.deepEqual(adat.kabel.map((k) => k.szin).sort(), ['arany', 'cian'])
   for (const resz of ['weboldal', 'mernoki']) assert.ok(adat[resz].kontur.length > 20, `${resz} has outlines`)

@@ -1,0 +1,101 @@
+// Makes the plotter's sheet picture (the home page's engineering object, scripts/modellek/plotter.mjs):
+//   scripts/modellek/forras/kepek/lapterv.webp   1400 x 990, goes onto the sheet quad inside public/vilag/asztal.glb (epit.mjs)
+//   public/work/lapterv.webp                     700 x 495, the same sheet in the line drawing (the phone and no-3D picture, src/site/asztal/rajz.ts)
+//
+//   CHROMIUM=<browser binary> node scripts/modellek/lapterv.mjs
+//
+// The sheet is a small software system plan, the engineering part's work in one picture: a machine, its data, a screen, joined by two arrows ("Gép -> Adat -> Felület").
+// It is paper on the desk, so it is light on a light page and on a dark one (an object's own surface, DESIGN.md section 1), drawn in the light Cianotípia ink, its edge a frame
+// in the ink so that the sheet stands off the page paper (at 1x the edge is above 3:1 against the light paper). The last arrow (LAP.nyil) is the one the pen draws on the home page:
+// the picture holds it finished (the still form), the scene hides it under a strip of the sheet's own paper until the pen has drawn it. The words are a draft until the owner
+// approves them; "minta" says that the plan is a sample, not a client's.
+// SVG in the page's own fonts, shot by Playwright and encoded as WebP in the browser, so nothing beyond the repository's dev dependencies is needed.
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from '@playwright/test'
+import { LAP } from './plotter.mjs'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(here, '../..')
+const font = (f) => `data:font/woff2;base64,${fs.readFileSync(path.join(root, 'public/fonts', f)).toString('base64')}`
+
+// the light Cianotípia tokens (src/site/fooldal/jel-tokens.css): the sheet, the ink, the label grey, the hatch grey, the engineering part's blue
+const PAPIR = '#FBFCFB', TINTA = '#0A1A33', CIMKE = '#54667C', SRAFF = '#78899E', KEK = '#1D46B8'
+const { x0, x1, y } = LAP.nyil
+const css = `
+@font-face{font-family:Archivo;src:url(${font('archivo-latin.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:Archivo;src:url(${font('archivo-latin-ext.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%;unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:Mono;src:url(${font('martian-mono-500-latin.woff2')}) format('woff2')}
+*{box-sizing:border-box;margin:0}
+body{overflow:hidden;background:${PAPIR}}
+`
+const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>
+<svg width="${LAP.w}" height="${LAP.h}" viewBox="0 0 ${LAP.w} ${LAP.h}" style="display:block;background:${PAPIR}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="8" y="8" width="${LAP.w - 16}" height="${LAP.h - 16}" stroke="${TINTA}" stroke-width="16"/>
+  <g stroke="${TINTA}" stroke-width="4">
+    <line x1="365" y1="30" x2="365" y2="54"/><line x1="700" y1="30" x2="700" y2="54"/><line x1="1035" y1="30" x2="1035" y2="54"/>
+    <line x1="30" y1="340" x2="54" y2="340"/><line x1="30" y1="650" x2="54" y2="650"/>
+  </g>
+  <g stroke="${TINTA}" stroke-width="5"><rect x="930" y="800" width="440" height="160"/><line x1="930" y1="858" x2="1370" y2="858"/><line x1="1170" y1="858" x2="1170" y2="960"/></g>
+  <text x="954" y="845" font-family="Archivo" font-weight="700" font-size="40" fill="${TINTA}">Rendszerterv · minta</text>
+  <text x="954" y="925" font-family="Mono" font-size="32" fill="${CIMKE}">Lap 1/1</text>
+  <text x="1346" y="925" font-family="Mono" font-size="34" fill="${KEK}" text-anchor="end">M-02</text>
+  <g stroke="${TINTA}" stroke-width="10">
+    <rect x="120" y="250" width="260" height="250" rx="10"/>
+    <circle cx="200" cy="420" r="46"/>
+    <rect x="270" y="290" width="80" height="60"/>
+    <line x1="120" y1="540" x2="380" y2="540"/>
+  </g>
+  <g stroke="${SRAFF}" stroke-width="5"><line x1="270" y1="400" x2="350" y2="400"/><line x1="270" y1="440" x2="350" y2="440"/></g>
+  <g stroke="${TINTA}" stroke-width="10">
+    <ellipse cx="700" cy="270" rx="120" ry="38"/>
+    <path d="M580 270 V490 A120 38 0 0 0 820 490 V270"/>
+    <path d="M580 345 A120 38 0 0 0 820 345 M580 420 A120 38 0 0 0 820 420" stroke-width="6"/>
+  </g>
+  <g stroke="${TINTA}" stroke-width="10">
+    <rect x="1010" y="230" width="290" height="270" rx="10"/>
+    <line x1="1010" y1="290" x2="1300" y2="290"/>
+  </g>
+  <g fill="${TINTA}"><circle cx="1042" cy="260" r="9"/><circle cx="1070" cy="260" r="9"/><circle cx="1098" cy="260" r="9"/></g>
+  <g stroke="${KEK}" stroke-width="10"><polyline points="1040,460 1100,410 1160,430 1220,350 1270,370"/></g>
+  <g stroke="${SRAFF}" stroke-width="5"><line x1="1040" y1="330" x2="1180" y2="330"/></g>
+  <g stroke="${KEK}" stroke-width="9"><line x1="400" y1="${y}" x2="550" y2="${y}"/><line x1="${x0}" y1="${y}" x2="${x1 - 10}" y2="${y}"/></g>
+  <path d="M560 ${y} l-36 -16 v32 z M${x1} ${y} l-36 -16 v32 z" fill="${KEK}"/>
+  <g font-family="Archivo" font-weight="600" font-size="58" fill="${TINTA}" text-anchor="middle">
+    <text x="250" y="620">Gép</text><text x="700" y="620">Adat</text><text x="1155" y="620">Felület</text>
+  </g>
+</svg>`
+
+const bongeszo = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] })
+const lap = await bongeszo.newPage({ viewport: { width: LAP.w, height: LAP.h }, deviceScaleFactor: 1 })
+await lap.setContent(html)
+await lap.evaluate(() => document.fonts.ready)
+const png = await lap.screenshot()
+const webp = await lap.evaluate(async ({ b64, w, h }) => {
+  const img = new Image()
+  img.src = `data:image/png;base64,${b64}`
+  await img.decode()
+  const kodol = async (cw, ch, q) => {
+    const c = document.createElement('canvas')
+    c.width = cw
+    c.height = ch
+    const g = c.getContext('2d')
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(img, 0, 0, cw, ch)
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/webp', q))
+    const buf = new Uint8Array(await blob.arrayBuffer())
+    let s = ''
+    for (const x of buf) s += String.fromCharCode(x)
+    return btoa(s)
+  }
+  return { nagy: await kodol(w, h, 0.92), kicsi: await kodol(w / 2, Math.round(h / 2), 0.92) }
+}, { b64: png.toString('base64'), w: LAP.w, h: LAP.h })
+await bongeszo.close()
+
+const nagy = path.join(here, 'forras/kepek/lapterv.webp')
+const kicsi = path.join(root, 'public/work/lapterv.webp')
+fs.writeFileSync(nagy, Buffer.from(webp.nagy, 'base64'))
+fs.writeFileSync(kicsi, Buffer.from(webp.kicsi, 'base64'))
+console.log(`${path.relative(root, nagy)}: ${(fs.statSync(nagy).size / 1024).toFixed(1)} KiB`)
+console.log(`${path.relative(root, kicsi)}: ${(fs.statSync(kicsi).size / 1024).toFixed(1)} KiB`)

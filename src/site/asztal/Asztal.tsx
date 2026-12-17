@@ -21,10 +21,10 @@ import { asztalRajz } from './rajz'
 export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
 
 /**
- * The machine's data plate picture: the title "Gépkönyv", the drawing code M-02, field lines and a real QR code that opens the QR manual demo (2026-12-16: the machine replaced the oscilloscope
- * and the test board, the owner's pick "A · Gép QR-címkével"). Made by scripts/modellek/gepcimke.mjs; the words on it are a draft until the owner approves them.
+ * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
+ * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it are a draft until the owner approves them.
  */
-export const GEP_CIMKE = '/work/gepcimke.webp'
+export const LAPTERV = '/work/lapterv.webp'
 
 /** The parts in the parts list's order. Their numbers (1, 2) are the header's, the list's and the drawing's balloons. */
 const SORREND = ['weboldal', 'mernoki'] as const satisfies readonly AjtoId[]
@@ -40,7 +40,7 @@ const LAPOK_SZAMA = Object.keys(LAPOK).length
 
 /** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
 export function rajz(cim: string): string {
-  return asztalRajz({ kep: KEPERNYO, cimke: GEP_CIMKE, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
+  return asztalRajz({ kep: KEPERNYO, lap: LAPTERV, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
 }
 
 /** The OB stamp with the signal line ("Jelvonal", the brand's mark): a raw cyan signal enters, the clean gold one leaves and ends in a node. */

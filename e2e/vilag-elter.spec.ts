@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 // The foreground layout and the object hand-off (owner's pick "A · Átlós, gép elöl" of 2026-12-16; src/vilag/index.ts, src/site/jel-fej.ts, src/site/asztal/asztal.ts, resz.css; DESIGN.md section 4).
-// 1. Both objects stand whole on the stage, with room around them, at three window sizes, at rest and at the four extremes of the mouse sway. The machine is the bigger of the two.
+// 1. Both objects stand whole on the stage, with room around them, at three window sizes, at rest and at the four extremes of the mouse sway. The engineering object (the plotter since 2026-12-17) is the bigger of the two.
 // 2. Leaving the home page for a part page with a view transition, the stage's box and the part page's still are one named pair (`obj`): the still shows at once, nothing forms from particles,
 //    and the overlay draws in when the transition has ended. Without a transition (a direct address, reduced motion) nothing changes: the formation runs as it did.
 // Chromium on SwiftShader through the CI hook. What this cannot prove is how the move feels on a real GPU or a phone.
@@ -61,8 +61,8 @@ for (const meret of MERETEK) {
     await indit(page, meret)
     const nyugalom = await mereset(page)
     expect(ures(nyugalom.weboldal, nyugalom.w, nyugalom.h), 'laptop at rest').toBeGreaterThan(MIN_RES)
-    expect(ures(nyugalom.mernoki, nyugalom.w, nyugalom.h), 'machine at rest').toBeGreaterThan(MIN_RES)
-    // the machine is in front: at least as large as the laptop, and the two boxes do not overlap side by side
+    expect(ures(nyugalom.mernoki, nyugalom.w, nyugalom.h), 'plotter at rest').toBeGreaterThan(MIN_RES)
+    // the plotter is in front: at least as large as the laptop, and the two boxes do not overlap side by side
     const terulet = (d: Doboz) => (d.x1 - d.x0) * (d.y1 - d.y0)
     expect(terulet(nyugalom.mernoki)).toBeGreaterThanOrEqual(terulet(nyugalom.weboldal))
     expect(nyugalom.weboldal.x1).toBeLessThan(nyugalom.mernoki.x0)
@@ -71,7 +71,7 @@ for (const meret of MERETEK) {
       await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.elet().kileng)) > 0.078, { timeout: 20_000 }).toBe(true)
       const m = await mereset(page)
       expect(ures(m.weboldal, m.w, m.h), `laptop, mouse at ${fx},${fy}`).toBeGreaterThan(MIN_RES)
-      expect(ures(m.mernoki, m.w, m.h), `machine, mouse at ${fx},${fy}`).toBeGreaterThan(MIN_RES)
+      expect(ures(m.mernoki, m.w, m.h), `plotter, mouse at ${fx},${fy}`).toBeGreaterThan(MIN_RES)
     }
   })
 }
@@ -95,7 +95,7 @@ async function figyelAtmenet(page: Page): Promise<void> {
   })
 }
 
-test('a click on the machine\'s row flies and then hands the stage\'s object over to the part page\'s still: no particle formation, the overlay draws in after the transition', async ({ page }) => {
+test('a click on the plotter\'s row flies and then hands the stage\'s object over to the part page\'s still: no particle formation, the overlay draws in after the transition', async ({ page }) => {
   await figyelAtmenet(page)
   await indit(page, { width: 1516, height: 683 })
   test.skip(!(await page.evaluate(() => 'PageSwapEvent' in window)), 'this browser has no cross-document view transitions')

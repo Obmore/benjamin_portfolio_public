@@ -7,7 +7,7 @@
 //   2. the model's feature edges (open boundary, silhouette, crease above CREASE degrees) are walked in small steps and kept only where they are not behind a nearer surface;
 //   3. 45-degree hatch lines (the drawing's "sraff") are kept only where the visible surface turns away from a fixed drawing light;
 //   4. the visible runs are chained into polylines, thinned (Ramer-Douglas-Peucker) and written as SVG path data with one decimal.
-// The screens are not drawn from the model's pictures: the laptop screen is the page's own picture, the machine's data plate is its picture too (public/work/gepcimke.webp), both
+// The screens are not drawn from the model's pictures: the laptop screen is the page's own picture, the plotter's sheet is its picture too (public/work/lapterv.webp), both
 // placed by rajz.ts; this script only passes the affine map of each screen quad. Output is deterministic (no random numbers) and committed; nothing runs it at build time.
 // Size is the point: the drawing is inlined in the home page's HTML (the no-script and phone picture), so SIZE_BUDGET below fails the script when the data gets too big.
 import fs from 'node:fs'
@@ -56,7 +56,7 @@ const f1 = (n) => Math.round(n * 10) / 10
 // ---------------------------------------------------------------- reading the model
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const doc = await io.read(glb)
-/** @type {{ nev: string, resz: 'weboldal'|'mernoki', kep: boolean, p: Float64Array, i: Uint32Array, uv: Float32Array|null }[]} (laptop parts l_*, machine parts g_*) */
+/** @type {{ nev: string, resz: 'weboldal'|'mernoki', kep: boolean, p: Float64Array, i: Uint32Array, uv: Float32Array|null }[]} (laptop parts l_*, plotter parts g_*) */
 const dok = []
 const horgony = {}
 for (const node of doc.getRoot().listNodes()) {
@@ -89,7 +89,7 @@ for (const node of doc.getRoot().listNodes()) {
         uv[k * 2 + 1] = t[1]
       }
     }
-    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_cimke)$/.test(nev), p, i: Uint32Array.from(I.getArray()), uv })
+    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_lap)$/.test(nev), p, i: Uint32Array.from(I.getArray()), uv })
   }
 }
 
@@ -398,7 +398,7 @@ const kabelUt = []
   const c = kabelPont('a_kabel_cian_eleje', 0.006)
   const d = kabelPont('a_kabel_gep', 0.006)
   const felezo = (p, q) => [(p[0] + q[0]) / 2, 0.004, (p[2] + q[2]) / 2]
-  // two cables that meet half way: the gold one from the laptop, the cyan one on to the machine; each as a sagging polyline of the visible parts
+  // two cables that meet half way: the gold one from the laptop, the cyan one on to the plotter; each as a sagging polyline of the visible parts
   for (const [szin, p, q] of [['arany', a, b], ['cian', c, d]]) {
     const futam = []
     const N = 40

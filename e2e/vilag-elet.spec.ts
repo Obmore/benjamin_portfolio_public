@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 // The ambient life of the 3D workbench (src/vilag/index.ts; DESIGN.md sections 3c and 4, the owner's pick "A + C" of 2026-12-15): the particles sparkle, the signal's packet runs, dust rises,
-// the camera sways with the mouse, and the machine reads its plate (item 10 of the owner's "Mind a 10" of 2026-12-16); all of it stands under reduced motion and the pause key, and from tier 1 down the dust and the sway go. Chromium on SwiftShader through the CI hook;
+// the camera sways with the mouse, and the plotter draws its arrow and dips its pen (item 10 of the owner's "Mind a 10" of 2026-12-16, the plotter since 2026-12-17); all of it stands under reduced
+// motion and the pause key, and from tier 1 down the dust and the sway go. Chromium on SwiftShader through the CI hook;
 // what this cannot prove is the frame time on a real GPU.
 
 interface Elet {
@@ -10,8 +11,18 @@ interface Elet {
   por: boolean
   kileng: number
   jel: number
-  /** The band of light on the machine, 0..1 while it reads its plate, -1 otherwise. */
-  sav: number
+}
+interface Toll {
+  aktiv: boolean
+  fajta: 'rajz' | 'kopp' | ''
+  fok: number
+  /** How far the pen is down: 0 lifted, 1 on the paper. */
+  le: number
+  db: number
+  /** The arrow is on the sheet. */
+  rajzolt: boolean
+  /** The strip of paper still covers the arrow. */
+  takar: boolean
 }
 interface VilagAblak {
   __vilag?: {
@@ -19,8 +30,8 @@ interface VilagAblak {
     szintMeres: (ms: number) => void
     szint: () => number
     keretek: () => number
-    olvas: () => void
-    olvasas: () => { aktiv: boolean; fok: number; db: number }
+    koppint: () => void
+    toll: () => Toll
   }
 }
 
@@ -99,74 +110,115 @@ test('tier 1 keeps the sparkle and the packet but drops the dust and the sway; t
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 10_000 }).toBe(false)
 })
 
-// ---------- item 10: the machine reads its plate (a cyan line crosses the data plate, 600 ms, once on the packet's arrival and again on a hover) ----------
-const olvasas = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag!.olvasas())
-/** Asks for a reading and watches the frames for a second: did it run, how far, how many readings in all. */
-const olvas = (page: Page) =>
+// ---------- item 10: the plotter draws (the sheet's last arrow, 600 ms, once on the packet's arrival) and dips its pen (200 ms, on a hover) ----------
+const toll = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag!.toll())
+/** Asks for a dip and watches the frames for a second: did it run, how far, how deep the pen went, how many pen motions in all. */
+const koppint = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise<{ latott: boolean; legtobbFok: number; legtobbSav: number; db: number; vegen: boolean }>((kesz) => {
+      new Promise<{ latott: boolean; legtobbFok: number; legmelyebb: number; db: number; vegen: boolean; le: number }>((kesz) => {
         const v = (window as VilagAblak).__vilag!
-        v.olvas()
+        v.koppint()
         let latott = false
         let legtobbFok = 0
-        let legtobbSav = -1
+        let legmelyebb = 0
         const t0 = performance.now()
         const kor = () => {
-          const o = v.olvasas()
-          if (o.aktiv) latott = true
+          const o = v.toll()
+          if (o.aktiv && o.fajta === 'kopp') latott = true
           legtobbFok = Math.max(legtobbFok, o.fok)
-          legtobbSav = Math.max(legtobbSav, v.elet().sav)
-          if (performance.now() - t0 > 1800) kesz({ latott, legtobbFok, legtobbSav, db: o.db, vegen: !o.aktiv })
+          legmelyebb = Math.max(legmelyebb, o.le)
+          if (performance.now() - t0 > 1200) kesz({ latott, legtobbFok, legmelyebb, db: o.db, vegen: !o.aktiv, le: o.le })
           else requestAnimationFrame(kor)
         }
         requestAnimationFrame(kor)
       }),
   )
 
-test('the machine reads its plate once by itself when the packet arrives, and then only on a request (a hover)', async ({ page }) => {
+test('the plotter draws its arrow once by itself when the packet arrives, and after that dips its pen only on a request (a hover)', async ({ page }) => {
   await indit(page)
-  await expect.poll(async () => (await olvasas(page)).db, { timeout: 30_000 }).toBe(1)
-  // longer than a whole cycle of the signal (3.6 s): no second reading without a request
+  // before the packet: the arrow is under the strip of paper, the pen lifted
+  const elotte = await toll(page)
+  expect(elotte.rajzolt).toBe(false)
+  expect(elotte.takar).toBe(true)
+  expect(elotte.le).toBe(0)
+  // a dip asked for before the drawing is ignored
+  const korai = await koppint(page)
+  expect(korai.latott).toBe(false)
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  const utana = await toll(page)
+  expect(utana.db).toBe(1)
+  expect(utana.takar).toBe(false)
+  // longer than a whole cycle of the signal (3.6 s): no second motion without a request
   await page.waitForTimeout(4_500)
-  expect((await olvasas(page)).db).toBe(1)
-  // a request: it runs (the line crosses the plate, from 0 to the end), ends by itself and counts
-  const r = await olvas(page)
+  expect((await toll(page)).db).toBe(1)
+  // a request: the pen goes down and comes back up, the motion ends by itself and counts
+  const r = await koppint(page)
   expect(r.latott).toBe(true)
   expect(r.legtobbFok).toBeGreaterThan(0.2)
-  // the band of light runs up the machine with the reading (from the base, 0 to 1) and is gone when it ends
-  expect(r.legtobbSav).toBeGreaterThan(0.2)
+  expect(r.legmelyebb).toBeGreaterThan(0.3)
   expect(r.vegen).toBe(true)
+  expect(r.le).toBe(0)
   expect(r.db).toBe(2)
-  expect((await olvasas(page)).fok).toBe(0)
-  expect((await elet(page)).sav).toBe(-1)
+  expect((await toll(page)).fok).toBe(0)
 })
 
-test('hovering the machine\'s row asks for a reading', async ({ page }) => {
+test('the draw is seen running: the pen comes down and the strip wipes away under it', async ({ page }) => {
   await indit(page)
-  await expect.poll(async () => (await olvasas(page)).db, { timeout: 30_000 }).toBe(1)
+  const lepesek = await page.evaluate(
+    () =>
+      new Promise<{ le: number; takar: boolean }[]>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        const ki: { le: number; takar: boolean }[] = []
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.toll()
+          if (o.aktiv && o.fajta === 'rajz') ki.push({ le: o.le, takar: o.takar })
+          if (o.rajzolt || performance.now() - t0 > 30_000) kesz(ki)
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+  expect(lepesek.length).toBeGreaterThan(0)
+  expect(Math.max(...lepesek.map((l) => l.le))).toBeGreaterThan(0.3)
+  expect(lepesek.some((l) => l.takar)).toBe(true)
+  const vege = await toll(page)
+  expect(vege.takar).toBe(false)
+  expect(vege.le).toBe(0)
+})
+
+test('hovering the plotter\'s row dips the pen', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
   await page.waitForTimeout(800)
   await page.locator('.ajto-mernoki a').hover()
-  await expect.poll(async () => (await olvasas(page)).db, { timeout: 10_000 }).toBe(2)
+  await expect.poll(async () => (await toll(page)).db, { timeout: 10_000 }).toBe(2)
 })
 
-test('under reduced motion and on the pause key there is no reading', async ({ page }) => {
+test('under reduced motion the arrow is on the sheet from the start and the pen never moves', async ({ page }) => {
   await indit(page, true)
-  const r = await olvas(page)
+  const t = await toll(page)
+  expect(t.rajzolt).toBe(true)
+  expect(t.takar).toBe(false)
+  const r = await koppint(page)
   expect(r.latott).toBe(false)
-  expect(r.legtobbSav).toBe(-1)
+  expect(r.legmelyebb).toBe(0)
   expect(r.db).toBe(0)
   await page.close()
 })
 
-test('the pause key stops a reading and no new one starts', async ({ page }) => {
+test('the pause key finishes the drawing, stops a pen motion, and no new one starts', async ({ page }) => {
   await indit(page)
-  await expect.poll(async () => (await olvasas(page)).db, { timeout: 30_000 }).toBeGreaterThan(0)
   await page.locator('button[data-szunet]').click()
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 10_000 }).toBe(false)
-  await expect.poll(async () => (await olvasas(page)).aktiv, { timeout: 5_000 }).toBe(false)
-  const db = (await olvasas(page)).db
-  const r = await olvas(page)
+  // the still form: the arrow on the sheet, the pen at rest, whether or not the draw had come
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 5_000 }).toBe(true)
+  const t = await toll(page)
+  expect(t.aktiv).toBe(false)
+  expect(t.takar).toBe(false)
+  expect(t.le).toBe(0)
+  const r = await koppint(page)
   expect(r.latott).toBe(false)
-  expect(r.db).toBe(db)
+  expect(r.db).toBe(t.db)
 })

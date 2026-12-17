@@ -129,13 +129,41 @@ for (const resz of ['weboldal', 'mernoki']) {
             tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kep)]
             jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
           } else if (resz === 'mernoki') {
-            const kep = csomo('g_cimke')
-            const n = normal(kep)
+            // the plotter's sheet is lifted off the desk and turned up towards the viewer about its front edge, so that the plan reads (the concept's frame "the sheet lifted",
+            // owner pick of 2026-12-17); the centre line runs from where it lay
+            const kep = csomo('g_lap')
             const elotte = kozep(kep)
-            const helye = csucsok(kep)
-            mozgat(kep, n.clone().multiplyScalar(0.16))
-            tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kep)]
-            jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
+            const p = kep.geometry.attributes.position
+            const uv = kep.geometry.attributes.uv
+            const sarok = (u, v) => {
+              for (let i = 0; i < p.count; i++) if (Math.abs(uv.getX(i) - u) < 1e-3 && Math.abs(uv.getY(i) - v) < 1e-3) return new V3().fromBufferAttribute(p, i).applyMatrix4(kep.matrixWorld)
+              return null
+            }
+            const bal = sarok(0, 1), jobb = sarok(1, 1), hatul = sarok(0, 0)
+            const tengelyU = jobb.clone().sub(bal).normalize()
+            const elol = bal.clone().add(jobb).multiplyScalar(0.5)
+            const M4 = kamera.matrixWorld.constructor
+            const forgat = (szog) => {
+              const T = new M4().makeTranslation(elol.x, elol.y, elol.z)
+              const R = new M4().makeRotationAxis(tengelyU, szog)
+              const Ti = new M4().makeTranslation(-elol.x, -elol.y, -elol.z)
+              return T.multiply(R).multiply(Ti)
+            }
+            // the turn that lifts the back edge (its sign depends on the quad's winding)
+            const SZOG = (55 * Math.PI) / 180
+            const proba = hatul.clone().applyMatrix4(forgat(SZOG))
+            const F = forgat(proba.y > hatul.y ? SZOG : -SZOG)
+            // then a little up off the desk and towards the viewer (on the ground, the view's direction turned back), so that the pen still shows over the sheet's top edge
+            const elore = new V3(0, 0, 1).transformDirection(kamera.matrixWorld).setY(0).normalize()
+            const eltol = new V3(0, 0.03, 0).addScaledVector(elore, 0.13)
+            F.premultiply(new M4().makeTranslation(eltol.x, eltol.y, eltol.z))
+            const uj = F.multiply(kep.matrixWorld.clone())
+            uj.premultiply(kep.parent.matrixWorld.clone().invert()).decompose(kep.position, kep.quaternion, kep.scale)
+            gyoker.updateMatrixWorld(true)
+            tengely = [elotte, kozep(kep)]
+            // the first balloon marks the sheet, the second the plotter's body (the spot where the sheet lay is bare desk now, and the pen stands half behind the sheet)
+            const test = csomo('g_test')
+            jel.push([kozep(kep), csucsok(kep)], [kozep(test), csucsok(test)])
           } else {
             const kij = csomo('o_kijelzo')
             const n = normal(kij)
