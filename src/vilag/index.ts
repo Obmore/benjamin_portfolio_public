@@ -124,7 +124,11 @@ export interface Vilag {
   /** The quality tier now. */
   szint: () => Szint
   /** The ambient life now (tests and the PR's numbers): is it running, is the dust drawn, the camera's sway in radians, the signal's place 0..1 on the cable. */
-  elet: () => { aktiv: boolean; por: boolean; kileng: number; jel: number }
+  elet: () => { aktiv: boolean; por: boolean; kileng: number; jel: number; kulon: number }
+  /** A point of the cable (0 its start at the laptop, 1 its end at the plotter) in window CSS pixels, where a click sends the extra packet (tests and pictures). */
+  kabelPont: (u: number) => { x: number; y: number }
+  /** A lit part's pick-up now: how far it is lifted (metres; 0 at rest and always 0 where the life stands) and how far its corner marks on the desk are drawn (0..1). */
+  emeles: (resz: Resz) => { y: number; jel: number }
   /** Feed one frame time (ms) to the tier meter, as the loop does; for tests, because a software GPU is always slow. */
   szintMeres: (ms: number) => void
   /** The plotter's pen dips once onto the sheet and lifts (200 ms). Ignored before the pen has drawn its arrow, while a pen motion runs, in a flight, and where the life stands (reduced motion, the pause key, tier 2). */
@@ -884,13 +888,17 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       piszkos = true
     }
   }
+  /** A point of the cable on the screen, in window CSS pixels. */
+  const kabelPont = (u: number) => {
+    const r = vaszon.getBoundingClientRect()
+    const q = jelUt.getPointAt(Math.min(1, Math.max(0, u)), new Vector3()).project(kamera)
+    return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height }
+  }
   /** Whether a point of the window is within 12 px of the cable on the screen. */
   const kabelKozel = (x: number, y: number) => {
-    const r = vaszon.getBoundingClientRect()
-    const q = new Vector3()
     for (let i = 0; i <= 80; i++) {
-      jelUt.getPointAt(i / 80, q).project(kamera)
-      if (Math.hypot(r.left + ((q.x + 1) / 2) * r.width - x, r.top + ((1 - q.y) / 2) * r.height - y) < 12) return true
+      const p = kabelPont(i / 80)
+      if (Math.hypot(p.x - x, p.y - y) < 12) return true
     }
     return false
   }
@@ -1035,7 +1043,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     ptrY = (e.clientY / Math.max(1, innerHeight)) * 2 - 1
   }
   addEventListener('pointermove', ptrMozog, { passive: true })
-  // the last input (pointer, key, wheel, scroll): the idle calibration waits for TETLEN_MS of none
+  // the last input (pointer, key, wheel, scroll) or the end of the last pen motion: the idle calibration waits for TETLEN_MS of neither
   let utolsoBe = performance.now()
   const bemenet = () => { utolsoBe = performance.now() }
   for (const n of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'] as const) addEventListener(n, bemenet, { passive: true })
@@ -1146,6 +1154,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   /** The finished drawing, the pen at rest (the still form). */
   const tollNyugszik = () => {
     if (!toll) return
+    // the idle wait counts from the end of the last pen motion too, so the homing never follows the draw closely
+    utolsoBe = Math.max(utolsoBe, performance.now())
     nyilKesz = true
     tollKezd = -1
     tollFok = 0
@@ -1450,7 +1460,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     visszaall,
     repules: () => (repulesAllapot ? { resz: repulesAllapot.resz, fok: repulesAllapot.fok } : null),
     szint: () => szint,
-    elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t }),
+    elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t, kulon: kulonCsomag }),
+    kabelPont,
+    emeles: (resz) => ({ y: emelY[resz], jel: emelK[resz] }),
     szintMeres: (ms) => {
       szintBe(ms)
       if (lepesre && !repulesAllapot) szintLep()

@@ -216,6 +216,21 @@ scale itself exact.
   and a pick of the plotter starts one not yet come with the flight, so the sheet is handed to the part page drawn (a pick of the laptop does not). The strip is part of the sheet's own material
   (the sheet reads blank paper from higher up inside the strip's box), so the sheet fades in a flight as one layer. On slow frames a pen
   motion moves on at most a third per frame, so it is seen, slower, instead of starting and ending between two frames.
+- **The plotter refined, and the hidden small motions** (the owner's ask of 2026-12-17, "a 'kijelölt' eszköz jobban kiemelkedik", "a teljes kar
+  mozduljon a tollal együtt", "rejts el apró animációkat, háttérben is"; his pick "Mind (1-12)"). The plotter: the whole arm slides through the saddle with
+  the pen as on a real plotter (`g_szan` is the arm with the pen carriage; an end stop on its left end); a lit object is picked up while it is lit and
+  set down when the light goes (1.4 cm in 220 ms, back in 180 ms, four corner marks drawn on the desk round its footprint in the part's colour; under
+  reduced motion no lift, the marks at once); when the other object is picked, the object that leaves goes as one (its particles, outline, footprint
+  and screen in one window of the flight, not each particle at its own delay). Hidden, each once and small: after 25 s with no input (counted from the
+  last pen motion too) the plotter homes once a visit (the arm runs to its left end, the pen taps, the arm comes back: 1.7 s; never while lit or in a
+  flight); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
+  cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); a click on the cable sends one more packet along it (1.4 s; the objects
+  wake as it passes); the home sheet's dimension line stretches again when the mouse comes onto it (once a visit); the sheet number's digit rolls on
+  every page; after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
+  and fades (600 + 1600 + 600 ms); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
+  title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
+  part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
+  `kabelPont` and `elet().kulon` (`e2e/vilag-elet.spec.ts`), the page's in `e2e/mozdulat.spec.ts` (10).
   The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
   that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,
@@ -245,7 +260,8 @@ scale itself exact.
 
 - **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 50 % every 96 px (39 px
   under 768 px), drawn by CSS alone (`.muhely::before` in `muhely.css`), behind the page and under its text as on drawing
-  paper; from 1100 px it starts at the sheet's frame. No script, nothing moves in it, not printed (`e2e/hatter.spec.ts`).
+  paper; from 1100 px it starts at the sheet's frame. Drawn by no script and nothing in it moves by itself (a click on the bare paper may mark one
+  of its crossings and an idle page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
 - **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor
   trace sweeping each page's own signal every 4.2 s) was the loudest form of the signal motif he had turned down that day,
   a second moving thing beside the home page's 3D life, and its cut-out round the text left dark boxes and broken signal
@@ -268,8 +284,9 @@ scale itself exact.
   (a bottom sheet on a phone). Guided, not free roaming.
 - **The 3D look ("professional models in light particles", chosen 2026-12-15).** One downloaded CC BY model (the laptop;
   credit in the imprint and `public/third-party-notices.txt`) plus our own arm pen plotter (`scripts/modellek/plotter.mjs` with the solid helpers of
-  `alak.mjs`, built from rounded profiles, boxes and cylinders: a base with the Y motor, a carriage with wheels and the X motor, the arm, the pen carriage with
-  its servo and clamp, the pen, and the sheet; four meshes, `g_test` still, `g_szan` and `g_toll` moving, `g_lap` the sheet), put together by
+  `alak.mjs`, built from rounded profiles, boxes and cylinders: a base with the Y motor, a saddle with wheels and the X motor, the arm, the pen carriage with
+  its servo and clamp, the pen, and the sheet; four meshes, `g_test` the base and the saddle (still), `g_szan` the arm with the pen carriage (it slides
+  through the saddle as the pen moves), `g_toll` the pen, `g_lap` the sheet), put together by
   `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. `epit.mjs -` takes the laptop from the committed glb, so the build runs
   without the download; the sheet's picture is made by `scripts/modellek/lapterv.mjs` (the words on it are drafts). Each body is filled with the page paper colour (it hides
   what is behind it), its surface is drawn as particles (seeded, so every visit shows the same picture) in the
@@ -288,7 +305,8 @@ scale itself exact.
   `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
   the mouse goes (the sway used to push the machine of 2026-12-16 off the stage). Measured at 1235x680, 1516x683 and 1920x1080: at least 45 px of room at the extremes (about 70 px at rest at 1516);
   `e2e/vilag-elter.spec.ts` keeps 30 px (`__vilag.reszDoboz`). (The machine's band of light of 2026-12-16 left with the machine: the plotter's own motion is its pen.)
-- Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade;
+- Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade; with motion allowed it is
+  also picked up off the desk while it is lit, its corner marks on the desk (3c);
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
 - **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`): a plain click on a door row (or on the object)

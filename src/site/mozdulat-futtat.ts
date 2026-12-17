@@ -176,14 +176,14 @@ if (keret) {
     allit(Math.min(oszlopok.length - 1, Math.floor(((x - r.left) / r.width) * oszlopok.length)), Math.min(sorok.length - 1, Math.floor(((y - r.top) / r.height) * sorok.length)))
   }
   document.addEventListener('focusin', (e) => {
-    const sor = (e.target as Element).closest?.<HTMLElement>('.ajto[data-resz]')
+    const sor = (e.target as Element).closest?.<HTMLElement>('.ajto a[data-resz]')
     if (!sor || !(e.target as Element).matches(':focus-visible')) return
     const resz = sor.dataset.resz
     const pont = document.querySelector(`.van-3d .jelenet3d-ballonok .r-ballon-${resz} .r-mutato-pont`) ?? document.querySelector(`.rajz [data-ballon="${resz}"] .r-mutato-pont`)
     const b = pont?.getBoundingClientRect()
     if (b && b.width > 0) zonaPont(b.left + b.width / 2, b.top + b.height / 2)
   })
-  document.addEventListener('focusout', (e) => { if ((e.target as Element).closest?.('.ajto[data-resz]')) allit(-1, -1) })
+  document.addEventListener('focusout', (e) => { if ((e.target as Element).closest?.('.ajto a[data-resz]')) allit(-1, -1) })
 }
 
 // ---------- 4. hidden: a point marked on the graticule ----------
