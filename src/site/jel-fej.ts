@@ -88,7 +88,8 @@ function temaResz(papir: TemaPapir): string {
   // H: one meta's content; G: the switch's pressed state; S: apply a theme (and send the event when `k` and it changed); N: apply the stored pick or the default.
   const sys = TEMA_RENDSZER ? `M=matchMedia('(prefers-color-scheme:dark)'),` : ''
   const alap = TEMA_RENDSZER ? `M.matches?'sotet':'vilagos'` : `'${TEMA_ALAP}'`
-  // Q: a pick that the storage refused (blocked site data, a full or read-only store), kept in memory so that it holds on this page; null while the storage works
+  // Q: a pick that the storage refused (blocked site data, a full or read-only store), kept in memory so that it holds on this page; null while the storage works, and null
+  // after a press back to the system's theme (then the system decides again, as with a working storage)
   const tarol = TEMA_RENDSZER ? `u==A()?localStorage.removeItem(K):localStorage.setItem(K,u)` : `localStorage.setItem(K,u)`
   const kovet = TEMA_RENDSZER ? `try{M.addEventListener('change',function(){T()||N(1)})}catch(e){}` : ''
   return (
@@ -101,7 +102,7 @@ function temaResz(papir: TemaPapir): string {
     `S=function(t,k){var e=C();r.setAttribute('data-tema',t);H('theme-color',P[t]);H('color-scheme',t=='sotet'?'dark':'light');G();k&&e!=t&&dispatchEvent(new CustomEvent(${TEMA_ESEMENY === TEMA_KULCS ? 'K' : `'${TEMA_ESEMENY}'`},{detail:t}))},` +
     `N=function(k){S(T()||A(),k)};N(0);addEventListener('DOMContentLoaded',G);` +
     `addEventListener('storage',function(e){(e.key==K||e.key==null)&&N(1)});addEventListener('pageshow',function(e){e.persisted&&N(1)});${kovet}` +
-    `addEventListener('click',function(e){var g=e.target;if(g.closest&&g.closest(V)){var u=C()=='sotet'?'vilagos':'sotet';try{${tarol};Q=null}catch(x){Q=u}S(u,1)}});`
+    `addEventListener('click',function(e){var g=e.target;if(g.closest&&g.closest(V)){var u=C()=='sotet'?'vilagos':'sotet';try{${tarol};Q=null}catch(x){Q=${TEMA_RENDSZER ? `u==A()?null:u` : 'u'}}S(u,1)}});`
   )
 }
 
