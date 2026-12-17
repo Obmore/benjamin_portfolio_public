@@ -131,7 +131,7 @@ export interface Vilag {
   emeles: (resz: Resz) => { y: number; jel: number }
   /** Feed one frame time (ms) to the tier meter, as the loop does; for tests, because a software GPU is always slow. */
   szintMeres: (ms: number) => void
-  /** The plotter's pen dips once onto the sheet and lifts (200 ms). Ignored before the pen has drawn its arrow, while a pen motion runs, in a flight, and where the life stands (reduced motion, the pause key, tier 2). */
+  /** The plotter's pen dips once onto the sheet and lifts (200 ms). Ignored before the pen has drawn its arrow, while the draw or a dip runs, in a flight, and where the life stands (reduced motion, the pause key, tier 2); during the idle homing it sends the arm back first (300 ms) and dips then. */
   koppint: () => void
   /** Starts the idle calibration at once (pictures and tests). */
   kalibral: () => void
@@ -1081,11 +1081,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const TETLEN_MS = 25000
   let kalibVolt = false
   let kalibKeres = false
-  /** A light or a flight that comes during the homing cuts it short without a jump: the arm eases straight back from where it is (kalibTol, NaN while the homing runs
-   *  its own course) to rest in KALIB_VISSZA_MS, the pen lifted. kalibX is the arm's place now. */
+  /** A light, a flight or a dip request that comes during the homing cuts it short without a jump: the arm eases straight back from where it is (kalibTol, NaN while the
+   *  homing runs its own course) to rest in KALIB_VISSZA_MS, the pen lifting in its first third. kalibX is the arm's place now. */
   const KALIB_VISSZA_MS = 300
   let kalibTol = NaN
   let kalibX = 1
+  /** How far the pen was down when the homing was cut short (in its tap): it lifts along the return, not in one frame. */
+  let kalibLe = 0
   /** The most a pen motion moves on in one frame: on slow frames (a busy machine, a software renderer: CI saw over 200 ms) the 200 ms dip would start and end between two frames and
    *  never be seen, so a motion goes at least four frames, slower there, never skipped. At 60 fps a frame moves the dip on by 0.08 and the draw by 0.03, so this never binds. */
   const TOLL_LEPES = 0.34
@@ -1319,8 +1321,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       // a dip asked for while the homing runs waits for its end (a hover that cuts the homing short dips the pen once the arm is back)
       if (!(tollKezd >= 0 && tollFajta === 'kalib')) tollKeres = false
       if (tollKezd >= 0) {
-        if (tollFajta === 'kalib' && Number.isNaN(kalibTol) && mozog && (kiemelt || repulesAllapot)) {
+        // (a dip asked for during the homing cuts it short too, so the dip comes once the arm is back, not after the whole homing)
+        if (tollFajta === 'kalib' && Number.isNaN(kalibTol) && mozog && (kiemelt || repulesAllapot || tollKeres)) {
           kalibTol = kalibX
+          kalibLe = tollLe
           tollKezd = most
           tollFok = 0
         }
@@ -1333,7 +1337,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           else if (tollFajta === 'kalib') {
             if (!Number.isNaN(kalibTol)) {
               kalibX = kalibTol + (1 - kalibTol) * lagy(u)
-              toll.poz(kalibX, 0)
+              toll.poz(kalibX, kalibLe * (1 - lagy(Math.min(1, u * 3))))
             } else {
               // out to the home end (40 %), a tap there (40-58 %), back (58-100 %)
               kalibX = u < 0.4 ? 1 - 1.8 * lagy(u / 0.4) : u < 0.58 ? -0.8 : -0.8 + 1.8 * lagy((u - 0.58) / 0.42)

@@ -421,7 +421,8 @@ test('a light during the homing sends the arm straight back, and the hover\'s di
         const t0 = performance.now()
         const kor = () => {
           const o = v.toll()
-          if (lit < 0 && o.aktiv && o.fajta === 'kalib') {
+          // lit on the way out, so the arm comes back from away from rest
+          if (lit < 0 && o.aktiv && o.fajta === 'kalib' && o.fok >= 0.2) {
             v.jelol('mernoki')
             lit = performance.now()
           }
