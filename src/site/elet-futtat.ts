@@ -6,6 +6,8 @@
 // 2. A part page: the baked still of the part's object (`img.rh-allo`) forms out of particles. They come in along a signal line from the left and settle into the picture's own pixels in
 //    about 1.7 s, then the picture itself takes over. The page's own text is there from the first paint; only the still waits (resz.css hides it for 2.4 s at most, so a script that
 //    never runs costs nothing but the effect). When the still is whole it marks its box `data-mz="fut"`: the cue for the overlay's drawing-in (mozdulat-resz.css, 06).
+//    Where the visitor came from the home page's stage with a view transition (the object hand-off, src/site/jel-fej.ts `data-vonnan`), the still is shown at once and does not form: the transition
+//    carries the stage's object into it, and the overlay's drawing-in starts when the transition ends.
 //
 // Both stand still where something must not move: reduced motion, the pause key (the title block's switch: the home page has it; a part page has none, its formation ends in
 // under 2.5 s), save-data, a hidden tab. Nothing is stored.
@@ -225,6 +227,15 @@ function telefonRetegIndit(keret: HTMLElement) {
 }
 
 // ---------- 2. the part page's still forms out of particles ----------
+/** A view transition is running on this page (Chrome and Edge 125, Safari 18.2: `:active-view-transition`); where the pseudo-class is unknown the answer is no. */
+function atmenetFut(): boolean {
+  try {
+    return document.documentElement.matches(':active-view-transition')
+  } catch {
+    return false
+  }
+}
+
 async function osszeallIndit(img: HTMLImageElement) {
   // not allowed (reduced motion, the pause key, save-data) or too late (a slow line: the still shows at 2.4 s whatever happens): the still shows at once, as it always did
   // once the still is whole the page draws its overlay, the centre line and the balloons (src/site/asztal/mozdulat-resz.css, 06)
@@ -232,6 +243,12 @@ async function osszeallIndit(img: HTMLImageElement) {
   const mutat = () => {
     img.style.opacity = '1'
     kesz()
+  }
+  // reached by the home page's object hand-off (src/site/jel-fej.ts sets `data-vonnan`, resz.css shows the still): the still stands in the transition, nothing forms, and the overlay's drawing-in waits for the transition to end
+  if (document.documentElement.hasAttribute('data-vonnan')) {
+    const t = performance.now()
+    while (atmenetFut() && performance.now() - t < 1500) await new Promise((ok) => requestAnimationFrame(ok))
+    return mutat()
   }
   if (!engedett() || performance.now() > KESES) return mutat()
   try {

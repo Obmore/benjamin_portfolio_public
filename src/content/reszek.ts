@@ -45,8 +45,8 @@ export const RESZEK = {
     kicker: 'Mérnöki megoldások',
     h1: 'Mérnöki megoldások műszaki cégeknek.',
     lead: 'Gépkönyv QR-kóddal, webes rendelőlap, gépadatok Pythonban és automatizálás. Villamosmérnökként a mérésektől a webes felületig értem a feladatot.',
-    // Draft of 2026-12-16 (the machine replaced the instrument): not yet approved by the owner.
-    rajzAlt: 'A műhelyasztal gépe; az adattábláján egy QR-kód.',
+    // Draft of 2026-12-17 (the arm pen plotter replaced the QR machine): not yet approved by the owner.
+    rajzAlt: 'A műhelyasztal tollplottere; a lapján egy rendszerterv: gép, adat, felület.',
     ajanlatokCim: 'Megoldások és árak',
     craCim: 'CRA-előszűrés',
     munkakCim: 'Munkák',

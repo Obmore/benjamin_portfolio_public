@@ -132,7 +132,9 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       async handler(html, ctx) {
         // <!--jel-fej--> in the head: the shared head (theme-color metas and the theme snippet, src/site/jel-fej.ts). <!--keret:...--> in the body:
         // the shared header and footer of the hand-written pages (legal pages, 404). <!--oldal:id--> : a whole page rendered from its React component.
-        let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true, sotetErtekekFajlbol(root))) : html
+        // A part page (the two parts, in either language) also gets the listener for the object hand-off from the home page.
+        const atadas = /<!--oldal:(weboldal|mernoki)-->/.test(html)
+        let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true, sotetErtekekFajlbol(root), atadas)) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
         if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
         // <!--toc:Label--> in a legal page: the contents list of the page's own <h2 id="…"> headings (src/site/tartalomjegyzek.ts); the label is the page's own wording.

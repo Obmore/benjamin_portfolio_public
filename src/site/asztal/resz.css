@@ -27,6 +27,15 @@
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .rh-allo { opacity: 0; animation: rh-allo-be var(--ido-alap) var(--lagy) 2.4s forwards; }
   @keyframes rh-allo-be { to { opacity: 1; } }
+  /* Arriving from the home page's stage with a view transition (src/site/jel-fej.ts sets `data-vonnan`): the still is what the object hand-off lands on, so it shows at once and nothing forms from particles. */
+  html[data-vonnan] .rh-allo { opacity: 1; animation: none; }
+}
+/* The object hand-off (DESIGN.md section 4): while the transition runs, the still's box is named `obj` like the home stage's box (src/site/asztal/asztal.ts, `pageswap`); the browser moves the box from
+   one to the other in the camera's own time and cross-fades the two pictures. The pictures keep their proportions inside the moving box (the stage is wide, the still almost square); both sit on the page's paper. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-vonnan="be"] .rh-rajz { view-transition-name: obj; }
+  ::view-transition-group(obj) { animation-duration: var(--ido-kamera); animation-timing-function: var(--kamera-lagy); }
+  ::view-transition-old(obj), ::view-transition-new(obj) { width: 100%; height: 100%; object-fit: contain; }
 }
 @media print { .rh-allo { opacity: 1; animation: none; } }
 @media (min-width: 1000px) {

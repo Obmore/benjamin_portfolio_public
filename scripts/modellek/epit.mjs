@@ -1,4 +1,4 @@
-// Builds public/vilag/asztal.glb (the home page's 3D workbench): a laptop and a machine on the desk, a cable between them.
+// Builds public/vilag/asztal.glb (the home page's 3D workbench): a laptop and a pen plotter on the desk, a cable between them.
 //
 //   node scripts/modellek/epit.mjs [<dir with laptop_notebook.glb> | -] [out.glb]
 //
@@ -7,11 +7,13 @@
 //     every node transform baked, all textures and materials dropped (the scene draws the objects as light, DESIGN.md section 4), the display quad cut out and replaced by our
 //     own screen plane (scripts/modellek/forras/kepek/kep-weboldal.webp), the lid opened a little further.
 //   - With `-` (or no directory, or no such file in it) the laptop is taken as it already stands in the committed model, public/vilag/asztal.glb (so the build also runs where the
-//     download is not at hand; the machine is ours and needs no download).
-// The machine is our own geometry (scripts/modellek/gep.mjs) with its data plate picture (scripts/modellek/gepcimke.mjs); the plate is the engineering part's "screen".
-// Since 2026-12-16 it replaced the downloaded oscilloscope and our test board ("the multimeter looks cheap"), so the scope's credit left the imprint with it.
+//     download is not at hand; the plotter is ours and needs no download).
+// The engineering object is our own arm pen plotter (scripts/modellek/plotter.mjs) with its sheet picture (scripts/modellek/lapterv.mjs); the sheet is the engineering part's "screen".
+// The owner's pick of 2026-12-17, after the downloaded oscilloscope with our test board (2026-12-16: "the multimeter looks cheap", so the scope's credit left the imprint) and our
+// QR-labelled machine (2026-12-16: "this one did not convince me either") were turned down.
 //
-// Part names (the scene code relies on them): laptop > l_test, l_kepernyo; gep > g_test, g_cimke; anchors: a_kabel_* (the cable's path), a_ballon_* (the two balloons).
+// Part names (the scene code relies on them): laptop > l_test, l_kepernyo; gep (the plotter's group keeps the old name) > g_test, g_szan, g_toll, g_lap;
+// anchors: a_kabel_* (the cable's path), a_ballon_* (the two balloons).
 //   a_kabel_laptop -> a_kabel_arany_vege | a_kabel_cian_eleje (the cable turns from the web part's gold to the engineering part's cyan half way) -> a_kabel_gep.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, KHRMeshQuantization, EXTTextureWebP } from '@gltf-transform/extensions'
 import { quantize, prune, dedup } from '@gltf-transform/functions'
-import { gep } from './gep.mjs'
+import { plotter } from './plotter.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bemenet = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null
@@ -206,16 +208,18 @@ async function laptop() {
   return { csoport: 'laptop', reszek }
 }
 
-// ---- the machine (ours, scripts/modellek/gep.mjs): parts in the group's own space; the plate's picture is the part's "screen"
+// ---- the plotter (ours, scripts/modellek/plotter.mjs): parts in the group's own space; the sheet's picture is the part's "screen"
 async function gepCsoport() {
-  const g = gep()
+  const g = plotter()
   return { csoport: 'gep', reszek: g.reszek, horgonyok: { kabel: g.kabel, ballon: g.ballon } }
 }
 
 // ---------------------------------------------------------------- layout (metres; +z towards the viewer, camera at the left front)
+// Since 2026-12-16 (owner pick "A · Átlós, gép elöl"): the engineering object stands in front and on the right, 1.3x, the laptop behind it on the left, so that it is whole and in the
+// foreground whatever the mouse sway does to the camera (`s` is a group's scale; the anchors below are scaled with it).
 const ASZTAL = {
-  laptop: { h: [-0.27, 0, 0.12], fordul: -24 },
-  gep: { h: [0.22, 0, 0.0], fordul: -18 },
+  laptop: { h: [-0.3, 0, -0.14], fordul: -24, s: 1 },
+  gep: { h: [0.1, 0, 0.34], fordul: -18, s: 1.3 },
 }
 
 // ---------------------------------------------------------------- the document
@@ -229,7 +233,7 @@ const kep = (nev) => {
 const anyagok = {
   test: doc.createMaterial('test').setBaseColorFactor([0.03, 0.025, 0.02, 1]).setRoughnessFactor(0.9).setMetallicFactor(0),
   kepernyo_weboldal: doc.createMaterial('kepernyo_weboldal').setBaseColorTexture(kep('kep-weboldal')).setEmissiveTexture(null),
-  kepernyo_gep: doc.createMaterial('kepernyo_gep').setBaseColorTexture(kep('gepcimke')),
+  kepernyo_lap: doc.createMaterial('kepernyo_lap').setBaseColorTexture(kep('lapterv')),
 }
 const buf = doc.getRoot().listBuffers()[0]
 
@@ -249,6 +253,7 @@ for (const f of [laptop, gepCsoport]) {
   const g = doc.createNode(csoport)
   const h = ASZTAL[csoport]
   g.setTranslation(h.h)
+  g.setScale([h.s, h.s, h.s])
   const q = [0, Math.sin(rad(h.fordul) / 2), 0, Math.cos(rad(h.fordul) / 2)]
   g.setRotation(q)
   for (const r of reszek) g.addChild(doc.createNode(r.nev).setMesh(mesh(r)))
@@ -260,11 +265,12 @@ for (const f of [laptop, gepCsoport]) {
 const nodeAnchor = (nev, p) => scene.addChild(doc.createNode(nev).setTranslation(p))
 const vil = (csoport, lok) => {
   const h = ASZTAL[csoport]
+  lok = lok.map((x) => x * h.s)
   const th = rad(h.fordul)
   return [h.h[0] + lok[0] * Math.cos(th) + lok[2] * Math.sin(th), h.h[1] + lok[1], h.h[2] - lok[0] * Math.sin(th) + lok[2] * Math.cos(th)]
 }
 const bl = doboz(mind.laptop.reszek)
-// the cable: from the laptop's right side across the desk to the machine's front, on the floor; the colour turns from gold to cyan half way (the scene's streams split the path in two halves,
+// the cable: from the laptop's right side across the desk to the plotter's base, on the floor; the colour turns from gold to cyan half way (the scene's streams split the path in two halves,
 // rajz-epit.mjs draws the two cables), the two middle anchors a hair apart so that the drawn cable has no visible gap
 const kabelA = vil('laptop', [bl.mx[0], 0.006, bl.mn[2] + 0.04])
 const kabelD = vil('gep', mind.gep.horgonyok.kabel)

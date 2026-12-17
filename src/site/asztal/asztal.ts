@@ -80,6 +80,26 @@ const tarolo = document.querySelector<HTMLElement>('[data-jelenet3d]')
 const keret = tarolo?.closest<HTMLElement>('.rajz-keret')
 const szeles = matchMedia('(min-width: 1100px)')
 
+// ---------- the object hand-off (DESIGN.md section 4): what the stage shows goes on into the part page ----------
+// When a view transition leaves for a part page, the stage's box (the 3D scene, or the drawing where there is no scene) is named `obj` for that one moment; the part page names its still the
+// same (resz.css), so the browser moves one box into the other and cross-fades the pictures. The name is set only here, at the moment of leaving, and only for a part's address, so that no other
+// way out of the home page (the contact page, a legal page, the back button) is touched. Where the event or the transition does not exist, nothing happens and the page leaves as it did.
+interface KilepesEsemeny extends Event {
+  viewTransition?: { finished: Promise<unknown> } | null
+  activation?: { entry?: { url?: string } } | null
+}
+if (keret) {
+  const nev = () => keret.style.removeProperty('view-transition-name')
+  addEventListener('pageswap', (e) => {
+    const { viewTransition: vt, activation } = e as KilepesEsemeny
+    const cel = activation?.entry?.url
+    if (!vt || !cel || ![...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')].some((a) => a.href === cel)) return
+    keret.style.setProperty('view-transition-name', 'obj')
+    void vt.finished.then(nev, nev)
+  })
+  addEventListener('pageshow', (e) => e.persisted && nev())
+}
+
 /** Software renderers draw every frame on the CPU: too slow, and they heat a laptop. The drawing stays there. */
 const SZOFTVERES = /swiftshader|llvmpipe|softpipe|basic render|warp/i
 /**

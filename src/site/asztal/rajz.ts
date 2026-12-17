@@ -1,8 +1,9 @@
 // The workbench as one technical drawing ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md sections 3a and 4b): the home page's picture on a phone, without WebGL and
-// before the 3D scene has drawn, and the scene's own fallback. Since 2026-12-15 (PR C) it is TAKEN FROM THE 3D MODEL: the same laptop and machine as public/vilag/asztal.glb,
+// before the 3D scene has drawn, and the scene's own fallback. Since 2026-12-15 (PR C) it is TAKEN FROM THE 3D MODEL: the same laptop and plotter as public/vilag/asztal.glb,
 // seen from the scene's own camera direction, hidden lines removed (scripts/modellek/rajz-epit.mjs writes rajz-adat.ts; nothing computes geometry here). The pens are the ISO line series:
 // outline 1.4 px, edges 1 px, details and hatching 0.7 px, cables 2 px. The 45-degree hatching marks the faces turned from the fixed drawing light. The laptop screen shows the
-// page's own picture, the machine's data plate its picture with the QR code (2026-12-16: the machine replaced the oscilloscope and the test board), both on the model's own screen quads (an affine map each).
+// page's own picture, the plotter's sheet its system plan (2026-12-17: the arm pen plotter replaced the QR machine, which had replaced the oscilloscope and the test board), both on the
+// model's own screen quads (an affine map each).
 // Numbered balloons with leader lines (the same numbers as the parts list beside the drawing) and a dimension line under the desk carrying the slogan. No glow, no light blobs.
 // Built into the page at build time. No colour literal: strokes and fills are classes whose colours are tokens (muhely.css).
 import { RAJZ } from './rajz-adat'
@@ -39,26 +40,26 @@ function ballon(x: number, y: number, ax: number, ay: number, n: number, resz: s
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 /**
- * The whole drawing. `kep`: the laptop screen's picture (a URL); `cimke`: the machine's data plate picture (a URL); `cim`: the drawing's accessible name; `jelmondat`: the slogan on the dimension line under the desk;
+ * The whole drawing. `kep`: the laptop screen's picture (a URL); `lap`: the plotter's sheet picture (a URL); `cim`: the drawing's accessible name; `jelmondat`: the slogan on the dimension line under the desk;
  * `szamok`: the balloon numbers by part (the same numbers as the parts list). The signal dot rides the cyan cable only where motion is allowed (asztal.css, inside
  * prefers-reduced-motion: no-preference: its path is the cable's own, passed as a custom property); elsewhere it rests at the cable's midpoint.
  */
 export function asztalRajz({
   kep,
-  cimke,
+  lap,
   cim,
   jelmondat,
   szamok,
 }: {
   kep: string
-  cimke: string
+  lap: string
   cim: string
   jelmondat: string
   szamok: Record<'weboldal' | 'mernoki', number>
 }): string {
   const nezet = NEZET.join(' ')
   const lk = RAJZ.kepernyok['l_kepernyo']
-  const mk = RAJZ.kepernyok['g_cimke']
+  const mk = RAJZ.kepernyok['g_lap']
   let s = `<svg class="rajz" viewBox="${nezet}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${attr(cim)}" focusable="false">`
   // the desk's grid (lines on the ground, hidden where an object stands on them) and the hatching of the faces turned from the drawing light
   s += `<g class="r-alatet"><path d="${RAJZ.alatet.join('')}"/></g>`
@@ -68,18 +69,18 @@ export function asztalRajz({
   s += `<g data-targy="weboldal"><polygon class="r-kijelzo" points="${lt.map((p) => p.join(',')).join(' ')}"/>`
   s += `<image class="r-kep" href="${kep}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="${matrix(lk)}"/>`
   s += vonalak(RAJZ.weboldal) + '</g>'
-  // the machine: the data plate's picture on the model's own plate quad, then its lines
+  // the plotter: the sheet's picture on the model's own sheet quad, then its lines
   const mt = [hol(mk, 0, 0), hol(mk, 1, 0), hol(mk, 1, 1), hol(mk, 0, 1)]
   s += `<g data-targy="mernoki"><polygon class="r-kijelzo" points="${mt.map((p) => p.join(',')).join(' ')}"/>`
-  s += `<image class="r-kep" href="${cimke}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="${matrix(mk)}"/>`
+  s += `<image class="r-kep" href="${lap}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="${matrix(mk)}"/>`
   s += vonalak(RAJZ.mernoki) + '</g>'
-  // centre lines (dash-dot): the laptop's vertical axis through the screen, the data plate's horizontal axis
+  // centre lines (dash-dot): the laptop's vertical axis through the screen, the sheet's long axis (just past its edges: the plotter's base stands on its left)
   const l0 = hol(lk, 0.5, -0.12)
   const l1 = hol(lk, 0.5, 1.22)
-  const m0 = hol(mk, -0.34, 0.5)
-  const m1 = hol(mk, 1.34, 0.5)
+  const m0 = hol(mk, -0.08, 0.5)
+  const m1 = hol(mk, 1.12, 0.5)
   s += `<g class="r-kozep"><line x1="${l0[0]}" y1="${l0[1]}" x2="${l1[0]}" y2="${l1[1]}"/><line x1="${m0[0]}" y1="${m0[1]}" x2="${m1[0]}" y2="${m1[1]}"/></g>`
-  // the cables: gold from the laptop to the middle of the desk, cyan from there to the machine; the signal dot rides the cyan one
+  // the cables: gold from the laptop to the middle of the desk, cyan from there to the plotter; the signal dot rides the cyan one
   const arany = RAJZ.kabel.find((k) => k.szin === 'arany')
   const cian = RAJZ.kabel.find((k) => k.szin === 'cian')
   if (arany) s += `<path class="r-kabel r-kabel-arany" d="${arany.d}"/>`
@@ -87,7 +88,7 @@ export function asztalRajz({
     s += `<path class="r-kabel r-kabel-cian" d="${cian.d}"/>`
     s += `<circle class="r-jel" r="4.5" style="--jel-ut: path('${cian.d}'); --jel-x: ${cian.kozep[0]}px; --jel-y: ${cian.kozep[1]}px"/>`
   }
-  // the balloons: 1 the laptop, 2 the machine
+  // the balloons: 1 the laptop, 2 the plotter
   const lp = RAJZ.ballonok.weboldal
   const mp = RAJZ.ballonok.mernoki
   s += ballon(lp[0] - 50, lp[1] - 70, lp[0], lp[1], szamok.weboldal, 'weboldal')
