@@ -22,6 +22,8 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
   tetelek: { tetel: 'Item', megnevezes: 'Description' },
   fejlec: { kapcsolat: 'Contact', kod: 'K-00' },
   szunet: { nev: 'Motion: pause', felirat: 'Motion', be: 'ON', szunet: 'PAUSED' },
+  // Draft of 2026-12-17, the twin of the theme switch's Hungarian words: not yet approved by the owner.
+  tema: { nev: 'Theme: dark', felirat: 'Theme', vilagos: 'LIGHT', sotet: 'DARK' },
   // Draft of 2026-12-17, the twin of the Hungarian line: not yet approved by the owner.
   rajzAlt: 'A night workbench: a laptop and a pen plotter drawing a system plan, joined by a cable.',
 }

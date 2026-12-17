@@ -137,6 +137,12 @@ export interface Vilag {
    *  the paper), how many motions have started (the draw comes once, when the packet reaches the plotter; a dip on each hover), whether the arrow is on the sheet, and whether the strip
    *  of paper still covers it. */
   toll: () => { aktiv: boolean; fajta: 'rajz' | 'kopp' | ''; fok: number; le: number; db: number; rajzolt: boolean; takar: boolean }
+  /**
+   * The page's theme changed (the title block's switch, DESIGN.md section 3): the scene takes the new pens at once, with no new model and no new arrival. Every colour that was read
+   * from the tokens is set again (particles, outlines, the ground grid and the footprint, the fills, the signal dot, the dust) and the particles' blend follows
+   * the new paper (light paper: ink; dark paper: added light). The screens are pictures of their own and stay as they are.
+   */
+  tollakFrissit: (tollak: Tollak) => void
 }
 
 /** Which model group is which part: the laptop is the web part, the plotter (its group keeps the name "gep", machine) the engineering part. */
@@ -222,6 +228,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   kamera.position.set(-1.25, 1.35, 2.1)
 
   const rnd = veletlen(MAG)
+  // The pens are kept as objects so that a theme change (`tollakFrissit`) can set them again in place.
   const reszSzin: Record<Resz, Color> = {
     weboldal: new Color(tollak.aranyForro),
     mernoki: new Color(tollak.cian),
@@ -277,17 +284,23 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     anyag: ShaderMaterial
     resz: Resz | 'kabel'
     alap: number
+    /** Whose colour it carries (a cable stream carries the part colour of its half). */
+    szinje: Resz
   }
   const pontAnyagok: Pontok[] = []
   // The blend follows the page's paper, so that nothing here assumes a dark page: on a dark paper the points add their light (a glow, the brightness is the colour's strength); on a light paper
   // glow cannot show, so a point is plain ink over the paper (normal blending) and the brightness drives its strength as an alpha, with the resting level 1 (hot: denser, dimmed: fainter).
-  const papirSzin = new Color(tollak.papir)
-  const vilagosPapir = 0.2126 * papirSzin.r + 0.7152 * papirSzin.g + 0.0722 * papirSzin.b > 0.4 // relative luminance (the colour's channels are linear)
-  const pontAnyag = (szin: Color, fenyero: number, resz: Pontok['resz']) => {
+  // The paper can change while the scene runs (the theme switch), so the choice is a uniform (uVil) and the material's blending, both set again by `tollakFrissit`.
+  const vilagosPapir = (papir: string) => {
+    const c = new Color(papir)
+    return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.4 // relative luminance (the colour's channels are linear)
+  }
+  let vilagos = vilagosPapir(tollak.papir)
+  const pontAnyag = (szinje: Resz, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
       // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
-      uniforms: { szin: { value: szin.clone() }, fenyero: { value: fenyero }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 } },
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
         uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; varying float vA;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -304,23 +317,23 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b);
         }`,
-      fragmentShader: `uniform vec3 szin; uniform float fenyero; varying float vA;
+      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; varying float vA;
         void main(){
           float d = length(gl_PointCoord - 0.5) * 2.0;
           float a = smoothstep(1.0, 0.0, d); a = a * a * vA;
-          gl_FragColor = ${vilagosPapir ? `vec4(szin, min(a * fenyero / ${fenyero.toFixed(2)}, 1.0))` : 'vec4(szin * fenyero * a, a)'};
+          gl_FragColor = uVil > 0.5 ? vec4(szin, min(a * fenyero / uAlap, 1.0)) : vec4(szin * fenyero * a, a);
           #include <colorspace_fragment>
         }`,
       transparent: true,
       depthWrite: false,
-      blending: vilagosPapir ? NormalBlending : AdditiveBlending,
+      blending: vilagos ? NormalBlending : AdditiveBlending,
     })
-    pontAnyagok.push({ anyag, resz, alap: fenyero })
+    pontAnyagok.push({ anyag, resz, alap: fenyero, szinje })
     return anyag
   }
   const reszPont: Record<Resz, ShaderMaterial> = {
-    weboldal: pontAnyag(reszSzin.weboldal, 0.9, 'weboldal'),
-    mernoki: pontAnyag(reszSzin.mernoki, 0.9, 'mernoki'),
+    weboldal: pontAnyag('weboldal', 0.9, 'weboldal'),
+    mernoki: pontAnyag('mernoki', 0.9, 'mernoki'),
   }
 
   // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: laptop -> plotter. It turns from the web part's gold to the engineering part's cyan half way
@@ -513,7 +526,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
 
   // The signal on the cable: a stream of particles (the old world's signal wave), brightest at the head, and the dot that runs on it.
-  const folyam = (g0: number, g1: number, szin: Color) => {
+  const folyam = (g0: number, g1: number, szinje: Resz) => {
     const hossz = jelUt.getLength() * (g1 - g0)
     const db = Math.round(hossz * 4200)
     const p = new Float32Array(db * 3), mr = new Float32Array(db), kz = new Float32Array(db * 3), ks = new Float32Array(db), uts = new Float32Array(db)
@@ -532,13 +545,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     pg.setAttribute('kesl', new Float32BufferAttribute(ks, 1))
     pg.setAttribute('meret', new Float32BufferAttribute(mr, 1))
     pg.setAttribute('ut', new Float32BufferAttribute(uts, 1))
-    const pts = new Points(pg, pontAnyag(szin, 0.9, 'kabel'))
+    const pts = new Points(pg, pontAnyag(szinje, 0.9, 'kabel'))
     pts.renderOrder = 3
     pts.raycast = () => undefined
     scene.add(pts)
   }
-  folyam(0, 0.5, reszSzin.weboldal)
-  folyam(0.5, 1, reszSzin.mernoki)
+  folyam(0, 0.5, 'weboldal')
+  folyam(0.5, 1, 'mernoki')
   const jelPont = new Mesh(new SphereGeometry(0.0075, 16, 12), new MeshBasicMaterial({ color: new Color(tollak.aranyForro) }))
   jelPont.renderOrder = 4
   jelPont.visible = false
@@ -1256,6 +1269,29 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       }
       const w = tarolo.clientWidth, h = tarolo.clientHeight
       return { x0: ((x0 + 1) / 2) * w, x1: ((x1 + 1) / 2) * w, y0: ((1 - y1) / 2) * h, y1: ((1 - y0) / 2) * h }
+    },
+    tollakFrissit: (uj) => {
+      reszSzin.weboldal.set(uj.aranyForro)
+      reszSzin.mernoki.set(uj.cian)
+      elSzin.weboldal.set(uj.arany)
+      elSzin.mernoki.set(uj.cian)
+      vilagos = vilagosPapir(uj.papir)
+      for (const p of pontAnyagok) {
+        p.anyag.uniforms.szin.value.copy(reszSzin[p.szinje])
+        p.anyag.uniforms.uVil.value = vilagos ? 1 : 0
+        p.anyag.blending = vilagos ? NormalBlending : AdditiveBlending
+        p.anyag.needsUpdate = true
+      }
+      for (const resz of ['weboldal', 'mernoki'] as const) {
+        kontur[resz].el.color.copy(elSzin[resz])
+        kitR[resz].color.set(uj.papir)
+      }
+      kitoltes.color.set(uj.papir)
+      for (const t of talpok) t.m.color.copy(elSzin[t.resz])
+      ;(rács.uniforms.szin.value as Color).set(uj.szel ?? uj.halvany)
+      ;(jelPont.material as MeshBasicMaterial).color.set(uj.aranyForro)
+      ;(por.material.uniforms.szin.value as Color).set(uj.halvany)
+      piszkos = true
     },
     ekranFeny: (resz) => {
       const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'g_'))

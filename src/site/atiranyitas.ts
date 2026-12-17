@@ -68,7 +68,7 @@ export function atiranyitasHibak(lista: readonly Atiranyitas[]): string[] {
 }
 
 /** The stub's HTML. Meta refresh for no-script clients, a script that keeps the query and, unless the target carries a hash of its own (which then replaces the visitor's), the hash, a visible link as the last resort. */
-export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek): string {
+export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek, sotet: TokenErtekek): string {
   const [ut] = szetvalaszt(a.to)
   return `<!doctype html>
 <html lang="${a.nyelv ?? 'hu'}">
@@ -82,7 +82,7 @@ export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek): string 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>${atiranyitasHtml(a.cim)}</title>
-    ${jelFejResz(ertekek, true)}
+    ${jelFejResz(ertekek, true, sotet)}
     <script>
       location.replace(${csereKifejezes(a.to)})
     </script>

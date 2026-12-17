@@ -5,8 +5,9 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 // WCAG 2.x contrast of the colour pairs the site relies on, computed from src/site/fooldal/jel-tokens.css (the values are read, not copied). Since the Rajzlap design system
-// (owner-approved plan of 2026-12-15) the file holds one palette in one :root rule: fifteen tokens, no palette picker. Since 2026-12-16 (owner pick) the palette is the light
-// "Cianotípia" (blueprint ink on cool paper); a second, dark set, when it comes, is one more rule and gets the same pairs.
+// (owner-approved plan of 2026-12-15) the file holds fifteen tokens per set, no palette picker. Since 2026-12-16 (owner pick) the default set is the light "Cianotípia" (blueprint ink
+// on cool paper, the :root rule); since 2026-12-17 (owner pick "D3") the dark set is the :root[data-tema="sotet"] rule, night-blue paper with the same orange and blue roles.
+// Every pair below is held in both sets.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -30,29 +31,42 @@ test('the type tokens: Archivo and Martian Mono, no other family in the stacks',
 
 const jelCss = fs.readFileSync(path.join(root, 'src/site/fooldal/jel-tokens.css'), 'utf8')
 const rules = jelCss.replace(/\/\*[\s\S]*?\*\//g, '').trim()
+// the two rules, in this order: the light set (the base) and the dark set
+const RULE = /^:root\{([^{}]*)\}\s*:root\[data-tema="sotet"\]\{([^{}]*)\}$/.exec(rules)
 
-// The palette of the design system: exactly these fifteen values (the owner's 2026-12-16 pick, "Cianotípia" light; --jel and --oldal a hair darker than picked, see the token file's header).
-const PALETTA = {
-  papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#c2cdd0', tinta: '#0a1a33', 'tinta-halk': '#425268', 'rajz-cimke': '#54667c', 'rajz-sraff': '#78899e',
-  jel: '#b93c0f', 'jel-forro': '#e8601c', 'jel-tinta': '#ffffff', cian: '#1d46b8', 'cian-forro': '#4a6fe0', 'cian-tinta': '#ffffff', be: '#0b7466',
+// The design system's two sets: exactly these fifteen values each. Light: the owner's 2026-12-16 pick, "Cianotípia" (--jel and --oldal a hair darker than picked, see the token file's
+// header). Dark: the owner's 2026-12-17 pick "D3", "Cianotípia" at night, as picked.
+const KESZLETEK = {
+  vilagos: {
+    papir: '#eef1ef', 'papir-2': '#e3e8e7', lap: '#f9fbfa', oldal: '#c2cdd0', tinta: '#0a1a33', 'tinta-halk': '#425268', 'rajz-cimke': '#54667c', 'rajz-sraff': '#78899e',
+    jel: '#b93c0f', 'jel-forro': '#e8601c', 'jel-tinta': '#ffffff', cian: '#1d46b8', 'cian-forro': '#4a6fe0', 'cian-tinta': '#ffffff', be: '#0b7466',
+  },
+  sotet: {
+    papir: '#07111f', 'papir-2': '#0d1a2c', lap: '#16253b', oldal: '#22354f', tinta: '#e5eef8', 'tinta-halk': '#a8b9cf', 'rajz-cimke': '#7f93ae', 'rajz-sraff': '#5a7090',
+    jel: '#ff7a45', 'jel-forro': '#ffb55e', 'jel-tinta': '#1b0c06', cian: '#86b8ff', 'cian-forro': '#cfe3ff', 'cian-tinta': '#06142a', be: '#4ed2b4',
+  },
 }
-function token(name) {
-  const match = new RegExp(`--${name}:(#[0-9a-f]{6})[;}]`, 'i').exec(rules)
-  assert.ok(match, `--${name} is a #rrggbb token in jel-tokens.css`)
+const TORZS = { vilagos: RULE?.[1] ?? '', sotet: RULE?.[2] ?? '' }
+function tokenIn(set, name) {
+  const match = new RegExp(`(?:^|;)--${name}:(#[0-9a-f]{6})(?=;|$)`, 'i').exec(TORZS[set])
+  assert.ok(match, `--${name} is a #rrggbb token in the ${set} set of jel-tokens.css`)
   return match[1].toLowerCase()
 }
 
-test('one palette: a single :root rule with exactly the fifteen tokens of the design system and the light colour scheme', () => {
-  assert.match(rules, /^:root\{[^{}]*\}$/, 'the file is one :root rule (comments aside)')
-  const declared = [...rules.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1])
-  assert.deepEqual(declared.sort(), Object.keys(PALETTA).sort())
-  for (const [name, hex] of Object.entries(PALETTA)) assert.equal(token(name), hex, `--${name}`)
-  assert.match(rules, /color-scheme:light/)
+test('two sets: the light :root rule and the dark :root[data-tema="sotet"] rule, each with exactly the fifteen tokens and its colour scheme', () => {
+  assert.ok(RULE, 'the file is the :root rule and then the :root[data-tema="sotet"] rule (comments aside), nothing else')
+  for (const [set, paletta] of Object.entries(KESZLETEK)) {
+    const declared = [...TORZS[set].matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1])
+    assert.deepEqual(declared.sort(), Object.keys(paletta).sort(), set)
+    for (const [name, hex] of Object.entries(paletta)) assert.equal(tokenIn(set, name), hex, `${set} --${name}`)
+  }
+  assert.match(TORZS.vilagos, /color-scheme:light/)
+  assert.match(TORZS.sotet, /color-scheme:dark/)
 })
 
-test('no remnant of the old palettes, of a theme picker or of a stored choice', () => {
-  for (const gone of ['data-tema', 'data-paletta', 'prefers-color-scheme', '@property', 'grain', 'kezel', 'jel-szoveg', 'tmenu', 'oklch', 'vilagos']) {
-    assert.ok(!jelCss.includes(gone), `jel-tokens.css does not mention ${gone}`)
+test('no remnant of the old palettes or of a theme picker: no palette attribute, no system-following rule in CSS (the head snippet decides the theme)', () => {
+  for (const gone of ['data-paletta', 'prefers-color-scheme', '@property', 'grain', 'kezel', 'jel-szoveg', 'tmenu', 'oklch', 'aranypor', 'smaragd']) {
+    assert.ok(!rules.includes(gone), `jel-tokens.css does not use ${gone}`)
   }
 })
 
@@ -80,20 +94,23 @@ const PARS = [
   ['the hot cyan on paper', 'cian-forro', 'papir', 3],
   ['the hatching on paper (a graphic)', 'rajz-sraff', 'papir', 3],
 ]
-for (const [label, fg, bg, min] of PARS) {
-  test(`contrast: ${label} (--${fg} on --${bg}) is at least ${min}`, () => {
-    const ratio = contrast(token(fg), token(bg))
-    assert.ok(ratio >= min, `${token(fg)} on ${token(bg)} is ${ratio.toFixed(2)}`)
+for (const set of Object.keys(KESZLETEK)) {
+  const token = (name) => tokenIn(set, name)
+  for (const [label, fg, bg, min] of PARS) {
+    test(`contrast (${set}): ${label} (--${fg} on --${bg}) is at least ${min}`, () => {
+      const ratio = contrast(token(fg), token(bg))
+      assert.ok(ratio >= min, `${token(fg)} on ${token(bg)} is ${ratio.toFixed(2)}`)
+    })
+  }
+
+  test(`the faces keep their separation, and the divider is decoration, not an edge (${set}, DESIGN.md)`, () => {
+    // On a light page the panel can only be lighter than the paper, so the step is small (1.09); the edge line carries the rest. On the dark set the panel is a step up from the paper.
+    assert.ok(contrast(token('lap'), token('papir')) >= 1.05, 'the panel on paper')
+    assert.ok(contrast(token('papir-2'), token('papir')) >= 1.05, 'the second paper on paper')
+    const oldal = contrast(token('oldal'), token('papir'))
+    assert.ok(oldal >= 1.4 && oldal < 3, `the divider on paper is ${oldal.toFixed(2)}: visible, and below 3 so it is never a control's only edge`)
   })
 }
-
-test('the faces keep their separation, and the divider is decoration, not an edge (DESIGN.md)', () => {
-  // On a light page the panel can only be lighter than the paper, so the step is small (1.09); the edge line carries the rest.
-  assert.ok(contrast(token('lap'), token('papir')) >= 1.05, 'the panel on paper')
-  assert.ok(contrast(token('papir-2'), token('papir')) >= 1.05, 'the second paper on paper')
-  const oldal = contrast(token('oldal'), token('papir'))
-  assert.ok(oldal >= 1.4 && oldal < 3, `the divider on paper is ${oldal.toFixed(2)}: visible, and below 3 so it is never a control's only edge`)
-})
 
 // The text selection (src/site/asztal/muhely.css): the signal pen at N % over the page, the ink as its text colour. The share N is read from the rule.
 const keretForras = fs.readFileSync(path.join(root, 'src/site/asztal/muhely.css'), 'utf8')
@@ -106,8 +123,9 @@ test('the selection rule is the signal pen over transparent under the ink, from 
 const rgbOf = (hex) => [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16))
 const hexOf = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 const mixOver = (pen, under, share) => hexOf(rgbOf(pen).map((v, i) => v * share + rgbOf(under)[i] * (1 - share)))
-for (const under of ['papir', 'papir-2', 'lap']) {
-  test(`contrast: the selected ink (--tinta) on the selection over --${under} is at least 4.5`, () => {
+for (const set of Object.keys(KESZLETEK)) for (const under of ['papir', 'papir-2', 'lap']) {
+  const token = (name) => tokenIn(set, name)
+  test(`contrast (${set}): the selected ink (--tinta) on the selection over --${under} is at least 4.5`, () => {
     const bg = mixOver(token('jel'), token(under), Number(selectionRule[1]) / 100)
     const ratio = contrast(token('tinta'), bg)
     assert.ok(ratio >= 4.5, `${token('tinta')} on ${bg} is ${ratio.toFixed(2)}`)
@@ -149,8 +167,9 @@ test('scrollbars: the thumb is --tinta-halk on a clear track, from tokens only, 
   assert.match(blokk, /::-webkit-scrollbar-thumb[^{]*\{[^}]*background: var\(--tinta-halk\)/)
   assert.match(blokk, /::-webkit-scrollbar-thumb:hover[^{]*\{[^}]*background-color: var\(--jel\)/)
 })
-for (const under of ['papir', 'lap']) {
-  test(`scrollbars: the thumb (--tinta-halk) is at least 4.5 and the held thumb (--jel) at least 3 against --${under}`, () => {
+for (const set of Object.keys(KESZLETEK)) for (const under of ['papir', 'lap']) {
+  const token = (name) => tokenIn(set, name)
+  test(`scrollbars (${set}): the thumb (--tinta-halk) is at least 4.5 and the held thumb (--jel) at least 3 against --${under}`, () => {
     assert.ok(contrast(token('tinta-halk'), token(under)) >= 4.5)
     assert.ok(contrast(token('jel'), token(under)) >= 3)
   })

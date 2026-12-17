@@ -35,8 +35,21 @@ const KESES = (window as Window & { __vilagProba?: { alloMs?: number } }).__vila
 
 const keret = document.querySelector<HTMLElement>('.rajz-keret')
 if (keret) telefonRetegIndit(keret)
-const allo = document.querySelector<HTMLImageElement>('img.rh-allo')
-if (allo) osszeallIndit(allo)
+// one still per theme (muhely.css, [data-tema-kep]): the one the page shows forms
+const allo =
+  document.querySelector<HTMLImageElement>(`img.rh-allo[data-tema-kep="${document.documentElement.getAttribute('data-tema') === 'sotet' ? 'sotet' : 'vilagos'}"]`) ??
+  document.querySelector<HTMLImageElement>('img.rh-allo')
+if (allo) {
+  osszeallIndit(allo)
+  // after a theme change the other still is displayed: it shows at once (the CSS fallback fade would hide it for 2.4 s again), and its overlay is the same
+  addEventListener('jel-tema', () => {
+    for (const k of document.querySelectorAll<HTMLImageElement>('img.rh-allo')) {
+      if (k === allo) continue
+      k.style.animation = 'none'
+      k.style.opacity = '1'
+    }
+  })
+}
 
 // ---------- 1. the drawing's life ----------
 function telefonRetegIndit(keret: HTMLElement) {
@@ -52,7 +65,8 @@ function telefonRetegIndit(keret: HTMLElement) {
     return
   }
   const rnd = veletlen(20261215)
-  const toll = getComputedStyle(document.documentElement).getPropertyValue('--rajz-cimke').trim()
+  // the label pen and the cables' colours are the page's own: read again after a theme change (the head snippet's `jel-tema` event, src/site/jel-fej.ts)
+  let toll = getComputedStyle(document.documentElement).getPropertyValue('--rajz-cimke').trim()
   const telefon = matchMedia('(max-width: 767px)')
   const SZIKRA = 46
   const FUT = 1700
@@ -203,6 +217,10 @@ function telefonRetegIndit(keret: HTMLElement) {
   new ResizeObserver(() => {
     if (fut) meretez()
   }).observe(keret)
+  addEventListener('jel-tema', () => {
+    toll = getComputedStyle(document.documentElement).getPropertyValue('--rajz-cimke').trim()
+    for (const u of utak) u.szin = getComputedStyle(u.p).stroke
+  })
   // the 3D scene may take the stage a moment later (it adds `van-3d`): wait for the load, then look
   if (document.readyState === 'complete') setTimeout(dont, 400)
   else addEventListener('load', () => setTimeout(dont, 400), { once: true })
@@ -316,7 +334,8 @@ async function osszeallIndit(img: HTMLImageElement) {
   const koltseg: number[] = []
   function kocka(most: number) {
     const T = (most - t0) / 1000
-    if (!engedett()) return vege()
+    // a theme change mid-way hides this still (the other theme's shows at once): the formation ends, so its particles are not left at the top of the screen
+    if (!engedett() || !img.offsetParent) return vege()
     const kezd = performance.now()
     const r = img.getBoundingClientRect()
     vaszon.style.transform = `translate(${sx0}px, ${r.top}px)`

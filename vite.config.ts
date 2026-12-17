@@ -7,7 +7,7 @@ import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
 import { tartalomjegyzek } from './src/site/tartalomjegyzek.ts'
 import { LAPCSERE_BEKAPCSOLAS, withLapcsereBekapcsolas } from './src/site/lapcsere-fej.ts'
-import { jelFejResz, tokenErtekek } from './src/site/jel-fej.ts'
+import { TEMA_SZELEKTOR, jelFejResz, tokenErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { atiranyitasokEpitesre } from './src/content/atiranyitasok.ts'
@@ -26,6 +26,8 @@ const ATIRANYITASOK_EPITES = atiranyitasokEpitesre(angolElo('fooldal', ELES))
 
 /** The paper and chrome colours of both themes, read from the token file (the only place the palette is declared). */
 const temaErtekekFajlbol = (gyoker: string) => tokenErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'))
+/** The dark set's values (the head snippet's theme-color for the dark theme). */
+const sotetErtekekFajlbol = (gyoker: string) => tokenErtekek(fs.readFileSync(path.join(gyoker, 'src/site/fooldal/jel-tokens.css'), 'utf8'), TEMA_SZELEKTOR.sotet)
 
 // Static pages read their prices from src/data/pricing.ts: {{huf:orderForm}} and {{vat}}.
 function pricePlaceholders(): Plugin {
@@ -130,7 +132,7 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       async handler(html, ctx) {
         // <!--jel-fej--> in the head: the shared head (theme-color metas and the theme snippet, src/site/jel-fej.ts). <!--keret:...--> in the body:
         // the shared header and footer of the hand-written pages (legal pages, 404). <!--oldal:id--> : a whole page rendered from its React component.
-        let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true)) : html
+        let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true, sotetErtekekFajlbol(root))) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
         if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
         // <!--toc:Label--> in a legal page: the contents list of the page's own <h2 id="…"> headings (src/site/tartalomjegyzek.ts); the label is the page's own wording.
@@ -277,7 +279,8 @@ function kimenet(angol: boolean): Plugin {
           }
           if (hibak.length) this.error(`src/content/atiranyitasok.ts:\n- ${hibak.join('\n- ')}`)
           const ertekek = temaErtekekFajlbol(root)
-          for (const a of ATIRANYITASOK_EPITES) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek) })
+          const sotet = sotetErtekekFajlbol(root)
+          for (const a of ATIRANYITASOK_EPITES) this.emitFile({ type: 'asset', fileName: `${a.from.slice(1)}index.html`, source: atiranyitasOldal(a, ertekek, sotet) })
         }
         if (!ELES) return
         const fajlok = Object.values(bundle)

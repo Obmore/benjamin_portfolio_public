@@ -140,6 +140,60 @@ test('under reduced motion the scene is still: it stops drawing once it has noth
   await expect.poll(keretek).toBeGreaterThan(elotte)
 })
 
+/** The share of the scene's pixels that are dark (luminance under 60) and bright (over 200), from a picture of its box as the visitor sees it. */
+async function fenyek(page: Page): Promise<{ sotet: number; vilagos: number }> {
+  const kep = await page.locator('.jelenet3d').screenshot()
+  return page.evaluate(async (u) => {
+    const i = new Image()
+    await new Promise((r) => ((i.onload = r), (i.src = u)))
+    const v = document.createElement('canvas')
+    v.width = i.width
+    v.height = i.height
+    const x = v.getContext('2d')!
+    x.drawImage(i, 0, 0)
+    const d = x.getImageData(0, 0, v.width, v.height).data
+    let sotet = 0
+    let vilagos = 0
+    for (let k = 0; k < d.length; k += 4) {
+      const l = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]
+      if (l < 60) sotet++
+      else if (l > 200) vilagos++
+    }
+    const n = d.length / 4
+    return { sotet: sotet / n, vilagos: vilagos / n }
+  }, 'data:image/png;base64,' + kep.toString('base64'))
+}
+
+// The theme switch (DESIGN.md 3): the scene reads its pens again on the theme event and draws the new colours at once, even when it is still (reduced motion).
+test('the theme switch recolours the scene at once: light paper, then the dark set, then light again', async ({ page }) => {
+  await engedve(page)
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await megjelent(page)
+  const keretek = () => page.evaluate(() => (window as VilagAblak).__vilag?.keretek() ?? -1)
+  await page.waitForTimeout(500)
+  const vilagos = await fenyek(page)
+  expect(vilagos.vilagos, JSON.stringify(vilagos)).toBeGreaterThan(0.6)
+  const valto = page.locator('[data-tema-valto]')
+  for (const [tema, nyomva] of [['sotet', 'true'], ['vilagos', 'false']] as const) {
+    const elotte = await keretek()
+    await valto.click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', tema)
+    await expect(valto).toHaveAttribute('aria-pressed', nyomva)
+    await expect.poll(keretek).toBeGreaterThan(elotte)
+    await page.waitForTimeout(300)
+    const f = await fenyek(page)
+    if (tema === 'sotet') {
+      expect(f.sotet, JSON.stringify(f)).toBeGreaterThan(0.6)
+      expect(f.vilagos, JSON.stringify(f)).toBeLessThan(0.05)
+    } else {
+      expect(f.vilagos, JSON.stringify(f)).toBeGreaterThan(0.6)
+      expect(f.sotet, JSON.stringify(f)).toBeLessThan(0.2)
+    }
+  }
+})
+
 test('with motion allowed the signal moves, and the pause key in the title block stops the drawing', async ({ page }) => {
   await engedve(page)
   await page.emulateMedia({ reducedMotion: 'no-preference' })

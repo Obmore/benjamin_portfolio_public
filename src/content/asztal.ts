@@ -46,6 +46,11 @@ export const ASZTAL = {
    * Visible: the schematic switch, `felirat` and the state's code, `be` or `szunet` (drafts of the "B · Rajzlap" UI, 2026-12-14).
    */
   szunet: { nev: 'Mozgás: szünet', felirat: 'Mozgás', be: 'BE', szunet: 'SZÜNET' },
+  /**
+   * The theme switch beside the motion control (the owner's pick of 2026-12-17: the title block, "A"): a toggle button whose accessible name is `nev` and whose pressed state is the
+   * dark theme. Visible: a changeover switch, `felirat` and the theme's code, `vilagos` or `sotet` (draft of 2026-12-17, not yet approved).
+   */
+  tema: { nev: 'Téma: sötét', felirat: 'Téma', vilagos: 'VILÁGOS', sotet: 'SÖTÉT' },
   /** The drawing's text alternative: what the picture shows, for a screen reader (the picture itself is decoration beside the doors, which carry the meaning). */
   // Draft of 2026-12-17 (the arm pen plotter replaced the QR machine): not yet approved by the owner.
   rajzAlt: 'Éjszakai műhelyasztal: egy laptop és egy tollplotter, amely egy rendszertervet rajzol, kábellel összekötve.',

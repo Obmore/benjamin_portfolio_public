@@ -14,6 +14,7 @@ import { LAPSZABASZAT } from '@/content/szegmensek/lapszabaszat'
 import { TERMEKLEIRAS } from '@/content/szegmensek/termekleiras'
 import type { Szegmens } from '@/content/szegmensek/tipus'
 import { ASZTAL, type AjtoId } from '@/content/asztal'
+import { TEMA_KEPEK } from '../tema-kulcs'
 import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
 import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
@@ -119,18 +120,24 @@ function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: 
         <h1 id="h1">{h1}</h1>
         <p className="rh-lead">{lead}</p>
       </div>
-      {/* The close-up is a baked still of the 3D scene with an exploded view (scripts/allokep.mjs): the same light language on every device, no WebGL needed. It is the same size on a phone. */}
+      {/* The close-up is a baked still of the 3D scene with an exploded view (scripts/allokep.mjs): the same light language on every device, no WebGL needed. It is the same size on a phone.
+          One still per theme (the bodies are filled with the paper): the page shows the one of its theme (muhely.css, [data-tema-kep]); the other is not displayed and, being lazy, not fetched. */}
       <div className="rh-rajz">
-        <img
-          className="rh-allo"
-          src={`/allo/${resz}-1x.webp`}
-          srcSet={`/allo/${resz}-1x.webp 480w, /allo/${resz}-2x.webp 960w`}
-          sizes="(min-width: 1000px) 440px, min(70vw, 440px)"
-          width="480"
-          height="440"
-          alt={rajzAlt}
-          decoding="async"
-        />
+        {TEMA_KEPEK.map(([tema, utotag]) => (
+          <img
+            key={tema}
+            className="rh-allo"
+            data-tema-kep={tema}
+            src={`/allo/${resz}${utotag}-1x.webp`}
+            srcSet={`/allo/${resz}${utotag}-1x.webp 480w, /allo/${resz}${utotag}-2x.webp 960w`}
+            sizes="(min-width: 1000px) 440px, min(70vw, 440px)"
+            width="480"
+            height="440"
+            alt={rajzAlt}
+            decoding="async"
+            loading="lazy"
+          />
+        ))}
         <AlloFedes resz={resz} />
       </div>
     </section>
