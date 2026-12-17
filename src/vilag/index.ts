@@ -926,14 +926,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // and the pen rests lifted at its end: the still form, which is also the model's own pose. A still scene never draws a motion.
   const RAJZ_MS = 600
   const KOPP_MS = 200
-  /** The sheet's picture and its last arrow in pixels: 1400 x 990, the arrow from x 840 to its head's tip at 995, 380 from the top (scripts/modellek/plotter.mjs, LAP; the test
+  /** The sheet's picture and its last arrow in pixels: 1400 x 990, the arrow from x 852 to its head's tip at 995, 380 from the top (scripts/modellek/plotter.mjs, LAP; the test
    *  scripts/plotter-lap.test.mjs keeps these equal to it). */
   const LAP_W = 1400
   const LAP_H = 990
-  const NYIL = { x0: 840, x1: 995, y: 380 } as const
-  /** The paper strip over the arrow: from a hair left of its round cap (the line is 18 wide) to past its head's tip, and the head's height (26 each way) with a margin. Inside it the
+  const NYIL = { x0: 852, x1: 995, y: 380 } as const
+  /** The paper strip over the arrow: from a hair left of its round cap (the line is 40 wide) to past its head's tip, and the head's height (46 each way) with a margin. Inside it the
    *  sheet shows a blank band of its own picture (BELYEG pixels higher up, where the sheet is empty), so it is the sheet's own paper whatever the colour pipeline does. */
-  const TAKARO = { x0: NYIL.x0 - 12, x1: NYIL.x1 + 10, y0: NYIL.y - 36, y1: NYIL.y + 36 } as const
+  const TAKARO = { x0: NYIL.x0 - 22, x1: NYIL.x1 + 6, y0: NYIL.y - 54, y1: NYIL.y + 54 } as const
   const BELYEG = 240
   let tollKeres = false
   let tollKezd = -1
@@ -1119,13 +1119,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     }
     // The plotter's pen: the arrow's draw when the packet first reaches the plotter, a dip on a hover after that; one motion at a time, and only where the life runs. Where the life
     // stands the drawing is finished and stays so (a later start of the life does not take the arrow back off the sheet). A flight out does not cut the draw: one under way runs on,
-    // and one not yet come starts with the flight (600 ms inside its 700), so the sheet is handed over drawn, by the pen, not by a jump (the review of 2026-12-17). A dip ends at once.
+    // and a pick of the plotter starts one not yet come with the flight (600 ms, about its length), so the sheet is handed over drawn, by the pen, not by a jump (the reviews of
+    // 2026-12-17); a pick of the laptop does not (the packet runs to the laptop then, and the plotter fades). A dip ends at once.
     if (toll && tollFagy === null) {
       if (!nyilKesz && (!eletHat() || szint >= 2)) {
         tollNyugszik()
         valtozott = true
       }
-      const kifele = repulesAllapot !== null && repulesAllapot.irany > 0
+      const kifele = repulesAllapot?.irany === 1 && repulesAllapot.resz === 'mernoki'
       if (!nyilKesz && tollKezd < 0 && mozog && erk >= 1 && (kifele || (!repulesAllapot && t >= CSOMAG_HELY.mernoki - 0.03))) {
         tollFajta = 'rajz'
         tollKezd = most

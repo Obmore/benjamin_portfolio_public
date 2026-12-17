@@ -34,6 +34,7 @@ interface VilagAblak {
     toll: () => Toll
     repul: (resz: 'weboldal' | 'mernoki') => void
     repules: () => { resz: string; fok: number } | null
+    visszaall: (azonnal?: boolean) => void
   }
 }
 
@@ -294,4 +295,37 @@ test('a pick before the draw: the pen draws the arrow inside the flight, so the 
   expect(r.vegen.rajzolt).toBe(true)
   expect(r.vegen.takar).toBe(false)
   expect(r.vegen.db).toBe(1)
+})
+
+test('a pick of the laptop before the draw leaves the plotter\'s arrow for the packet: no draw in that flight or on the way back', async ({ page }) => {
+  await indit(page)
+  const elotte = await toll(page)
+  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  const r = await page.evaluate(
+    () =>
+      new Promise<{ rajzRepulesben: boolean; vegen: Toll }>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        v.repul('weboldal')
+        let rajzRepulesben = false
+        let vissza = false
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.toll()
+          if (o.aktiv && o.fajta === 'rajz' && v.repules()) rajzRepulesben = true
+          // cancelled early, as Esc does: the camera comes home
+          if (!vissza && performance.now() - t0 > 150) {
+            vissza = true
+            v.visszaall()
+          }
+          if ((vissza && !v.repules()) || performance.now() - t0 > 5_000) kesz({ rajzRepulesben, vegen: o })
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+  expect(r.rajzRepulesben).toBe(false)
+  expect(r.vegen.db).toBe(0)
+  // the packet still brings the draw afterwards
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  expect((await toll(page)).db).toBe(1)
 })

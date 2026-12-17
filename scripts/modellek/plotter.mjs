@@ -15,7 +15,7 @@ import { Alak, mozgat, forgX, sorban, hengerZ, hengerX, tomb, prof, hossZ, hossX
 
 /** The sheet's picture in pixels, and the last arrow (data -> screen) that the pen draws: from x0 to the head's tip x1, at height y (from the picture's top), its line's width
  *  (round caps), and its head's length and half height. */
-export const LAP = { w: 1400, h: 990, nyil: { x0: 840, x1: 995, y: 380, vastag: 18, fej: { l: 54, f: 26 } } }
+export const LAP = { w: 1400, h: 990, nyil: { x0: 852, x1: 995, y: 380, vastag: 40, fej: { l: 76, f: 46 } } }
 
 export function plotter() {
   const test = new Alak(), szan = new Alak(), toll = new Alak()
