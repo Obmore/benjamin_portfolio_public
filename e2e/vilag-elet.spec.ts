@@ -412,31 +412,34 @@ test('a light during the homing sends the arm straight back, and the hover\'s di
   await page.waitForTimeout(800)
   const r = await page.evaluate(
     () =>
-      new Promise<{ vissza: number; kopp: boolean; vegen: Toll }>((kesz) => {
+      new Promise<{ fokLit: number; fokUtana: number[]; kopp: boolean; vegen: Toll }>((kesz) => {
         const v = (window as VilagAblak).__vilag!
         v.kalibral()
-        let lit = -1
-        let vissza = -1
+        let fokLit = -1
+        const fokUtana: number[] = []
         let kopp = false
         const t0 = performance.now()
         const kor = () => {
           const o = v.toll()
-          // lit on the way out, so the arm comes back from away from rest
-          if (lit < 0 && o.aktiv && o.fajta === 'kalib' && o.fok >= 0.2) {
+          if (fokLit >= 0 && o.aktiv && o.fajta === 'kalib') fokUtana.push(o.fok)
+          // lit away from rest, and past a third of the homing: the return's first frame moves at most a third (TOLL_LEPES), so its progress is surely below this
+          if (fokLit < 0 && o.aktiv && o.fajta === 'kalib' && o.fok >= 0.36) {
+            fokLit = o.fok
             v.jelol('mernoki')
-            lit = performance.now()
           }
-          if (lit >= 0 && vissza < 0 && !(o.aktiv && o.fajta === 'kalib')) vissza = performance.now() - lit
           if (o.aktiv && o.fajta === 'kopp') kopp = true
-          if ((kopp && !o.aktiv) || performance.now() - t0 > 10_000) kesz({ vissza, kopp, vegen: o })
+          if ((kopp && !o.aktiv) || performance.now() - t0 > 20_000) kesz({ fokLit, fokUtana, kopp, vegen: o })
           else requestAnimationFrame(kor)
         }
         requestAnimationFrame(kor)
       }),
   )
-  // the return is 300 ms (a few slow frames on a software renderer), not the rest of the 1.7 s homing
-  expect(r.vissza).toBeGreaterThan(0)
-  expect(r.vissza).toBeLessThan(1_400)
+  // the homing was cut where it was: its progress starts again from 0 for the 300 ms return (not the rest of its own 1.7 s course), and the return goes on from there to its end.
+  // (Counted in progress, not in milliseconds: on a software renderer CI's frames can be over 300 ms, so the return's time says little.)
+  expect(r.fokLit).toBeGreaterThanOrEqual(0.36)
+  expect(r.fokUtana.length).toBeGreaterThan(0)
+  expect(r.fokUtana[0]).toBeLessThan(r.fokLit)
+  for (let i = 1; i < r.fokUtana.length; i++) expect(r.fokUtana[i]).toBeGreaterThanOrEqual(r.fokUtana[i - 1])
   expect(r.kopp).toBe(true)
   expect(r.vegen.le).toBe(0)
   expect(r.vegen.db).toBe(3)

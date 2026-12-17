@@ -237,6 +237,9 @@ function atmenetFut(): boolean {
 }
 
 async function osszeallIndit(img: HTMLImageElement) {
+  // the hand-off's flag (`data-vonnan`) is set at `pagereveal`, which comes before the first frame's animation callbacks; on a cold load this script can run before it and would
+  // start a formation under the transition, so it looks after that first frame (or 100 ms, for a tab that draws no frame)
+  if ('onpagereveal' in window) await new Promise<void>((ok) => { requestAnimationFrame(() => ok()); setTimeout(ok, 100) })
   // not allowed (reduced motion, the pause key, save-data) or too late (a slow line: the still shows at 2.4 s whatever happens): the still shows at once, as it always did
   // once the still is whole the page draws its overlay, the centre line and the balloons (src/site/asztal/mozdulat-resz.css, 06)
   const kesz = () => img.closest('.rh-rajz')?.setAttribute('data-mz', 'fut')
