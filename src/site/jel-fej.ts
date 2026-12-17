@@ -120,18 +120,21 @@ function temaResz(papir: TemaPapir): string {
  * width of the browser's own classic bar on a hidden box and, when there is one (Windows, Linux, a Mac set to always show bars; not an overlay bar),
  * puts `data-sav` and `--sav` (that width) on <html>: src/site/keret.css then draws the bar's parts at exactly that width, so no page gets narrower or
  * wider. The box is not under the parts' rules, so the measure is the browser's own bar again after a zoom (the resolution changes, it is re-measured).
- * It also listens for `pagereveal`: when a view transition runs into a page and the visitor came from this page's parent (the home page, `/` or `/en/`), `data-vonnan` is "be" on <html>
- * until the transition has finished, then "ki" (src/site/asztal/resz.css: a part page names its still for the object hand-off and shows it at once; src/site/elet-futtat.ts skips the particle
- * formation). Without the event or without a transition nothing is set and the formation runs as it always did.
+ * On a part page (`atadas`: the pages an object is handed to) it also listens for `pagereveal`: when a view transition runs into the page from its parent (the home page, `/` or `/en/`),
+ * `data-vonnan` is "be" on <html> until the transition has finished, then "ki" (src/site/asztal/resz.css: the page names its still for the object hand-off and shows it at once;
+ * src/site/elet-futtat.ts skips the particle formation). Without the event or without a transition nothing is set and the formation runs as it always did. A view transition is
+ * same-origin only, so the referrer's path is enough. Only there: every byte of the snippet lands on every page, the privacy notice's too (its size check).
  * Written on one line without spaces: the snippet is copied into every page as it is, and the privacy notice has a size check (scripts/check-privacy.mjs).
  */
-function temaSzkript(papir: TemaPapir | null): string {
+function temaSzkript(papir: TemaPapir | null, atadas = false): string {
   if (papir) {
     // one line, no spaces: the snippet is copied into every page as it is
     return (
       `<script>(function(){var r=document.documentElement;r.classList.add('js');${temaResz(papir)}` +
       `try{if(CSS.supports('selector(::-webkit-scrollbar)')){var s=function(){var d=D.createElement('div');d.style.cssText='position:absolute;width:99px;height:9px;overflow:scroll;visibility:hidden';r.appendChild(d);var w=d.offsetWidth-d.clientWidth;r.removeChild(d);w>0?r.style.setProperty('--sav',w+'px'):r.style.removeProperty('--sav');r.toggleAttribute('data-sav',w>0)},z=function(){matchMedia('(resolution:'+devicePixelRatio+'dppx)').addEventListener('change',function(){s();z()},{once:true})};s();z()}}catch(e){}` +
-      `try{addEventListener('pagereveal',function(e){var v=e.viewTransition,f=D.referrer;if(v&&f){var u=new URL(f);if(u.origin===location.origin&&u.pathname===location.pathname.replace(/[^/]+\\/$/,'')){var g=function(){r.setAttribute('data-vonnan','ki')};r.setAttribute('data-vonnan','be');v.finished.then(g,g)}}})}catch(e){}` +
+      (atadas
+        ? `addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v&&D.referrer.replace(/^\\w+:\\/\\/[^/]+/,'')==location.pathname.replace(/[^/]+\\/$/,'')){r.setAttribute('data-vonnan','be');v.finished.finally(function(){r.setAttribute('data-vonnan','ki')})}});`
+        : '') +
       `})()</script>`
     )
   }
@@ -160,11 +163,11 @@ const JELZO = 'data-jel-fej'
 
 /**
  * The shared head: the theme-color meta (site pages only: a demo keeps its own) and the theme snippet. `ertekek` is the light set; `sotet` the dark set's values, needed on a site page
- * (the snippet puts the dark paper into the theme-color meta).
+ * (the snippet puts the dark paper into the theme-color meta); `atadas` on a part page, which an object is handed to (the `pagereveal` listener).
  */
-export function jelFejResz(ertekek: TokenErtekek, oldal: boolean, sotet?: TokenErtekek): string {
+export function jelFejResz(ertekek: TokenErtekek, oldal: boolean, sotet?: TokenErtekek, atadas = false): string {
   if (oldal && !sotet) throw new Error('jelFejResz: a site page needs the dark set too')
-  const szkript = temaSzkript(oldal && sotet ? { vilagos: ertekek.papir, sotet: sotet.papir } : null).replace('<script>', `<script ${JELZO}>`)
+  const szkript = temaSzkript(oldal && sotet ? { vilagos: ertekek.papir, sotet: sotet.papir } : null, atadas).replace('<script>', `<script ${JELZO}>`)
   return (oldal ? `${temaMetak(ertekek)}\n    ` : '') + szkript
 }
 

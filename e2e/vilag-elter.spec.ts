@@ -107,7 +107,7 @@ test('a click on the plotter\'s row flies and then hands the stage\'s object ove
   await expect.poll(() => page.evaluate(() => (window as VilagAblak).__vt === true)).toBe(true)
   await expect.poll(() => page.evaluate(() => (window as VilagAblak).__obj), { timeout: 10_000 }).toBe(true)
   // the still is there at once and no canvas of particles is ever made
-  expect(Number(await page.locator('img.rh-allo').evaluate((el) => getComputedStyle(el).opacity))).toBe(1)
+  expect(Number(await page.locator('img.rh-allo[data-tema-kep="vilagos"]').evaluate((el) => getComputedStyle(el).opacity))).toBe(1)
   expect(await page.locator('.elet-allo-vaszon').count()).toBe(0)
   await expect(html).toHaveAttribute('data-vonnan', 'ki', { timeout: 10_000 })
   await expect(page.locator('.rh-rajz')).toHaveAttribute('data-mz', 'fut', { timeout: 10_000 })
@@ -155,6 +155,6 @@ test('under reduced motion there is no transition at all: the still shows at onc
   await page.locator('.ajto-mernoki a').click()
   await page.waitForURL('**/mernoki/', { timeout: 30_000 })
   expect(await page.locator('html').getAttribute('data-vonnan')).toBeNull()
-  expect(Number(await page.locator('img.rh-allo').evaluate((el) => getComputedStyle(el).opacity))).toBe(1)
+  expect(Number(await page.locator('img.rh-allo[data-tema-kep="vilagos"]').evaluate((el) => getComputedStyle(el).opacity))).toBe(1)
   expect(await page.locator('.elet-allo-vaszon').count()).toBe(0)
 })
