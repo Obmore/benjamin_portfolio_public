@@ -376,6 +376,192 @@ test.describe('09 the motion control\'s switch', () => {
   })
 })
 
+test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', () => {
+  /** A point of the bare paper on the home sheet: under it the sheet itself, no word, no link, no drawing. */
+  const ures = (page: Page) =>
+    page.evaluate(() => {
+      for (let y = 140; y < innerHeight - 40; y += 23) {
+        for (let x = 60; x < innerWidth - 60; x += 37) {
+          const el = document.elementFromPoint(x, y)
+          if (!el || el.closest('a, button, svg, canvas, img, .rajz-keret, .lapkeret, [role]')) continue
+          const d = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null }
+          const r = d.caretRangeFromPoint?.(x, y)
+          const k = r?.startContainer instanceof Text && r.startContainer.data.trim() ? r.getBoundingClientRect() : null
+          if (k && Math.abs(k.top + k.height / 2 - y) < 30) continue
+          if (el.closest('.muhely') && !el.closest('p, h1, h2, h3, li, dt, dd, span, b, td, th')) return { x, y }
+        }
+      }
+      return null
+    })
+  const pontok = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<SVGSVGElement>('svg.mz-pont')].map((e) => {
+        const b = e.getBoundingClientRect()
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+      }),
+    )
+
+  test('a click on the bare paper marks the nearest crossing of the graticule, and the mark goes by itself', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const p = await ures(page)
+    expect(p, 'a bare spot on the sheet').not.toBeNull()
+    await page.mouse.click(p!.x, p!.y)
+    const [jel] = await pontok(page)
+    expect(jel).toBeTruthy()
+    // the crossing of the graticule: the sheet's ::before draws it from its own box, every background-size pixels
+    const racs = await page.evaluate(() => {
+      const m = document.querySelector('.muhely')!
+      const r = m.getBoundingClientRect()
+      const e = getComputedStyle(m, '::before')
+      return { x0: r.left + parseFloat(e.left), y0: r.top + parseFloat(e.top), meret: parseFloat(e.backgroundSize) }
+    })
+    const maradek = (v: number) => Math.min(((v % racs.meret) + racs.meret) % racs.meret, racs.meret - (((v % racs.meret) + racs.meret) % racs.meret))
+    expect(maradek(jel.x - racs.x0)).toBeLessThan(1.5)
+    expect(maradek(jel.y - racs.y0)).toBeLessThan(1.5)
+    expect(Math.hypot(jel.x - p!.x, jel.y - p!.y)).toBeLessThanOrEqual(racs.meret * 0.71 + 1)
+    await expect(page.locator('svg.mz-pont')).toHaveCount(0, { timeout: 4_000 })
+  })
+
+  test('the mark never makes the page wider or taller, and the pause key takes it away', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 860 })
+    await page.goto('/')
+    const meret = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])
+    const elotte = await meret()
+    // the right edge and the bottom margin of the sheet: the nearest crossing inside the sheet is marked, the page keeps its size
+    for (const [x, y] of [[1432, 430], [700, 852]]) {
+      await page.mouse.click(x, y)
+      await page.waitForTimeout(60)
+      expect(await meret()).toEqual(elotte)
+    }
+    for (const j of await pontok(page)) {
+      expect(j.x).toBeLessThanOrEqual(1440 - 14)
+      expect(j.y).toBeLessThanOrEqual(860 - 14)
+    }
+    const p = await ures(page)
+    await page.mouse.click(p!.x, p!.y)
+    expect((await pontok(page)).length).toBeGreaterThan(0)
+    await page.locator('.szunet').first().click()
+    await expect.poll(async () => (await pontok(page)).length).toBe(0)
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith('mz-pont')).length)).toBe(0)
+  })
+
+  test('a click on a word or a link marks nothing, and under reduced motion nothing is marked anywhere', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const h = await page.locator('h1').evaluate((e) => {
+      const b = e.getBoundingClientRect()
+      return { x: b.left + 40, y: b.top + b.height / 2 }
+    })
+    await page.mouse.click(h.x, h.y)
+    await page.waitForTimeout(150)
+    expect(await pontok(page)).toEqual([])
+    await nyugodt(page)
+    await page.reload()
+    const p = await ures(page)
+    await page.mouse.click(p!.x, p!.y)
+    await page.waitForTimeout(150)
+    expect(await pontok(page)).toEqual([])
+  })
+
+  test('the dimension line stretches again when the mouse comes onto it, once a visit', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const meret = page.locator('.r-meret').first()
+    await page.waitForTimeout(2_700)
+    const b = (await meret.boundingBox())!
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await expect.poll(() => meret.getAttribute('data-mz-ujra')).toBe('a')
+    expect(await page.locator('.r-meret-bal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-nyujt-a')
+    // moving on it is still the same visit; leaving and coming back is a new one
+    await page.mouse.move(b.x + b.width / 2 + 20, b.y + b.height / 2)
+    expect(await meret.getAttribute('data-mz-ujra')).toBe('a')
+    await page.mouse.move(b.x + b.width / 2, b.y - 120)
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await expect.poll(() => meret.getAttribute('data-mz-ujra')).toBe('b')
+  })
+
+  test('a keyboard focus on a parts row marks the zone where its object stands', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const a = page.locator('.ajto-mernoki a')
+    await a.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(a).toBeFocused()
+    const jelek = () => page.evaluate(() => document.querySelectorAll('.lapkeret span.mz-jel').length)
+    await expect.poll(jelek).toBe(2)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect.poll(async () => page.evaluate(() => !!document.activeElement?.closest('.ajto a[data-resz]'))).toBe(false)
+    await expect.poll(jelek).toBe(0)
+  })
+
+  test('on a part page the title block\'s corner marks are drawn once when it comes into view, and go', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/weboldal/')
+    const ml = page.locator('.resz .ml')
+    expect(await ml.getAttribute('data-mz')).toBeNull()
+    await ml.evaluate((e) => e.scrollIntoView({ block: 'end' }))
+    await expect.poll(() => ml.getAttribute('data-mz')).toBe('sarok')
+    expect(await ml.evaluate((e) => getComputedStyle(e, '::after').animationName)).not.toBe('none')
+    await expect.poll(() => ml.getAttribute('data-mz'), { timeout: 4_000 }).toBeNull()
+  })
+
+  test('at the end of a part page neither the corner marks nor the sheet number\'s roll change the page\'s size', async ({ page }) => {
+    await mozog(page)
+    for (const w of [390, 1000, 1280]) {
+      await page.setViewportSize({ width: w, height: 800 })
+      await page.goto('/weboldal/')
+      await page.waitForTimeout(400)
+      const elotte = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])
+      await page.evaluate(() => {
+        const w = window as unknown as { __mx: number[] }
+        w.__mx = [0, 0]
+        const k = () => {
+          w.__mx = [Math.max(w.__mx[0], document.documentElement.scrollWidth), Math.max(w.__mx[1], document.documentElement.scrollHeight)]
+          requestAnimationFrame(k)
+        }
+        requestAnimationFrame(k)
+        scrollTo(0, document.documentElement.scrollHeight)
+      })
+      await page.waitForTimeout(1_500)
+      const mx = await page.evaluate(() => (window as unknown as { __mx: number[] }).__mx)
+      expect(mx[0], `width at ${w}`).toBe(elotte[0])
+      expect(mx[1] - elotte[1], `height at ${w}`).toBeLessThanOrEqual(2)
+    }
+  })
+
+  test('after 40 s with no input a construction line is drawn across the sheet once, and leaves nothing behind', async ({ page }) => {
+    await page.clock.install()
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.clock.fastForward(30_000)
+    expect(await page.locator('.mz-szerk').count()).toBe(0)
+    await page.clock.fastForward(14_000)
+    await expect(page.locator('.mz-szerk')).toHaveCount(1)
+    // on a graticule row, inside the sheet
+    const y = await page.evaluate(() => {
+      const m = document.querySelector('.muhely')!
+      const e = getComputedStyle(m, '::before')
+      return { y: parseFloat((document.querySelector('.mz-szerk') as SVGSVGElement).style.top) + 1 - parseFloat(e.top), meret: parseFloat(e.backgroundSize) }
+    })
+    expect(Math.abs(y.y / y.meret - Math.round(y.y / y.meret))).toBeLessThan(0.02)
+    await expect(page.locator('.mz-szerk')).toHaveCount(0, { timeout: 6_000 })
+    // once a page
+    await page.clock.fastForward(60_000)
+    await page.waitForTimeout(200)
+    expect(await page.locator('.mz-szerk').count()).toBe(0)
+  })
+})
+
 test('no motion of this file moves anything under reduced motion (the repo rule, on the three page types)', async ({ page }) => {
   await nyugodt(page)
   await page.setViewportSize({ width: 1280, height: 800 })

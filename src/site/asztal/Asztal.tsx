@@ -293,14 +293,11 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
           <div className="ml-cella ml-lap">
             <span className="ml-cimke">{F.lap}</span>
             <p>
-              {/* on the home sheet the number's digit rolls once when the sheet has been put together (src/site/mozdulat-futtat.ts, 03) */}
-              {lap === LAPOK.fooldal ? (
-                <span data-porog="" data-porog-kesl="700">
-                  {lap}
-                </span>
-              ) : (
-                lap
-              )}{' '}
+              {/* the number's digit rolls once: on the home sheet when the sheet has been put together (src/site/mozdulat-futtat.ts, 03), on the other sheets when the title block
+                  comes into view (2026-12-17; a page without the motions' script keeps the plain number) */}
+              <span data-porog="" data-porog-kesl={lap === LAPOK.fooldal ? '700' : '0'}>
+                {lap}
+              </span>{' '}
               / {LAPOK_SZAMA}
             </p>
           </div>

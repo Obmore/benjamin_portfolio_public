@@ -11,10 +11,12 @@ interface Elet {
   por: boolean
   kileng: number
   jel: number
+  /** The extra packet a click on the cable sends: its place 0..1.5 on the way, -1 when there is none. */
+  kulon: number
 }
 interface Toll {
   aktiv: boolean
-  fajta: 'rajz' | 'kopp' | ''
+  fajta: 'rajz' | 'kopp' | 'kalib' | ''
   fok: number
   /** How far the pen is down: 0 lifted, 1 on the paper. */
   le: number
@@ -35,6 +37,10 @@ interface VilagAblak {
     repul: (resz: 'weboldal' | 'mernoki') => void
     repules: () => { resz: string; fok: number } | null
     visszaall: (azonnal?: boolean) => void
+    kalibral: () => void
+    kabelPont: (u: number) => { x: number; y: number }
+    jelol: (resz: 'weboldal' | 'mernoki' | '') => void
+    emeles: (resz: 'weboldal' | 'mernoki') => { y: number; jel: number }
   }
 }
 
@@ -328,4 +334,145 @@ test('a pick of the laptop before the draw leaves the plotter\'s arrow for the p
   // the packet still brings the draw afterwards
   await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
   expect((await toll(page)).db).toBe(1)
+})
+
+// ---- the owner's ask of 2026-12-17 ("Mind (1-12)"): the pick-up of a lit object, the idle homing of the plotter's arm, and a packet sent by a click on the cable
+
+test('a lit object is picked up off the desk while it is lit (its corner marks drawn on the desk) and set down when the light goes', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await elet(page)).aktiv, { timeout: 20_000 }).toBe(true)
+  const emel = (r: 'weboldal' | 'mernoki') => page.evaluate((r) => (window as VilagAblak).__vilag!.emeles(r), r)
+  expect(await emel('mernoki')).toEqual({ y: 0, jel: 0 })
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('mernoki'))
+  // 1.4 cm in 220 ms; held while it is lit, and only the lit one
+  await expect.poll(async () => (await emel('mernoki')).y, { timeout: 5_000 }).toBeCloseTo(0.014, 4)
+  expect((await emel('mernoki')).jel).toBe(1)
+  await page.waitForTimeout(600)
+  expect((await emel('mernoki')).y).toBeCloseTo(0.014, 4)
+  expect((await emel('weboldal')).y).toBe(0)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jelol(''))
+  await expect.poll(async () => emel('mernoki'), { timeout: 5_000 }).toEqual({ y: 0, jel: 0 })
+})
+
+test('a flight cut at once (the back/forward cache) sets a lifted object down at once', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await elet(page)).aktiv, { timeout: 20_000 }).toBe(true)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))
+  await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).y, { timeout: 5_000 }).toBeGreaterThan(0.01)
+  const r = await page.evaluate(() => {
+    const v = (window as VilagAblak).__vilag!
+    v.repul('weboldal')
+    v.visszaall(true)
+    return v.emeles('weboldal')
+  })
+  expect(r).toEqual({ y: 0, jel: 0 })
+})
+
+test('under reduced motion a lit object is not lifted (its corner marks show at once)', async ({ page }) => {
+  await indit(page, true)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))
+  await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).jel, { timeout: 5_000 }).toBe(1)
+  expect((await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).y).toBe(0)
+})
+
+test('the idle homing: the arm runs home, the pen taps, and the arm comes back, once; reduced motion never runs it', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  await page.waitForTimeout(800)
+  const r = await page.evaluate(
+    () =>
+      new Promise<{ latott: boolean; legmelyebb: number; vegen: Toll }>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        v.kalibral()
+        let latott = false
+        let legmelyebb = 0
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.toll()
+          if (o.aktiv && o.fajta === 'kalib') {
+            latott = true
+            legmelyebb = Math.max(legmelyebb, o.le)
+          }
+          if ((latott && !o.aktiv) || performance.now() - t0 > 8_000) kesz({ latott, legmelyebb, vegen: o })
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+  // (the tap's depth is not checked: on a software renderer a frame can step over the 0.12-long tap, see TOLL_LEPES)
+  expect(r.latott).toBe(true)
+  expect(r.vegen.le).toBe(0)
+  expect(r.vegen.db).toBe(2)
+  expect(r.vegen.rajzolt).toBe(true)
+})
+
+test('a light during the homing sends the arm straight back, and the hover\'s dip follows', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  await page.waitForTimeout(800)
+  const r = await page.evaluate(
+    () =>
+      new Promise<{ fokLit: number; fokUtana: number[]; kopp: boolean; vegen: Toll }>((kesz) => {
+        const v = (window as VilagAblak).__vilag!
+        v.kalibral()
+        let fokLit = -1
+        const fokUtana: number[] = []
+        let kopp = false
+        const t0 = performance.now()
+        const kor = () => {
+          const o = v.toll()
+          if (fokLit >= 0 && o.aktiv && o.fajta === 'kalib') fokUtana.push(o.fok)
+          // lit away from rest, and past a third of the homing: the return's first frame moves at most a third (TOLL_LEPES), so its progress is surely below this
+          if (fokLit < 0 && o.aktiv && o.fajta === 'kalib' && o.fok >= 0.36) {
+            fokLit = o.fok
+            v.jelol('mernoki')
+          }
+          if (o.aktiv && o.fajta === 'kopp') kopp = true
+          if ((kopp && !o.aktiv) || performance.now() - t0 > 20_000) kesz({ fokLit, fokUtana, kopp, vegen: o })
+          else requestAnimationFrame(kor)
+        }
+        requestAnimationFrame(kor)
+      }),
+  )
+  // the homing was cut where it was: its progress starts again from 0 for the 300 ms return (not the rest of its own 1.7 s course), and the return goes on from there to its end.
+  // (Counted in progress, not in milliseconds: on a software renderer CI's frames can be over 300 ms, so the return's time says little.)
+  expect(r.fokLit).toBeGreaterThanOrEqual(0.36)
+  expect(r.fokUtana.length).toBeGreaterThan(0)
+  expect(r.fokUtana[0]).toBeLessThan(r.fokLit)
+  for (let i = 1; i < r.fokUtana.length; i++) expect(r.fokUtana[i]).toBeGreaterThanOrEqual(r.fokUtana[i - 1])
+  expect(r.kopp).toBe(true)
+  expect(r.vegen.le).toBe(0)
+  expect(r.vegen.db).toBe(3)
+})
+
+test('under reduced motion the idle homing does not run', async ({ page }) => {
+  await indit(page, true)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.kalibral())
+  await page.waitForTimeout(2_500)
+  const o = await toll(page)
+  expect(o.aktiv).toBe(false)
+  expect(o.fajta).not.toBe('kalib')
+  expect(o.le).toBe(0)
+})
+
+test('a click on the cable sends one more packet along it; a click beside it does not', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await elet(page)).aktiv, { timeout: 20_000 }).toBe(true)
+  const p = await page.evaluate(() => (window as VilagAblak).__vilag!.kabelPont(0.5))
+  // 40 px beside the cable: nothing
+  await page.mouse.click(p.x, p.y - 40)
+  await page.waitForTimeout(300)
+  expect((await elet(page)).kulon).toBe(-1)
+  await page.mouse.click(p.x, p.y)
+  await expect.poll(async () => (await elet(page)).kulon, { timeout: 5_000 }).toBeGreaterThanOrEqual(0)
+  // 1.4 s along the cable, then it is gone (the life steps at most 64 ms a frame, so on a software renderer with 300 ms frames on CI the 1.5 of the way take ~33 frames, 10 s and more)
+  await expect.poll(async () => (await elet(page)).kulon, { timeout: 30_000 }).toBe(-1)
+})
+
+test('under reduced motion a click on the cable sends nothing', async ({ page }) => {
+  await indit(page, true)
+  const p = await page.evaluate(() => (window as VilagAblak).__vilag!.kabelPont(0.5))
+  await page.mouse.click(p.x, p.y)
+  await page.waitForTimeout(500)
+  expect((await elet(page)).kulon).toBe(-1)
 })

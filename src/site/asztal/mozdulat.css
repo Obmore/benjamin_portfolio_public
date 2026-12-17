@@ -14,7 +14,8 @@
 /* ---------- 01 + 03: the drum (the script wraps each digit in a .porgo-dob and takes it off after the roll) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   [data-porog][data-mz="fut"] { white-space: nowrap; }
-  .porgo-dob { position: relative; display: inline-block; clip-path: inset(0); -webkit-text-fill-color: transparent; }
+  /* overflow: clip as well as the clip-path: the strip is clipped from the paint and from the page's scrollable size (without it the page grew by the strip's height while a drum ran) */
+  .porgo-dob { position: relative; display: inline-block; overflow: clip; clip-path: inset(0); -webkit-text-fill-color: transparent; }
   /* the drum is a strip 0..9, 0..d, one digit per line (the alternative text after the slash keeps it from assistive technology); it moves up one line per step and stops on the digit */
   .porgo-dob::before { content: attr(data-szalag); content: attr(data-szalag) / ""; position: absolute; inset-inline: -.5em; inset-block-start: 0; white-space: pre; text-align: center; line-height: var(--porgo-sor); -webkit-text-fill-color: currentColor; animation: mz-dob var(--ido-dob) steps(var(--dob-lepes), end) calc(var(--d) * var(--ido-lepes)) both; }
   @keyframes mz-dob { to { translate: 0 calc(var(--dob-lepes) * var(--porgo-sor) * -1); } }
@@ -39,4 +40,41 @@
 /* the fade the other files borrow (06 the overlay, 03 the dimension line's ends, 09 the label's code) */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes mz-be { from { opacity: 0; } }
+}
+
+/* ---------- hidden: a point marked on the graticule (the script draws one .mz-pont inside the sheet where the bare paper was clicked; it removes itself) ---------- */
+.mz-pont { position: absolute; z-index: 5; width: 28px; height: 28px; pointer-events: none; overflow: visible; fill: none; stroke: var(--jel); stroke-width: var(--vonal-vekony); }
+@media (prefers-reduced-motion: no-preference) {
+  .mz-pont { animation: mz-pont-el var(--ido-rajzol) var(--lagy) 1.2s both; }
+  .mz-pont path, .mz-pont circle { stroke-dasharray: 1; animation: mz-pont-be var(--ido-alap) var(--lagy) both; }
+  .mz-pont circle { animation-delay: 80ms; }
+  @keyframes mz-pont-be { from { stroke-dashoffset: 1; } }
+  @keyframes mz-pont-el { to { opacity: 0; } }
+}
+@media not (prefers-reduced-motion: no-preference) { .mz-pont { display: none; } }
+@media print { .mz-pont { display: none; } }
+
+/* ---------- hidden: a construction line on an idle sheet (the script adds one .mz-szerk inside the sheet, behind its text; it removes itself) ---------- */
+.mz-szerk { position: absolute; left: 12px; right: 12px; z-index: -1; width: calc(100% - 24px); height: 2px; overflow: visible; pointer-events: none; stroke: var(--rajz-sraff); stroke-width: var(--vonal-vekony); stroke-dasharray: 18 4 2 4; }
+@media (prefers-reduced-motion: no-preference) {
+  .mz-szerk { animation: mz-szerk-be var(--ido-rajzol) var(--lagy) both, mz-szerk-el var(--ido-rajzol) var(--lagy) 2.2s both; }
+  @keyframes mz-szerk-be { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes mz-szerk-el { to { opacity: 0; } }
+}
+@media not (prefers-reduced-motion: no-preference) { .mz-szerk { display: none; } }
+@media print { .mz-szerk { display: none; } }
+.muhely[data-szunet="be"] :is(.mz-szerk, .mz-pont) { display: none; }
+
+/* ---------- hidden: the title block's register marks at the end of a part page (the script sets data-mz="sarok" for 2.2 s) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .resz .ml { position: relative; }
+  /* inside the title block's own box (inset 0, no scale), so the marks never make the page wider or taller */
+  .resz .ml[data-mz="sarok"]::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(var(--resz), var(--resz)) 0 0 / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 0 0 / var(--vonal-vekony) 14px no-repeat,
+      linear-gradient(var(--resz), var(--resz)) 100% 0 / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 100% 0 / var(--vonal-vekony) 14px no-repeat,
+      linear-gradient(var(--resz), var(--resz)) 0 100% / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 0 100% / var(--vonal-vekony) 14px no-repeat,
+      linear-gradient(var(--resz), var(--resz)) 100% 100% / 14px var(--vonal-vekony) no-repeat, linear-gradient(var(--resz), var(--resz)) 100% 100% / var(--vonal-vekony) 14px no-repeat;
+    animation: mz-sarok-be var(--ido-alap) var(--lagy) both, mz-be var(--ido-rajzol) var(--lagy) 1.5s reverse both; }
+  @keyframes mz-sarok-be { from { opacity: 0; } }
 }

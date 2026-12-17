@@ -4,8 +4,8 @@
 // scripts/modellek/lapterv.mjs).
 //
 // Units: metres, y up, +z towards the viewer. The parts move in the scene (src/vilag/index.ts, the pen's draw and its dip), so the plotter is four meshes:
-//   g_test  the base with the Y motor, the carriage with the X motor, the arm (still)
-//   g_szan  the pen carriage on the arm: plate, wheels, servo, clamp (moves along the arm, x)
+//   g_test  the base with the Y motor, the saddle with the X motor (still)
+//   g_szan  the arm with the pen carriage on its tip end: plate, wheels, servo, clamp (the whole arm slides through the saddle, x)
 //   g_toll  the pen (moves with the carriage, and up and down through the clamp)
 //   g_lap   the sheet (a screen: a picture, no particles, no outline)
 // The rest pose is the finished drawing: the pen lifted at the end of the last arrow (LAP.nyil.x1). The scene finds the sheet's corners from its uv and the pen's lift from the gap between
@@ -50,11 +50,13 @@ export function plotter() {
   test.hozzaad(tomb(BX + 0.006, AY - 0.024, AZ - 0.02 - 0.017, 0.034, 0.034, 0.034, 0.004, 3))
   test.hozzaad(hengerZ(BX + 0.006, AY - 0.007, AZ - 0.054 - 0.003, 0.009, 0.003, 16))
 
-  // ---- the arm: a slim rounded bar to the right, a pulley cap at its tip
-  const AX0 = BX + 0.024, AX1 = 0.162
-  test.hozzaad(hossX(prof(0.018, 0.016, [0.004, 0.004, 0.004, 0.004]), AX0, AY, AZ, AX1 - AX0))
-  test.hozzaad(hossX(prof(0.021, 0.019, [0.005, 0.005, 0.005, 0.005]), AX1, AY, AZ, 0.008))
-  test.henger(AX1, AY + 0.0095, AZ, 0.0065, 0.003, 18)
+  // ---- the arm: a slim rounded bar that slides through the saddle (x), a pulley cap at its tip, an end stop behind the saddle. It moves as one with the pen carriage and the
+  // pen (owner 2026-12-17: "A ceruza ha elmegy az egész menjen el"), so it starts left of the saddle: the draw's start pulls it 2.7 cm further left
+  const AX0 = BX - 0.042, AX1 = 0.162
+  szan.hozzaad(hossX(prof(0.018, 0.016, [0.004, 0.004, 0.004, 0.004]), AX0, AY, AZ, AX1 - AX0))
+  szan.hozzaad(hossX(prof(0.021, 0.019, [0.005, 0.005, 0.005, 0.005]), AX1, AY, AZ, 0.008))
+  szan.henger(AX1, AY + 0.0095, AZ, 0.0065, 0.003, 18)
+  szan.hozzaad(hossX(prof(0.021, 0.019, [0.005, 0.005, 0.005, 0.005]), AX0 - 0.006, AY, AZ, 0.006))
 
   // ---- the pen carriage: a sled on the arm (top plate, front plate), two small wheels on top, the lift servo, the pen clamp with a thumbscrew
   szan.hozzaad(tomb(PX, AY + 0.008, AZ, 0.032, 0.004, 0.026, 0.003, 2))
@@ -101,6 +103,6 @@ export function plotter() {
     /** Where the cable lands: on the desk, at the base's outer side, near its front. */
     kabel: at([BX - BW / 2 - 0.004, 0.004, BZ1 - 0.04]),
     /** The balloon's point: over the arm, near its tip. */
-    ballon: at([AX1 - 0.02, AY + 0.03, AZ]),
+    ballon: at([AX1 - 0.045, AY + 0.03, AZ]),
   }
 }
