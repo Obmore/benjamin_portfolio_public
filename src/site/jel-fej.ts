@@ -84,23 +84,24 @@ export type TemaPapir = Record<Tema, string>
  * the stored pick or the default.
  */
 function temaResz(papir: TemaPapir): string {
-  // M: the system's dark query (only where the site follows the system); A: the theme of a visitor who has picked nothing; T: the stored pick, if valid; C: the theme on <html>;
+  // M: the system's dark query (only where the site follows the system); A: the theme of a visitor who has picked nothing; T: the stored pick, if valid (else Q); C: the theme on <html>;
   // H: one meta's content; G: the switch's pressed state; S: apply a theme (and send the event when `k` and it changed); N: apply the stored pick or the default.
   const sys = TEMA_RENDSZER ? `M=matchMedia('(prefers-color-scheme:dark)'),` : ''
   const alap = TEMA_RENDSZER ? `M.matches?'sotet':'vilagos'` : `'${TEMA_ALAP}'`
+  // Q: a pick that the storage refused (blocked site data, a full or read-only store), kept in memory so that it holds on this page; null while the storage works
   const tarol = TEMA_RENDSZER ? `u==A()?localStorage.removeItem(K):localStorage.setItem(K,u)` : `localStorage.setItem(K,u)`
   const kovet = TEMA_RENDSZER ? `try{M.addEventListener('change',function(){T()||N(1)})}catch(e){}` : ''
   return (
-    `var D=document,K='${TEMA_KULCS}',P=${JSON.stringify(papir)},V='[${TEMA_VALTO}]',${sys}` +
+    `var D=document,K='${TEMA_KULCS}',P=${JSON.stringify(papir)},V='[${TEMA_VALTO}]',Q=null,${sys}` +
     `A=function(){return ${alap}},` +
-    `T=function(){try{var t=localStorage.getItem(K)}catch(e){}return P.hasOwnProperty(t)?t:null},` +
+    `T=function(){try{var t=localStorage.getItem(K)}catch(e){}return P.hasOwnProperty(t)?t:Q},` +
     `C=function(){return r.getAttribute('data-tema')},` +
     `H=function(n,c){var m=D.querySelector('meta[name='+n+']');m&&m.setAttribute('content',c)},` +
     `G=function(){var g=D.querySelector(V);g&&g.setAttribute('aria-pressed',C()=='sotet')},` +
     `S=function(t,k){var e=C();r.setAttribute('data-tema',t);H('theme-color',P[t]);H('color-scheme',t=='sotet'?'dark':'light');G();k&&e!=t&&dispatchEvent(new CustomEvent(${TEMA_ESEMENY === TEMA_KULCS ? 'K' : `'${TEMA_ESEMENY}'`},{detail:t}))},` +
     `N=function(k){S(T()||A(),k)};N(0);addEventListener('DOMContentLoaded',G);` +
     `addEventListener('storage',function(e){(e.key==K||e.key==null)&&N(1)});addEventListener('pageshow',function(e){e.persisted&&N(1)});${kovet}` +
-    `addEventListener('click',function(e){if(e.target.closest(V)){var u=C()=='sotet'?'vilagos':'sotet';try{${tarol}}catch(x){}S(u,1)}});`
+    `addEventListener('click',function(e){var g=e.target;if(g.closest&&g.closest(V)){var u=C()=='sotet'?'vilagos':'sotet';try{${tarol};Q=null}catch(x){Q=u}S(u,1)}});`
   )
 }
 

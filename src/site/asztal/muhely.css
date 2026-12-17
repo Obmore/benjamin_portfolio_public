@@ -269,4 +269,5 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
   .cimke-a .cimke, .ajto a .cimke { transition: translate var(--ido-gyors) var(--lagy); }
   /* the theme switch's lever turns over in 200 ms when the theme changes (a press, another tab) */
   .valto path:last-child { transition: transform var(--ido-alap) var(--lagy); }
+  .muhely[data-szunet="be"] .valto path:last-child { transition: none; }
 }

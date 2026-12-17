@@ -317,7 +317,8 @@ async function osszeallIndit(img: HTMLImageElement) {
   const koltseg: number[] = []
   function kocka(most: number) {
     const T = (most - t0) / 1000
-    if (!engedett()) return vege()
+    // a theme change mid-way hides this still (the other theme's shows at once): the formation ends, so its particles are not left at the top of the screen
+    if (!engedett() || !img.offsetParent) return vege()
     const kezd = performance.now()
     const r = img.getBoundingClientRect()
     vaszon.style.transform = `translate(${sx0}px, ${r.top}px)`
