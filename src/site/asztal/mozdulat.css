@@ -40,3 +40,15 @@
 @media (prefers-reduced-motion: no-preference) {
   @keyframes mz-be { from { opacity: 0; } }
 }
+
+/* ---------- hidden: a point marked on the graticule (the script draws one .mz-pont where the bare paper was clicked; it removes itself) ---------- */
+.mz-pont { position: absolute; z-index: 5; width: 28px; height: 28px; pointer-events: none; overflow: visible; fill: none; stroke: var(--jel); stroke-width: var(--vonal-vekony); }
+@media (prefers-reduced-motion: no-preference) {
+  .mz-pont { animation: mz-pont-el var(--ido-rajzol) var(--lagy) 1.2s both; }
+  .mz-pont path, .mz-pont circle { stroke-dasharray: 1; animation: mz-pont-be var(--ido-alap) var(--lagy) both; }
+  .mz-pont circle { animation-delay: 80ms; }
+  @keyframes mz-pont-be { from { stroke-dashoffset: 1; } }
+  @keyframes mz-pont-el { to { opacity: 0; } }
+}
+@media not (prefers-reduced-motion: no-preference) { .mz-pont { display: none; } }
+@media print { .mz-pont { display: none; } }

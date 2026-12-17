@@ -129,14 +129,16 @@ export interface Vilag {
   szintMeres: (ms: number) => void
   /** The plotter's pen dips once onto the sheet and lifts (200 ms). Ignored before the pen has drawn its arrow, while a pen motion runs, in a flight, and where the life stands (reduced motion, the pause key, tier 2). */
   koppint: () => void
+  /** Starts the idle calibration at once (pictures and tests). */
+  kalibral: () => void
   /** Where a part's points are on the stage now, in CSS pixels of the stage box (tests and the PR's numbers: the sway's extremes must keep it inside the stage). */
   reszDoboz: (resz: Resz) => { x0: number; y0: number; x1: number; y1: number }
   /** Freeze the plotter's draw at a fraction 0..1 (pictures and tests), or `null` to let it go: the drawing is then finished and the pen at rest. */
   tollAll: (fok: number | null) => void
-  /** The plotter's pen now (tests and the PR's numbers): is a motion running and which ('rajz' the arrow's draw, 'kopp' a dip), its progress 0..1, how far the pen is down (0 lifted, 1 on
+  /** The plotter's pen now (tests and the PR's numbers): is a motion running and which ('rajz' the arrow's draw, 'kopp' a dip, 'kalib' the idle homing), its progress 0..1, how far the pen is down (0 lifted, 1 on
    *  the paper), how many motions have started (the draw comes once, when the packet reaches the plotter; a dip on each hover), whether the arrow is on the sheet, and whether the strip
    *  of paper still covers it. */
-  toll: () => { aktiv: boolean; fajta: 'rajz' | 'kopp' | ''; fok: number; le: number; db: number; rajzolt: boolean; takar: boolean }
+  toll: () => { aktiv: boolean; fajta: 'rajz' | 'kopp' | 'kalib' | ''; fok: number; le: number; db: number; rajzolt: boolean; takar: boolean }
   /**
    * The page's theme changed (the title block's switch, DESIGN.md section 3): the scene takes the new pens at once, with no new model and no new arrival. Every colour that was read
    * from the tokens is set again (particles, outlines, the ground grid and the footprint, the fills, the signal dot, the dust) and the particles' blend follows
@@ -300,12 +302,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
       // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
-      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 } },
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 }, uEgy: { value: 0 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; varying float vA;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; uniform float uEgy; varying float vA;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
-          float e = clamp((erk - kesl) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
+          float e = clamp((erk - kesl * (1.0 - 0.8 * uEgy)) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
           vA = 0.12 + 0.88 * e;
           float h = h1(position * 91.7);
           vec3 p = mix(kezdo, position, e);
@@ -525,6 +527,88 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     }
   }
 
+  // ---- the pick-up (owner 2026-12-17: "a kijelölt eszközre is menjen valami animáció, jobban kiemelkedik"; "ha ráviszem oda, ha elviszem visszamegy"): while an object is lit
+  // (a hover on it or its row, a keyboard focus on the row) it rises EMEL off the desk in EMEL_FEL_MS and four corner marks are drawn on the desk round where it stood; when it is
+  // no longer lit it sets down in EMEL_LE_MS and the marks go. Where the life stands (reduced motion, the pause key, tier 2) nothing rises and the marks are there at once.
+  const EMEL = 0.014
+  const EMEL_FEL_MS = 220
+  const EMEL_LE_MS = 180
+  const SAROK_L = 0.03
+  const reszCsop: Record<Resz, Object3D | undefined> = { weboldal: csomopont('laptop'), mernoki: csomopont('gep') }
+  const csopY0: Record<Resz, number> = { weboldal: reszCsop.weboldal?.position.y ?? 0, mernoki: reszCsop.mernoki?.position.y ?? 0 }
+  const emelK: Record<Resz, number> = { weboldal: 0, mernoki: 0 }
+  const emelY: Record<Resz, number> = { weboldal: 0, mernoki: 0 }
+  const sarokJelek = (['weboldal', 'mernoki'] as const).flatMap((resz) => {
+    const csop = reszCsop[resz]
+    if (!csop) return []
+    csop.updateMatrixWorld(true)
+    const inv = new Matrix4().copy(csop.matrixWorld).invert()
+    const w = new Vector3()
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+    csop.traverse((x) => {
+      if (!(x instanceof Mesh) || !(testek.includes(x) || kepernyok.includes(x))) return
+      const poz = x.geometry.attributes.position
+      for (let i = 0; i < poz.count; i++) {
+        w.fromBufferAttribute(poz, i).applyMatrix4(x.matrixWorld).applyMatrix4(inv)
+        x0 = Math.min(x0, w.x); x1 = Math.max(x1, w.x); z0 = Math.min(z0, w.z); z1 = Math.max(z1, w.z)
+      }
+    })
+    if (!isFinite(x0)) return []
+    const pad = 0.014
+    const sarkok = ([[x0 - pad, z0 - pad], [x1 + pad, z0 - pad], [x1 + pad, z1 + pad], [x0 - pad, z1 + pad]] as const).map(([x, z]) => new Vector3(x, 0, z).applyMatrix4(csop.matrixWorld).setY(0.0008))
+    const m = new LineMaterial({ color: elSzin[resz], linewidth: 1.4, transparent: true, opacity: 0 })
+    m.resolution.copy(vonalAnyagok[0].resolution)
+    const geo = new LineSegmentsGeometry()
+    const vonal = new LineSegments2(geo, m)
+    vonal.renderOrder = -0.4
+    vonal.raycast = () => undefined
+    vonal.visible = false
+    scene.add(vonal)
+    vonalAnyagok.push(m)
+    return [{ resz, sarkok, m, vonal, hossz: -1 }]
+  })
+  const sarokPoz = new Float32Array(48)
+  const sv = new Vector3()
+  /** One frame of the pick-up; true while something changed. */
+  function emelLep(dt: number, anim: boolean): boolean {
+    let valt = false
+    for (const r of ['weboldal', 'mernoki'] as const) {
+      const cel = kiemelt === r ? 1 : 0
+      const k0 = emelK[r]
+      emelK[r] = !anim ? cel : cel > k0 ? Math.min(cel, k0 + dt / EMEL_FEL_MS) : Math.max(cel, k0 - dt / EMEL_LE_MS)
+      const y = anim ? EMEL * lagy(emelK[r]) : 0
+      if (emelK[r] !== k0 || y !== emelY[r]) {
+        valt = true
+        emelY[r] = y
+        const csop = reszCsop[r]
+        if (csop) csop.position.y = csopY0[r] + y
+      }
+    }
+    for (const s of sarokJelek) {
+      const k = emelK[s.resz]
+      const repFade = repulesAllapot ? Math.max(0, 1 - lagyFok * 2.5) : 1
+      s.vonal.visible = k > 0.001
+      s.m.opacity = Math.min(1, k * 1.6) * 0.9 * repFade
+      const hossz = SAROK_L * (anim ? lagy(k) : k > 0 ? 1 : 0)
+      if (Math.abs(hossz - s.hossz) > 1e-6) {
+        s.hossz = hossz
+        let n = 0
+        for (let i = 0; i < 4; i++) {
+          const c = s.sarkok[i]
+          for (const j of [(i + 1) % 4, (i + 3) % 4]) {
+            sv.subVectors(s.sarkok[j], c).normalize().multiplyScalar(hossz).add(c)
+            sarokPoz.set([c.x, c.y, c.z, sv.x, sv.y, sv.z], n)
+            n += 6
+          }
+        }
+        s.vonal.geometry.dispose()
+        s.vonal.geometry = new LineSegmentsGeometry().setPositions(sarokPoz)
+        valt = true
+      }
+    }
+    return valt
+  }
+
   // The signal on the cable: a stream of particles (the old world's signal wave), brightest at the head, and the dot that runs on it.
   const folyam = (g0: number, g1: number, szinje: Resz) => {
     const hossz = jelUt.getLength() * (g1 - g0)
@@ -674,7 +758,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     fedo.append(g)
     const pont = horgony(`a_ballon_${resz}`)
     const eltol: [number, number] = resz === 'weboldal' ? [-48, -86] : resz === 'mernoki' ? [44, -86] : [80, -50]
-    return { g, pont, eltol }
+    return { g, pont, eltol, resz }
   })
   // A balloon stays inside the scene's box: on a wide, low window the plotter stands high in the frame, and its balloon, 86 px above the anchor,
   // ran over the box's top edge into the header, under the Kapcsolat tag (the owner's report, 2026-12-16, at 1700 x 700 and 1536 x 730). Where the
@@ -697,8 +781,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const w = tarolo.clientWidth
     const h = tarolo.clientHeight
     fedo.setAttribute('viewBox', `0 0 ${w} ${h}`)
-    for (const { g, pont, eltol } of ballonok) {
-      const v = pont.clone().project(kamera)
+    for (const { g, pont, eltol, resz } of ballonok) {
+      const v = pont.clone().setY(pont.y + emelY[resz]).project(kamera)
       const ax = ((v.x + 1) / 2) * w
       const ay = ((1 - v.y) / 2) * h
       const [bx, by] = ballonPont(ax, ay, eltol, w)
@@ -741,6 +825,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   let kiemelt: Resz | '' = ''
   /** How far each part has arrived 0..1: the arrival's own progress at the start, and in a flight the other parts run back to 0 (their particles onto the cable). */
   const epR: Record<Resz, number> = { weboldal: 1, mernoki: 1 }
+  /** A leaving object goes as one (owner 2026-12-17): its body, outline, footprint and screen fade in one window while its particles start for the cable together. */
+  function egyAblak(e: number) {
+    return Math.min(1, Math.max(0, (e - 0.45) / 0.4))
+  }
   function alkalmaz() {
     for (const r of ['weboldal', 'mernoki'] as const) {
       reszPont[r].uniforms.fenyero.value = mostani[r]
@@ -754,7 +842,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     for (const k of kepernyok) {
       const r: Resz = k.name.startsWith('l_') ? 'weboldal' : 'mernoki'
       const m = k.material as MeshBasicMaterial
-      const op = repulesAllapot ? Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45)) : 1
+      const op = repulesAllapot ? egyAblak(epR[r]) : 1
       m.opacity = op
     }
   }
@@ -932,6 +1020,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     ptrY = (e.clientY / Math.max(1, innerHeight)) * 2 - 1
   }
   addEventListener('pointermove', ptrMozog, { passive: true })
+  // the last input (pointer, key, wheel, scroll): the idle calibration waits for TETLEN_MS of none
+  let utolsoBe = performance.now()
+  const bemenet = () => { utolsoBe = performance.now() }
+  for (const n of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'] as const) addEventListener(n, bemenet, { passive: true })
   // ---- the plotter draws (DESIGN.md section 3c, motion 10, the owner's pick "Karos tollplotter" of 2026-12-17): the sheet's last arrow (data -> screen) is missing at first, hidden under a
   // strip of the sheet's own paper, and the pen waits over its start, lifted. When the signal's packet first reaches the plotter the pen comes down, draws the arrow left to right (the strip
   // wipes away under the pen) and lifts at its end: 600 ms, once. The packet is already moving, so the draw is tied to it, not a motion of its own. After that a hover (on the object, its row,
@@ -939,6 +1031,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   // and the pen rests lifted at its end: the still form, which is also the model's own pose. A still scene never draws a motion.
   const RAJZ_MS = 600
   const KOPP_MS = 200
+  /** Hidden (owner 2026-12-17, "más apró itt-ott animációkat is rejts el"): after TETLEN_MS with no input the plotter homes once, as a real one does: the arm runs back to the left end
+   *  with the pen lifted, taps the pen once there and returns to the finished drawing (KALIB_MS, once a visit). */
+  const KALIB_MS = 1700
+  const TETLEN_MS = 25000
+  let kalibVolt = false
+  let kalibKeres = false
   /** The most a pen motion moves on in one frame: on slow frames (a busy machine, a software renderer: CI saw over 200 ms) the 200 ms dip would start and end between two frames and
    *  never be seen, so a motion goes at least four frames, slower there, never skipped. At 60 fps a frame moves the dip on by 0.08 and the draw by 0.03, so this never binds. */
   const TOLL_LEPES = 0.34
@@ -953,7 +1051,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const BELYEG = 240
   let tollKeres = false
   let tollKezd = -1
-  let tollFajta: 'rajz' | 'kopp' = 'rajz'
+  let tollFajta: 'rajz' | 'kopp' | 'kalib' = 'rajz'
   let nyilKesz = false
   let tollDb = 0
   let tollFok = 0
@@ -1148,6 +1246,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         tollKezd = most
         tollDb++
       }
+      if ((kalibKeres || (!kalibVolt && most - utolsoBe > TETLEN_MS && !kiemelt)) && nyilKesz && tollKezd < 0 && mozog && !repulesAllapot) {
+        tollFajta = 'kalib'
+        tollKezd = most
+        kalibVolt = true
+        tollDb++
+      }
+      kalibKeres = false
       if (tollKeres && nyilKesz && tollKezd < 0 && mozog && !repulesAllapot) {
         tollFajta = 'kopp'
         tollKezd = most
@@ -1155,15 +1260,24 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       }
       tollKeres = false
       if (tollKezd >= 0) {
-        const u = Math.min((most - tollKezd) / (tollFajta === 'rajz' ? RAJZ_MS : KOPP_MS), tollFok + TOLL_LEPES)
-        if (u >= 1 || !mozog || (repulesAllapot && tollFajta === 'kopp')) tollNyugszik()
+        const u = Math.min((most - tollKezd) / (tollFajta === 'rajz' ? RAJZ_MS : tollFajta === 'kalib' ? KALIB_MS : KOPP_MS), tollFok + TOLL_LEPES)
+        if (u >= 1 || !mozog || (repulesAllapot && tollFajta !== 'rajz')) tollNyugszik()
         else {
           tollFok = u
           if (tollFajta === 'kopp') toll.poz(1, Math.sin(Math.PI * u))
+          else if (tollFajta === 'kalib') {
+            // out to the home end (40 %), a tap there (40-58 %), back (58-100 %)
+            const x = u < 0.4 ? 1 - 1.8 * lagy(u / 0.4) : u < 0.58 ? -0.8 : -0.8 + 1.8 * lagy((u - 0.58) / 0.42)
+            toll.poz(x, u > 0.43 && u < 0.55 ? Math.sin((Math.PI * (u - 0.43)) / 0.12) * 0.6 : 0)
+          }
           else rajzPoz(u)
         }
         valtozott = true
       }
+    }
+    if (emelLep(dt, mozog)) {
+      ballonHely()
+      valtozott = true
     }
     // The ambient life starts and ends as a whole: when it ends (pause, reduced motion, tier 2, scrolled away) it is reset in one frame to the still form.
     if (!mozog && eletBe) {
@@ -1190,10 +1304,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     alkalmaz()
     for (const r of ['weboldal', 'mernoki'] as const) {
       reszPont[r].uniforms.erk.value = epR[r]
-      kitR[r].opacity = Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
-      kontur[r].el.opacity *= elFelirat(epR[r])
+      const tavozik = !!repulesAllapot && r !== repulesAllapot.resz
+      reszPont[r].uniforms.uEgy.value = tavozik ? 1 : 0
+      kitR[r].opacity = tavozik ? egyAblak(epR[r]) : Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
+      kontur[r].el.opacity *= tavozik ? egyAblak(epR[r]) : elFelirat(epR[r])
     }
-    for (const t of talpok) t.m.opacity *= elFelirat(epR[t.resz])
+    for (const t of talpok) t.m.opacity *= repulesAllapot && t.resz !== repulesAllapot.resz ? egyAblak(epR[t.resz]) : elFelirat(epR[t.resz])
+
     // the packet's head: the signal's place, in a flight running on to the chosen part
     let csomag = t
     if (repulesAllapot) csomag = repulesCsomag + (CSOMAG_HELY[repulesAllapot.resz] - repulesCsomag) * Math.min(1, lagyFok * 1.5)
@@ -1250,6 +1367,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     },
     keretIdo: () => (idok.length ? [...idok].sort((a, b) => a - b)[Math.floor(idok.length / 2)] : 0),
     keretek: () => rajzolt,
+    kalibral: () => {
+      kalibKeres = true
+      piszkos = true
+    },
     koppint: () => {
       tollKeres = true
       piszkos = true
@@ -1323,6 +1444,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       for (const k of Object.values(kitR)) k.dispose()
       rács.dispose()
       removeEventListener('pointermove', ptrMozog)
+      for (const n of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'] as const) removeEventListener(n, bemenet)
       porGeo.dispose()
       por.material.dispose()
       renderer.dispose()

@@ -170,3 +170,48 @@ if (keret) {
   )
   document.documentElement.addEventListener('pointerleave', () => allit(-1, -1))
 }
+
+// ---------- 4. hidden: a point marked on the graticule ----------
+// (the owner's ask of 2026-12-17, "rejts el apró animációkat, háttérben is"): a click on the bare paper (not on a link, a control, the drawing or a word) marks the nearest crossing of the
+// background graticule as a draftsman marks a point: a small cross and a ring drawn in 200 ms in the focus colour, gone 1.2 s later. Nothing else changes; under reduced motion, Save-Data or
+// the pause key it does nothing.
+const mezo = document.querySelector<HTMLElement>('.muhely')
+if (mezo) {
+  const NS = 'http://www.w3.org/2000/svg'
+  const szoveg = (x: number, y: number): boolean => {
+    const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null; caretRangeFromPoint?: (x: number, y: number) => Range | null }
+    let csomo: Node | null = null
+    let hely = 0
+    const p = d.caretPositionFromPoint?.(x, y)
+    if (p) { csomo = p.offsetNode; hely = p.offset } else { const r = d.caretRangeFromPoint?.(x, y); if (r) { csomo = r.startContainer; hely = r.startOffset } }
+    if (!(csomo instanceof Text) || !csomo.data.trim()) return false
+    const r = document.createRange()
+    r.setStart(csomo, Math.max(0, hely - 1))
+    r.setEnd(csomo, Math.min(csomo.length, hely + 1))
+    return [...r.getClientRects()].some((k) => x >= k.left - 4 && x <= k.right + 4 && y >= k.top - 2 && y <= k.bottom + 2)
+  }
+  addEventListener('click', (e) => {
+    if (!engedett() || e.button !== 0 || getSelection()?.toString()) return
+    const cel = e.target as Element | null
+    if (!cel?.closest || cel.closest('a, button, input, select, textarea, label, summary, details, [role], .rajz-keret, .lapkeret, canvas, svg, img, video')) return
+    if (szoveg(e.clientX, e.clientY)) return
+    const lapR = mezo.getBoundingClientRect()
+    const elo = getComputedStyle(mezo, '::before')
+    const meret = parseFloat(elo.backgroundSize) || 96
+    const beljebb = parseFloat(elo.left) || 0
+    const kozepre = elo.backgroundPosition.startsWith('50%')
+    const x0 = lapR.left + beljebb + (kozepre ? (lapR.width - 2 * beljebb - meret) / 2 : 0)
+    const y0 = lapR.top + (parseFloat(elo.top) || 0)
+    const x = x0 + Math.round((e.clientX - x0) / meret) * meret
+    const y = y0 + Math.round((e.clientY - y0) / meret) * meret
+    const jel = document.createElementNS(NS, 'svg')
+    jel.setAttribute('class', 'mz-pont')
+    jel.setAttribute('aria-hidden', 'true')
+    jel.setAttribute('viewBox', '-14 -14 28 28')
+    jel.style.left = `${x + scrollX - 14}px`
+    jel.style.top = `${y + scrollY - 14}px`
+    jel.innerHTML = '<path d="M-12 0H12M0-12V12" pathLength="1"/><circle r="5" pathLength="1"/>'
+    document.body.append(jel)
+    jel.addEventListener('animationend', (a) => { if (a.animationName === 'mz-pont-el') jel.remove() })
+  })
+}
