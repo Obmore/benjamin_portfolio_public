@@ -67,8 +67,9 @@ docs/          see "Other" below
 
 - **Prices have one source**, `src/data/pricing.ts`. Static pages use `{{huf:…}}` and `{{vat}}` placeholders; never type an
   amount into HTML or content (`e2e/customer-site.spec.ts`, `check:megrendeles`).
-- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` holds colour literals: one palette of 15 tokens in one
-  `:root` rule (`DESIGN.md` 3; `scripts/tokens-contrast.test.mjs` keeps it exact and computes its contrast pairs); every
+- **Colours are tokens.** Only `src/site/fooldal/jel-tokens.css` holds colour literals: one palette of 15 tokens in two
+  sets, the light `:root` rule and the dark `:root[data-tema="sotet"]` rule (`DESIGN.md` 3; `scripts/tokens-contrast.test.mjs`
+  keeps both exact and computes their contrast pairs); every
   other stylesheet uses `var(--…)`. `check:site` also limits hex colours in all other sources to the palette in
   `scripts/color-allowlist.json`.
 - **Only real, sourced values** appear in a drawing or a number: each is a demo's own data or computation, with the file

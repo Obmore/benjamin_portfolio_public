@@ -3,9 +3,9 @@
 How the site should look and move, and how a coding agent proves that it does. Read it before any visible change.
 `README.md` lists the code rules that `npm run check` enforces; this file covers what no check can see.
 
-**Status.** On 2026-12-16 the owner chose the **light palette "Cianotípia"** (blueprint ink on cool paper) in place of the night palette; section 3 has it. The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand) and the UI direction
+**Status.** On 2026-12-16 the owner chose the **light palette "Cianotípia"** (blueprint ink on cool paper) in place of the night palette, and a theme switch with one dark set; on 2026-12-17 he picked the dark set **"D3"** (night-blue paper, the same orange and blue); section 3 has both. The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand) and the UI direction
 **"B · Rajzlap"** the same day (the page is a technical drawing sheet; section 3a). On 2026-12-15 he approved the
-Rajzlap design-system plan; its first part (PR A) is in the code: one palette (section 3), one type, line, spacing and
+Rajzlap design-system plan; its first part (PR A) is in the code: one palette in two sets, light and dark (section 3), one type, line, spacing and
 time scale enforced by `npm run check:skala` (section 3b), the leader line with the Jelvonal motion (section 3c), a home
 sheet that fits the screen and a whole-site responsive sweep (section 3d). The 3D scene of section 4 is in the code
 (`src/vilag/index.ts`, model `public/vilag/asztal.glb`): from 1100 px, on a hardware WebGL2 and a 4g-class line, it
@@ -28,42 +28,59 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   the drawing's parts list. A visitor who reads only the first screen can name which
   door is theirs.
 - The header holds at most: the OB mark, two part links (sentence case, a small mono number before each), one
-  Kapcsolat tag (orange, code K-00), HU · EN. No side rail, no theme picker, no motion picker.
+  Kapcsolat tag (orange, code K-00), HU · EN. No side rail, no theme picker, no motion picker (the theme switch is in the title block, section 3).
+- A small theme switch on every page, beside the motion control in the title block's left cell (the owner's pick of 2026-12-17): a real toggle
+  button (`aria-pressed`: dark) with a changeover switch, its lever on the upper contact (light) or turned onto the lower one (dark), "Téma" and the
+  theme's code (VILÁGOS / SÖTÉT, both in one cell so the button keeps its width); hidden without script.
 - A permanent, small motion control (WCAG 2.2.2) wherever something moves: the title block's left cell, a real toggle
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
 
-## 3. Brand: "Cianotípia" (light)
+## 3. Brand: "Cianotípia", light and dark
 
-One brand and **one palette** of 15 tokens, in one `:root` rule of `src/site/fooldal/jel-tokens.css`, `color-scheme: light`. The owner picked it on
-2026-12-16 from four candidates (it replaced the night palette "Éjszakai műhely" of 2026-12-15; he did not like the dark ground with gold and cyan objects). He also decided a **theme switch: this light
-set as the default plus one dark set**; the dark set is still being designed, so today there is one set, no theme or palette key, and the switch comes with it (the code is already free of a
-dark assumption: the page's `color-scheme` comes from the token rule, the 3D scene picks its blend from the paper's lightness). The role names `--jel` and `--cian` are the old names (gold, cyan);
-the roles did not change, the colours did: `--jel` is now orange, `--cian` sea blue.
+One brand, **two sets of the same 15 tokens** in `src/site/fooldal/jel-tokens.css`: the light set is the `:root` rule (`color-scheme: light`), the default and what a page without script
+shows; the dark set "D3" is the `:root[data-tema="sotet"]` rule (`color-scheme: dark`). The owner picked the light set on 2026-12-16 from four candidates (it replaced the night palette
+"Éjszakai műhely" of 2026-12-15; he did not like the dark ground with gold and cyan objects) and decided a **theme switch: this light set as the default plus one dark set**; on 2026-12-17
+he picked the dark set "D3" from three candidates ("Cianotípia" at night: night-blue paper, the same orange and blue roles, only the lightness turns). The meaning of each colour is the
+same in both sets. The role names `--jel` and `--cian` are the old names (gold, cyan); the roles did not change, the colours did: `--jel` is orange, `--cian` blue.
 
-| Token | Hex | Job |
-| --- | --- | --- |
-| `--papir` paper | `#EEF1EF` | page background |
-| `--papir-2` paper 2 | `#E3E8E7` | second background (bands, the demo strip) |
-| `--lap` sheet (lighter than the paper) | `#F9FBFA` | panels, the selection, pressed states |
-| `--oldal` page edge | `#C2CDD0` | hairlines, borders (decoration, 1.43:1) |
-| `--tinta` ink | `#0A1A33` | body text, outlines |
-| `--tinta-halk` soft ink | `#425268` | secondary text, table heads |
-| `--rajz-cimke` drawing label | `#54667C` | zone numbers, codes (never on the sheet) |
-| `--rajz-sraff` hatching | `#78899E` | 45° hatching, centre lines (a graphic) |
-| `--jel` orange (gold) | `#B93C0F` | the web part, the Kapcsolat tag, the focus ring |
-| `--jel-forro` orange, hot | `#E8601C` | the signal's highlight on the web side |
-| `--jel-tinta` | `#FFFFFF` | white text on an orange tag |
-| `--cian` sea blue (cyan) | `#1D46B8` | the engineering part |
-| `--cian-forro` blue, hot | `#4A6FE0` | the signal dot's highlight |
-| `--cian-tinta` | `#FFFFFF` | white text on a blue tag |
-| `--be` on | `#0B7466` | "on / ok", always beside a word |
+**How the theme is applied** (`src/site/jel-fej.ts`, the head snippet on every page): before the first paint it puts `data-tema` ("vilagos" or "sotet") on `<html>` from the visitor's
+stored pick (`jel-tema` in localStorage, written only by a press of the switch), else the system's light or dark setting (the owner's word of 2026-12-17; light where the
+system has none); it sets the browser chrome (the `theme-color` meta: the theme's paper; the
+`color-scheme` meta) and owns the switch on every page: a click on `[data-tema-valto]` flips the theme, stores it and sets the button's `aria-pressed` (pressed: dark); another tab's
+change and a return from the back/forward cache apply the stored pick again. Each change sends the `jel-tema` window event: the 3D scene takes the new pens in place
+(`tollakFrissit`, no new model and no new arrival) and switches its particle blend with the paper; the drawing's 2D life reads its pens again. Following the system is
+`TEMA_RENDSZER` in `src/site/tema-kulcs.ts` (on): a pick equal to the system's theme is not stored (a press back removes the key), and a change of the system's setting applies
+while nothing is stored. A page without script shows the light set whatever the system (no theme attribute, no switch). The privacy notice names the stored key.
+**Pictures and the themes.** A screen in the scene (the laptop's display, the machine's data plate) is the object's own surface, a dark navy display on either theme; the favicon set
+and the OG image are the light brand (a crawler and a tab have no theme). The part pages' baked stills are filled with the paper, so each exists once per theme
+(`public/allo/<part>-{1x,2x}.webp` and `<part>-sotet-{1x,2x}.webp`, one `scripts/allokep.mjs` run makes both and checks that their overlay is the same); the page carries one `<img>`
+per theme marked `data-tema-kep`, shows the one of its theme and leaves the other `display: none` and lazy, so it is not fetched until the theme turns.
 
-Contrast on paper / paper 2 / sheet: ink 15.28 / 14.04 / 16.72, soft ink 7.00 / 6.43 / 7.66, orange 4.97 / 4.56 / 5.44,
+| Token | Light | Dark (D3) | Job |
+| --- | --- | --- | --- |
+| `--papir` paper | `#EEF1EF` | `#07111F` | page background |
+| `--papir-2` paper 2 | `#E3E8E7` | `#0D1A2C` | second background (bands, the demo strip) |
+| `--lap` sheet | `#F9FBFA` | `#16253B` | panels, the selection, pressed states (lighter than the paper on light, a step up on dark) |
+| `--oldal` page edge | `#C2CDD0` | `#22354F` | hairlines, borders (decoration, 1.43:1 / 1.52:1) |
+| `--tinta` ink | `#0A1A33` | `#E5EEF8` | body text, outlines |
+| `--tinta-halk` soft ink | `#425268` | `#A8B9CF` | secondary text, table heads |
+| `--rajz-cimke` drawing label | `#54667C` | `#7F93AE` | zone numbers, codes (never on the sheet) |
+| `--rajz-sraff` hatching | `#78899E` | `#5A7090` | 45° hatching, centre lines (a graphic) |
+| `--jel` orange (gold) | `#B93C0F` | `#FF7A45` | the web part, the Kapcsolat tag, the focus ring |
+| `--jel-forro` orange, hot | `#E8601C` | `#FFB55E` | the signal's highlight on the web side |
+| `--jel-tinta` | `#FFFFFF` | `#1B0C06` | text on an orange tag |
+| `--cian` blue (cyan) | `#1D46B8` | `#86B8FF` | the engineering part |
+| `--cian-forro` blue, hot | `#4A6FE0` | `#CFE3FF` | the signal dot's highlight |
+| `--cian-tinta` | `#FFFFFF` | `#06142A` | text on a blue tag |
+| `--be` on | `#0B7466` | `#4ED2B4` | "on / ok", always beside a word |
+
+Contrast on paper / paper 2 / sheet, light: ink 15.28 / 14.04 / 16.72, soft ink 7.00 / 6.43 / 7.66, orange 4.97 / 4.56 / 5.44,
 blue 7.05 / 6.47 / 7.71, drawing label 5.17 / 4.75 / 5.66, hatching 3.15 on paper (a graphic); tag text 5.65 on orange, 8.01 on blue.
-`scripts/tokens-contrast.test.mjs` computes every pair from the file. Two values are a hair off the owner's pick so that the floors hold: `--jel` (picked `#C23F11`, small orange text on paper 2
+Dark: ink 16.2 / 14.9 / 13.2, soft ink 9.5 / 8.8 / 7.7, orange 7.3 / 6.8 / 6.0, blue 9.3 / 8.6 / 7.6, drawing label 6.0 / 5.6 / 4.9, hatching 3.75 on paper; tag text 7.4 on orange,
+9.0 on blue. `scripts/tokens-contrast.test.mjs` computes every pair from the file, for both sets. Two values are a hair off the owner's pick so that the floors hold: `--jel` (picked `#C23F11`, small orange text on paper 2
 was 4.23) and `--oldal` (picked `#CFD8DA`, the hairline was 1.27, floor 1.4). On a light page the sheet can only be lighter than the paper, so its step is 1.09 and the floor 1.05.
 
 - Orange means the web part, blue the engineering part. **Colour is meaning**: one accent rules a page
@@ -127,7 +144,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   height it takes the home page's tight header and one step smaller body text; the section stands in the middle of the height.
   Keep room to spare (about 50 px at the tightest size): the CI runner wraps the same text a line taller than a cloud session.
 - **Footer = title block**: the first cell is never empty (the motion control where something moves, else "Kelt" with
-  the build's year and month), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 4. Captions in sans
+  the build's year and month, and after it the theme switch on every page; from 600 to 1099 px in the band the two stand one under the other), then Készítette, Jelmondat, Dokumentumok (the legal links), Lap n / 4. Captions in sans
   600, soft ink; from 1100 px the motto's cell takes the row's spare room (no empty bordered gap). From 600 to 1099 px (the
   home page and the contact sheet) a band: the first cell, then two tidy rows, Készítette | Jelmondat over
   Dokumentumok | Lap, the first cell's caption on the first row's line.
@@ -189,7 +206,7 @@ scale itself exact.
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
   `scripts/allokep.mjs` with the still); 07 on Kapcsolat the three steps' rings and lines come together; 08 a mouse hover
   thickens the secondary link's underline 1 to 2 px in 120 ms (a native underline cannot be drawn from one side); 09 the
-  title block's switch lever turns on the release; 10 the machine reads its plate: a blue line crosses the QR code in
+  title block's switch lever turns on the release (and the theme switch's lever turns over in 200 ms on a change); 10 the machine reads its plate: a blue line crosses the QR code in
   600 ms, once when the packet arrives and again when its row is hovered.
   The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour

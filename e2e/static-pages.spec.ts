@@ -133,13 +133,15 @@ test.describe('static GitHub Pages helpers', () => {
     expect(external, 'no third-party requests').toEqual([])
   })
 
-  test('404 is light whatever the system prefers (one light brand, DESIGN.md)', async ({ page }) => {
+  test('404 follows the system like every page: light on a light system, the dark set on a dark one (DESIGN.md 3)', async ({ page }) => {
     const channels = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.slice(0, 3).map(Number))
     for (const colorScheme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme })
       await page.goto('/nincs-ilyen', { waitUntil: 'domcontentloaded' })
-      expect(Math.min(...(await channels())), `a light ground (${colorScheme})`).toBeGreaterThan(200)
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('light')
+      const [r, g, b] = await channels()
+      if (colorScheme === 'light') expect(Math.min(r, g, b), 'a light ground').toBeGreaterThan(200)
+      else expect(Math.max(r, g, b), 'a dark ground').toBeLessThan(40)
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(colorScheme)
     }
   })
 

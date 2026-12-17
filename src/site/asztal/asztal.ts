@@ -114,27 +114,34 @@ function kapu(): boolean {
   return !!proba?.szoftveres || !SZOFTVERES.test(renderer)
 }
 
-async function vilagIndit() {
-  if (!tarolo || !keret || !szeles.matches || !kapu()) return
+/** The scene's pens from the live tokens (src/site/fooldal/jel-tokens.css): read at the start and again after every theme change. */
+function tollakOlvas() {
   const stilus = getComputedStyle(document.documentElement)
   const toll = (nev: string) => stilus.getPropertyValue(nev).trim()
+  return {
+    papir: toll('--papir'),
+    tinta: toll('--tinta'),
+    halvany: toll('--rajz-cimke'),
+    sraff: toll('--rajz-sraff'),
+    arany: toll('--jel'),
+    aranyForro: toll('--jel-forro'),
+    cian: toll('--cian'),
+  }
+}
+
+async function vilagIndit() {
+  if (!tarolo || !keret || !szeles.matches || !kapu()) return
   const szam = (resz: Resz) => Number(keret.querySelector(`[data-ballon="${resz}"] text`)?.textContent ?? '0')
   const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
   const elakadt = new Promise<null>((ok) => setTimeout(() => ok(null), 20000))
+  // the pens the scene starts with (a theme change while it loads is caught once it is up, below)
+  const inditoTollak = tollakOlvas()
   const indul = (async () => {
     const modul = (await import(/* @vite-ignore */ vilagUrl)) as typeof import('../../vilag/index')
     return modul.inditas({
       tarolo,
       modell: '/vilag/asztal.glb',
-      tollak: {
-        papir: toll('--papir'),
-        tinta: toll('--tinta'),
-        halvany: toll('--rajz-cimke'),
-        sraff: toll('--rajz-sraff'),
-        arany: toll('--jel'),
-        aranyForro: toll('--jel-forro'),
-        cian: toll('--cian'),
-      },
+      tollak: inditoTollak,
       ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki') },
       // The signal stands while a leader line is shown (the line is drawn on a quiet sheet); the ambient life (sparkle, wake, dust, sway) goes on, and stops with reduced motion and the pause key.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
@@ -164,6 +171,18 @@ async function vilagIndit() {
     return
   }
   keret.classList.add('van-3d')
+  // the theme switch (the head snippet sends `jel-tema` after a change, src/site/jel-fej.ts): the scene takes the new pens in place. A change while the scene was still loading is
+  // caught too: the pens are compared once now with the ones it started with.
+  let utolsoTollak = JSON.stringify(inditoTollak)
+  const temaValt = () => {
+    const most = tollakOlvas()
+    const kulcs = JSON.stringify(most)
+    if (kulcs === utolsoTollak) return
+    utolsoTollak = kulcs
+    vilag.tollakFrissit(most)
+  }
+  addEventListener('jel-tema', temaValt)
+  temaValt()
   for (const a of sorok) {
     const resz = a.dataset.resz as Resz
     a.addEventListener('pointerenter', () => vilag.jelol(resz))

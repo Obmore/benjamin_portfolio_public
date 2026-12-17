@@ -87,7 +87,7 @@
 /* 600-1099 px: the band's cells on two tidy rows beside the first cell (Készítette | Jelmondat, then Dokumentumok | Lap): no empty bordered gap and no cell alone on a row,
    the first cell's caption on the first row's line (the review of 2026-12-16). The contact page has the same band (resz.css). */
 @media (min-width: 600px) and (max-width: 1099.98px) and (min-height: 600px) {
-  .ml-elso { align-items: flex-start; padding-top: var(--ter-2); }
+  .ml-elso { flex-direction: column; align-items: flex-start; padding-top: var(--ter-2); }
   .ml-tabla { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; }
   .ml-tabla > .ml-keszitette { border-left: 0; }
   .ml-tabla > .ml-jelmondat { grid-column: 2 / -1; }

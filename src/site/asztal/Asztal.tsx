@@ -9,6 +9,7 @@ import { MAGYAR_NAV } from '@/content/en/nyelvek'
 import { cel, utvonal } from '../utvonal'
 import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { asztalRajz } from './rajz'
+import { TEMA_VALTO } from '../tema-kulcs'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
 // the parts list (the two doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
@@ -43,6 +44,9 @@ export function rajz(cim: string): string {
   return asztalRajz({ kep: KEPERNYO, cimke: GEP_CIMKE, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
 }
 
+/** A coordinate to two decimals: the products above are 61.49999999999999 and the like in floating point, which every page would carry as written. */
+const kerek = (v: number) => Math.round(v * 100) / 100
+
 /** The OB stamp with the signal line ("Jelvonal", the brand's mark): a raw cyan signal enters, the clean gold one leaves and ends in a node. */
 export function ObJelvonal() {
   const m = 30
@@ -58,9 +62,9 @@ export function ObJelvonal() {
         <rect className="obj-belyeg" width={m} height={m} />
         <path className="obj-betu" d={OB_UT} transform={`scale(${m / 64})`} />
       </g>
-      <line className="obj-tiszta" x1={m * 2.05} y1={m * 0.62} x2={w - m * 0.3} y2={m * 0.62} />
-      <circle className="obj-csomo" cx={w - m * 0.2} cy={m * 0.62} r={m * 0.13} />
-      <circle className="obj-mag" cx={w - m * 0.2} cy={m * 0.62} r={m * 0.06} />
+      <line className="obj-tiszta" x1={kerek(m * 2.05)} y1={kerek(m * 0.62)} x2={kerek(w - m * 0.3)} y2={kerek(m * 0.62)} />
+      <circle className="obj-csomo" cx={kerek(w - m * 0.2)} cy={kerek(m * 0.62)} r={kerek(m * 0.13)} />
+      <circle className="obj-mag" cx={kerek(w - m * 0.2)} cy={kerek(m * 0.62)} r={kerek(m * 0.06)} />
     </svg>
   )
 }
@@ -183,7 +187,33 @@ function Kapcsolo() {
 }
 
 /**
- * The footer as the drawing's title block: the motion control (only where something moves), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
+ * The theme switch (the owner's pick of 2026-12-17: in the title block, beside the motion control): a changeover switch whose lever lies on the upper contact (light) or the lower one
+ * (dark). Three paths, unnamed to keep every page small (muhely.css styles them by place): the leads, the three contacts, the lever; the stylesheet turns the lever and shows the theme's code from the theme on <html> (muhely.css), so the picture
+ * is right before the first paint. The head snippet (src/site/jel-fej.ts) owns the button: it flips the theme on a press, stores the pick and keeps `aria-pressed` (pressed: dark).
+ * Hidden on a page without script (it needs the "js" class).
+ */
+function TemaValto() {
+  const T = ASZTAL.tema
+  return (
+    <button type="button" className="tema-valto" aria-pressed="false" aria-label={T.nev} {...{ [TEMA_VALTO]: '' }}>
+      <svg className="valto" width="40" height="24" viewBox="0 0 40 24" aria-hidden="true">
+        <path d="M0 12h9.6M32.4 4.5H40M32.4 19.5H40" />
+        <path d="M9.6 12a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0M27.6 4.5a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0M27.6 19.5a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0" />
+        <path d="M13.6 12L28 5.8" />
+      </svg>
+      <span>{T.felirat}</span>
+      {/* both codes in one cell, the other one invisible: the button keeps its width when the theme changes; drawn by CSS from data-kod, so the name stays `nev` (a button's
+          content is presentational: nothing in it is read apart from the name) */}
+      <span className="tema-kod">
+        <code data-kod={T.vilagos} />
+        <code data-kod={T.sotet} />
+      </span>
+    </button>
+  )
+}
+
+/**
+ * The footer as the drawing's title block: the motion control (only where something moves) and the theme switch (every page), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
  * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the four workbench pages); `mozgas`: whether something on the page keeps moving
  * (only the home page: its 3D scene or its drawing's life; the background is still on every page and a part page's still forms in under 2.5 s), and so whether it has the control.
  * The control is a real toggle button (`aria-pressed`: paused), hidden until the page script has seen that motion is allowed (src/site/asztal/asztal.ts).
@@ -195,7 +225,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
   const { eles } = useEpites()
   return (
     <footer className="ml">
-      {/* The first cell is never empty: the motion control where something moves (shown by the page script once motion is allowed), else the sheet's date. */}
+      {/* The first cell: the motion control where something moves (shown by the page script once motion is allowed), else the sheet's date; then the theme switch. */}
       <div className="ml-elso">
         {mozgas && (
           <div className="ml-mozgas" data-mozgas-cella="" hidden>
@@ -214,6 +244,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
             <time dateTime={KELT}>{KELT}</time>
           </p>
         </div>
+        <TemaValto />
       </div>
       <div className="ml-tabla">
         <div className="ml-cella ml-keszitette">

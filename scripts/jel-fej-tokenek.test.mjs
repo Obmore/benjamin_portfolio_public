@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
-import { tokenErtekek } from '../src/site/jel-fej.ts'
+import { TEMA_SZELEKTOR, jelFejResz, tokenErtekek } from '../src/site/jel-fej.ts'
 
-// The head snippet and the demos' strip read four tokens from the one :root rule of src/site/fooldal/jel-tokens.css (one palette since the Rajzlap system, 2026-12-15).
+// The head snippet and the demos' strip read four tokens from the :root rule of src/site/fooldal/jel-tokens.css (the light set, the default); the head snippet also reads the dark
+// set's paper from the :root[data-tema="sotet"] rule (owner pick "D3", 2026-12-17) for the browser chrome.
 
 const real = fs.readFileSync(new URL('../src/site/fooldal/jel-tokens.css', import.meta.url), 'utf8')
 
@@ -42,4 +43,22 @@ test('a nested rule is not the block, and another selector is not :root', () => 
 test('strings and unquoted url() are text: braces, comment openers and escaped quotes inside them do not break the scan', () => {
   assert.deepEqual(tokenErtekek(`:root{--g:url("data:image/svg+xml;utf8,<svg>{ /* }</svg>");--h:"a\\"}b"}${rule()}`), want)
   assert.deepEqual(tokenErtekek(`:root{--u:url(a"b{c.png)}${rule()}`), want)
+})
+
+test('the dark set is read from its own rule, and the light read never takes a value from it', () => {
+  assert.deepEqual(tokenErtekek(real, TEMA_SZELEKTOR.sotet), { papir: '#07111F', lap: '#16253B', tinta: '#E5EEF8', jel: '#FF7A45' })
+  assert.deepEqual(tokenErtekek(real), want)
+  assert.throws(() => tokenErtekek(rule(), TEMA_SZELEKTOR.sotet), /:root\[data-tema="sotet"\] token rule was not found/)
+})
+
+test('a site page\'s head carries both papers for the browser chrome; a site page without the dark set is refused', () => {
+  const vilagos = tokenErtekek(real)
+  const sotet = tokenErtekek(real, TEMA_SZELEKTOR.sotet)
+  const fej = jelFejResz(vilagos, true, sotet)
+  assert.match(fej, /<meta name="theme-color" content="#EEF1EF" \/>/)
+  assert.ok(fej.includes('{"vilagos":"#EEF1EF","sotet":"#07111F"}'), 'the snippet knows both papers')
+  assert.ok(fej.includes("localStorage.getItem(K)") && fej.includes("'jel-tema'"), 'the snippet reads the stored choice')
+  assert.throws(() => jelFejResz(vilagos, true), /needs the dark set/)
+  // a demo keeps its own theme-color and follows its stored choice or the system, as before
+  assert.doesNotMatch(jelFejResz(vilagos, false), /theme-color/)
 })

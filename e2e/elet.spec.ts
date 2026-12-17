@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test'
 // The life of the flat pictures (src/site/elet-futtat.ts; DESIGN.md section 4, the owner's pick "A + C" of 2026-12-15): a part page's still forms out of particles, and where the SVG drawing
 // is what shows (a phone) a 2D layer gives it the packet, the rings and the dust. Both stand under reduced motion and the pause key, and the still is never lost.
 
-const alloOpacity = (page: Page) => page.locator('img.rh-allo').evaluate((el) => Number(getComputedStyle(el).opacity))
+// the light theme's still (the system is light here); the dark one is hidden (e2e/tema.spec.ts)
+const alloOpacity = (page: Page) => page.locator('img.rh-allo[data-tema-kep="vilagos"]').evaluate((el) => Number(getComputedStyle(el).opacity))
 
 async function hook(page: Page): Promise<void> {
   // a slow runner may reach the script later than the real 1.8 s limit

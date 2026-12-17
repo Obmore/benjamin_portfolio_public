@@ -10,7 +10,7 @@ const RESZ_OLDALAK = ['weboldal', 'mernoki', 'kapcsolat']
 export const VART_MODULOK = new Map([
   // The home page (the workbench): its entry is built as fooldal-<hash>.js (the entry's key).
   ['index.html', ['fooldal']],
-  // The legal pages: the entry (src/site/asztal/jogi.ts) is the only module script; there is no theme module any more (one dark brand).
+  // The legal pages: the entry (src/site/asztal/jogi.ts) is the only module script; there is no theme module (the theme is the head snippet's, src/site/jel-fej.ts).
   ...JOGI_OLDALAK.map((p) => [p.endsWith('.html') ? p : `${p}/index.html`, ['jogi']]),
   // The two part pages and the contact page: each entry appends the analytics as a script of its own (`?worker&url&<page>`), the head carries the entry only.
   ...RESZ_OLDALAK.map((p) => [`${p}/index.html`, [p]]),
