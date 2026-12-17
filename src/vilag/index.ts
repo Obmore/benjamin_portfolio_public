@@ -623,7 +623,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           }
         }
         s.vonal.geometry.dispose()
-        s.vonal.geometry = new LineSegmentsGeometry().setPositions(sarokPoz)
+        // a copy: setPositions keeps the array it is given (no copy), and both parts' marks are built from this one scratch array, often in the same frame
+        s.vonal.geometry = new LineSegmentsGeometry().setPositions(sarokPoz.slice())
         valt = true
       }
     }

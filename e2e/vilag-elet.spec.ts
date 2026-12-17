@@ -462,8 +462,8 @@ test('a click on the cable sends one more packet along it; a click beside it doe
   expect((await elet(page)).kulon).toBe(-1)
   await page.mouse.click(p.x, p.y)
   await expect.poll(async () => (await elet(page)).kulon, { timeout: 5_000 }).toBeGreaterThanOrEqual(0)
-  // 1.4 s along the cable, then it is gone
-  await expect.poll(async () => (await elet(page)).kulon, { timeout: 8_000 }).toBe(-1)
+  // 1.4 s along the cable, then it is gone (the life steps at most 64 ms a frame, so on a software renderer with 300 ms frames on CI the 1.5 of the way take ~33 frames, 10 s and more)
+  await expect.poll(async () => (await elet(page)).kulon, { timeout: 30_000 }).toBe(-1)
 })
 
 test('under reduced motion a click on the cable sends nothing', async ({ page }) => {
