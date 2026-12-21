@@ -574,3 +574,114 @@ test('no motion of this file moves anything under reduced motion (the repo rule,
     expect(mozgo, oldal).toEqual([])
   }
 })
+
+test.describe('11 the theme switch opens the new paper in a circle', () => {
+  const valto = (page: Page) => page.locator('[data-tema-valto]').filter({ visible: true }).first()
+  const tema = (page: Page) => page.evaluate(() => document.documentElement.getAttribute('data-tema'))
+  /** Counts the same-document transitions the page starts. */
+  const szamol = (page: Page) =>
+    page.addInitScript(() => {
+      const w = window as unknown as { __vt: number }
+      w.__vt = 0
+      const d = document as Document & { startViewTransition?: (f: () => void) => unknown }
+      const eredeti = d.startViewTransition?.bind(document)
+      if (eredeti) d.startViewTransition = (f) => { w.__vt++; return eredeti(f) }
+    })
+  const atmenetek = (page: Page) => page.evaluate(() => (window as unknown as { __vt: number }).__vt)
+
+  test('a press changes the theme inside a transition, from the switch, and leaves nothing behind; the page keeps its size', async ({ page }) => {
+    await mozog(page)
+    await szamol(page)
+    for (const ut of ['/', '/weboldal/', '/kapcsolat/']) {
+      await page.goto(ut)
+      const elotte = await tema(page)
+      const gomb = valto(page)
+      await gomb.scrollIntoViewIfNeeded()
+      const b = (await gomb.boundingBox())!
+      await gomb.click()
+      await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'mz-tema'))
+      const kozepe = await page.evaluate(() => ['--tv-x', '--tv-y'].map((n) => parseFloat(document.documentElement.style.getPropertyValue(n))))
+      expect(Math.abs(kozepe[0]! - (b.x + b.width / 2)), ut).toBeLessThan(2)
+      expect(Math.abs(kozepe[1]! - (b.y + b.height / 2)), ut).toBeLessThan(2)
+      expect(await tema(page), ut).not.toBe(elotte)
+      await expect(gomb, ut).toHaveAttribute('aria-pressed', String((await tema(page)) === 'sotet'))
+      await expect(page.locator('html'), ut).not.toHaveAttribute('data-temavaltas', /.*/)
+      expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--tv-r')), ut).toBe('')
+      expect(await atmenetek(page), ut).toBe(1)
+      await gomb.click()
+      await expect.poll(() => tema(page), ut).toBe(elotte)
+    }
+  })
+
+  test('two quick presses end on the theme the page started with, stored as such', async ({ page }) => {
+    await mozog(page)
+    await page.goto('/weboldal/')
+    const elotte = await tema(page)
+    await valto(page).evaluate((g: HTMLElement) => { g.click(); g.click() })
+    await expect(page.locator('html')).not.toHaveAttribute('data-temavaltas', /.*/)
+    expect(await tema(page)).toBe(elotte)
+    await expect(valto(page)).toHaveAttribute('aria-pressed', String(elotte === 'sotet'))
+  })
+
+  test('under reduced motion and while the pause key is pressed the change is immediate, with no transition', async ({ page }) => {
+    await szamol(page)
+    await nyugodt(page)
+    await page.goto('/weboldal/')
+    const elotte = await tema(page)
+    expect(await valto(page).evaluate((g: HTMLElement) => { g.click(); return document.documentElement.getAttribute('data-tema') })).not.toBe(elotte)
+    await mozog(page)
+    await page.goto('/')
+    await page.locator('button[data-szunet]').click()
+    const most = await tema(page)
+    expect(await valto(page).evaluate((g: HTMLElement) => { g.click(); return document.documentElement.getAttribute('data-tema') })).not.toBe(most)
+    expect(await atmenetek(page)).toBe(0)
+  })
+})
+
+test.describe('12 a work\'s picture is developed from a blueprint', () => {
+  const reteg = (page: Page) => page.locator('.munka-kep-lap').first().evaluate((e) => ({ mz: (e as HTMLElement).dataset.mz, reteg: getComputedStyle(e, '::after').content !== 'none' }))
+
+  test('the picture waits in blue, is wiped into colour once when it comes into view, and is then the plain picture', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/weboldal/')
+    const kep = page.locator('.munka-kep-lap').first()
+    await expect(kep).toHaveAttribute('data-mz', 'var')
+    expect(await reteg(page)).toEqual({ mz: 'var', reteg: true })
+    const elotte = await kep.locator('img').evaluate((k: HTMLImageElement) => [k.getAttribute('src'), k.alt])
+    await kep.scrollIntoViewIfNeeded()
+    await kep.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await expect(kep).toHaveAttribute('data-mz', 'fut')
+    await expect(kep).toHaveAttribute('data-mz', 'kesz')
+    expect(await reteg(page)).toEqual({ mz: 'kesz', reteg: false })
+    expect(await kep.locator('img').evaluate((k: HTMLImageElement) => [k.getAttribute('src'), k.alt])).toEqual(elotte)
+    // once: leaving and coming back does not start it again
+    await page.evaluate(() => scrollTo(0, 0))
+    await kep.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(300)
+    await expect(kep).toHaveAttribute('data-mz', 'kesz')
+  })
+
+  test('under reduced motion there is no layer, and in print neither', async ({ page }) => {
+    await nyugodt(page)
+    await page.goto('/mernoki/')
+    await expect(page.locator('.munka-kep-lap').first()).toHaveAttribute('data-mz', 'kesz')
+    expect((await reteg(page)).reteg).toBe(false)
+    await mozog(page)
+    await page.setViewportSize({ width: 390, height: 500 })
+    await page.goto('/mernoki/')
+    await expect(page.locator('.munka-kep-lap').first()).toHaveAttribute('data-mz', 'var')
+    expect((await reteg(page)).reteg).toBe(true)
+    await page.emulateMedia({ media: 'print' })
+    expect((await reteg(page)).reteg).toBe(false)
+  })
+
+  test('a page whose motion script never comes shows the picture by itself', async ({ page }) => {
+    await mozog(page)
+    await page.route(/mozdulat-futtat/, (r) => r.abort())
+    await page.goto('/mernoki/')
+    const atlatszo = () => page.locator('.munka-kep-lap').first().evaluate((e) => getComputedStyle(e, '::after').opacity)
+    expect(await atlatszo()).toBe('1')
+    await expect.poll(atlatszo, { timeout: 8000 }).toBe('0')
+  })
+})

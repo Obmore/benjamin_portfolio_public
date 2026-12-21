@@ -43,3 +43,21 @@
   .kapcs-lepesek .reszlet-ballon circle { stroke-dasharray: 1; animation: mz-kor var(--ido-gyors) var(--lagy) calc(var(--ido-alap) + var(--mz-n) * var(--ido-gyors)) both; }
   .kapcs-lepesek li::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--vonal-vekony)); height: var(--vonal-vekony); background: var(--papir); pointer-events: none; transform-origin: right; animation: mz-felvon var(--ido-gyors) var(--lagy) calc(var(--ido-alap) + (var(--mz-n) + 1) * var(--ido-gyors)) both; }
 }
+
+/* ---------- 12: a work's picture is developed from a blueprint (src/site/mozdulat-futtat.ts, 9: `var` waits, `fut` is the wipe, `kesz` is the plain picture). The layer gives the picture its hue and
+   keeps its light and dark (mix-blend-mode: color), so the picture itself is never changed. It stands from the first paint, where scripts run and motion is allowed; if the script never comes, it
+   fades by itself at 3.6 s (as the still's overlay above). ---------- */
+.munka-kep-lap { position: relative; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .munka-kep-lap:is([data-mz="var"], [data-mz="fut"]) { isolation: isolate; overflow: clip; }
+  .munka-kep-lap:is([data-mz="var"], [data-mz="fut"])::after { content: ""; position: absolute; inset: 0; background: var(--cian); mix-blend-mode: color; pointer-events: none; }
+  .munka-kep-lap[data-mz="fut"]::after { animation: mz-elohiv var(--ido-elohiv) var(--kamera-lagy) both; }
+  /* the line that wipes: the box's own width moved from left to right, its left edge the line */
+  .munka-kep-lap[data-mz="fut"]::before { content: ""; position: absolute; z-index: 1; inset: 0; border-left: var(--vonal-vastag) solid var(--jel); pointer-events: none; animation: mz-elohiv-vonal var(--ido-elohiv) var(--kamera-lagy) both; }
+  @keyframes mz-elohiv { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+  @keyframes mz-elohiv-vonal { from { transform: translateX(0); } to { transform: translateX(100%); } }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .munka-kep-lap:not([data-mz]) { isolation: isolate; overflow: clip; }
+  .munka-kep-lap:not([data-mz])::after { content: ""; position: absolute; inset: 0; background: var(--cian); mix-blend-mode: color; pointer-events: none; animation: mz-be var(--ido-alap) var(--lagy) 3.6s reverse both; }
+}

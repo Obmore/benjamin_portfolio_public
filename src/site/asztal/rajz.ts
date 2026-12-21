@@ -29,12 +29,13 @@ function vonalak(csoport: Readonly<Record<string, readonly string[]>>): string {
   return s
 }
 
-/** A numbered balloon (r 16) with its leader line ending in a dot on the object; `resz` ties it to its row of the parts list. */
+/** A numbered balloon (r 16) with its leader line ending in a dot on the object; `resz` ties it to its row of the parts list. The ring and the number (.r-ballon-fej) grow together
+ *  on a small drawing (muhely.css, --rajz-nagy), so that the number stays readable. */
 function ballon(x: number, y: number, ax: number, ay: number, n: number, resz: string) {
   const d = Math.hypot(ax - x, ay - y)
   const ex = f(x + ((ax - x) / d) * 16)
   const ey = f(y + ((ay - y) / d) * 16)
-  return `<g class="r-ballon r-ballon-${resz}" data-ballon="${resz}"><line class="r-mutato-vonal" x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}"/><circle class="r-mutato-pont" cx="${ax}" cy="${ay}" r="2.6"/><circle class="r-ballon-kor" cx="${f(x)}" cy="${f(y)}" r="16"/><text class="r-ballon-szam" x="${f(x)}" y="${f(y + 1)}">${n}</text></g>`
+  return `<g class="r-ballon r-ballon-${resz}" data-ballon="${resz}"><line class="r-mutato-vonal" x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}"/><circle class="r-mutato-pont" cx="${ax}" cy="${ay}" r="2.6"/><g class="r-ballon-fej"><circle class="r-ballon-kor" cx="${f(x)}" cy="${f(y)}" r="16"/><text class="r-ballon-szam" x="${f(x)}" y="${f(y + 1)}">${n}</text></g></g>`
 }
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -74,12 +75,12 @@ export function asztalRajz({
   s += `<g data-targy="mernoki"><polygon class="r-kijelzo" points="${mt.map((p) => p.join(',')).join(' ')}"/>`
   s += `<image class="r-kep" href="${lap}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="${matrix(mk)}"/>`
   s += vonalak(RAJZ.mernoki) + '</g>'
-  // centre lines (dash-dot): the laptop's vertical axis through the screen, the sheet's long axis (just past its edges: the plotter's base stands on its left)
-  const l0 = hol(lk, 0.5, -0.12)
-  const l1 = hol(lk, 0.5, 1.22)
-  const m0 = hol(mk, -0.08, 0.5)
-  const m1 = hol(mk, 1.12, 0.5)
-  s += `<g class="r-kozep"><line x1="${l0[0]}" y1="${l0[1]}" x2="${l1[0]}" y2="${l1[1]}"/><line x1="${m0[0]}" y1="${m0[1]}" x2="${m1[0]}" y2="${m1[1]}"/></g>`
+  // centre line (dash-dot): the sheet's long axis, on the sheet's two sides only. (A line across the plan, and the laptop's own axis across its screen, ran over the pictures on them.)
+  const kozep: readonly (readonly [Pont, Pont])[] = [
+    [hol(mk, -0.08, 0.5), hol(mk, -0.01, 0.5)],
+    [hol(mk, 1.01, 0.5), hol(mk, 1.12, 0.5)],
+  ]
+  s += `<g class="r-kozep">${kozep.map(([a, b]) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`).join('')}</g>`
   // the cables: gold from the laptop to the middle of the desk, cyan from there to the plotter; the signal dot rides the cyan one
   const arany = RAJZ.kabel.find((k) => k.szin === 'arany')
   const cian = RAJZ.kabel.find((k) => k.szin === 'cian')
@@ -92,7 +93,7 @@ export function asztalRajz({
   const lp = RAJZ.ballonok.weboldal
   const mp = RAJZ.ballonok.mernoki
   s += ballon(lp[0] - 50, lp[1] - 70, lp[0], lp[1], szamok.weboldal, 'weboldal')
-  s += ballon(mp[0] + 56, mp[1] - 56, mp[0], mp[1], szamok.mernoki, 'mernoki')
+  s += ballon(mp[0] + 44, mp[1] - 66, mp[0], mp[1], szamok.mernoki, 'mernoki')
   // the dimension line under the desk: "from the signal to the browser" (its two halves stretch from the caption and its ends appear once, on the home page: mozdulat-fooldal.css, 03)
   const y = 820
   const x0 = 40

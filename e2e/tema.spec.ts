@@ -114,10 +114,13 @@ test.describe('the switch', () => {
     const gomb = valto(page)
     await expect(gomb).toHaveAttribute('aria-pressed', 'false')
     await gomb.click()
+    // the change comes a frame after the press: the browser takes the old picture first (the circle, e2e/mozdulat.spec.ts, 11)
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'sotet')
     expect(await allapot(page)).toMatchObject({ tema: 'sotet', papir: SOTET.papir, sema: 'dark', meta: SOTET.meta, metaSema: 'dark', tar: 'sotet' })
     await expect(gomb).toHaveAttribute('aria-pressed', 'true')
     // back to the system's theme (light here): the pick is removed, so the visitor follows the system again
     await gomb.click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'vilagos')
     expect(await allapot(page)).toMatchObject({ tema: 'vilagos', papir: VILAGOS.papir, sema: 'light', meta: VILAGOS.meta, tar: null })
     await expect(gomb).toHaveAttribute('aria-pressed', 'false')
     expect(await page.evaluate(() => (window as unknown as { __esemenyek: string[] }).__esemenyek)).toEqual(['sotet', 'vilagos'])

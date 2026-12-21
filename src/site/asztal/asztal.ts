@@ -68,6 +68,34 @@ try {
   /* no motions: the page is the same without them */
 }
 
+// ---------- the drawing's labels: never under 11 px (DESIGN.md section 3b) ----------
+// The SVG's labels scale with the drawing: the balloons' numbers came out 4 px tall on a phone and 8 px at 1366 px. Where they would fall under 11 px, they grow about their own centre by two
+// custom properties (muhely.css), and the dimension line's two halves make room for the larger slogan.
+const MIN_BETU = 11
+const rajz = document.querySelector<SVGSVGElement>('svg.rajz')
+if (rajz) {
+  const szam = rajz.querySelector('.r-ballon-szam')
+  const felirat = rajz.querySelector<SVGTextElement>('.r-meret-szoveg')
+  const [bal, jobb] = ['.r-meret-bal', '.r-meret-jobb'].map((k) => rajz.querySelector(k))
+  const [bal0, jobb0] = [Number(bal?.getAttribute('x2')), Number(jobb?.getAttribute('x1'))]
+  const betuk = () => {
+    const { width, height } = rajz.viewBox.baseVal
+    const k = Math.min(rajz.clientWidth / width, rajz.clientHeight / height)
+    if (!(k > 0)) return
+    const nagyit = (e: Element | null) => (e ? Math.min(3, Math.max(1, MIN_BETU / (parseFloat(getComputedStyle(e).fontSize) * k))) : 1)
+    rajz.style.setProperty('--rajz-nagy', nagyit(szam).toFixed(3))
+    const n = nagyit(felirat)
+    rajz.style.setProperty('--rajz-felirat', n.toFixed(3))
+    // half of the slogan's gap: as drawn, or wider where the enlarged words need it (a hidden slogan measures 0 and leaves the lines as they are)
+    const kozep = (bal0 + jobb0) / 2
+    const fel = Math.max((jobb0 - bal0) / 2, ((felirat?.getComputedTextLength() ?? 0) / 2) * n + 16)
+    bal?.setAttribute('x2', String(kozep - fel))
+    jobb?.setAttribute('x1', String(kozep + fel))
+  }
+  new ResizeObserver(betuk).observe(rajz)
+  void document.fonts?.ready.then(betuk)
+}
+
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
 // Only on the two-column sheet (>= 1100 px), with a hardware WebGL2, on a 4g-class line without data saving. The SVG drawing is the page until the scene has drawn
 // its first frame; then the scene fades in over it. Anything that fails, or a scene that is not ready within 20 s, leaves the drawing as it is.

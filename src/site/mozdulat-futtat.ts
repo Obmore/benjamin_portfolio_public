@@ -10,6 +10,7 @@
 // 2. The pen lines (02): the top rule of an offer or a work row and the ring of a section's balloon are drawn once, left to right, when they first come into view (the rows below the fold).
 //    The script marks a row that waits (`data-mz="var"`) and then lets it draw (`data-mz="fut"`); the CSS paints the rest and the mark is taken off when the line is done.
 // 3. The frame's zone marks (05): from 1100 px, with a mouse, the zone number above the sheet's frame and the zone letter beside it that the pointer is in turn gold and show a small tick.
+// Below them the hidden ones of 2026-12-17 (4 to 7), and the owner's pick of 2026-12-21: 8 the new theme's paper spreads from the switch (11), 9 a work's picture is developed from a blueprint (12).
 
 const mozoghat = matchMedia('(prefers-reduced-motion: no-preference)')
 const kapcsolat = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
@@ -308,4 +309,96 @@ if (cimmezo && engedett() && 'IntersectionObserver' in window) {
   )
   // a title block already on the screen at the start (a short page) is left alone: the marks are for reaching the end
   if (cimmezo.getBoundingClientRect().top > innerHeight) io.observe(cimmezo)
+}
+
+// ---------- 8. the theme's new paper spreads from the switch (11) ----------
+// (the owner's pick of 2026-12-21) The head snippet owns the switch (src/site/jel-fej.ts): it flips the theme on the click, at once. Where the browser has same-document view transitions and
+// motion is allowed, that click is taken here first and sent again from inside a transition, so the page changes as it always did, and the new picture opens in a circle from the switch
+// (mozdulat.css). A page without this script (a legal page), a browser without transitions, reduced motion, the pause key: the plain, immediate change.
+type Atmenet = { finished: Promise<unknown>; ready: Promise<unknown>; updateCallbackDone: Promise<unknown> }
+const atmenetes = document as Document & { startViewTransition?: (f: () => void) => Atmenet }
+if (atmenetes.startViewTransition) {
+  const gyoker = document.documentElement
+  let tovabb = false
+  let sorszam = 0
+  /** The presses whose change has not run yet (the browser takes the old picture first, a frame or two). */
+  const varo = new Set<() => void>()
+  // a visitor who presses the switch and leaves the page within that frame keeps the pick: the change (and its storing) runs on the way out
+  addEventListener('pagehide', () => { for (const f of [...varo]) f() })
+  addEventListener(
+    'click',
+    (e) => {
+      const gomb = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tema-valto]')
+      if (!gomb || tovabb || !engedett() || document.hidden) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      const b = gomb.getBoundingClientRect()
+      const x = b.left + b.width / 2
+      const y = b.top + b.height / 2
+      gyoker.style.setProperty('--tv-x', `${x}px`)
+      gyoker.style.setProperty('--tv-y', `${y}px`)
+      // the circle's last radius: to the window's farthest corner
+      gyoker.style.setProperty('--tv-r', `${Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)))}px`)
+      gyoker.dataset.temavaltas = ''
+      const ez = ++sorszam
+      const vege = () => {
+        // a second press during the first circle has its own transition: only the last one clears the mark
+        if (ez !== sorszam) return
+        delete gyoker.dataset.temavaltas
+        for (const n of ['--tv-x', '--tv-y', '--tv-r']) gyoker.style.removeProperty(n)
+      }
+      const valt = () => {
+        if (!varo.delete(valt)) return
+        tovabb = true
+        try {
+          gomb.click()
+        } finally {
+          tovabb = false
+        }
+      }
+      varo.add(valt)
+      const vt = atmenetes.startViewTransition!(valt)
+      vt.ready.catch(() => undefined) // a transition that is skipped (a second press, a tab put away) still changes the theme
+      vt.finished.then(vege, vege)
+    },
+    { capture: true },
+  )
+}
+
+// ---------- 9. a work's picture is developed from a blueprint (12) ----------
+// (the owner's pick of 2026-12-21) Every work's picture stands under a blue layer from the first paint (mozdulat-resz.css: a cyanotype print of itself), so nothing on the screen turns blue later.
+// Here it is held (`data-mz="var"`), and when more than half of the picture is in view the layer is wiped off from left to right behind a thin line, once (`fut`, 1.5 s); then it is `kesz`,
+// the plain picture. Where motion is not allowed it is `kesz` at once. If this script never runs, the CSS takes the layer off by itself.
+const kepek = [...document.querySelectorAll<HTMLElement>('.munka-kep-lap')]
+if (kepek.length > 0) {
+  const kesz = (el: HTMLElement) => { el.dataset.mz = 'kesz' }
+  // where the CSS cannot ask whether scripts run (Safari before 17) there is no layer yet: a picture already painted on the screen stays as it is
+  const kekEleve = matchMedia('(scripting: enabled)').matches
+  const io = !engedett() || !('IntersectionObserver' in window) ? null : new IntersectionObserver(
+    (bejegyzesek) => {
+      for (const b of bejegyzesek) {
+        // more than half of the picture, or a picture that fills more than half of a low window
+        if (!b.isIntersecting || (b.intersectionRatio < 0.55 && b.intersectionRect.height < innerHeight * 0.55)) continue
+        io?.unobserve(b.target)
+        const el = b.target as HTMLElement
+        // the picture is lazy: the wipe starts when there is something to show; a picture that does not load is left without the layer
+        void (el.querySelector('img')?.decode() ?? Promise.reject(new Error('no picture'))).then(() => {
+          if (!engedett()) return kesz(el)
+          el.dataset.mz = 'fut'
+          el.addEventListener('animationend', () => kesz(el), { once: true })
+          setTimeout(() => kesz(el), 2600)
+        }, () => kesz(el))
+      }
+    },
+    { threshold: [0.2, 0.4, 0.55, 0.7] },
+  )
+  for (const el of kepek) {
+    if (!io || (!kekEleve && el.getBoundingClientRect().top < innerHeight && el.querySelector('img')?.complete)) {
+      kesz(el)
+      continue
+    }
+    el.dataset.mz = 'var'
+    io.observe(el)
+  }
+  mozoghat.addEventListener('change', () => { if (!mozoghat.matches) kepek.forEach(kesz) })
 }

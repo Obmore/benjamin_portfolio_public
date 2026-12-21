@@ -78,3 +78,12 @@
     animation: mz-sarok-be var(--ido-alap) var(--lagy) both, mz-be var(--ido-rajzol) var(--lagy) 1.5s reverse both; }
   @keyframes mz-sarok-be { from { opacity: 0; } }
 }
+
+/* ---------- 11: the new theme's paper spreads in a circle from the switch (the script starts the same-document view transition and measures the circle; src/site/mozdulat-futtat.ts, 8). It takes the
+   place of the page turn's rules for the root (src/site/lapcsere.css) only while <html> has data-temavaltas. The page under it answers the pointer all the time. ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-temavaltas]::view-transition { pointer-events: none; }
+  html[data-temavaltas]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  html[data-temavaltas]::view-transition-new(root) { animation: mz-tema var(--ido-kamera) var(--kamera-lagy) both; mix-blend-mode: normal; }
+  @keyframes mz-tema { from { clip-path: circle(0 at var(--tv-x) var(--tv-y)); } to { clip-path: circle(var(--tv-r) at var(--tv-x) var(--tv-y)); } }
+}

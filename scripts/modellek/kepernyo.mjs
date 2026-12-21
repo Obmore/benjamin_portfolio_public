@@ -50,7 +50,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>
     <div style="position:absolute;left:46px;top:20px;width:14px;height:14px;border-radius:50%;background:var(--komment)"></div>
     <div style="position:absolute;left:71px;top:20px;width:14px;height:14px;border-radius:50%;background:var(--komment)"></div>
     <div style="position:absolute;left:115px;top:11px;width:1383px;height:33px;border-radius:9px;background:var(--ho)"></div>
-    <div class="mono" style="position:absolute;left:131px;top:17px;font-size:15.4px;line-height:22px;color:var(--halk)">ottbenjamin.hu · weboldal készül</div>
+    <div class="mono" style="position:absolute;left:131px;top:17px;font-size:15.4px;line-height:22px;color:var(--halk)">ev.ottbenjamin.hu · weboldal készül</div>
   </div>
   <div style="position:absolute;left:599px;top:56px;width:1px;height:944px;background:var(--vonal)"></div>
   <div style="position:absolute;left:600px;top:56px;width:920px;height:944px;background:radial-gradient(ellipse 620px 520px at 88% 8%, rgba(255,122,69,.13), rgba(255,122,69,0) 70%)"></div>
