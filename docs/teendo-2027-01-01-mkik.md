@@ -5,14 +5,19 @@
 ## Miért nem előre cserélünk
 2027-01-01 előtt a NAV a nyilvántartó, tehát az oldalon is az áll. A build statikus és csak `main`-re push-ra épül újra (`deploy.yml`), a repóban nincs dátum szerinti váltás, ezért az átállás egy külön, kis PR, amit **2027-01-01-én vagy utána** kell merge-elni (a merge után a deploy automatikus). Dátumkapu nem érdemes: egy sor, kétszer előforduló szöveg.
 
-## A PR tartalma (3 hely, mind szöveg)
-1. `src/content/alapadatok.ts`: `NYILVANTARTO` értéke `'Magyar Kereskedelmi és Iparkamara'`, a fölötte lévő kommentet frissíteni (forrás + dátum). Ez adja a láblécet (`src/site/fooldal/Lablec.tsx`).
-2. `impresszum/index.html:40`: „nyilvántartó: Nemzeti Adó- és Vámhivatal” → „nyilvántartó: Magyar Kereskedelmi és Iparkamara”.
-3. `en/imprint/index.html:40`: „kept by the National Tax and Customs Administration” → az MKIK hivatalos angol neve (Hungarian Chamber of Commerce and Industry; ellenőrizd a kamara saját angol megnevezését).
+## Két repó (2026-12-21 óta)
+Az élő ev.ottbenjamin.hu oldalt a privát repó építi (az új oldal élesítéséig), ezért ugyanez a csere **két PR**: a privát repóba (ez érinti az élő oldalt, 2027-01-05 előtt élesben kell lennie) és a nyilvános repóba (az előnézet és a későbbi visszajátszás miatt). Mindkettő 2027-01-01-én vagy utána olvasztható be.
 
-Az `e2e/fooldal.spec.ts:90` a konstanst olvassa, nem kell módosítani. Az adatkezelési tájékoztató és az ÁSZF nem említi a nyilvántartót (grep), ezért az `docs/privacy-content.sha256` nem változik.
+## A PR tartalma (4 hely, mind szöveg)
+1. `src/content/alapadatok.ts:42`: `NYILVANTARTO` értéke `'Magyar Kereskedelmi és Iparkamara'`, a fölötte lévő kommentet frissíteni (forrás + dátum). A privát repóban ez adja a láblécet (`src/site/fooldal/Lablec.tsx`).
+2. `src/content/en/alapadatok.ts:36`: `NYILVANTARTO` angol értéke az MKIK hivatalos angol neve (ellenőrizd a kamara saját angol megnevezését; javaslat: Hungarian Chamber of Commerce and Industry).
+3. `impresszum/index.html:39`: „nyilvántartó: Nemzeti Adó- és Vámhivatal” → „nyilvántartó: Magyar Kereskedelmi és Iparkamara”.
+4. `en/imprint/index.html:39`: „kept by the National Tax and Customs Administration” → az MKIK angol neve (lásd a 2. pontot).
+
+A privát repóban az `e2e/fooldal.spec.ts:93` a konstanst olvassa, nem kell módosítani (a nyilvános repóban ez a teszt nincs). Az adatkezelési tájékoztató és az ÁSZF nem említi a nyilvántartót (grep), ezért az `docs/privacy-content.sha256` nem változik.
 
 ## Ellenőrzés a PR előtt
 - A hivatalos szervnév pontos alakja és az Ekertv. 4. § szerinti kötelező adatkör az MKIK közleményében / a hatályos törvényben.
-- `npm run check` és `e2e/fooldal.spec.ts` zöld; impresszum kézi átolvasása.
+- Az impresszum „Kamarai tagság” sora (Zala Vármegyei Kereskedelmi és Iparkamara) a 2027-01-01-i időállapotban is érvényes-e: az NJT-ből ellenőrizendő, nem találjuk ki.
+- `npm run check` zöld (a privát repóban az `e2e/fooldal.spec.ts` is); impresszum kézi átolvasása.
 - Nem jogi tanács; kétség esetén könyvelő/kamara.

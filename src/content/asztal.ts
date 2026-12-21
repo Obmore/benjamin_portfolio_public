@@ -1,6 +1,7 @@
 // The words of the new home page, the night workbench (concept "B · Műhelyasztal", approved by the owner on 2026-12-14; DESIGN.md).
 // The words below were approved by the owner on 2026-12-14 ("jóváhagyom!" on the open points of the rebuild PR).
 // The engineering door's list is the owner's choice of 2026-12-14 ("Mehet így"): QR manual, order form, machine data, automation, CRA pre-screening.
+// The theme switch's labels (`tema`: "Téma", VILÁGOS, SÖTÉT) were approved by the owner on 2026-12-17 with the dark set.
 // The English twin is src/content/en/asztal.ts.
 
 export type AjtoId = 'weboldal' | 'mernoki'
