@@ -3,7 +3,7 @@
    One more rule for all: a transition is declared on the state it arrives in (the hover, the focus, the pressed or released switch), never on the resting state, so leaving a state is at once and no
    motion is left running when the page is paused (the pause key's own test, e2e/hardening-a11y.spec.ts, counts running animations right after the press). While the pause key is pressed nothing of this file starts.
    Each page type imports its own two files (asztal.css, resz.css), so no page carries rules for what it does not show; the legal pages have none of these motions.
-   The rules of all ten, so that none of them is a surprise elsewhere: each runs once (a hover, a focus or the first view), 100-600 ms, only where motion is allowed (every moving rule is inside
+   The rules of all ten, so that none of them is a surprise elsewhere: each runs once (a hover, a focus or the first view), 100-600 ms (the later 11 and 12, approved at their own pace: 700 and 1500 ms), only where motion is allowed (every moving rule is inside
    prefers-reduced-motion: no-preference; under reduced motion a sheet is exactly what it was, and a hover shows its end state at once); it starts from the end state and arrives at it, so the
    page's own text and lines are the truth and a script that never runs costs only the effect; it adds no word; only transform, opacity, stroke-dashoffset and a narrow clip-path move (no filter,
    no layout property); every colour a token, every line width a line token, every time the scale of src/site/rendszer.css.
@@ -80,9 +80,8 @@
 }
 
 /* ---------- 11: the new theme's paper spreads in a circle from the switch (the script starts the same-document view transition and measures the circle; src/site/mozdulat-futtat.ts, 8). It takes the
-   place of the page turn's rules for the root (src/site/lapcsere.css) only while <html> has data-temavaltas. The page under it answers the pointer all the time. ---------- */
+   place of the page turn's rules for the root (src/site/lapcsere.css) only while <html> has data-temavaltas. A press during the circle ends it and goes on to the page (the script). ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-temavaltas]::view-transition { pointer-events: none; }
   html[data-temavaltas]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
   html[data-temavaltas]::view-transition-new(root) { animation: mz-tema var(--ido-kamera) var(--kamera-lagy) both; mix-blend-mode: normal; }
   @keyframes mz-tema { from { clip-path: circle(0 at var(--tv-x) var(--tv-y)); } to { clip-path: circle(var(--tv-r) at var(--tv-x) var(--tv-y)); } }

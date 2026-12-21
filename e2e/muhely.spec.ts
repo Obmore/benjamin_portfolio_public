@@ -185,7 +185,7 @@ test.describe('the drawing sheet', () => {
   test('the drawing\'s labels are at least 11 px tall on every screen, stay inside the drawing, and the slogan has room between its two lines', async ({ page }) => {
     // reduced motion: the dimension line stands in its end state at once
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [844, 390], [1000, 700], [1280, 720], [1366, 657], [1440, 900], [2560, 1440]] as const) {
+    for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [844, 390], [768, 768], [900, 600], [1000, 700], [1280, 720], [1366, 657], [1440, 900], [2560, 1440]] as const) {
       await page.setViewportSize({ width: w, height: h })
       for (const ut of ['/', '/en/']) {
         const hely = `${ut} at ${w} x ${h}`
@@ -201,7 +201,9 @@ test.describe('the drawing sheet', () => {
             const [bal, jobb] = ['.r-meret-bal', '.r-meret-jobb'].map((k) => svg.querySelector(k)!.getBoundingClientRect())
             const f = felirat.getBoundingClientRect()
             return {
-              szamok: [...svg.querySelectorAll<SVGTextElement>('.r-ballon-szam')].map(meret),
+              aprora: svg.hasAttribute('data-aprora'),
+              // a drawing too small for a readable balloon shows none (the parts list has the numbers)
+              szamok: [...svg.querySelectorAll<SVGTextElement>('.r-ballon-szam')].filter((t) => getComputedStyle(t).visibility === 'visible').map(meret),
               kint: [...svg.querySelectorAll('.r-ballon-kor')].filter((k) => {
                 const b = k.getBoundingClientRect()
                 return b.left < doboz.left - 1 || b.right > doboz.right + 1 || b.top < doboz.top - 1 || b.bottom > doboz.bottom + 1
@@ -213,6 +215,9 @@ test.describe('the drawing sheet', () => {
           })
         await expect.poll(async () => Math.min(...(await mer()).szamok), { message: `${hely}: the balloons' numbers` }).toBeGreaterThan(10.9)
         const m = await mer()
+        // only a low, narrow one-column window may leave the balloons out
+        expect(m.szamok.length, `${hely}: the balloons shown`).toBe(m.aprora ? 0 : 2)
+        if (m.aprora) expect(w < 1000 && h < 800, `${hely}: the balloons are missing`).toBe(true)
         expect(m.kint, `${hely}: balloons outside the drawing`).toBe(0)
         if (m.felirat !== null) {
           expect(m.felirat, `${hely}: the slogan`).toBeGreaterThan(10.9)

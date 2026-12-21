@@ -50,6 +50,23 @@ test.describe('the leader line', () => {
     await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBe(3)
   })
 
+  test('it still ends on the balloon after the window is resized, where the balloon has changed its size too', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('a[data-resz="mernoki"]').focus()
+    for (const [width, height] of [[2560, 1440], [1100, 620], [1366, 657]] as const) {
+      await page.setViewportSize({ width, height })
+      const elteres = () =>
+        page.evaluate(() => {
+          const v = document.querySelector<SVGPolylineElement>('.vezeto-vonal')!
+          const r = v.ownerSVGElement!.getBoundingClientRect()
+          const [x, y] = v.getAttribute('points')!.split(' ').at(-1)!.split(',').map(Number)
+          const k = document.querySelector('.rajz [data-ballon="mernoki"] .r-ballon-kor')!.getBoundingClientRect()
+          return Math.abs(Math.hypot(x! + r.left - (k.left + k.width / 2), y! + r.top - (k.top + k.height / 2)) - k.width / 2)
+        })
+      await expect.poll(elteres, `${width} x ${height}`).toBeLessThan(1.5)
+    }
+  })
+
   test('keyboard focus draws it too', async ({ page }) => {
     await page.goto('/')
     await page.locator('a[data-resz="weboldal"]').focus()

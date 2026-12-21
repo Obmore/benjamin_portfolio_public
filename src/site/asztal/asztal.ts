@@ -70,8 +70,11 @@ try {
 
 // ---------- the drawing's labels: never under 11 px (DESIGN.md section 3b) ----------
 // The SVG's labels scale with the drawing: the balloons' numbers came out 4 px tall on a phone and 8 px at 1366 px. Where they would fall under 11 px, they grow about their own centre by two
-// custom properties (muhely.css), and the dimension line's two halves make room for the larger slogan.
+// custom properties (muhely.css), and the dimension line's two halves make room for the larger slogan. Past three times their size they would cover the drawing: then they are hidden.
 const MIN_BETU = 11
+const MAX_NAGYITAS = 3
+/** Aims a shown leader line again (set below, where the leader is made): the balloons change size after the window's own resize event. */
+let vezetoIgazit = () => {}
 const rajz = document.querySelector<SVGSVGElement>('svg.rajz')
 if (rajz) {
   const szam = rajz.querySelector('.r-ballon-szam')
@@ -82,7 +85,9 @@ if (rajz) {
     const { width, height } = rajz.viewBox.baseVal
     const k = Math.min(rajz.clientWidth / width, rajz.clientHeight / height)
     if (!(k > 0)) return
-    const nagyit = (e: Element | null) => (e ? Math.min(3, Math.max(1, MIN_BETU / (parseFloat(getComputedStyle(e).fontSize) * k))) : 1)
+    const kell = (e: Element | null) => (e ? Math.max(1, MIN_BETU / (parseFloat(getComputedStyle(e).fontSize) * k)) : 1)
+    const nagyit = (e: Element | null) => Math.min(MAX_NAGYITAS, kell(e))
+    rajz.toggleAttribute('data-aprora', kell(szam) > MAX_NAGYITAS)
     rajz.style.setProperty('--rajz-nagy', nagyit(szam).toFixed(3))
     const n = nagyit(felirat)
     rajz.style.setProperty('--rajz-felirat', n.toFixed(3))
@@ -91,6 +96,7 @@ if (rajz) {
     const fel = Math.max((jobb0 - bal0) / 2, ((felirat?.getComputedTextLength() ?? 0) / 2) * n + 16)
     bal?.setAttribute('x2', String(kozep - fel))
     jobb?.setAttribute('x1', String(kozep + fel))
+    vezetoIgazit()
   }
   new ResizeObserver(betuk).observe(rajz)
   void document.fonts?.ready.then(betuk)
@@ -330,6 +336,7 @@ if (szinpad && keret && lap) {
     a.addEventListener('focus', () => fel(a))
     a.addEventListener('blur', () => aktiv === a && le())
   }
+  vezetoIgazit = ujra
   addEventListener('resize', ujra)
   addEventListener('scroll', ujra, { passive: true })
   void document.fonts?.ready.then(ujra)

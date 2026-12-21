@@ -623,6 +623,34 @@ test.describe('11 the theme switch opens the new paper in a circle', () => {
     await expect(valto(page)).toHaveAttribute('aria-pressed', String(elotte === 'sotet'))
   })
 
+  test('a real press during the circle is not lost: on the switch it turns the theme back, on a row it opens the part', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const kozep = async (hol: ReturnType<Page['locator']>) => {
+      const b = (await hol.boundingBox())!
+      return [b.x + b.width / 2, b.y + b.height / 2] as const
+    }
+    // the circle is held half way: a slow runner cannot finish it before the second press
+    const all = () =>
+      page.waitForFunction(() => {
+        const a = document.getAnimations().find((x) => (x as CSSAnimation).animationName === 'mz-tema')
+        if (a && a.currentTime !== null) a.pause()
+        return !!a
+      })
+    const elotte = await tema(page)
+    const kapcsolo = await kozep(valto(page))
+    const sor = await kozep(page.locator('a[data-resz="weboldal"]'))
+    await page.mouse.click(...kapcsolo)
+    await all()
+    expect(await tema(page)).not.toBe(elotte)
+    await page.mouse.click(...kapcsolo)
+    await expect.poll(() => tema(page)).toBe(elotte)
+    await all()
+    await page.mouse.click(...sor)
+    await page.waitForURL('**/weboldal/')
+  })
+
   test('under reduced motion and while the pause key is pressed the change is immediate, with no transition', async ({ page }) => {
     await szamol(page)
     await nyugodt(page)
@@ -674,6 +702,14 @@ test.describe('12 a work\'s picture is developed from a blueprint', () => {
     expect((await reteg(page)).reteg).toBe(true)
     await page.emulateMedia({ media: 'print' })
     expect((await reteg(page)).reteg).toBe(false)
+  })
+
+  test('a script that comes after the layer has gone does not turn the picture blue again', async ({ page }) => {
+    await mozog(page)
+    await page.route(/mozdulat-futtat/, async (r) => { await new Promise((ok) => setTimeout(ok, 4500)); await r.continue() })
+    await page.goto('/mernoki/', { waitUntil: 'commit' })
+    await expect(page.locator('.munka-kep-lap').first()).toHaveAttribute('data-mz', /.+/, { timeout: 9000 })
+    expect(await reteg(page)).toEqual({ mz: 'kesz', reteg: false })
   })
 
   test('a page whose motion script never comes shows the picture by itself', async ({ page }) => {

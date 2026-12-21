@@ -48,7 +48,7 @@
    keeps its light and dark (mix-blend-mode: color), so the picture itself is never changed. It stands from the first paint, where scripts run and motion is allowed; if the script never comes, it
    fades by itself at 3.6 s (as the still's overlay above). ---------- */
 .munka-kep-lap { position: relative; }
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .munka-kep-lap:is([data-mz="var"], [data-mz="fut"]) { isolation: isolate; overflow: clip; }
   .munka-kep-lap:is([data-mz="var"], [data-mz="fut"])::after { content: ""; position: absolute; inset: 0; background: var(--cian); mix-blend-mode: color; pointer-events: none; }
   .munka-kep-lap[data-mz="fut"]::after { animation: mz-elohiv var(--ido-elohiv) var(--kamera-lagy) both; }
@@ -57,7 +57,7 @@
   @keyframes mz-elohiv { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
   @keyframes mz-elohiv-vonal { from { transform: translateX(0); } to { transform: translateX(100%); } }
 }
-@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (scripting: enabled) {
   .munka-kep-lap:not([data-mz]) { isolation: isolate; overflow: clip; }
   .munka-kep-lap:not([data-mz])::after { content: ""; position: absolute; inset: 0; background: var(--cian); mix-blend-mode: color; pointer-events: none; animation: mz-be var(--ido-alap) var(--lagy) 3.6s reverse both; }
 }

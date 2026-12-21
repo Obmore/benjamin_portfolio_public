@@ -315,16 +315,35 @@ if (cimmezo && engedett() && 'IntersectionObserver' in window) {
 // (the owner's pick of 2026-12-21) The head snippet owns the switch (src/site/jel-fej.ts): it flips the theme on the click, at once. Where the browser has same-document view transitions and
 // motion is allowed, that click is taken here first and sent again from inside a transition, so the page changes as it always did, and the new picture opens in a circle from the switch
 // (mozdulat.css). A page without this script (a legal page), a browser without transitions, reduced motion, the pause key: the plain, immediate change.
-type Atmenet = { finished: Promise<unknown>; ready: Promise<unknown>; updateCallbackDone: Promise<unknown> }
+type Atmenet = { finished: Promise<unknown>; ready: Promise<unknown>; skipTransition: () => void }
 const atmenetes = document as Document & { startViewTransition?: (f: () => void) => Atmenet }
 if (atmenetes.startViewTransition) {
   const gyoker = document.documentElement
   let tovabb = false
-  let sorszam = 0
+  /** The transition that runs, if any. */
+  let futoAtmenet: Atmenet | null = null
   /** The presses whose change has not run yet (the browser takes the old picture first, a frame or two). */
   const varo = new Set<() => void>()
   // a visitor who presses the switch and leaves the page within that frame keeps the pick: the change (and its storing) runs on the way out
   addEventListener('pagehide', () => { for (const f of [...varo]) f() })
+  // While a transition runs the browser gives every press to <html>, whatever lies under the pointer (no pointer-events rule changes that): a link pressed during the circle would do nothing.
+  // So a press ends the circle at once, and its click goes on to the element under the pointer. The press does not take the focus off the switch either.
+  addEventListener('mousedown', (e) => { if (futoAtmenet && e.target === gyoker) e.preventDefault() }, { capture: true })
+  addEventListener(
+    'click',
+    (e) => {
+      const vt = futoAtmenet
+      if (!vt || e.target !== gyoker) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      const { clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey } = e
+      const tovabbit = () =>
+        document.elementFromPoint(clientX, clientY)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey }))
+      vt.finished.then(tovabbit, tovabbit)
+      vt.skipTransition()
+    },
+    { capture: true },
+  )
   addEventListener(
     'click',
     (e) => {
@@ -340,10 +359,10 @@ if (atmenetes.startViewTransition) {
       // the circle's last radius: to the window's farthest corner
       gyoker.style.setProperty('--tv-r', `${Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)))}px`)
       gyoker.dataset.temavaltas = ''
-      const ez = ++sorszam
       const vege = () => {
         // a second press during the first circle has its own transition: only the last one clears the mark
-        if (ez !== sorszam) return
+        if (futoAtmenet !== vt) return
+        futoAtmenet = null
         delete gyoker.dataset.temavaltas
         for (const n of ['--tv-x', '--tv-y', '--tv-r']) gyoker.style.removeProperty(n)
       }
@@ -358,6 +377,7 @@ if (atmenetes.startViewTransition) {
       }
       varo.add(valt)
       const vt = atmenetes.startViewTransition!(valt)
+      futoAtmenet = vt
       vt.ready.catch(() => undefined) // a transition that is skipped (a second press, a tab put away) still changes the theme
       vt.finished.then(vege, vege)
     },
@@ -393,7 +413,9 @@ if (kepek.length > 0) {
     { threshold: [0.2, 0.4, 0.55, 0.7] },
   )
   for (const el of kepek) {
-    if (!io || (!kekEleve && el.getBoundingClientRect().top < innerHeight && el.querySelector('img')?.complete)) {
+    // this script came so late that the CSS has begun to take the layer off: the picture does not turn blue again
+    const elmult = kekEleve && parseFloat(getComputedStyle(el, '::after').opacity) < 1
+    if (!io || elmult || (!kekEleve && el.getBoundingClientRect().top < innerHeight && el.querySelector('img')?.complete)) {
       kesz(el)
       continue
     }
