@@ -35,7 +35,7 @@ function ballon(x: number, y: number, ax: number, ay: number, n: number, resz: s
   const d = Math.hypot(ax - x, ay - y)
   const ex = f(x + ((ax - x) / d) * 16)
   const ey = f(y + ((ay - y) / d) * 16)
-  return `<g class="r-ballon r-ballon-${resz}" data-ballon="${resz}"><line class="r-mutato-vonal" x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}"/><circle class="r-mutato-pont" cx="${ax}" cy="${ay}" r="2.6"/><g class="r-ballon-fej"><circle class="r-ballon-kor" cx="${f(x)}" cy="${f(y)}" r="16"/><text class="r-ballon-szam" x="${f(x)}" y="${f(y + 1)}">${n}</text></g></g>`
+  return `<g class="r-ballon r-ballon-${resz}" data-ballon="${resz}"><line class="r-mutato-vonal" x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}"/><circle class="r-mutato-pont" cx="${ax}" cy="${ay}" r="2.6"/><g class="r-ballon-fej" style="transform-origin:${f(x)}px ${f(y)}px"><circle class="r-ballon-kor" cx="${f(x)}" cy="${f(y)}" r="16"/><text class="r-ballon-szam" x="${f(x)}" y="${f(y + 1)}">${n}</text></g></g>`
 }
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -99,6 +99,6 @@ export function asztalRajz({
   const x0 = 40
   const x1 = 905
   const kx = (x0 + x1) / 2
-  s += `<g class="r-meret"><line class="r-meret-vege" x1="${x0}" y1="${y - 26}" x2="${x0}" y2="${y + 8}"/><line class="r-meret-vege" x1="${x1}" y1="${y - 64}" x2="${x1}" y2="${y + 8}"/><line class="r-meret-bal" x1="${x0}" y1="${y}" x2="${kx - 136}" y2="${y}"/><line class="r-meret-jobb" x1="${kx + 136}" y1="${y}" x2="${x1}" y2="${y}"/><path class="r-meret-nyil r-meret-vege" d="M${x0},${y} l12,-3.5 v7 z M${x1},${y} l-12,-3.5 v7 z"/><text class="r-meret-szoveg" x="${kx}" y="${y + 4}">${attr(jelmondat)}</text></g>`
+  s += `<g class="r-meret"><line class="r-meret-vege" x1="${x0}" y1="${y - 26}" x2="${x0}" y2="${y + 8}"/><line class="r-meret-vege" x1="${x1}" y1="${y - 64}" x2="${x1}" y2="${y + 8}"/><line class="r-meret-bal" x1="${x0}" y1="${y}" x2="${kx - 136}" y2="${y}"/><line class="r-meret-jobb" x1="${kx + 136}" y1="${y}" x2="${x1}" y2="${y}"/><path class="r-meret-nyil r-meret-vege" d="M${x0},${y} l12,-3.5 v7 z M${x1},${y} l-12,-3.5 v7 z"/><text class="r-meret-szoveg" style="transform-origin:${kx}px ${y}px" x="${kx}" y="${y + 4}">${attr(jelmondat)}</text></g>`
   return s + '</svg>'
 }

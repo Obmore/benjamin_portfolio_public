@@ -244,6 +244,10 @@ if (mezo) {
     // a pause or reduced motion switched on hides it (display: none cancels the motion): it goes, rather than play again on the release
     jel.addEventListener('animationcancel', () => jel.remove())
   })
+  // (a mark hidden before its first frame was drawn has no motion to cancel: the pause takes every mark off itself)
+  new MutationObserver(() => {
+    if (szunetben()) for (const j of mezo.querySelectorAll('.mz-pont')) j.remove()
+  }).observe(mezo, { attributes: true, attributeFilter: ['data-szunet'] })
 }
 
 // ---------- 5. hidden: the dimension line stretches again ----------
