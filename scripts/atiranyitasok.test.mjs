@@ -27,7 +27,7 @@ test('an address on the career site is a valid target; another host, a query or 
   const alap = { from: '/proba/', cim: 'Átirányítás', link: 'Tovább' }
   assert.deepEqual(atiranyitasHibak([{ ...alap, to: `${KARRIER_HELYE}/` }]), [])
   assert.deepEqual(atiranyitasHibak([{ ...alap, to: `${KARRIER_HELYE}/cv/#evek` }]), [])
-  for (const to of ['https://masik.example/', `${KARRIER_HELYE}.masik.example/`, `${KARRIER_HELYE}/?a=1`, `${KARRIER_HELYE}/#a#b`, `${KARRIER_HELYE}/ cv/`, 'http://ottbenjamin.hu/'])
+  for (const to of ['https://masik.example/', `${KARRIER_HELYE}.masik.example/`, `${KARRIER_HELYE}/?a=1`, `${KARRIER_HELYE}/#a#b`, `${KARRIER_HELYE}/ cv/`, 'http://ottbenjamin.hu/', 'https://ottbenjamin.hu@masik.example/', '//masik.example/', `${KARRIER_HELYE}/\\masik.example`, `${KARRIER_HELYE}/\tcv/`, `${KARRIER_HELYE}/\ncv/`, '/\tmasik.example/', 'HTTPS://OTTBENJAMIN.HU/'])
     assert.equal(atiranyitasHibak([{ ...alap, to }]).length, 1, to)
 })
 

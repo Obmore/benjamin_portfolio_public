@@ -97,8 +97,9 @@ if (notFound) {
   mustNotInclude('404', notFound, 'gtag')
   mustNotInclude('404', notFound, 'googletagmanager')
   // The SVG namespace of the inline drawings is an identifier, not a request.
-  // The fallback script's table holds the career site's address (the CV and the experience lead there): a target, not a request. It is checked whole just above; every other URL is an error.
-  const external = [...notFound.replace(atiranyitasVisszaesesiSzkript(ATIRANYITASOK), '').matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((match) => match[0]).filter((url) => url !== 'http://www.w3.org/2000/svg')
+  // The fallback script's table holds the career site's addresses (the CV and the experience lead there): targets, not requests. Only the list's own career targets are taken out; every other URL is an error.
+  const kulsoCelok = ATIRANYITASOK.filter((a) => kulsoCel(a.to)).map((a) => a.to)
+  const external = [...kulsoCelok.reduce((szoveg, cel) => szoveg.split(cel).join(''), notFound).matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((match) => match[0]).filter((url) => url !== 'http://www.w3.org/2000/svg')
   if (external.length > 0) {
     errors.push(`404: unexpected external URL ${JSON.stringify(external)}`)
   }

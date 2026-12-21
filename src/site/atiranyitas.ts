@@ -61,7 +61,7 @@ export function atiranyitasHibak(lista: readonly Atiranyitas[]): string[] {
   const latott = new Set<string>()
   for (const a of lista) {
     if (!/^\/[^?#\\]*\/$/.test(a.from) || a.from === '/' || a.from.includes('//') || a.from.includes('/./') || a.from.includes('/../')) hibak.push(`from ${JSON.stringify(a.from)} must be a plain path with a leading and a trailing slash (no //, /./, /../ or backslash)`)
-    const celAlak = kulsoCel(a.to) ? !/[\s\\?]/.test(a.to) : /^\/(?!\/)/.test(a.to) && !a.to.includes('\\') && !a.to.includes('?')
+    const celAlak = kulsoCel(a.to) ? !/[\s\\?]/.test(a.to) : /^\/(?!\/)/.test(a.to) && !/[\s\\?]/.test(a.to)
     if (!celAlak || a.to.indexOf('#') !== a.to.lastIndexOf('#')) hibak.push(`to ${JSON.stringify(a.to)} must be a site path, or an address on the career site (${KARRIER_HELYE}/…), with at most one #hash, no ?query (the visitor's query is kept on this site), no // start and no backslash`)
     const keres = (s: string) => s.normalize('NFC').toLowerCase()
     const celUt = szetvalaszt(a.to)[0]

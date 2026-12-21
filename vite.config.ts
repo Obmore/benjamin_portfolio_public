@@ -257,7 +257,7 @@ function walkHtml(dir: string): string[] {
 }
 
 // A kimenet utómunkája: sitemap az épülő oldalakból, az átirányító oldalak és az éles helyőrző-kapu. (A /cv/ mappa 2026-11-05 óta nincs a repóban;
-// a régi címe átirányító oldal a /munkaim/#evek felé, src/content/atiranyitasok.ts.) Az átirányító oldalak csak buildkor készülnek: a dev szervernek nincs.
+// a régi címe átirányító oldal, 2026-12-21 óta a karrier-oldal felé, src/content/atiranyitasok.ts.) Az átirányító oldalak csak buildkor készülnek: a dev szervernek nincs.
 function kimenet(angol: boolean): Plugin {
   return {
     name: 'kimenet',
