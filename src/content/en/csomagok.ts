@@ -108,9 +108,9 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
       {
         tipus: 'p',
         szoveg:
-          'If your ordering or quoting needs calculation, status tracking or an interface of its own, or you want to simplify an internal record, I build a custom web solution. Where a ready, reliable solution already exists, I build on it and do not write everything from scratch. Describe briefly how it works now. I look it over, we talk, and then I send a written quote with the exact contents, the price and the expected duration. For a bigger job, a smaller but already usable version comes first.',
+          'If your ordering or quoting needs calculation, status tracking or an interface of its own, or you want to simplify an internal record, I build a custom web solution. Where a ready, reliable solution already exists, I build on it and do not write everything from scratch. Describe briefly how it works now. I look it over, and we talk. After the paid Technical assessment I send a written quote with the exact contents, the price and the expected duration. For a bigger job, a smaller but already usable version comes first.',
       },
-      { tipus: 'dij', szoveg: 'I give the price after the needs assessment.' },
+      { tipus: 'dij', szoveg: 'The first step is the paid Technical assessment: I give its fixed fee in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.' },
     ],
     gomb: 'Request a quote',
   },
