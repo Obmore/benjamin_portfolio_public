@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { atiranyitasokEpitesre } from '../src/content/atiranyitasok.ts'
-import { atiranyitasHtml, atiranyitasVisszaesesiSzkript, csereKifejezes } from '../src/site/atiranyitas.ts'
+import { atiranyitasHtml, atiranyitasVisszaesesiSzkript, csereKifejezes, kulsoCel } from '../src/site/atiranyitas.ts'
 import { VART_MODULOK, ellenorizChunkok, ellenorizModulSzkriptek, ellenorizNyelviModulok } from './lib/modul-szkriptek.mjs'
 import { PAROK, angolElo } from '../src/content/en/nyelvek.ts'
 import { OLDALAK, oldalElo } from '../src/content/oldalak.ts'
@@ -45,11 +45,13 @@ for (const { from, to, cim, link, nyelv } of ATIRANYITASOK) {
   const label = `redirect ${from}`
   const stub = read(path.join(dist, from.slice(1), 'index.html'))
   const [target] = to.split('#')
-  if (!fs.existsSync(path.join(dist, target.slice(1), 'index.html'))) errors.push(`${label}: the target ${target} has no page in dist`)
+  // A target on the career site is another site's page: nothing of it is in dist, and its canonical is its own address.
+  const kulso = kulsoCel(to)
+  if (!kulso && !fs.existsSync(path.join(dist, target.slice(1), 'index.html'))) errors.push(`${label}: the target ${target} has no page in dist`)
   if (!stub) continue
   mustInclude(label, stub, '<meta name="robots" content="noindex" />')
   mustInclude(label, stub, `<meta http-equiv="refresh" content="0; url=${atiranyitasHtml(to)}" />`)
-  mustInclude(label, stub, `<link rel="canonical" href="https://ev.ottbenjamin.hu${atiranyitasHtml(target)}" />`)
+  mustInclude(label, stub, `<link rel="canonical" href="${kulso ? '' : 'https://ev.ottbenjamin.hu'}${atiranyitasHtml(target)}" />`)
   mustInclude(label, stub, `location.replace(${csereKifejezes(to)})`)
   mustInclude(label, stub, `<title>${atiranyitasHtml(cim)}</title>`)
   // An English stub that leads to a Hungarian page says so (hreflang="hu"), as every link that leaves the language does (check:nyelv).
@@ -95,7 +97,9 @@ if (notFound) {
   mustNotInclude('404', notFound, 'gtag')
   mustNotInclude('404', notFound, 'googletagmanager')
   // The SVG namespace of the inline drawings is an identifier, not a request.
-  const external = [...notFound.matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((match) => match[0]).filter((url) => url !== 'http://www.w3.org/2000/svg')
+  // The fallback script's table holds the career site's addresses (the CV and the experience lead there): targets, not requests. Only the list's own career targets are taken out; every other URL is an error.
+  const kulsoCelok = ATIRANYITASOK.filter((a) => kulsoCel(a.to)).map((a) => a.to)
+  const external = [...kulsoCelok.reduce((szoveg, cel) => szoveg.split(cel).join(''), notFound).matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((match) => match[0]).filter((url) => url !== 'http://www.w3.org/2000/svg')
   if (external.length > 0) {
     errors.push(`404: unexpected external URL ${JSON.stringify(external)}`)
   }

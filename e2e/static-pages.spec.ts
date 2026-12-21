@@ -1,15 +1,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
-import { ATIRANYITASOK } from '../src/content/atiranyitasok.ts'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { ATIRANYITASOK, KARRIER_HELYE } from '../src/content/atiranyitasok.ts'
 import { RESZEK } from '../src/content/reszek.ts'
-import { atiranyitasVisszaesesiSzkript } from '../src/site/atiranyitas.ts'
+import { atiranyitasVisszaesesiSzkript, kulsoCel } from '../src/site/atiranyitas.ts'
 
 // The old offer page and its spellings land on the web part page (/weboldal/), the old engineering service addresses on /mernoki/.
 const partUrl = (id: 'weboldal' | 'mernoki') => new RegExp(`https?:\\/\\/127\\.0\\.0\\.1:\\d+\\/${id}\\/(?:\\?.*)?(?:#.*)?$`)
 
 function dist(...parts: string[]) {
   return path.join(process.cwd(), 'dist', ...parts)
+}
+
+// The career site is another site: a stand-in answers there, so that a test is about the stub only.
+async function careerStandIn(where: Page | BrowserContext) {
+  await where.route(`${KARRIER_HELYE}/**`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>career</title>' }))
 }
 
 async function waitForPart(page: Page, id: 'weboldal' | 'mernoki' = 'weboldal') {
@@ -28,16 +33,56 @@ test.describe('static GitHub Pages helpers', () => {
     // No target carries a hash any more (the owner's rule, 2026-12-10: no # in the addresses); the visitor's query and hash are carried.
     expect(fs.readFileSync(dist('gepkonyv/index.html'), 'utf8')).toContain('location.replace("/mernoki/" + location.search + location.hash)')
     expect(notFound).toContain('(i < 0 ? location.hash : t.slice(i))')
+    // The CV and the experience lead to the career site, which gets nothing of the visitor's (the owner's decision, 2026-12-21).
+    expect(fs.readFileSync(dist('cv/index.html'), 'utf8')).toContain('location.replace("https://ottbenjamin.hu/#kapcsolat")')
+    expect(fs.readFileSync(dist('tapasztalat/index.html'), 'utf8')).toContain('location.replace("https://ottbenjamin.hu/#palya")')
+    expect(fs.readFileSync(dist('tapasztalat/index.html'), 'utf8')).toContain('<link rel="canonical" href="https://ottbenjamin.hu/" />')
     for (const { from, to, cim, link } of ATIRANYITASOK) {
       const stub = fs.readFileSync(dist(from.slice(1), 'index.html'), 'utf8')
       expect(stub, from).toContain(`<meta http-equiv="refresh" content="0; url=${to}" />`)
-      expect(stub, from).toContain(`https://ev.ottbenjamin.hu${to.split('#')[0]}`)
+      expect(stub, from).toContain(kulsoCel(to) ? to.split('#')[0] : `https://ev.ottbenjamin.hu${to.split('#')[0]}`)
       expect(stub, from).toContain(`<title>${cim}</title>`)
       expect(stub, from).toContain(link)
     }
   })
 
   for (const { from, to, link } of ATIRANYITASOK) {
+    if (kulsoCel(to)) {
+      test(`${from} lands on the career site (${to}), the visitor's query and hash left behind`, async ({ page }) => {
+        await careerStandIn(page)
+        for (const start of [from, from.slice(0, -1), `${from}?ref=card#kapcsolat-email`]) {
+          const response = await page.goto(start, { waitUntil: 'networkidle' })
+          expect(response?.status(), `${start} is the stub, served with 200`).toBe(200)
+          await expect.poll(() => page.url(), `${start} lands on ${to}`).toBe(to)
+        }
+      })
+
+      test(`${from} without script: the meta refresh takes the visitor to ${to}`, async ({ browser }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false })
+        await careerStandIn(context)
+        const page = await context.newPage()
+        await page.goto(from, { waitUntil: 'domcontentloaded' })
+        await expect.poll(() => page.url(), 'meta refresh lands').toBe(to)
+        await context.close()
+      })
+
+      test(`${from} without script and refresh: the visible link goes to ${to}`, async ({ browser }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false })
+        await careerStandIn(context)
+        const page = await context.newPage()
+        // The refresh is stripped from the stub, so that only the visible link can take the visitor on.
+        await page.route((url) => decodeURIComponent(url.pathname) === from, async (route) => {
+          const response = await route.fetch()
+          await route.fulfill({ response, body: (await response.text()).replace(/<meta http-equiv="refresh"[^>]*>/, '') })
+        })
+        await page.goto(from, { waitUntil: 'domcontentloaded' })
+        expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(from)
+        await page.getByRole('link', { name: link }).click()
+        await expect.poll(() => page.url()).toBe(to)
+        await context.close()
+      })
+      continue
+    }
     const [toPath, toHash = ''] = to.split('#')
     // The target's own hash wins over an old incoming one (it has no target on the new page); a target without a hash keeps the visitor's.
     const expectedHash = toHash ? `#${toHash}` : '#kapcsolat-email'
@@ -104,6 +149,17 @@ test.describe('static GitHub Pages helpers', () => {
       await waitForPart(page, id)
       expect(new URL(page.url()).search).toBe('?ref=card')
       expect(new URL(page.url()).hash).toBe('#top')
+    })
+  }
+
+  // The same fallback for the addresses that lead to the career site: the script sends the visitor there as it is, nothing of the visitor's is carried.
+  for (const [start, hash] of [['/Cv/', '#kapcsolat'], ['/TAPASZTALAT', '#palya']]) {
+    test(`${start} is served as 404.html and lands on the career site's ${hash}`, async ({ page }) => {
+      test.skip(caseInsensitiveFs, 'a case-insensitive file system finds the stub itself')
+      await careerStandIn(page)
+      const initial = await page.goto(`${start}?ref=card#kapcsolat-email`, { waitUntil: 'domcontentloaded' })
+      expect(initial?.status(), `${start} is served as 404.html`).toBe(404)
+      await expect.poll(() => page.url()).toBe(`${KARRIER_HELYE}/${hash}`)
     })
   }
 
