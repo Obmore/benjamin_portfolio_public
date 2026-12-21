@@ -37,6 +37,8 @@ test('a target on the career site is written as it is: nothing of the visitor is
   const a = ATIRANYITASOK.find((x) => x.from === '/cv/')
   const ertekek = { papir: '#fff', lap: '#fff', tinta: '#000', jel: '#c90' }
   const oldal = atiranyitasOldal(a, ertekek, ertekek)
+  assert.equal(a.to, `${KARRIER_HELYE}/#kapcsolat`)
   assert.ok(oldal.includes(`<link rel="canonical" href="${KARRIER_HELYE}/" />`))
-  assert.ok(oldal.includes(`location.replace("${KARRIER_HELYE}/")`))
+  assert.ok(oldal.includes(`<meta http-equiv="refresh" content="0; url=${KARRIER_HELYE}/#kapcsolat" />`))
+  assert.ok(oldal.includes(`location.replace("${KARRIER_HELYE}/#kapcsolat")`))
 })

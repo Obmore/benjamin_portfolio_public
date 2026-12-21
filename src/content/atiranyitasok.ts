@@ -32,9 +32,9 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   { from: '/egyedi/', to: '/mernoki/', cim: 'Átirányítás a mérnöki megoldásokhoz', link: 'Tovább a mérnöki megoldásokhoz' },
   { from: '/munkaim/', to: '/weboldal/', cim: 'Átirányítás a munkákhoz', link: 'Tovább a munkákhoz' },
   // The experience timeline ("Évek") left with the works page. The CV and the experience belong to the career site (the owner's decision, 2026-12-21: "Karrier oldalra mutasson").
-  // The exact page there is the career project's to give: until it does, the career site's home page.
-  { from: '/tapasztalat/', to: `${KARRIER_HELYE}/`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
-  { from: '/cv/', to: `${KARRIER_HELYE}/`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
+  // The exact places are the career site's own (its /tapasztalat/ and /cv/ stubs lead to the same anchors, so there is no loop): the experience to #palya, the CV to #kapcsolat.
+  { from: '/tapasztalat/', to: `${KARRIER_HELYE}/#palya`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
+  { from: '/cv/', to: `${KARRIER_HELYE}/#kapcsolat`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
   // The old English pages: to the English home page, which is live (the English part pages wait for the owner's approval: ANGOL_ELES).
   { from: '/en/works/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
   { from: '/en/packages/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },

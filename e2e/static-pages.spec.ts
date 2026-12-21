@@ -34,7 +34,8 @@ test.describe('static GitHub Pages helpers', () => {
     expect(fs.readFileSync(dist('gepkonyv/index.html'), 'utf8')).toContain('location.replace("/mernoki/" + location.search + location.hash)')
     expect(notFound).toContain('(i < 0 ? location.hash : t.slice(i))')
     // The CV and the experience lead to the career site, which gets nothing of the visitor's (the owner's decision, 2026-12-21).
-    expect(fs.readFileSync(dist('cv/index.html'), 'utf8')).toContain('location.replace("https://ottbenjamin.hu/")')
+    expect(fs.readFileSync(dist('cv/index.html'), 'utf8')).toContain('location.replace("https://ottbenjamin.hu/#kapcsolat")')
+    expect(fs.readFileSync(dist('tapasztalat/index.html'), 'utf8')).toContain('location.replace("https://ottbenjamin.hu/#palya")')
     expect(fs.readFileSync(dist('tapasztalat/index.html'), 'utf8')).toContain('<link rel="canonical" href="https://ottbenjamin.hu/" />')
     for (const { from, to, cim, link } of ATIRANYITASOK) {
       const stub = fs.readFileSync(dist(from.slice(1), 'index.html'), 'utf8')
@@ -152,13 +153,13 @@ test.describe('static GitHub Pages helpers', () => {
   }
 
   // The same fallback for the addresses that lead to the career site: the script sends the visitor there as it is, nothing of the visitor's is carried.
-  for (const start of ['/Cv/', '/TAPASZTALAT']) {
-    test(`${start} is served as 404.html and lands on the career site`, async ({ page }) => {
+  for (const [start, hash] of [['/Cv/', '#kapcsolat'], ['/TAPASZTALAT', '#palya']]) {
+    test(`${start} is served as 404.html and lands on the career site's ${hash}`, async ({ page }) => {
       test.skip(caseInsensitiveFs, 'a case-insensitive file system finds the stub itself')
       await careerStandIn(page)
       const initial = await page.goto(`${start}?ref=card#kapcsolat-email`, { waitUntil: 'domcontentloaded' })
       expect(initial?.status(), `${start} is served as 404.html`).toBe(404)
-      await expect.poll(() => page.url()).toBe(`${KARRIER_HELYE}/`)
+      await expect.poll(() => page.url()).toBe(`${KARRIER_HELYE}/${hash}`)
     })
   }
 
