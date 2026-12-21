@@ -1,10 +1,13 @@
 // The one list of removed or renamed URLs that keep working: the build writes one static stub page per entry (src/site/atiranyitas.ts).
 // vite.config.ts loads this file: no aliases, no imports.
 
+/** The career site: the apex of the domain, a separate site with its own repository. An entry can lead there (an absolute `to`, see kulsoCel in src/site/atiranyitas.ts). */
+export const KARRIER_HELYE = 'https://ottbenjamin.hu'
+
 export interface Atiranyitas {
   /** The old path, with a leading and a trailing slash (the stub is written to <from>index.html). */
   from: string
-  /** The new path with an optional #hash. */
+  /** The new path with an optional #hash, or an address on the career site (KARRIER_HELYE, then a path; the visitor's query and hash are not carried there). */
   to: string
   /** The stub's title, as shown. */
   cim: string
@@ -28,9 +31,10 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   { from: '/lapszabaszat/', to: '/mernoki/', cim: 'Átirányítás a mérnöki megoldásokhoz', link: 'Tovább a mérnöki megoldásokhoz' },
   { from: '/egyedi/', to: '/mernoki/', cim: 'Átirányítás a mérnöki megoldásokhoz', link: 'Tovább a mérnöki megoldásokhoz' },
   { from: '/munkaim/', to: '/weboldal/', cim: 'Átirányítás a munkákhoz', link: 'Tovább a munkákhoz' },
-  // The experience timeline ("Évek") left with the works page; the old addresses go to the home page.
-  { from: '/tapasztalat/', to: '/', cim: 'Átirányítás a főoldalra', link: 'Tovább a főoldalra' },
-  { from: '/cv/', to: '/', cim: 'Átirányítás a főoldalra', link: 'Tovább a főoldalra' },
+  // The experience timeline ("Évek") left with the works page. The CV and the experience belong to the career site (the owner's decision, 2026-12-21: "Karrier oldalra mutasson").
+  // The exact page there is the career project's to give: until it does, the career site's home page.
+  { from: '/tapasztalat/', to: `${KARRIER_HELYE}/`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
+  { from: '/cv/', to: `${KARRIER_HELYE}/`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
   // The old English pages: to the English home page, which is live (the English part pages wait for the owner's approval: ANGOL_ELES).
   { from: '/en/works/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
   { from: '/en/packages/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },

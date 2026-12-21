@@ -1,6 +1,6 @@
 // The static redirect stub written for every entry of src/content/atiranyitasok.ts, the fallback script of 404.html generated from the same list, and
 // the list's own checks. The stub shows for a split second, in the visitor's theme (the shared head). Emitted at build time only: the dev server has none.
-import type { Atiranyitas } from '../content/atiranyitasok.ts'
+import { KARRIER_HELYE, type Atiranyitas } from '../content/atiranyitasok.ts'
 import { jelFejResz, type TokenErtekek } from './jel-fej.ts'
 
 const ATIRANYITAS_HELYE = 'https://ev.ottbenjamin.hu'
@@ -21,8 +21,14 @@ function szetvalaszt(to: string): [string, string] {
   return i < 0 ? [to, ''] : [to.slice(0, i), to.slice(i)]
 }
 
-/** The argument of location.replace for a target: its path, the visitor's query, and the hash: the target's own when it has one (an old incoming hash has no target on the new page), else the visitor's. */
+/** Does the target lead to the career site (an absolute address) and not to a page of this site? */
+export function kulsoCel(to: string): boolean {
+  return to.startsWith(`${KARRIER_HELYE}/`)
+}
+
+/** The argument of location.replace for a target: its path, the visitor's query, and the hash: the target's own when it has one (an old incoming hash has no target on the new page), else the visitor's. The career site gets its address as it is: nothing of the visitor's is carried there. */
 export function csereKifejezes(to: string): string {
+  if (kulsoCel(to)) return atiranyitasSzoveg(to)
   const [ut, hash] = szetvalaszt(to)
   return `${atiranyitasSzoveg(ut)} + location.search + ${hash ? atiranyitasSzoveg(hash) : 'location.hash'}`
 }
@@ -42,7 +48,8 @@ export function atiranyitasVisszaesesiSzkript(lista: readonly Atiranyitas[]): st
         var t = ${JSON.stringify(tabla).replace(/</g, '\\u003c')}[p.normalize('NFC').replace(/\\/+$/, '').toLowerCase() + '/']
         if (t) {
           var i = t.indexOf('#')
-          location.replace((i < 0 ? t : t.slice(0, i)) + location.search + (i < 0 ? location.hash : t.slice(i)))
+          if (t.charAt(0) !== '/') location.replace(t)
+          else location.replace((i < 0 ? t : t.slice(0, i)) + location.search + (i < 0 ? location.hash : t.slice(i)))
         }
       })()
     </script>`
@@ -54,7 +61,8 @@ export function atiranyitasHibak(lista: readonly Atiranyitas[]): string[] {
   const latott = new Set<string>()
   for (const a of lista) {
     if (!/^\/[^?#\\]*\/$/.test(a.from) || a.from === '/' || a.from.includes('//') || a.from.includes('/./') || a.from.includes('/../')) hibak.push(`from ${JSON.stringify(a.from)} must be a plain path with a leading and a trailing slash (no //, /./, /../ or backslash)`)
-    if (!/^\/(?!\/)/.test(a.to) || a.to.includes('\\') || a.to.includes('?') || a.to.indexOf('#') !== a.to.lastIndexOf('#')) hibak.push(`to ${JSON.stringify(a.to)} must be a site path with at most one #hash, no ?query (the visitor's query is kept), no // start and no backslash`)
+    const celAlak = kulsoCel(a.to) ? !/[\s\\?]/.test(a.to) : /^\/(?!\/)/.test(a.to) && !a.to.includes('\\') && !a.to.includes('?')
+    if (!celAlak || a.to.indexOf('#') !== a.to.lastIndexOf('#')) hibak.push(`to ${JSON.stringify(a.to)} must be a site path, or an address on the career site (${KARRIER_HELYE}/…), with at most one #hash, no ?query (the visitor's query is kept on this site), no // start and no backslash`)
     const keres = (s: string) => s.normalize('NFC').toLowerCase()
     const celUt = szetvalaszt(a.to)[0]
     if (keres(celUt) === keres(a.from)) hibak.push(`from ${JSON.stringify(a.from)} redirects to itself`)
@@ -70,6 +78,7 @@ export function atiranyitasHibak(lista: readonly Atiranyitas[]): string[] {
 /** The stub's HTML. Meta refresh for no-script clients, a script that keeps the query and, unless the target carries a hash of its own (which then replaces the visitor's), the hash, a visible link as the last resort. */
 export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek, sotet: TokenErtekek): string {
   const [ut] = szetvalaszt(a.to)
+  const kanonikus = kulsoCel(a.to) ? ut : `${ATIRANYITAS_HELYE}${ut}`
   return `<!doctype html>
 <html lang="${a.nyelv ?? 'hu'}">
   <head>
@@ -78,7 +87,7 @@ export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek, sotet: T
     <meta name="color-scheme" content="light" />
     <meta name="robots" content="noindex" />
     <meta http-equiv="refresh" content="0; url=${atiranyitasHtml(a.to)}" />
-    <link rel="canonical" href="${ATIRANYITAS_HELYE}${atiranyitasHtml(ut)}" />
+    <link rel="canonical" href="${atiranyitasHtml(kanonikus)}" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>${atiranyitasHtml(a.cim)}</title>

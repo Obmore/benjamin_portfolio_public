@@ -41,7 +41,7 @@ The switch is the pair `HU | EN` in the header (`NyelvValto`): plain links, no s
 | `/demos/*` | standalone, noindex demos under `public/demos/` with invented company names | their own |
 
 The page registry is `src/content/oldalak.ts`; the e2e page lists (`e2e/pages.ts`) are derived from it. Removed or renamed
-URLs are one list, `src/content/atiranyitasok.ts`: the build writes a static redirect stub for each.
+URLs are one list, `src/content/atiranyitasok.ts`: the build writes a static redirect stub for each. An entry may lead to the career site (the apex): an absolute `to` on `KARRIER_HELYE`, written as it is, nothing of the visitor's carried there.
 
 Scripts a page needs on top of its entry are standalone files (`src/site/*-futtat.ts`: the analytics, the anchor re-alignment),
 bundled with `?worker&url` and appended only where needed: **no shared chunk and no new head tag** (`check:static`

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { ASZTAL } from '../src/content/asztal'
 import { RESZEK } from '../src/content/reszek'
-import { ATIRANYITASOK } from '../src/content/atiranyitasok'
+import { ATIRANYITASOK, KARRIER_HELYE } from '../src/content/atiranyitasok'
 import { ALL_PATHS } from './pages'
 
 // The site as a technical drawing sheet ("B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the first screen contract, the two doors as the parts list,
@@ -233,6 +233,8 @@ test.describe('the drawing sheet', () => {
 test.describe('redirects of the old addresses', () => {
   for (const a of ATIRANYITASOK) {
     test(`${a.from} goes to ${a.to}`, async ({ page }) => {
+      // The career site is another site: a stand-in answers there.
+      if (a.to.startsWith(`${KARRIER_HELYE}/`)) await page.route(`${KARRIER_HELYE}/**`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>career</title>' }))
       await page.goto(a.from)
       await expect(page).toHaveURL(a.to)
     })
