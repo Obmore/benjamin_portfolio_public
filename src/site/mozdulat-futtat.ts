@@ -327,20 +327,38 @@ if (atmenetes.startViewTransition) {
   // a visitor who presses the switch and leaves the page within that frame keeps the pick: the change (and its storing) runs on the way out
   addEventListener('pagehide', () => { for (const f of [...varo]) f() })
   // While a transition runs the browser gives every press to <html>, whatever lies under the pointer (no pointer-events rule changes that): a link pressed during the circle would do nothing.
-  // So a press ends the circle at once, and its click goes on to the element under the pointer. The press does not take the focus off the switch either.
-  addEventListener('mousedown', (e) => { if (futoAtmenet && e.target === gyoker) e.preventDefault() }, { capture: true })
+  // So a press ends the circle at once, and its click goes on to the element under the pointer, if the press began on the same link or button (as with any click). The press does not take the
+  // focus off the switch either.
+  let nyomas: { x: number; y: number; vege: Promise<unknown> } | null = null
+  addEventListener(
+    'mousedown',
+    (e) => {
+      nyomas = null
+      if (!futoAtmenet || e.target !== gyoker) return
+      e.preventDefault()
+      nyomas = { x: e.clientX, y: e.clientY, vege: futoAtmenet.finished }
+      futoAtmenet.skipTransition()
+    },
+    { capture: true },
+  )
   addEventListener(
     'click',
     (e) => {
-      const vt = futoAtmenet
-      if (!vt || e.target !== gyoker) return
+      const ny = nyomas
+      nyomas = null
+      // (a click sent by a script has no press before it, and its target is what the script chose)
+      if (!ny || e.target !== gyoker) return
       e.preventDefault()
       e.stopImmediatePropagation()
       const { clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey } = e
-      const tovabbit = () =>
-        document.elementFromPoint(clientX, clientY)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey }))
-      vt.finished.then(tovabbit, tovabbit)
-      vt.skipTransition()
+      const alatta = (x: number, y: number) => document.elementFromPoint(x, y)
+      const tovabbit = () => {
+        const cel = alatta(clientX, clientY)
+        const vezerlo = (el: Element | null) => el?.closest('a, button') ?? null
+        if (vezerlo(alatta(ny.x, ny.y)) !== vezerlo(cel)) return
+        cel?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey }))
+      }
+      ny.vege.then(tovabbit, tovabbit)
     },
     { capture: true },
   )

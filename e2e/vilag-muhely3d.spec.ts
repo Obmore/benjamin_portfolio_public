@@ -97,6 +97,25 @@ test('a row of the parts list lights its part, and leaving it puts the light out
   await expect.poll(kiemelt).toBe('')
 })
 
+test('a shown leader line follows the scene\'s balloon when the window is resized', async ({ page }) => {
+  await engedve(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await megjelent(page)
+  await page.locator('a[data-resz="mernoki"]').focus()
+  await page.setViewportSize({ width: 1366, height: 657 })
+  const elteres = () =>
+    page.evaluate(() => {
+      const v = document.querySelector<SVGPolylineElement>('.vezeto-vonal')!
+      const r = v.ownerSVGElement!.getBoundingClientRect()
+      const [x, y] = v.getAttribute('points')!.split(' ').at(-1)!.split(',').map(Number)
+      const k = document.querySelector('.jelenet3d-ballonok .r-ballon-mernoki .r-ballon-kor')!.getBoundingClientRect()
+      return Math.abs(Math.hypot(x! + r.left - (k.left + k.width / 2), y! + r.top - (k.top + k.height / 2)) - k.width / 2)
+    })
+  await expect.poll(elteres).toBeLessThan(1.5)
+})
+
 test('hovering an object lights it, and a click on it opens its part page', async ({ page }) => {
   await engedve(page)
   await page.setViewportSize({ width: 1440, height: 900 })

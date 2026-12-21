@@ -225,6 +225,8 @@ async function vilagIndit() {
     return
   }
   keret.classList.add('van-3d')
+  // a leader line shown while the scene arrives, or while the scene's box changes size, is aimed at the scene's balloon (this observer is younger than the scene's own, so it runs after it)
+  new ResizeObserver(() => vezetoIgazit()).observe(tarolo)
   // the theme switch (the head snippet sends `jel-tema` after a change, src/site/jel-fej.ts): the scene takes the new pens in place. A change while the scene was still loading is
   // caught too: the pens are compared once now with the ones it started with.
   let utolsoTollak = JSON.stringify(inditoTollak)

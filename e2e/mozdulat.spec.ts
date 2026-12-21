@@ -646,8 +646,19 @@ test.describe('11 the theme switch opens the new paper in a circle', () => {
     expect(await tema(page)).not.toBe(elotte)
     await page.mouse.click(...kapcsolo)
     await expect.poll(() => tema(page)).toBe(elotte)
+    // a press on one row let go on the other is no click, during the circle either
     await all()
-    await page.mouse.click(...sor)
+    await page.mouse.move(...sor)
+    await page.mouse.down()
+    await page.mouse.move(...(await kozep(page.locator('a[data-resz="mernoki"]'))))
+    await page.mouse.up()
+    await expect(page.locator('html')).not.toHaveAttribute('data-temavaltas', /.*/)
+    await page.waitForTimeout(150)
+    expect(new URL(page.url()).pathname).toBe('/')
+    // a press that ends the circle and is held for a while still counts
+    await page.mouse.click(...kapcsolo)
+    await all()
+    await page.mouse.click(...sor, { delay: 200 })
     await page.waitForURL('**/weboldal/')
   })
 

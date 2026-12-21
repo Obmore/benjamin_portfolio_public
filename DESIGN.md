@@ -237,7 +237,7 @@ scale itself exact.
 - **The switch's circle and the blueprint** (owner's pick of 2026-12-21, from the moving sample "EV-oldal: animációs javaslatok"; numbers 11
   and 12 in the files). 11: a press of the theme switch opens the new theme's paper in a circle from the switch (700 ms, `--ido-kamera`, a
   same-document view transition; `mozdulat-futtat.ts` 8, `mozdulat.css`); on a legal page, in a browser without view transitions, under reduced
-  motion and SZÜNET the change is immediate, as before; a press on the page during the circle ends it and goes on to what was pressed. 12: a work's picture stands as a blue print of itself (a layer in `--cian`,
+  motion and SZÜNET the change is immediate, as before; a click on the page during the circle ends it and goes on to what was clicked. 12: a work's picture stands as a blue print of itself (a layer in `--cian`,
   `mix-blend-mode: color`; the picture is never changed) from the first paint and is developed into colour once, when more than half of it is in
   view, from left to right behind a thin line (`--ido-elohiv`, 1.5 s: the one motion longer than the rule below, approved at that pace on the
   sample; `mozdulat-futtat.ts` 9, `mozdulat-resz.css`). Without the script the layer fades by itself at 3.6 s; with Save-Data it stands
