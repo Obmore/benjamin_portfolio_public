@@ -149,7 +149,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         szoveg:
           'Ha a rendelés vagy az ajánlatkérés számolást, állapotkövetést vagy saját kezelőfelületet igényel, vagy egy belső nyilvántartást szeretne egyszerűbbé tenni, ahhoz egyedi webes megoldást készítek. Ahol már létezik kész, megbízható megoldás, arra építek, és nem írok meg mindent az alapoktól. Írja le röviden, hogyan működik most. Átnézem, egyeztetünk, és utána írásos ajánlatot küldök, benne a pontos tartalommal, az árral és a várható időtartammal. Nagyobb munkánál először egy kisebb, de már használható változat készül el.',
       },
-      { tipus: 'dij', szoveg: 'Az árat az igényfelmérés után adom meg.' },
+      { tipus: 'dij', szoveg: 'Az első lépés a fizetős Műszaki felmérés: a fix díját előre, írásban megadom. A munka árát a felmérés után adom meg.' },
     ],
     gomb: 'Kérjen ajánlatot',
   },
