@@ -77,10 +77,10 @@
 
 /* ---------- 15: the reading line (from 900 px, where an offer has its divider): the hairline between an offer's name and its contents is drawn down in the part's colour as the offer is scrolled past the
    reading height (a quarter of the window from the bottom, at most 240 px), a node at its tip. The visitor's own scroll moves it, nothing runs by itself; where the browser has no
-   scroll-driven animations, and under reduced motion, the hairline is the plain one. ---------- */
+   scroll-driven animations, and under reduced motion or in forced colours (where the line would be painted in the page's own colour), the hairline is the plain one. ---------- */
 .aj-olvaso { display: none; }
 @supports (animation-timeline: view()) {
-  @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     .aj { view-timeline: --olvas block; view-timeline-inset: calc(100% - min(25%, 240px)) min(25%, 240px); }
     .aj-bal { position: relative; }
     /* the box over the hairline, as wide as the node: what moves in it is clipped here, so it never makes the page longer */
@@ -95,12 +95,12 @@
 
 /* ---------- 16: the contents table is filled in (the script marks a table below the fold `var`, waiting, and then `fut`): row by row, 80 ms apart, a pen line in the part's colour passes along the row's
    hairline and the row's number appears. The words are there all the time and the hairlines are never replaced. ---------- */
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .aj-tabla[data-mz="var"] td.aj-tabla-poz { opacity: 0; }
   .aj-tabla[data-mz="fut"] td { position: relative; }
   .aj-tabla[data-mz="fut"] td.aj-tabla-poz { animation: mz-be var(--ido-alap) var(--lagy) calc(var(--mz-n, 0) * 2 * var(--ido-lepes)) both; }
   /* the line starts at the row's own left edge: the number's column is 44 px wide */
-  .aj-tabla[data-mz="fut"] td + td::after { content: ""; position: absolute; left: -44px; right: 0; bottom: 0; height: var(--vonal-kozep); background: var(--resz); pointer-events: none; animation: mz-toll var(--ido-rajzol) var(--lagy) calc(var(--mz-n, 0) * 2 * var(--ido-lepes)) both; }
+  .aj-tabla[data-mz="fut"] td + td::after { content: ""; position: absolute; left: -44px; right: 0; bottom: calc(-1 * var(--vonal-vekony)); height: var(--vonal-kozep); background: var(--resz); pointer-events: none; animation: mz-toll var(--ido-rajzol) var(--lagy) calc(var(--mz-n, 0) * 2 * var(--ido-lepes)) both; }
   .aj-tabla tr:nth-child(2) { --mz-n: 1; }
   .aj-tabla tr:nth-child(3) { --mz-n: 2; }
   .aj-tabla tr:nth-child(4) { --mz-n: 3; }

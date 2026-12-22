@@ -1,4 +1,4 @@
-// The way of the small play on each part page's still (DESIGN.md section 3c, 14; the player is src/site/mozdulat-futtat.ts, 10; ReszHos in Reszek.tsx draws the marks): on the engineering page a
+// The way of the small play on each part page's still (DESIGN.md section 3c, 14; the player is src/site/mozdulat-futtat.ts, 10; Jaras in Reszek.tsx draws the marks): on the engineering page a
 // reading leaves the machine, passes the data store and draws the screen's chart; on the web page a visitor's pointer comes to the sample page's button and presses it.
 // The points are in the still's own 480 x 440 box, as the overlay's (allo-adat.ts), and are measured on the pictures: after a re-bake (scripts/allokep.mjs) or a change of the sheet's or the
 // screen's picture they are measured again; e2e/mozdulat.spec.ts (14) reads the pictures' own pixels under them.

@@ -519,7 +519,8 @@ if (allo && jaras && 'IntersectionObserver' in window) {
 }
 
 // ---------- 11. the contents table is filled in (16) ----------
-// (2026-12-22) A package's contents table below the fold waits without its row numbers; when its head has come well into view the rows are ticked off one after the other (mozdulat-resz.css).
+// (2026-12-22) A package's contents table below the fold waits without its row numbers; when its head has come into view the rows are ticked off one after the other (mozdulat-resz.css).
+// The margin is a balance: a visitor who stops with only the head on the screen sees no numbers yet, and with a smaller margin most rows would be ticked off under the fold.
 const tablak = [...document.querySelectorAll<HTMLElement>('.aj-tabla')]
 if (tablak.length > 0 && engedett() && 'IntersectionObserver' in window) {
   const io = new IntersectionObserver(
@@ -533,7 +534,7 @@ if (tablak.length > 0 && engedett() && 'IntersectionObserver' in window) {
         setTimeout(() => delete el.dataset.mz, 1300)
       }
     },
-    { rootMargin: '0px 0px -30% 0px' },
+    { rootMargin: '0px 0px -18% 0px' },
   )
   for (const el of tablak) {
     if (el.getBoundingClientRect().top < innerHeight) continue

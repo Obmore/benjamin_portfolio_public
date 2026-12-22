@@ -260,8 +260,8 @@ scale itself exact.
   page's button and presses it. A mouse resting on the still for 150 ms plays it again. The marks lie over the picture (`Jaras` in `Reszek.tsx`, points in `jaras-adat.ts`, measured on the
   pictures: a re-bake asks for a new measure, and `e2e/mozdulat.spec.ts` compares them with the pictures) and are not drawn while nothing plays. 15, the reading line: from 900 px an offer's
   divider is drawn down in the part's colour as the offer is scrolled past the reading height (a quarter of the window from the bottom, at most 240 px), a node at its tip, so a visitor sees where
-  one offer ends and how much of it is left. CSS scroll-driven animation only: it moves with the visitor's own scroll, on the compositor; a browser without it keeps the hairline. 16, the contents
-  table is filled in: when a package's table comes well into view a pen line in the part's colour passes along each row's hairline, row after row (80 ms apart, 600 ms each), and the
+  one offer ends and how much of it is left. CSS scroll-driven animation only: it moves with the visitor's own scroll, on the compositor; a browser without it, and forced colours, keep the hairline; Save-Data does not switch it off (nothing is fetched and nothing runs by itself). 16, the contents
+  table is filled in: when a package's table comes into view a pen line in the part's colour passes along each row's hairline, row after row (80 ms apart, 600 ms each), and the
   row's number appears; the words are there all the time.
 - The rules of all of these: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour

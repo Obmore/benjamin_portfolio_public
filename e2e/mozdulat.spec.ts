@@ -757,6 +757,51 @@ test.describe('14 the still at work', () => {
     })
   }
 
+  /** Holds the play at `ms` and reads its marks. */
+  const megall = (page: Page, ms: number) =>
+    page.locator('.rh-jaras').evaluate((g, ms) => {
+      for (const a of g.getAnimations({ subtree: true })) {
+        a.pause()
+        a.currentTime = ms
+      }
+      return Object.fromEntries([...g.querySelectorAll('[class]')].map((e) => {
+        const s = getComputedStyle(e)
+        return [e.getAttribute('class')!, { opacity: Number(s.opacity), dash: parseFloat(s.strokeDashoffset), transform: s.transform }]
+      }))
+    }, ms)
+
+  test('the reading draws the chart, and the pointer presses the button (the play held at its moments)', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/mernoki/')
+    await expect(jaras(page)).toHaveAttribute('data-mz', 'fut', { timeout: 10_000 })
+    const adattar = await megall(page, 660)
+    expect(adattar['rh-adat']!.opacity).toBe(1)
+    expect(adattar['rh-gorbe']!.opacity).toBe(0)
+    const kozben = await megall(page, 1_340)
+    expect(kozben['rh-gorbe']!.opacity).toBe(1)
+    expect(kozben['rh-gorbe']!.dash).toBeGreaterThan(0.2)
+    expect(kozben['rh-gorbe']!.dash).toBeLessThan(0.8)
+    expect((await megall(page, 1_700))['rh-gorbe']!.dash).toBe(0)
+
+    await page.goto('/weboldal/')
+    await expect(jaras(page)).toHaveAttribute('data-mz', 'fut', { timeout: 10_000 })
+    const nyom = await megall(page, 1_400)
+    expect(nyom['rh-mutato']!.opacity).toBe(1)
+    expect(nyom['rh-mutato']!.transform).toBe('matrix(1, 0, 0, 1, 254, 214.5)')
+    expect(nyom['rh-nyomas']!.opacity).toBeGreaterThan(0.5)
+  })
+
+  test('with Save-Data neither the play nor the table\'s waiting starts', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }))
+    await mozog(page)
+    await page.goto('/mernoki/')
+    await expect(page.locator('.rh-rajz')).toHaveAttribute('data-mz', 'fut')
+    await page.waitForTimeout(1_200)
+    await expect(jaras(page)).not.toHaveAttribute('data-mz', /.*/)
+    expect(await page.locator('.aj-tabla[data-mz]').count()).toBe(0)
+  })
+
   test('under reduced motion it never plays, not under a mouse either; switching it on ends a play', async ({ page }) => {
     await nyugodt(page)
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -834,15 +879,19 @@ test.describe('15 the reading line', () => {
     await expect.poll(async () => (await vonal(page)).arany).toBe(1)
     // the last offer's line is finished too at the end of the page
     await expect.poll(() => page.locator('.aj-olvaso').last().evaluate((v) => getComputedStyle(v, '::before').transform)).toBe('matrix(1, 0, 0, 1, 0, 0)')
+    // the node at the tip has come down to the line's end with it
+    expect(await page.locator('.aj-olvaso').first().evaluate((v) => Math.abs(v.querySelector('i')!.getBoundingClientRect().top + 7 - v.getBoundingClientRect().bottom))).toBeLessThan(1)
     expect(await magas()).toBe(kezdet)
   })
 
-  test('under reduced motion and on a phone the divider is as it was', async ({ page }) => {
+  test('in forced colours, under reduced motion and on a phone the divider is as it was', async ({ page }) => {
     await nyugodt(page)
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/weboldal/')
     expect(await page.locator('.aj-olvaso').first().evaluate((e) => getComputedStyle(e).display)).toBe('none')
-    await mozog(page)
+    await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'active' })
+    expect(await page.locator('.aj-olvaso').first().evaluate((e) => getComputedStyle(e).display)).toBe('none')
+    await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' })
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.locator('.aj-olvaso').first().evaluate((e) => getComputedStyle(e).display)).toBe('none')
   })
@@ -860,6 +909,10 @@ test.describe('16 the contents table is filled in', () => {
     expect(await szam.evaluate((e) => getComputedStyle(e).opacity)).toBe('0')
     await tabla.evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await expect(tabla).toHaveAttribute('data-mz', 'fut')
+    // a pen line per row, and a number per row
+    const nevek = await tabla.evaluate((e) => e.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName))
+    const sorok = await tabla.locator('tbody tr').count()
+    expect([nevek.filter((n) => n === 'mz-toll').length, nevek.filter((n) => n === 'mz-be').length]).toEqual([sorok, sorok])
     await expect(tabla).not.toHaveAttribute('data-mz', /.*/, { timeout: 5_000 })
     expect(await szam.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
     expect(await tabla.evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0)
