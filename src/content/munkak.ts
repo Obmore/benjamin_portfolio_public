@@ -101,7 +101,8 @@ const MUNKAIM_SZOVEG = {
     // Az „Ilyen lehet a saját bemutatkozó oldala is” mondat szerkesztői következtetés: Benjámin jóváhagyása, 2026-11-05.
     feladat: 'Bemutatkozó oldalt készíteni egy mentálhigiénés segítő és angoltanár két szolgáltatásához.',
     amitCsinaltam: 'Megterveztem és elkészítettem az oldalt, megírtam a szövegeit, beállítottam a domaint és a tárhelyet, és azóta én üzemeltetem.',
-    amitKap: 'A látogató megismeri a két szolgáltatási területet, a közös munka menetét és a kapcsolatfelvétel módját. Ilyen lehet a saját bemutatkozó oldala is.',
+    // Az utolsó mondat (kié a szöveg a csomagnál): 2026-12-22-i szöveg-PR.
+    amitKap: 'A látogató megismeri a két szolgáltatási területet, a közös munka menetét és a kapcsolatfelvétel módját. Ilyen lehet a saját bemutatkozó oldala is. Ennél a munkánál a szövegeket is én írtam; a Bemutatkozó oldal csomaghoz a szövegeket Ön adja.',
     technika: 'React, Tailwind CSS, Vite.',
     gomb: ELO_FELIRAT,
     alt: 'A Lélek & Nyelv oldal nyitóképernyője: „Biztos tér. Bátrabb hang.” felirat, alatta rövid bemutatkozó szöveg és gomb.',
@@ -112,7 +113,7 @@ const MUNKAIM_SZOVEG = {
     // A „Csapatmunka” szó a sor fölötti címkében áll (fajta): a sor 2026-12-16 óta nem ismétli (a ráncfelvarrás apró javítása; a rövidített sort Benjámin 2026-12-16-án jóváhagyta: „Mind mehet így”).
     sorok: ['Egy korábbi munkahelyen', 'Elektromos rollerek és kerékpárok bérlése szállodáknak'],
     // Forrás: régi főoldal, „Rollin Technologies”; Benjámin leírása (2026-11-05): a recepció nyit, a lezárás, a bérlés befejezése és a töltés automatikus.
-    // Piszkozat (2026-12-15), Benjámin jóváhagyására vár: a Rollin szoftverfejlesztési feladat volt (a bérlési szoftver és a Raspberry Pi-n futó állomásvezérlő program), nem külön „egyedi rendszer”.
+    // 2026-12-15 (a szöveg: 2026-12-22-i szöveg-PR, Benjámin a beolvasztással hagyja jóvá): a Rollin szoftverfejlesztési feladat volt (a bérlési szoftver és a Raspberry Pi-n futó állomásvezérlő program), nem külön „egyedi rendszer”.
     feladat: 'Elektromos rollerek és kerékpárok szállodai bérlését kiszolgáló szoftver: a bérlési szoftver és a dokkolóállomásokat vezérlő program.',
     amitCsinaltam: 'A csapatban két szoftveren dolgoztam: a bérlési szoftveren (webes felület, szerveroldali rendszer, az elektromos kerékpárok távoli vezérlése) és a Raspberry Pi-n futó állomásvezérlő szoftveren.',
     amitKap: 'A recepció a szoftverből indíthatja a nyitást. A visszahelyezett jármű lezárása, a bérlés befejezése és a töltés automatikus.',

@@ -30,6 +30,6 @@ export const KERET: Iker<typeof HU.KERET> = {
     // `lapok` and `kelt`: drafts of the Rajzlap plan of 2026-12-15 ("Dokumentumok", "Kelt"), for the owner's approval.
     fejlec: { keszitette: 'Made by', jelmondat: 'Motto', lapok: 'Documents', lap: 'Sheet', kelt: 'Dated' },
   },
-  // Draft English of the approved Hungarian slogan, for the owner's approval.
+  // The English of the approved Hungarian slogan: the text PR of 2026-12-22 (the owner approves it by its merge).
   jelmondat: 'From the signal to the browser.',
 }

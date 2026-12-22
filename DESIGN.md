@@ -38,7 +38,10 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
-  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
+  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The part pages' jump to their offers, under the lead below 1000 px
+  (the works come first, so the offers are screens away), is a plain in-page link that the page script answers itself: it scrolls at once, puts the focus on the
+  heading and leaves no `#` in the address.
 
 ## 3. Brand: "Cianotípia", light and dark
 
@@ -128,7 +131,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Secondary link** (`.hiv`): one pattern on every page: the text in ink, underlined 1 px in the part's colour (2 px on
   hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza az asztalhoz".
 - **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
-  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
+  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag with the mail address under it as text (the tag only opens a mail program; one click selects the whole address), the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
   a detail mark: a balloon letter and the section's name as a `cim-2` heading ("B · Csomagok és árak").
   One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
@@ -138,8 +141,9 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
-  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column).
-  Four blocks in the page's order, four equal columns from 1000 px like the columns of a parts list (two from 600 px, one on a
+  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column). Under it one small line says when the answer comes (`VALASZIDO`);
+  on a low screen and on an upright tablet the line stands over it, at the right end of the back link's row, so the sheet still fits.
+  Four blocks in the page's order, four columns from 1000 px (equal; under 720 px of height the steps' is wider) like the columns of a parts list (two from 600 px, one on a
   phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
   over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).
   Each block is a heading and one body on two rows of a subgrid: the headings stand on their bodies, and the bodies of a row
@@ -154,7 +158,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
 - All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
-  "Dokumentumok", "Lap 1 / 4") is a draft until the owner approves the copy.
+  "Dokumentumok", "Lap 1 / 4") was a draft until the text PR of 2026-12-22 (approved by its merge).
 
 ## 3b. The system's scales (enforced)
 
@@ -225,8 +229,8 @@ scale itself exact.
   or in a flight, and a light or a flight that comes during it sends the arm straight back in 300 ms, the pen lifted); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
   cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); a click on the cable sends one more packet along it (1.4 s; the objects
   wake as it passes); the home sheet's dimension line stretches again when the mouse comes onto it (once a visit); the sheet number's digit rolls on
-  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
-  and fades (600 + 1600 + 600 ms); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
+  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); on the home page only, after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
+  and fades (600 + 1600 + 600 ms; the other pages lost it on 2026-12-22, the owner's yes: it crossed the text while someone read); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
   title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
   part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
   `kabelPont` and `elet().kulon` (`e2e/vilag-elet.spec.ts`), the page's in `e2e/mozdulat.spec.ts` (10).
@@ -293,7 +297,7 @@ scale itself exact.
 - **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 50 % every 96 px (39 px
   under 768 px), drawn by CSS alone (`.muhely::before` in `muhely.css`), behind the page and under its text as on drawing
   paper; from 1100 px it starts at the sheet's frame. Drawn by no script and nothing in it moves by itself (a click on the bare paper may mark one
-  of its crossings and an idle page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
+  of its crossings and the idle home page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
 - **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor
   trace sweeping each page's own signal every 4.2 s) was the loudest form of the signal motif he had turned down that day,
   a second moving thing beside the home page's 3D life, and its cut-out round the text left dark boxes and broken signal

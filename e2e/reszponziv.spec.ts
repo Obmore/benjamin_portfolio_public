@@ -189,7 +189,8 @@ test.describe('the home sheet fits the screen', () => {
 // The contact sheet fits the screen as the home sheet does (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra rezponzívan, telón persze nem kell"):
 // on the same screens, header to title block without a scrollbar, in both languages; a phone scrolls in one column.
 test.describe('the contact sheet fits the screen', () => {
-  for (const [width, height] of KIFER) {
+  // the last three: low windows where the address stands under the title, not beside it (the review of 2026-12-22 found the reply time on the English title there)
+  for (const [width, height] of [...KIFER, [1100, 640], [1200, 660], [1280, 670]] as const) {
     test(`${width}×${height}: /kapcsolat/ and /en/contact/ show header to title block without a scrollbar`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       for (const ut of ['/kapcsolat/', '/en/contact/']) {
@@ -210,6 +211,12 @@ test.describe('the contact sheet fits the screen', () => {
             min: Math.min(...betu),
             // the mail address on one line (it never breaks after the @ on a screen wider than a phone)
             cimSorai: document.querySelector('.kapcs-email a > span')!.getClientRects().length,
+            // the reply time lies on nothing: neither on the title nor on the back link nor on the address
+            valaszon: ['.kapcs h1', '.kapcs .vissza', '.kapcs-email a'].filter((s) => {
+              const a = document.querySelector('.kapcs-valasz')!.getBoundingClientRect()
+              const b = document.querySelector(s)!.getBoundingClientRect()
+              return a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1
+            }),
             elcsuszik: sorok.map((r) => Math.max(...r) - Math.min(...r)),
           }
         })
@@ -218,6 +225,7 @@ test.describe('the contact sheet fits the screen', () => {
         expect(m.alja, `${ut}: title block inside the screen`).toBeLessThanOrEqual(0.5)
         expect(m.min, ut).toBeGreaterThanOrEqual(11)
         expect(m.cimSorai, `${ut}: the mail address on one line`).toBe(1)
+        expect(m.valaszon, `${ut}: the reply time lies on`).toEqual([])
         expect(Math.max(...m.elcsuszik), `${ut}: the blocks' bodies start on one line`).toBeLessThanOrEqual(1)
       }
     })

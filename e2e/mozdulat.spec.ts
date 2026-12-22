@@ -561,6 +561,22 @@ test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', ()
     await page.waitForTimeout(200)
     expect(await page.locator('.mz-szerk').count()).toBe(0)
   })
+
+  test('the construction line stays on the home page: the pages one reads get none', async ({ page }) => {
+    await page.clock.install()
+    await mozog(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    for (const ut of ['/weboldal/', '/mernoki/', '/kapcsolat/', '/en/website/']) {
+      // the motions' script is on this page, so its silence means something
+      const szkript = page.waitForEvent('requestfinished', (r) => /mozdulat-futtat/.test(r.url()))
+      await page.goto(ut)
+      await szkript
+      await page.waitForTimeout(100)
+      await page.clock.fastForward(60_000)
+      await page.waitForTimeout(200)
+      expect(await page.locator('.mz-szerk').count(), ut).toBe(0)
+    }
+  })
 })
 
 test('no motion of this file moves anything under reduced motion (the repo rule, on the three page types)', async ({ page }) => {
