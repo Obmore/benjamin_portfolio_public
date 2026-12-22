@@ -123,7 +123,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         szoveg:
           'Ha valamit hetente vagy naponta ugyanúgy, kézzel végeznek, például táblázatokat másolnak össze, adatokat írnak át egyik helyről a másikra, vagy ugyanazt az e-mailt küldik ki sokszor, azt gyakran egy kis program is el tudja végezni. Excel-fájlokkal, CSV-exportokkal és e-mailekkel dolgozom, a programot Pythonban írom. A munka végén rövid leírást kap arról, hogyan kell használni.',
       },
-      { tipus: 'dij', szoveg: 'Óradíj alapján, előre egyeztetett felső kerettel. A keretet a feladat átnézése után írásban megadom.' },
+      { tipus: 'dij', szoveg: 'Az első lépés a fizetős Műszaki felmérés: a fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.' },
     ],
     gomb: 'Kérjen ajánlatot',
   },
@@ -136,7 +136,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         szoveg:
           'Villamosmérnökként és szoftverfejlesztőként mérési és műszaki adatokkal is dolgozom. Ha a műszerekből vagy rendszerekből exportált fájlokat ma kézzel rendezik és összesítik, ezt egy bármikor újra lefuttatható Python-program is elvégezheti. Az eredmény egy összesítő táblázat vagy grafikon, és egy rövid leírás.',
       },
-      { tipus: 'dij', szoveg: 'Óradíj alapján, előre egyeztetett felső kerettel.' },
+      { tipus: 'dij', szoveg: 'Az első lépés a fizetős Műszaki felmérés: a fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.' },
     ],
     gomb: 'Kérjen ajánlatot',
   },

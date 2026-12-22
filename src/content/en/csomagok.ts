@@ -84,7 +84,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
         szoveg:
           'If something is done by hand the same way every week or every day, for example copying spreadsheets together, retyping data from one place to another, or sending out the same email many times, a small program can often do it. I work with Excel files, CSV exports and emails, and I write the program in Python. At the end of the work you get a short description of how to use it.',
       },
-      { tipus: 'dij', szoveg: 'Charged by the hour, with an upper limit agreed in advance. I give you the limit in writing after I have looked over the task.' },
+      { tipus: 'dij', szoveg: 'The first step is the paid Technical assessment: I give its fixed fee in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.' },
     ],
     gomb: 'Request a quote',
   },
@@ -97,7 +97,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
         szoveg:
           'As an electrical engineer and software developer, I also work with measurement and technical data. If files exported from instruments or systems are sorted and summarised by hand today, a Python program that can be run again at any time can do it. The result is a summary table or chart and a short description.',
       },
-      { tipus: 'dij', szoveg: 'Charged by the hour, with an upper limit agreed in advance.' },
+      { tipus: 'dij', szoveg: 'The first step is the paid Technical assessment: I give its fixed fee in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.' },
     ],
     gomb: 'Request a quote',
   },
