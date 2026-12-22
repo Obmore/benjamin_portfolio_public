@@ -127,19 +127,22 @@ interface AtmenetEsemeny extends Event {
   activation?: { entry?: { url?: string } } | null
 }
 const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
-/** The part page's still: 440 px wide from 1000 px, 132 px from the top, at the right edge of a column of 1440 px (resz.css .rh; e2e/vilag-atvezetes.spec.ts compares it with the page). */
-const ALLO = { w: 440, h: (440 * 440) / 480, fent: 132, oszlop: 1440 }
+/** The part page's still: 440 px wide from 1000 px, 132 px from the top, at the right edge of a column of 1440 px; `ures`: the empty margin in its picture, above and below the object (resz.css .rh; e2e/vilag-atvezetes.spec.ts compares it with the page). */
+const ALLO = { w: 440, h: (440 * 440) / 480, fent: 132, oszlop: 1440, ures: 48 }
 const alloSzeles = () => (innerWidth >= 1000 ? ALLO.w : Math.min(ALLO.w, Math.max(280, innerWidth * 0.7)))
 /** The still's box on the coming page, in CSS pixels of the stage. (The part page scrolls: a classic scrollbar, `--sav`, takes its width there.) */
 function alloHely() {
   const s = tarolo!.getBoundingClientRect()
   const w = innerWidth - (parseFloat(document.documentElement.style.getPropertyValue('--sav')) || 0)
   const szel = parseFloat(getComputedStyle(document.querySelector('.szinpad')!).paddingRight)
-  // (the place can begin a few pixels above the stage, where the still's own frame is empty; further up, on a home page scrolled in a low window, the flight ends at the stage's edge and the
-  // transition takes the rest)
-  return { x: w - Math.max(0, (w - ALLO.oszlop) / 2) - szel - ALLO.w - s.left, y: Math.min(Math.max(0, s.height - ALLO.h), Math.max(-12, ALLO.fent - s.top)), w: ALLO.w, h: ALLO.h }
+  // (the still's frame may reach over the stage's edge by its own empty margin; past that, in a very low window or on a home page scrolled in one, the flight ends there and the transition takes
+  // the rest)
+  return { x: w - Math.max(0, (w - ALLO.oszlop) / 2) - szel - ALLO.w - s.left, y: Math.min(Math.max(0, s.height - ALLO.h + ALLO.ures), Math.max(-ALLO.ures, ALLO.fent - s.top)), w: ALLO.w, h: ALLO.h }
 }
 let vilag: import('../../vilag/index').Vilag | null = null
+/** The scene, while it is on the stage: a window made narrower than 1100 px shows the drawing again. */
+const szinen = () => (szeles.matches && tarolo?.clientWidth ? vilag : null)
+const szunetel = () => lap?.dataset.szunet === 'be'
 let atadas: HTMLElement | null = null
 /** The part the page was last left for, and whether by a flight. */
 let utolso: { resz: Resz; repult: boolean } | null = null
@@ -161,7 +164,8 @@ function rajzAtad(svg: SVGSVGElement, resz: Resz) {
 function atadasKesz(resz: Resz) {
   atadasVege()
   const svg = document.querySelector<SVGSVGElement>('svg.rajz')
-  const a = vilag ? vilag.atad(resz) : svg && rajzAtad(svg, resz)
+  const jelenet = szinen()
+  const a = jelenet ? jelenet.atad(resz) : svg && rajzAtad(svg, resz)
   if (!a || !keret) return
   // as large as it will be there, scaled down to its place: the browser's picture of it is sharp at the end of its way
   const w = alloSzeles()
@@ -184,21 +188,28 @@ if (keret) {
     const { viewTransition: vt, activation } = e as AtmenetEsemeny
     const resz = sorok.find((a) => a.href === activation?.entry?.url)?.dataset.resz as Resz | undefined
     utolso = resz ? { resz, repult: vilag?.repules()?.resz === resz } : null
-    if (!vt || !resz) return
+    // (with the pause key on the object does not travel: the pages only change)
+    if (!vt || !resz || szunetel()) return
     atadasKesz(resz)
     void vt.finished.then(atadasVege, atadasVege)
   })
   // The way back (the back/forward cache gives this page back as it was left): the still goes back onto the desk the way it came. After a flight the scene stands where the flight ended, under
   // the still's own place, and flies home from there; else the transition carries the still back to the object's place.
   let hazaIndul: () => void = () => undefined
-  addEventListener('pageshow', (e) => {
-    if (!e.persisted) return
+  let visszajott = false
+  addEventListener('pageswap', () => (visszajott = false))
+  // (whichever of the two events of a return comes first: browsers and the specification do not agree on the order)
+  const visszater = () => {
+    if (visszajott) return
+    visszajott = true
     atadasVege()
-    if (vilag && utolso?.repult) {
+    if (vilag && szinen() && utolso?.repult) {
       // (it starts when the transition's pictures are up, so that the still fades over an object that has only just begun to move)
       vilag.haza(utolso.resz, 'onpagereveal' in window ? new Promise<void>((ok) => (hazaIndul = ok)) : undefined)
-      document.documentElement.dataset.haza = ''
     } else vilag?.visszaall(true)
+  }
+  addEventListener('pageshow', (e) => {
+    if (e.persisted) visszater()
   })
   addEventListener('pagereveal', (e) => {
     const vt = (e as AtmenetEsemeny).viewTransition
@@ -206,13 +217,15 @@ if (keret) {
       if (atadas) atadasVege()
       delete document.documentElement.dataset.haza
     }
+    // (a page that was left for a part and is shown again)
+    if (utolso) visszater()
     if (!vt) {
       hazaIndul()
       return vege()
     }
     void vt.ready.then(hazaIndul, hazaIndul)
     if (!utolso) return
-    if (!utolso.repult) atadasKesz(utolso.resz)
+    if (!utolso.repult && !szunetel()) atadasKesz(utolso.resz)
     document.documentElement.dataset.haza = ''
     void vt.finished.then(vege, vege)
   })
@@ -256,6 +269,12 @@ for (const a of sorok) {
 const sorFeny = (resz: string) => {
   for (const a of sorok) a.toggleAttribute('data-alatta', a.dataset.resz === resz)
 }
+/** A click on an object is a click on its row, with its modifiers: the row's handler decides between the flight and a plain link (the same rules for both). */
+function katt(resz: string, e: MouseEvent) {
+  sorok
+    .find((a) => a.dataset.resz === resz)
+    ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, button: e.button, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey }))
+}
 // The objects of the drawing and their numbered balloons open their part, as in the 3D scene (the rows are the links; this is a larger target for a finger or a mouse).
 if (rajz) {
   // The objects' boxes on the drawing, whole, so the gaps between the plotter's arm and its sheet count too. Read now, as drawn: the plan and the page that are drawn later (epul-futtat.ts) lie in the
@@ -273,8 +292,7 @@ if (rajz) {
     return dobozok.find(({ b }) => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height)?.resz ?? ''
   }
   rajz.addEventListener('click', (e) => {
-    const resz = alatt(e)
-    sorok.find((a) => a.dataset.resz === resz)?.click()
+    katt(alatt(e), e)
   })
   rajz.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
@@ -363,13 +381,8 @@ async function vilagIndit() {
       // The signal stands while a leader line is shown (the line is drawn on a quiet sheet); the ambient life (sparkle, wake, dust, sway) goes on, and stops with reduced motion and the pause key.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
       elet: () => mozoghat.matches && lap?.dataset.szunet !== 'be',
-      // A click on an object is a click on its row: the row's handler decides between the flight and a plain link (the same rules for both).
-      valaszt: (resz, e) => {
-        const a = sorok.find((x) => x.dataset.resz === resz)
-        a?.dispatchEvent(
-          new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, button: e.button, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey }),
-        )
-      },
+      valaszt: katt,
+      ballonMozdult: () => vezetoIgazit(),
       alatta: sorFeny,
       sajatMero: !(window as Window & { __vilagProba?: Proba }).__vilagProba?.keziMero,
       szintValt: (szint) => {
@@ -441,7 +454,7 @@ async function vilagIndit() {
     v.visszaall()
   }
   const repulhat = (e: MouseEvent) =>
-    e.button === 0 && e.detail > 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && mozoghat.matches && lap?.dataset.szunet !== 'be' && v.szint() < 2 && keret.classList.contains('van-3d')
+    e.button === 0 && e.detail > 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && mozoghat.matches && !szunetel() && v.szint() < 2 && !!szinen()
   for (const a of sorok) {
     a.addEventListener('click', (e) => {
       if (e.defaultPrevented) return

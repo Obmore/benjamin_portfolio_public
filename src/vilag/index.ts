@@ -75,6 +75,8 @@ export interface Inditas {
   valaszt: (resz: Resz, e: MouseEvent) => void
   /** The part the pointer has come over ('' for none). */
   alatta?: (resz: Resz | '') => void
+  /** The balloons have moved with the end of a flight home (the page aims a shown leader line again). */
+  ballonMozdult?: () => void
   /** The quality tier changed (DESIGN.md section 4a): 1 reduced, 2 still, 3 the SVG drawing (the page then takes the scene away). Called in memory only; nothing is stored. */
   szintValt?: (szint: Szint) => void
   /** False: the loop does not feed the tier meter (a test feeds it fake frame times, because a software GPU is always slow). Default true. */
@@ -994,6 +996,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   function ballonHely() {
     const w = tarolo.clientWidth
     const h = tarolo.clientHeight
+    if (!w || !h) return // (the scene's cell is not shown: a window made narrow)
     fedo.setAttribute('viewBox', `0 0 ${w} ${h}`)
     for (const b of ballonok) {
       const { g, pont, eltol, resz } = b
@@ -1067,7 +1070,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       m.opacity = op
     }
   }
+  /** The part to light when the flight is over: what the page or the pointer asked for meanwhile. */
+  let jelolUtan: Resz | '' = ''
   function jelol(resz: Resz | '') {
+    jelolUtan = resz
     if (repulesAllapot) return
     // the plotter's pen dips when the plotter is lit (a hover on it or its row, a keyboard focus on the row)
     if (resz === 'mernoki' && kiemelt !== 'mernoki' && toll) tollKeres = true
@@ -1168,6 +1174,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     tarolo.classList.remove('repul')
     repulesAll()
     ballonHely()
+    if (jelolUtan) jelol(jelolUtan)
+    o.ballonMozdult?.()
   }
   function visszaall(azonnal = false) {
     if (!repulesAllapot) return
@@ -1199,6 +1207,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   function haza(resz: Resz, indul?: Promise<unknown>) {
     atadVege()
+    jelolUtan = ''
     if (szint >= 2 || !eletHat()) return visszaall(true)
     repulesHelyre(resz, 1)
     repulesAllapot = { resz, fok: 1, irany: -1, haza: true }
@@ -1351,7 +1360,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   /** The most a pen motion moves on in one frame: on slow frames (a busy machine, a software renderer: CI saw over 200 ms) the 200 ms dip would start and end between two frames and
    *  never be seen, so a motion goes at least four frames, slower there, never skipped. At 60 fps a frame moves the dip on by 0.08 and the draw by 0.03, so this never binds. */
   const TOLL_LEPES = 0.34
-  /** The most a play moves on in one frame, ms (a slow frame slows it, nothing is skipped), and the time in which a flight has the rest of its part's play finished: the page leaves 600 ms after
+  /** The most a play moves on in one frame, ms (a slow frame slows it, nothing is skipped), and the time in which a flight has the rest of its part's play finished: the page leaves REPULES_MS after
    *  the pick, and the part page's still shows the finished object. */
   const JATEK_LEPES = 64
   const SIET_MS = 220
@@ -1690,6 +1699,7 @@ void main() {`,
       if (a.irany < 0 && lagyFok < 0.3) tarolo.classList.remove('repul')
       repulesAll()
       ballonHely()
+      if (a.irany < 0 && lagyFok < 0.3) o.ballonMozdult?.()
       valtozott = true
       if (a.irany < 0 && a.fok <= 0) repulesVege()
     }
@@ -1890,6 +1900,7 @@ void main() {`,
   function atad(resz: Resz): { kep: HTMLCanvasElement; hely: Doboz } {
     const w = tarolo.clientWidth, h = tarolo.clientHeight
     const landolt = repulesAllapot?.resz === resz && repulesAllapot.irany > 0
+    jelolUtan = ''
     tollNyugszik()
     kepNyugszik()
     sima = 0
@@ -2071,6 +2082,7 @@ void main() {`,
       renderer.dispose()
       vaszon.remove()
       fedo.remove()
+      tarolo.classList.remove('repul')
     },
   }
 

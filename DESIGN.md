@@ -354,7 +354,8 @@ scale itself exact.
   the flight and for the baked still), it gives back its highlight, the desk's grid narrows to the still's own patch, the balloons and the row's leader line go and **the other object's particles run back onto the cable**
   (its body, outline and screen go with them), which then goes too. The page opens by a `setTimeout` of the same 560 ms, independent of frames. Only a plain click flies (no modifier, not Enter, not a
   middle click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels. The still's place is computed on the home page (`alloHely`) and compared
-  with the real page by `e2e/vilag-atvezetes.spec.ts`: **a change of the part page's head has to change `ALLO` too.**
+  with the real page by `e2e/vilag-atvezetes.spec.ts`: **a change of the part page's head has to change `ALLO` too.** In a window lower than about 630 px the stage
+  is too short for that place: the flight ends a few pixels higher and the transition carries the object the rest.
 - **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked): where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox
   leaves without the effect) and motion is allowed, `asztal.ts` lays the picked object alone, as a picture in the still's own frame, over its place on the stage at the moment of leaving (`pageswap`;
   `.atadas`, named `obj`; from the 3D scene a canvas, from the drawing its own lines), only for a part's address. The part page's still (`.rh-rajz`) carries the same name while `html[data-vonnan="be"]`.
@@ -373,7 +374,8 @@ scale itself exact.
   (`data-alatta`): the end state at once, no transition and no leader line, so nothing new moves.
 - Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
-  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition. With reduced motion, the pause key or Save-Data the still is simply there.
+  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition. With reduced motion or Save-Data the still is simply there. With SZÜNET on the home page there is no flight and
+  the object does not travel: the pages only change.
   A page that is not a part takes the page turn only.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).

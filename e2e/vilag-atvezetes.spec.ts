@@ -14,7 +14,7 @@ interface Doboz {
   h: number
 }
 interface VilagAblak {
-  __vilag: { repulAll: (r: Resz, fok: number | null) => void; atad: (r: Resz) => { hely: Doboz }; atadVege: () => void; repules: () => { resz: Resz; fok: number } | null; reszDoboz: (r: Resz) => { x0: number; y0: number; x1: number; y1: number } }
+  __vilag: { repulAll: (r: Resz, fok: number | null) => void; atad: (r: Resz) => { hely: Doboz }; atadVege: () => void; kiemelt: () => string; repules: () => { resz: Resz; fok: number } | null; reszDoboz: (r: Resz) => { x0: number; y0: number; x1: number; y1: number } }
 }
 
 test.describe.configure({ timeout: 90_000 })
@@ -31,6 +31,8 @@ async function indit(page: Page, meret: { width: number; height: number }, tarta
 
 for (const meret of [
   { width: 1235, height: 680 },
+  { width: 1280, height: 640 },
+  { width: 2560, height: 1440 },
   { width: 1516, height: 683 },
   { width: 1920, height: 1080 },
 ]) {
@@ -153,23 +155,72 @@ test('the way back link takes the step back where the visitor came from the home
   expect(await hely()).toBe(elso + 3)
 })
 
-test('after a flight the return from the back/forward cache flies home from the still\'s place, and leaves nothing behind', async ({ page }) => {
+test('a window made narrow after the scene has come hands over the drawing\'s object, not an empty box', async ({ page }) => {
+  await indit(page, { width: 1300, height: 900 })
+  await page.setViewportSize({ width: 900, height: 900 })
+  test.skip(!(await page.evaluate(() => 'PageSwapEvent' in window)), 'this browser has no cross-document view transitions')
+  await page.evaluate(() => {
+    addEventListener('pageswap', () => {
+      const b = document.querySelector('.atadas')?.getBoundingClientRect()
+      sessionStorage.atadas = JSON.stringify([!!document.querySelector('.atadas > svg'), Math.round(b?.width ?? 0)])
+    })
+  })
+  await page.locator('a[data-resz="weboldal"]').click()
+  await page.waitForURL('**/weboldal/', { timeout: 15_000 })
+  const [svg, w] = JSON.parse(await page.evaluate(() => sessionStorage.atadas)) as [boolean, number]
+  expect(svg).toBe(true)
+  expect(w).toBeGreaterThan(100)
+})
+
+test('a visitor who came with a query in the address (a campaign) gets the same hand-over, and the way back link the same step back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?utm_source=proba')
+  test.skip(!(await page.evaluate(() => 'PageSwapEvent' in window)), 'this browser has no cross-document view transitions')
+  await page.locator('a[data-resz="mernoki"]').click()
+  await page.waitForURL('**/mernoki/', { timeout: 15_000 })
+  await expect(page.locator('html')).toHaveAttribute('data-vonnan', /^(be|ki)$/)
+  await page.locator('a.vissza').click()
+  await page.waitForURL((u) => u.pathname === '/' && u.search === '?utm_source=proba', { timeout: 15_000 })
+})
+
+for (const sorrend of [
+  ['pageshow', 'pagereveal'],
+  ['pagereveal', 'pageshow'],
+])
+  test(`after a flight the return from the back/forward cache flies home from the still's place, and leaves nothing behind (${sorrend.join(', ')})`, async ({ page }) => {
   await indit(page, { width: 1516, height: 683 }, 60_000)
-  const lepesek = await page.evaluate(async () => {
+  const lepesek = await page.evaluate(async (sorrend) => {
     const v = (window as unknown as VilagAblak).__vilag
     const a = document.querySelector<HTMLAnchorElement>('a[data-resz="weboldal"]')!
     a.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
     // the events of a page that is left for the part and comes back from the cache, without a transition
     dispatchEvent(Object.assign(new Event('pageswap'), { viewTransition: null, activation: { entry: { url: a.href } } }))
-    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
-    const visszajott = v.repules()
-    const jel = document.documentElement.dataset.haza
-    dispatchEvent(Object.assign(new Event('pagereveal'), { viewTransition: null }))
-    return { visszajott, jel, utana: document.documentElement.dataset.haza ?? null }
-  })
-  expect(lepesek).toEqual({ visszajott: { resz: 'weboldal', fok: 1 }, jel: '', utana: null })
+    let visszajott = null
+    for (const e of sorrend) {
+      dispatchEvent(e === 'pageshow' ? new PageTransitionEvent('pageshow', { persisted: true }) : Object.assign(new Event('pagereveal'), { viewTransition: null }))
+      visszajott ??= v.repules()
+    }
+    // the pointer still rests on the row while the scene flies home
+    a.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    return { visszajott, haza: document.documentElement.dataset.haza ?? null }
+  }, sorrend)
+  expect(lepesek.visszajott).toEqual({ resz: 'weboldal', fok: 1 })
   await expect.poll(() => page.evaluate(() => (window as unknown as VilagAblak).__vilag.repules()), { timeout: 20_000 }).toBeNull()
   await expect(page.locator('.atadas')).toHaveCount(0)
   await expect(page.locator('.jelenet3d')).not.toHaveClass(/\brepul\b/)
+  await expect(page.locator('html[data-haza]')).toHaveCount(0)
+  // the row's object is lit, and its leader line ends at the balloon's place of rest
+  expect(await page.evaluate(() => (window as unknown as VilagAblak).__vilag.kiemelt())).toBe('weboldal')
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const vonal = document.querySelector<SVGPathElement>('.vezeto-vonal')!
+        const p = vonal.getPointAtLength(vonal.getTotalLength()).matrixTransform(vonal.getScreenCTM()!)
+        const k = document.querySelector('.jelenet3d-ballonok .r-ballon-weboldal .r-ballon-kor')!.getBoundingClientRect()
+        return Math.abs(Math.hypot(k.left + k.width / 2 - p.x, k.top + k.height / 2 - p.y) - k.width / 2)
+      }),
+    )
+    .toBeLessThan(4)
   expect(page.url()).toMatch(/\/$/)
 })
