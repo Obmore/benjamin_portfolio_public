@@ -18,7 +18,7 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
     { id: 'weboldal', resz: 'Website', cim: 'I need a website', leiras: 'Introduction site, product texts, hosting. Work and fixed prices.', kod: 'W-01' },
     { id: 'mernoki', resz: 'Engineering solutions', cim: 'I have a technical task', leiras: 'Custom software for technical companies: digital machine manuals, web order forms, automation.', kod: 'M-02' },
   ],
-  // Drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved: the parts list's head, the codes, the motion control's visible words.
+  // "B · Rajzlap" UI (2026-12-14), the text PR of 2026-12-22 (the owner approves it by its merge): the parts list's head, the codes, the motion control's visible words.
   tetelek: { tetel: 'Item', megnevezes: 'Description' },
   fejlec: { kapcsolat: 'Contact', kod: 'K-00' },
   szunet: { nev: 'Motion: pause', felirat: 'Motion', be: 'ON', szunet: 'PAUSED' },

@@ -28,6 +28,7 @@ test('"tanúsítás" and "megfelelőségértékelés" may stand only after "nem"
 test('the one approved payment sentence passes, once and word for word; any other mention of an advance does not', () => {
   assert.deepEqual(szoveghibak(`Ár: termékenként. ${ENGEDETT_MONDAT} Ha nem folytatja, nem fizet.`), [])
   assert.equal(szoveghibak(`${ENGEDETT_MONDAT} ${ENGEDETT_MONDAT}`).length, 1)
+  assert.notEqual(szoveghibak(`${ENGEDETT_MONDAT} 50% előleg jár.`).length, 0)
   assert.equal(szoveghibak('Előleget kérek, a számlát a második rész átadása után küldöm.').length, 1)
 })
 

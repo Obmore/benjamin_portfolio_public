@@ -172,7 +172,7 @@
   .kapcs-email a { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); overflow-wrap: normal; }
 }
 /* when the answer comes, under the address */
-.kapcs-valasz { display: block; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
+.kapcs-valasz { display: block; margin-top: var(--ter-1); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
 .kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
 /* the partners: each name (a link where the owner gave one) over one soft line on the work, parted by hairlines */
 .kapcs-partnerek { display: grid; gap: var(--ter-3); max-width: 520px; }
@@ -253,7 +253,13 @@
   .kapcs-partnerek { gap: var(--ter-1); }
   .kapcs-partnerek li { padding-bottom: var(--ter-1); }
   .kapcs-lepesek li { padding: var(--ter-1) 0; }
-  .kapcs-racs { margin-top: var(--ter-2); padding-top: var(--ter-3); }
+  /* the steps have the most words: the widest column, taken from the short first one */
+  .kapcs-racs { grid-template-columns: minmax(0, 0.78fr) minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 1fr); margin-top: var(--ter-2); padding-top: var(--ter-3); }
+}
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 679.98px) {
+  /* the reply time over the address, in the free end of the back link's row: no row of its own (under the address it made 1100 x 600 scroll by 20 px) */
+  .kapcs-email { position: relative; }
+  .kapcs-valasz { position: absolute; right: 0; bottom: 100%; margin: 0; white-space: nowrap; }
 }
 /* from 1100 px the header starts below the sheet's frame line, as the home page's (asztal.css), and the h1 steps between its two sizes with the screen's height */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 699.98px) {

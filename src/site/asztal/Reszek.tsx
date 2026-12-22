@@ -25,10 +25,10 @@ import { ADAT_UT, GOMB, GORBE_TOL } from './jaras-adat'
 // The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
 // 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail (its balloon letter and its name) and each
 // offer as a specification row (no rounded card): position code and audience, name, price between two hairlines, the request tag and a secondary link on the left; the lead and the
-// contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels are drafts
-// (src/content/reszek.ts). Everything is static HTML; the page scripts only add the analytics, the still's particle formation and the small one-shot motions (mozdulat*.css).
+// contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels: the text PR of
+// 2026-12-22, approved by its merge (src/content/reszek.ts). Everything is static HTML; the page scripts only add the analytics, the still's particle formation and the small one-shot motions (mozdulat*.css).
 
-/** A part's code (W-01, M-02, E-03; the contact page K-00), and an offer's position code under it (W-01.1, W-01.2, …). Drafts of the "B · Rajzlap" UI. */
+/** A part's code (W-01, M-02, E-03; the contact page K-00), and an offer's position code under it (W-01.1, W-01.2, …). "B · Rajzlap" UI; approved with the text PR of 2026-12-22, by its merge. */
 const KOD = { ...(Object.fromEntries(ASZTAL.ajtok.map((a) => [a.id, a.kod])) as Record<AjtoId, string>), kapcsolat: ASZTAL.fejlec.kod }
 const poz = (resz: AjtoId, n: number) => `${KOD[resz]}.${n}`
 
