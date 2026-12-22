@@ -651,6 +651,20 @@ async function ugrasok(page: Page, doboz: { x: number; y: number; width: number;
   )
 }
 
+test('while the scene is on the stage the page answers the mouse at once: no transition runs beside it', async ({ page }) => {
+  await indit(page)
+  const ido = (valaszto: string, al?: string) => page.locator(valaszto).first().evaluate((e, a) => getComputedStyle(e, a).transitionDuration, al)
+  const sor = page.locator('.ajto-mernoki a')
+  await sor.hover()
+  await expect(page.locator('.lapkeret span.mz-jel')).toHaveCount(2)
+  expect(await ido('.lapkeret span.mz-jel')).toBe('0s')
+  expect(await ido('.ajto-mernoki a', '::after')).toBe('0s')
+  expect(await ido('.ajto-mernoki a .ballon')).toBe('0s')
+  expect(await ido('.ajto-mernoki a .cimke')).toBe('0s')
+  // the end state is the same as with the transition (e2e/mozdulat.spec.ts, 04)
+  expect(await sor.evaluate((el) => getComputedStyle(el, '::after').transform)).toBe('matrix(1, 0, 0, 1, 0, 0)')
+})
+
 test('the grain of a lit object stands still: its points do not jump about on the surface', async ({ page }) => {
   await indit(page)
   await expect.poll(async () => (await kep(page)).kesz, { timeout: 60_000 }).toBe(true)

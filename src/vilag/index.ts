@@ -299,10 +299,11 @@ function kameraLagy(t: number): number {
 const MERO_ABLAK = 90
 const MERO_ELDOB = 30
 
-/** The least time between two frames of the scene, ms: every display frame up to 100 Hz, every second one at 120-165 Hz, every third at 240 Hz (80 a second). At 240 frames a second the scene kept
- *  the GPU so busy that a small CSS transition anywhere on the page (a hover, the frame's zone mark) stopped the whole page for 262 ms: on the owner's 240 Hz laptop, 2026-12-22, 7 of 32
- *  transitions at 240 a second, 3 of 32 at 120, none of 32 at 80. The value stands between two frames at 240 Hz (8.3) and one at
- *  100 Hz (10), so that the timestamps' jitter does not change which frame is drawn. */
+/** The least time between two frames of the scene, ms: every display frame up to 100 Hz, every second one at 120-165 Hz, every third at 240 Hz (80 a second). With the scene at
+ *  240 frames a second a small CSS transition anywhere on the page (a hover, the frame's zone mark) stopped the whole page for 262 ms: on the owner's 240 Hz laptop, 2026-12-22, 7 of 32
+ *  transitions at 240 a second, 3 of 32 at 120, none of 32 at 80. (The reason inside the browser is not known.) The cap makes the stop rare, not impossible (3 of 64 in a later run at 80), so the
+ *  page's hover transitions are also off while the scene is on (mozdulat-fooldal.css). The value stands between two frames at 240 Hz (8.3) and one at 100 Hz (10), so that the timestamps' jitter
+ *  does not change which frame is drawn. */
 const KERET_MIN = 9
 
 export async function inditas(o: Inditas): Promise<Vilag> {

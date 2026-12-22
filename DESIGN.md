@@ -328,7 +328,8 @@ scale itself exact.
   fainter with the same ink, else it blinks as it crosses the pixels. (3) A part that travels does it as a line drawing: while the plotter's arm is on its way its grain fades to 20 %
   (`SZEMCSE_MOZGO`, 180 ms) and its outline carries it; the arm and the pen have their silhouette as lines for this (`sziluett`). The scene shows only after its first frame has been drawn unseen
   (`bemelegit`), so the arrival does not start with a stopped page, and it never draws more than about 100 frames a second (`KERET_MIN`): at 240 the page stopped for a quarter of a second under
-  the mouse.
+  the mouse. The stop comes when a small transition runs beside the scene, so while the scene is on the stage (`.van-3d`) the home page's hover and focus answers (04, 05, 08 of 3c) show their end state
+  at once; where the drawing shows instead they keep their 120 ms. A new hover effect on the home page follows the same rule.
 - **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the engineering object (the plotter since 2026-12-17) in front and to the right at 1.3 times the
   laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), plotter at (0.10, 0, 0.34)); it is the bigger of the two and whole on the stage. **The fit** (`meret()` in
   `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
