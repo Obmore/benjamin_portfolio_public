@@ -26,8 +26,8 @@ export const KERET: Iker<typeof HU.KERET> = {
     ado: 'Tax number',
     jogi: 'Legal information',
     fel: 'Back to the top',
-    // `keszitette`, `jelmondat` and `lap`: drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved.
-    // `lapok` and `kelt`: the Rajzlap plan of 2026-12-15 ("Dokumentumok", "Kelt"), approved by the owner on 2026-12-15.
+    // Drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved.
+    // `lapok` and `kelt`: drafts of the Rajzlap plan of 2026-12-15 ("Dokumentumok", "Kelt"), for the owner's approval.
     fejlec: { keszitette: 'Made by', jelmondat: 'Motto', lapok: 'Documents', lap: 'Sheet', kelt: 'Dated' },
   },
   // Draft English of the approved Hungarian slogan, for the owner's approval.

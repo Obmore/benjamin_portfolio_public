@@ -38,10 +38,10 @@ export const KERET = {
     jogi: 'Jogi információk és további oldalak',
     fel: 'Az elejére',
     /**
-     * The footer as a drawing's title block ("B · Rajzlap" UI, owner-approved 2026-12-14): the cells' captions (`keszitette`, `jelmondat` and `lap` are drafts, not yet approved; sans, sentence case since 2026-12-16)
+     * The footer as a drawing's title block ("B · Rajzlap" UI, owner-approved 2026-12-14): the cells' captions (drafts, not yet approved; sans, sentence case since 2026-12-16)
      * and the sheet number of the five workbench pages ("Lap 1 / 5"; the legal pages carry none).
      * `kelt`: the caption of the first cell where nothing moves (its value is the build's month, "2026-12"), and `lapok` now "Dokumentumok" (was "Lapok", so that "Lap n / 5"
-     * is not mistaken for it): both from the Rajzlap plan of 2026-12-15 ("Kisebb pontok", 3), approved by the owner on 2026-12-15.
+     * is not mistaken for it): both drafts of the Rajzlap plan of 2026-12-15 ("Kisebb pontok", 3), not yet approved.
      */
     fejlec: { keszitette: 'Készítette', jelmondat: 'Jelmondat', lapok: 'Dokumentumok', lap: 'Lap', kelt: 'Kelt' },
   },
