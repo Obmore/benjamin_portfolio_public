@@ -10,6 +10,10 @@ Before any visible change read `DESIGN.md` (look, motion, banned patterns, pictu
 - Cross-browser specs: `npx playwright test -c playwright.compat.config.ts --project=webkit` (or `firefox`). Run them only before merge.
 - Cloud sessions: Chromium is at `/opt/pw-browsers/chromium`; pass it as `executablePath` and do not edit the Playwright config files.
 
+## Merging is going live
+- `deploy.yml` publishes every push to `main` to the live site (ev.ottbenjamin.hu). Merge a pull request only when the owner says so for that pull request: a green check or a review is not enough. This covers dependency updates too. Never push to `main`.
+- Show a change on its pull request's preview (Cloudflare Pages, the link is in a PR comment), not on the live site.
+
 ## Two languages
 - The site is Hungarian and English (`/en/…`), built in two passes: `vite build`, then `vite build --mode en`. English content is a twin file, `src/content/en/<x>.ts` for `src/content/<x>.ts`, typed `Iker<typeof HU.X>`; the Hungarian files do not change for English. Link to a page by id with `utvonal(id)`, never by path. README, "Two languages", has the rest. English dev server: `npm run dev -- --mode en`.
 - English text goes live only when the owner has approved that page: `ANGOL_ELES` in `src/content/beallitasok.ts` (default `false`; the live build skips the page). Never flip it yourself and never invent English wording as final: draft it for the owner's approval. Prices stay in forints.

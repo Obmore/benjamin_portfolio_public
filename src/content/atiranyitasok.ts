@@ -35,7 +35,7 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   // The exact places are the career site's own (its /tapasztalat/ and /cv/ stubs lead to the same anchors, so there is no loop): the experience to #palya, the CV to #kapcsolat.
   { from: '/tapasztalat/', to: `${KARRIER_HELYE}/#palya`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
   { from: '/cv/', to: `${KARRIER_HELYE}/#kapcsolat`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
-  // The old English pages: to the English home page, which is live (the English part pages wait for the owner's approval: ANGOL_ELES).
+  // The old English pages: to the English home page (a build without it sends them to the Hungarian one, see atiranyitasokEpitesre below).
   { from: '/en/works/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
   { from: '/en/packages/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },
   { from: '/en/custom/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en' },

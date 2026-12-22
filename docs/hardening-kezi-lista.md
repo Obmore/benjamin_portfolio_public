@@ -27,7 +27,7 @@ A „világ-főoldal” tesztek (`world home page` blokkok) minden buildben futn
 
 ## Kézi lépések Benjáminnak (nem helyettesíthetők géppel)
 
-**Valódi telefon (Android és/vagy iPhone), éles előnézet: preview.ottbenjamin.hu**
+**Valódi telefon (Android és/vagy iPhone), éles build előnézete: a pull request Cloudflare-előnézete (a link a PR kommentjében)**
 
 1. Nyisd meg a főoldalt mobiladaton, majd Wi-Fi-n. Három dolgot nézz: mennyi idő a szöveg megjelenéséig, nem ugrál-e az elrendezés, a világ magától indul-e (2G/3G-n nem szabad).
 2. Kapcsold be az adatmentő módot (Android Chrome: Beállítások › Lite mód / adatkímélő). A világ nem tölthet le magától.
