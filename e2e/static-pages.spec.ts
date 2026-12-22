@@ -29,9 +29,9 @@ test.describe('static GitHub Pages helpers', () => {
     expect(notFound).toContain(atiranyitasVisszaesesiSzkript(ATIRANYITASOK))
     // Hand-written literals, independent of the generator.
     expect(notFound).toContain('"/rendeles/":"/weboldal/"')
-    expect(fs.readFileSync(dist('megrendelo/index.html'), 'utf8')).toContain('location.replace("/weboldal/" + location.search + location.hash)')
+    expect(fs.readFileSync(dist('megrendelo/index.html'), 'utf8')).toContain(': "/weboldal/" + location.search + location.hash })(')
     // No target carries a hash any more (the owner's rule, 2026-12-10: no # in the addresses); the visitor's query and hash are carried.
-    expect(fs.readFileSync(dist('gepkonyv/index.html'), 'utf8')).toContain('location.replace("/mernoki/" + location.search + location.hash)')
+    expect(fs.readFileSync(dist('gepkonyv/index.html'), 'utf8')).toContain(': "/mernoki/" + location.search + location.hash })(')
     expect(notFound).toContain('(i < 0 ? location.hash : t.slice(i))')
     // The CV and the experience lead to the career site, which gets nothing of the visitor's (the owner's decision, 2026-12-21).
     expect(fs.readFileSync(dist('cv/index.html'), 'utf8')).toContain('location.replace("https://ottbenjamin.hu/#kapcsolat")')
@@ -227,6 +227,19 @@ test.describe('static GitHub Pages helpers', () => {
         fullPage: true,
         animations: 'disabled',
       })
+    }
+  })
+
+  test('old anchors land on their new place, in both languages', async ({ page }) => {
+    for (const [regi, uj] of [
+      ['/megrendeles/#szolgaltatas-gepkonyv', '/mernoki/#gepkonyv'],
+      ['/en/packages/#szolgaltatas-bemutatkozo', '/en/website/#bemutatkozo'],
+      ['/munkaim/#munka-rollin', '/mernoki/#munka-rollin'],
+      ['/#kapcsolat', '/kapcsolat/'],
+      ['/en/#kapcsolat', '/en/contact/'],
+    ]) {
+      await page.goto(regi)
+      await expect(page).toHaveURL((url) => url.pathname + url.hash === uj)
     }
   })
 

@@ -1,4 +1,5 @@
 // The home page's script (src/site/asztal/Asztal.tsx). The page is complete without it; this only adds:
+// - the old address /#kapcsolat (and /en/#kapcsolat) goes on to the contact page;
 // - the motion control of the moving signal (WCAG 2.2.2), the title block's left cell: shown only where the signal moves (prefers-reduced-motion: no-preference); a toggle button
 //   whose pressed state is the pause (`data-szunet="be"` on the page stops the signal, asztal.css); its visible state (switch closed "BE" / open "SZÜNET") follows aria-pressed in CSS;
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
@@ -11,6 +12,12 @@ import epulUrl from '../epul-futtat.ts?worker&url&asztal'
 import vilagUrl from 'virtual:vilag-url'
 import { NYUGVO_MS } from './epul'
 import { ballonPont, vezetoReteg } from './vezeto'
+
+// The old home page's #kapcsolat: contact is a page of its own now (the link this page already has, in its own language).
+if (location.hash === '#kapcsolat') {
+  const cel = document.querySelector<HTMLAnchorElement>('a[href$="/kapcsolat/"], a[href$="/contact/"]')
+  if (cel) location.replace(cel.href + location.search)
+}
 
 const lap = document.querySelector<HTMLElement>('.muhely')
 const gomb = document.querySelector<HTMLButtonElement>('[data-szunet]')

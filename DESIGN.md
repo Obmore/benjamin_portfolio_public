@@ -153,8 +153,9 @@ The page is a technical drawing. The approved spec and its pictures live outside
   Dokumentumok | Lap, the first cell's caption on the first row's line.
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
-- All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
-  "Dokumentumok", "Lap 1 / 4") is a draft until the owner approves the copy.
+- New wording of the sheet (the codes, the title block's other captions, "Lap 1 / 4") is a draft until the owner
+  approves the copy. Approved on 2026-12-15: "Tétel / Megnevezés", "Kelt", "Dokumentumok" and their English twins.
+- Under the name in "Készítette" stands the registration number (Evtv. 16. § (4)).
 
 ## 3b. The system's scales (enforced)
 

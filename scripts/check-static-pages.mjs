@@ -41,18 +41,25 @@ const notFound = read(notFoundPath)
 
 // One generated stub per entry of src/content/atiranyitasok.ts, and no other stub (every built page that refreshes is on the list).
 if (!fs.existsSync(dist)) errors.push('dist/ is missing. Run npm run build first.')
-for (const { from, to, cim, link, nyelv } of ATIRANYITASOK) {
+for (const { from, to, cim, link, nyelv, horgonyok } of ATIRANYITASOK) {
   const label = `redirect ${from}`
   const stub = read(path.join(dist, from.slice(1), 'index.html'))
   const [target] = to.split('#')
   // A target on the career site is another site's page: nothing of it is in dist, and its canonical is its own address.
   const kulso = kulsoCel(to)
   if (!kulso && !fs.existsSync(path.join(dist, target.slice(1), 'index.html'))) errors.push(`${label}: the target ${target} has no page in dist`)
+  // Every new place of an old anchor exists: the page is built and, where an anchor is named, it has that id.
+  for (const cel of Object.values(horgonyok ?? {})) {
+    const [ut, id] = cel.split('#')
+    const oldal = path.join(dist, ut.slice(1), 'index.html')
+    if (!fs.existsSync(oldal)) errors.push(`${label}: the anchor target ${cel} has no page in dist`)
+    else if (id && !read(oldal).includes(` id="${id}"`)) errors.push(`${label}: the anchor target ${cel} has no such id`)
+  }
   if (!stub) continue
   mustInclude(label, stub, '<meta name="robots" content="noindex" />')
   mustInclude(label, stub, `<meta http-equiv="refresh" content="0; url=${atiranyitasHtml(to)}" />`)
   mustInclude(label, stub, `<link rel="canonical" href="${kulso ? '' : 'https://ev.ottbenjamin.hu'}${atiranyitasHtml(target)}" />`)
-  mustInclude(label, stub, `location.replace(${csereKifejezes(to)})`)
+  mustInclude(label, stub, `location.replace(${csereKifejezes(to, horgonyok)})`)
   mustInclude(label, stub, `<title>${atiranyitasHtml(cim)}</title>`)
   // An English stub that leads to a Hungarian page says so (hreflang="hu"), as every link that leaves the language does (check:nyelv).
   const kilep = nyelv === 'en' && !to.startsWith('/en/') ? ' hreflang="hu"' : ''
@@ -85,9 +92,10 @@ if (notFound) {
   mustInclude('404', notFound, '"/rendeles/":"/weboldal/"')
   mustInclude('404', notFound, '"/megrendelés/":"/weboldal/"')
   mustInclude('404', notFound, "location.replace((i < 0 ? t : t.slice(0, i)) + location.search + (i < 0 ? location.hash : t.slice(i)))")
-  mustInclude('/megrendelo/ stub', read(path.join(dist, 'megrendelo/index.html')), 'location.replace("/weboldal/" + location.search + location.hash)')
+  mustInclude('/megrendelo/ stub', read(path.join(dist, 'megrendelo/index.html')), ': "/weboldal/" + location.search + location.hash })(')
+  mustInclude('/megrendelo/ stub', read(path.join(dist, 'megrendelo/index.html')), '"#szolgaltatas-gepkonyv":["/mernoki/","#gepkonyv"]')
   // The old service addresses land on the part page that offers them, with no hash in the address (the owner's rule, 2026-12-10).
-  mustInclude('/gepkonyv/ stub', read(path.join(dist, 'gepkonyv/index.html')), 'location.replace("/mernoki/" + location.search + location.hash)')
+  mustInclude('/gepkonyv/ stub', read(path.join(dist, 'gepkonyv/index.html')), ': "/mernoki/" + location.search + location.hash })(')
   // The old offer page is a redirect now: nothing links it (the typo redirect is a script).
   mustNotInclude('404', notFound, 'href="/megrendeles')
   mustNotInclude('404', notFound, '<form')
