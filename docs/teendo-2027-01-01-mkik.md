@@ -18,6 +18,6 @@ A privát repóban az `e2e/fooldal.spec.ts:93` a konstanst olvassa, nem kell mó
 
 ## Ellenőrzés a PR előtt
 - A hivatalos szervnév pontos alakja és az Ekertv. 4. § szerinti kötelező adatkör az MKIK közleményében / a hatályos törvényben.
-- Az impresszum „Kamarai tagság” sora (Zala Vármegyei Kereskedelmi és Iparkamara) a 2027-01-01-i időállapotban is érvényes-e: az NJT-ből ellenőrizendő, nem találjuk ki.
+- A „Kamarai tagság” sor 2026-12-22-én kikerült az impresszumból: a kamarai tagság önkéntes, kérelemre jön létre (1999. évi CXXI. tv. 8. §), a kötelező kamarai nyilvántartás (8/A. §) nem tagság, és kamarát az Ekertv. 4. § g) pontja csak szabályozott szakmánál ír elő.
 - `npm run check` zöld (a privát repóban az `e2e/fooldal.spec.ts` is); impresszum kézi átolvasása.
 - Nem jogi tanács; kétség esetén könyvelő/kamara.
