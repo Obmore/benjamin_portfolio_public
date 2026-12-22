@@ -27,9 +27,7 @@ import {
   Object3D,
   OrthographicCamera,
   PlaneGeometry,
-  Ray,
   Points,
-  Raycaster,
   Scene,
   ShaderMaterial,
   SphereGeometry,
@@ -45,6 +43,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js'
+import { szethuzas, type Szethuzas } from './szethuzas'
 import { KEP, KEP_MS, KEP_URES_MS, TERV, TERV_MS, TERV_URES_MS, kepAllapot, lagy, tervAllapot } from '../site/asztal/epul'
 
 export type Resz = 'weboldal' | 'mernoki'
@@ -74,6 +73,10 @@ export interface Inditas {
   ballonok: Record<Resz, number>
   /** A click on an object: the page opens that part (the page decides between the camera flight and a plain link). */
   valaszt: (resz: Resz, e: MouseEvent) => void
+  /** The part the pointer has come over ('' for none). */
+  alatta?: (resz: Resz | '') => void
+  /** The balloons have moved with the end of a flight home (the page aims a shown leader line again). */
+  ballonMozdult?: () => void
   /** The quality tier changed (DESIGN.md section 4a): 1 reduced, 2 still, 3 the SVG drawing (the page then takes the scene away). Called in memory only; nothing is stored. */
   szintValt?: (szint: Szint) => void
   /** False: the loop does not feed the tier meter (a test feeds it fake frame times, because a software GPU is always slow). Default true. */
@@ -83,6 +86,16 @@ export interface Inditas {
    * (a part page's baked still with its exploded view). Never set by the page.
    */
   kiegeszit?: (k: Kiegeszites) => void
+  /** Where the part page will show the part's still, in CSS pixels of the scene's box: the flight ends there. Asked at the start of a flight and after a resize. Default: the middle of the box. */
+  hova?: (resz: Resz) => Doboz
+}
+
+/** A box in CSS pixels. */
+export interface Doboz {
+  x: number
+  y: number
+  w: number
+  h: number
 }
 
 /** Tiers: 0 full, 1 reduced (pixel ratio 1, half the particles), 2 still (the signal stands, no flight), 3 the SVG drawing. */
@@ -99,6 +112,8 @@ export interface Kiegeszites {
   nezet: (cx: number, cy: number, fel: number) => void
   /** The world position of an anchor node of the model. */
   horgony: (nev: string) => Vector3
+  /** A part's exploded view (szethuzas.ts). */
+  szet: Record<Resz, Szethuzas>
   /** The project of the point on the canvas, in CSS pixels. */
   kepre: (p: Vector3) => { x: number; y: number }
 }
@@ -118,8 +133,19 @@ export interface Vilag {
   keretek: () => number
   /** The brightness factor 0..1 of a part's screen picture (1 at rest; in a flight the other parts' screens fall dark with their particles). */
   ekranFeny: (resz: Resz) => number
-  /** The camera flies to a part (700 ms, DESIGN.md section 4); the page navigates by its own timer, not by this one. */
+  /** The camera flies to a part (REPULES_MS, DESIGN.md section 4) and ends in the part page's still: its place, its size, its exploded view. The page navigates by its own timer, not by this one. */
   repul: (resz: Resz) => void
+  /** The way back (the back/forward cache): the scene stands where a flight to the part ends, and flies home from there, once `indul` settles (or 400 ms have passed). */
+  haza: (resz: Resz, indul?: Promise<unknown>) => void
+  /**
+   * The page is leaving for a part (or comes back from it): the part's object alone as a picture in the still's own frame, and where that picture stands on the stage now. The scene goes on without
+   * the object and stands still until `atadVege`. After a finished flight the picture stands in the still's place and the stage is empty.
+   */
+  atad: (resz: Resz) => { kep: HTMLCanvasElement; hely: Doboz }
+  /** The hand-over is over: the scene has its object back and runs on. */
+  atadVege: () => void
+  /** Holds a flight to a part at a moment of its own (0..1; pictures and tests), or lets everything go home at once (null). */
+  repulAll: (resz: Resz, fok: number | null) => void
   /** Cancel a flight (Esc, a second click, bfcache): the camera comes home. `azonnal` cuts without a move. */
   visszaall: (azonnal?: boolean) => void
   /** The flight now: the part and its progress 0..1, or null. */
@@ -217,37 +243,42 @@ function sziluett(h: Mesh, nezet: Vector3): number[] {
   return ki
 }
 
-/** The pointer's ray against a body, in groups of its triangles with a box each: three.js's own test walks every triangle at every move of the mouse (12 000 on the laptop: 1.6 ms, with peaks
- *  over 10 ms, and frames were lost under the mouse on a 240 Hz screen). The same hits: front faces only, as the body's material. */
-function gyorsSugar(h: Mesh) {
-  const CSOPORT = 64
-  const g = h.geometry
-  const pos = g.attributes.position
-  const db = g.index ? g.index.count : pos.count
-  const p = new Float32Array(db * 3)
-  const v = new Vector3()
-  for (let i = 0; i < db; i++) v.fromBufferAttribute(pos, g.index ? g.index.getX(i) : i).toArray(p, i * 3)
-  const dobozok: Box3[] = []
-  for (let i = 0; i < db; i += CSOPORT * 3) {
-    const b = new Box3()
-    for (let k = i; k < Math.min(db, i + CSOPORT * 3); k++) b.expandByPoint(v.fromArray(p, k * 3))
-    dobozok.push(b)
+/** The corners of some bodies that stand furthest out in some direction, in the world: all that their common outline on the screen can be made of (from any camera, to a pixel or two). */
+function szelsok(testek: readonly Mesh[]): Vector3[] {
+  const IRANY = 160
+  const irany: Vector3[] = []
+  for (let i = 0; i < IRANY; i++) {
+    // directions spread evenly over the sphere (a golden spiral)
+    const y = 1 - (2 * (i + 0.5)) / IRANY
+    const g = i * Math.PI * (3 - Math.sqrt(5))
+    const s = Math.sqrt(1 - y * y)
+    irany.push(new Vector3(Math.cos(g) * s, y, Math.sin(g) * s))
   }
-  const sugar = new Ray()
-  const inv = new Matrix4()
-  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
-  h.raycast = (r, talalatok) => {
-    sugar.copy(r.ray).applyMatrix4(inv.copy(h.matrixWorld).invert())
-    for (let d = 0; d < dobozok.length; d++) {
-      if (!sugar.intersectsBox(dobozok[d])) continue
-      for (let i = d * CSOPORT * 3; i < Math.min(db, (d + 1) * CSOPORT * 3); i += 3) {
-        if (!sugar.intersectTriangle(a.fromArray(p, i * 3), b.fromArray(p, i * 3 + 3), c.fromArray(p, i * 3 + 6), true, v)) continue
-        const pont = v.clone().applyMatrix4(h.matrixWorld)
-        const distance = r.ray.origin.distanceTo(pont)
-        if (distance >= r.near && distance <= r.far) talalatok.push({ distance, point: pont, object: h })
+  const tav = irany.map(() => -Infinity)
+  const ki = irany.map(() => new Vector3())
+  const v = new Vector3()
+  for (const h of testek) {
+    const poz = h.geometry.attributes.position
+    for (let k = 0; k < poz.count; k++) {
+      v.fromBufferAttribute(poz, k).applyMatrix4(h.matrixWorld)
+      for (let i = 0; i < IRANY; i++) {
+        const d = v.dot(irany[i])
+        if (d <= tav[i]) continue
+        tav[i] = d
+        ki[i].copy(v)
       }
     }
   }
+  return ki.filter((p, i) => ki.findIndex((q) => q.equals(p)) === i)
+}
+
+/** Whether a point lies in the convex outline of some points of the screen, or within `tures` px of it. */
+function burkonBelul(pontok: { x: number; y: number }[], x: number, y: number, tures: number): boolean {
+  // outside, if a line through the point keeps every point on one side: the widest gap between the points' directions, seen from (x, y), is then over half a turn
+  const szogek = pontok.map((p) => Math.atan2(p.y - y, p.x - x)).sort((a, b) => a - b)
+  let res = 2 * Math.PI - szogek[szogek.length - 1] + szogek[0]
+  for (let i = 1; i < szogek.length; i++) res = Math.max(res, szogek[i] - szogek[i - 1])
+  return res <= Math.PI || pontok.some((p) => Math.hypot(p.x - x, p.y - y) <= tures)
 }
 
 /** A small seeded generator (mulberry32). */
@@ -264,10 +295,12 @@ function veletlen(mag: number): () => number {
 
 /** The arrival: the particles run out of the signal cable and settle on the surfaces (DESIGN.md section 4). */
 const ERKEZES_MS = 700
-/** The camera flight (--ido-kamera 700 ms, curve --kamera-lagy cubic-bezier(0.65, 0, 0.35, 1)); the object fills this much of the frame, and the frame moves so that it sits right of centre. */
-const REPULES_MS = 700
-const REPULES_TOLTES = 0.6
-const REPULES_ELTOL = 0.12
+/** The camera flight: it starts at once and settles long (cubic-bezier(0.5, 0, 0.3, 1)), and it is over when the page navigates (asztal.ts, the same time): the object stands in the still's place. */
+export const REPULES_MS = 560
+/** The object comes apart (szethuzas.ts) from this moment of the flight on, and is apart at its end. */
+const REPULES_SZET = 0.22
+/** From here on the picked object loses its highlight and is set down, so that it lands in the still's own light. */
+const REPULES_LETESZ = 0.45
 /** In a flight the other objects' light stays this bright while their particles run back onto the cable (the chosen one is at the highlight); they leave through the arrival's own curve. */
 const REPULES_HALVANY = 0.75
 /** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the plotter at the cable's end; an object wakes (brighter) as it passes. */
@@ -280,19 +313,30 @@ const ALAP_RAHAGYAS = 1.2
 const KILENG_IDO = 240
 const POR_DB = 520
 
-/** cubic-bezier(0.65, 0, 0.35, 1) (--kamera-lagy) solved for t: x(u) = t by Newton steps, then y(u). */
+/** cubic-bezier(0.5, 0, 0.3, 1) solved for t: x(u) = t by Newton steps, then y(u). */
 function kameraLagy(t: number): number {
-  const x1 = 0.65, y1 = 0, x2 = 0.35, y2 = 1
+  const x1 = 0.5, y1 = 0, x2 = 0.3, y2 = 1
   const b = (u: number, a: number, c: number) => 3 * a * u * (1 - u) * (1 - u) + 3 * c * u * u * (1 - u) + u * u * u
   const d = (u: number) => 3 * x1 * (1 - u) * (1 - u) + 6 * (x2 - x1) * u * (1 - u) + 3 * (1 - x2) * u * u
   let u = t
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const dx = b(u, x1, x2) - t
     const m = d(u)
     if (Math.abs(dx) < 1e-5 || m < 1e-6) break
     u -= dx / m
   }
   return b(Math.min(1, Math.max(0, u)), y1, y2)
+}
+
+/** The time at which kameraLagy reaches `e`. */
+function visszaIdo(e: number): number {
+  let a = 0, b = 1
+  for (let i = 0; i < 24; i++) {
+    const k = (a + b) / 2
+    if (kameraLagy(k) < e) a = k
+    else b = k
+  }
+  return e >= 1 ? 1 : e <= 0 ? 0 : (a + b) / 2
 }
 
 /** The tier meter (DESIGN.md section 4a): only gaps between frames drawn one after the other, the last 90, never the first 30 (shader compile), never a gap over 100 ms. */
@@ -358,14 +402,15 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const rács = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { szin: { value: new Color(tollak.szel ?? tollak.halvany) }, felbontas: { value: new Vector2(1, 1) } },
+    uniforms: { szin: { value: new Color(tollak.szel ?? tollak.halvany) }, felbontas: { value: new Vector2(1, 1) }, ablak: { value: new Vector4(0, 0, 1, 1) } },
     vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }',
-    fragmentShader: `uniform vec3 szin; uniform vec2 felbontas; varying vec3 vP;
+    fragmentShader: `uniform vec3 szin; uniform vec2 felbontas; uniform vec4 ablak; varying vec3 vP;
       float vonal(float c, float lepes) { float x = c / lepes; float g = abs(fract(x - 0.5) - 0.5) / max(fwidth(x), 1e-5); return 1.0 - min(g, 1.0); }
       void main(){
         float kis = max(vonal(vP.x, 0.05), vonal(vP.z, 0.05)) * 0.45;
         float nagy = max(vonal(vP.x, 0.25), vonal(vP.z, 0.25));
-        vec2 uv = gl_FragCoord.xy / felbontas;
+        // (it fades towards the edges of the window: the canvas, and at a flight's end the still's own box)
+        vec2 uv = (gl_FragCoord.xy / felbontas - ablak.xy) / (ablak.zw - ablak.xy);
         vec2 e = min(uv, 1.0 - uv);
         float kifut = smoothstep(0.0, 0.22, e.x) * smoothstep(0.0, 0.22, e.y);
         float r = length(vP.xz) / 1.15;
@@ -399,8 +444,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const pontAnyag = (szinje: Resz, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uSima how far the grain of a moving part has faded, uCom/uP the
-      // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
-      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 } },
+      // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head), uKi how much of it is left on a flight's end.
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 }, uKi: { value: 1 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
         uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; varying float vA; varying float vTinta;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -419,13 +464,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           vTinta = (1.0 - uSima) * d0 * d0 / (d1 * d1);
           gl_PointSize = d1;
         }`,
-      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; varying float vA; varying float vTinta;
+      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; uniform float uKi; varying float vA; varying float vTinta;
         void main(){
           float d = length(gl_PointCoord - 0.5) * 2.0;
           float a = smoothstep(1.0, 0.0, d); a = a * a * vA;
           gl_FragColor = uVil > 0.5 ? vec4(szin, min(a * fenyero / uAlap, 1.0)) : vec4(szin * fenyero * a, a);
           #include <colorspace_fragment>
-          gl_FragColor.a *= vTinta; // last, on the alpha alone: the dark theme's blend adds rgb * alpha, so in the brightness it would count more than once
+          gl_FragColor.a *= vTinta * uKi; // last, on the alpha alone: the dark theme's blend adds rgb * alpha, so in the brightness it would count more than once
         }`,
       transparent: true,
       depthWrite: false,
@@ -470,15 +515,11 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     else testek.push(x)
   })
 
-  const kontur: Record<Resz, { el: LineMaterial; gyokerek: Object3D[] }> = {
-    weboldal: { el: new LineMaterial({ color: elSzin.weboldal, linewidth: 1.0, transparent: true, opacity: 0.8 }), gyokerek: [] },
-    mernoki: { el: new LineMaterial({ color: elSzin.mernoki, linewidth: 1.0, transparent: true, opacity: 0.8 }), gyokerek: [] },
+  const kontur: Record<Resz, { el: LineMaterial }> = {
+    weboldal: { el: new LineMaterial({ color: elSzin.weboldal, linewidth: 1.0, transparent: true, opacity: 0.8 }) },
+    mernoki: { el: new LineMaterial({ color: elSzin.mernoki, linewidth: 1.0, transparent: true, opacity: 0.8 }) },
   }
   const vonalAnyagok = Object.values(kontur).map((k) => k.el)
-  for (const [nev, resz] of Object.entries(RESZEK)) {
-    const t = csomopont(nev)
-    if (t) kontur[resz].gyokerek.push(t)
-  }
 
   // The laptop's screen is a quad a millimetre in front of the lid's own faces, and every point floats up to 1.6 mm off its face: the badge set in the back of the lid came out in front of the
   // picture, as a ring of specks round the page's button. So the points over the screen's area that are not behind the picture (to 3 mm before it) are left out. Those behind it stay: the
@@ -509,7 +550,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const eredeti = h.material as Material
     h.material = kitR[resz]
     eredeti.dispose()
-    gyorsSugar(h)
     const vilagMeret = h.getWorldScale(new Vector3()).x || 1
     const g = h.geometry.index ? h.geometry.toNonIndexed() : h.geometry
     const pos = g.attributes.position
@@ -562,7 +602,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     pg.setAttribute('meret', new Float32BufferAttribute(mr.subarray(0, i), 1))
     const pts = new Points(pg, reszPont[resz])
     pts.renderOrder = 3
-    pts.raycast = () => undefined
     if (resz === 'mernoki') {
       // one material for the whole plotter: the fade is each mesh's own, set just before it is drawn
       const mozgo = MOZGO.test(h.name)
@@ -578,7 +617,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const elek = [...el.attributes.position.array, ...(MOZGO.test(h.name) ? sziluett(h, NEZET) : [])]
     const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(elek), kontur[resz].el)
     vonal.renderOrder = 2
-    vonal.raycast = () => undefined
     h.add(vonal)
     el.dispose()
   }
@@ -595,7 +633,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
 
   // ---- the ground under each object: a thin footprint outline and the hatched cast shadow (light from the right front, so the shadow falls to the left back). Without it the
   // objects floated. Lines only (no fill), in the part's own colour, drawn under the bodies; they dim and fade with the part's outline.
-  const talpok: { m: LineMaterial; alap: number; resz: Resz }[] = []
+  const talpok: { m: LineMaterial; alap: number; resz: Resz; vonal: Object3D }[] = []
   for (const [nev, resz] of Object.entries(RESZEK)) {
     const csop = csomopont(nev)
     if (!csop || nev === 'laptop') continue // the laptop lies flat on its base and already reads as standing; only the plotter gets the ground drawing
@@ -661,10 +699,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       const m = new LineMaterial({ color: elSzin[resz], linewidth: 1.0, transparent: true, opacity: alap })
       const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(pontok), m)
       vonal.renderOrder = -0.5
-      vonal.raycast = () => undefined
       scene.add(vonal)
       vonalAnyagok.push(m)
-      talpok.push({ m, alap, resz })
+      talpok.push({ m, alap, resz, vonal })
     }
   }
 
@@ -717,7 +754,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const geo = new LineSegmentsGeometry()
     const vonal = new LineSegments2(geo, m)
     vonal.renderOrder = -0.4
-    vonal.raycast = () => undefined
     vonal.visible = false
     scene.add(vonal)
     vonalAnyagok.push(m)
@@ -769,6 +805,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
 
   // The signal on the cable: a stream of particles (the old world's signal wave), brightest at the head, and the dot that runs on it.
+  const folyamok: Points[] = []
   const folyam = (g0: number, g1: number, szinje: Resz) => {
     const hossz = jelUt.getLength() * (g1 - g0)
     const db = Math.round(hossz * 4200)
@@ -790,8 +827,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     pg.setAttribute('ut', new Float32BufferAttribute(uts, 1))
     const pts = new Points(pg, pontAnyag(szinje, 0.9, 'kabel'))
     pts.renderOrder = 3
-    pts.raycast = () => undefined
     scene.add(pts)
+    folyamok.push(pts)
   }
   folyam(0, 0.5, 'weboldal')
   folyam(0.5, 1, 'mernoki')
@@ -852,8 +889,18 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   let celNezet: Nezet | null = null
   let aranyCanvas = 1
   /** The flight: the part, its progress 0..1 in time and the eased progress; null at rest. */
-  let repulesAllapot: { resz: Resz; fok: number; irany: 1 | -1 } | null = null
+  let repulesAllapot: { resz: Resz; fok: number; irany: 1 | -1; haza?: boolean } | null = null
   let lagyFok = 0
+  /** The flight is held at a moment (`repulAll`). */
+  let repulesTart = false
+  /** The sway when the flight began: it goes with the flight, so that the camera ends in its resting pose. */
+  let repulesKil: [number, number] = [0, 0]
+  const szet: Record<Resz, Szethuzas> = { weboldal: szethuzas('weboldal', gyoker, kamera), mernoki: szethuzas('mernoki', gyoker, kamera) }
+  /** The box of the still on the stage. */
+  const hova = (resz: Resz): Doboz => {
+    const h = Math.min(tarolo.clientHeight, tarolo.clientWidth)
+    return o.hova?.(resz) ?? { x: (tarolo.clientWidth - h) / 2, y: 0, w: h, h }
+  }
   /** Where the signal's packet was when the flight began (it then runs on to the chosen part). */
   let repulesCsomag = 0
   function nezetAlkalmaz(n: Nezet) {
@@ -867,15 +914,23 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (!celNezet || e <= 0) return alapNezet
     return { cx: alapNezet.cx + (celNezet.cx - alapNezet.cx) * e, cy: alapNezet.cy + (celNezet.cy - alapNezet.cy) * e, fel: alapNezet.fel + (celNezet.fel - alapNezet.fel) * e }
   }
-  /** The view in which one part fills REPULES_TOLTES of the frame, moved so that it sits right of centre (the text is on the left). */
+  /** The view in which the still's view stands in its own box on the stage. */
   function reszNezet(resz: Resz): Nezet {
-    // measured from the resting pose, whatever the sway is at this moment
-    kameraAlap()
-    const [x0, x1, y0, y1] = dobozKamera(pontForras[resz])
-    if (kilX !== 0 || kilY !== 0) kameraKileng()
-    const fel = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) / REPULES_TOLTES
-    return { cx: (x0 + x1) / 2 - REPULES_ELTOL * fel * aranyCanvas, cy: (y0 + y1) / 2, fel }
+    const { x, y, w, h } = hova(resz)
+    const n = szet[resz].nezet
+    const egyseg = h / (2 * n.fel) // CSS pixels to a unit
+    return { cx: n.cx + (tarolo.clientWidth / 2 - x - w / 2) / egyseg, cy: n.cy - (tarolo.clientHeight / 2 - y - h / 2) / egyseg, fel: tarolo.clientHeight / 2 / egyseg }
   }
+  /** Everything that follows the flight's progress: the view, the grid's window, how far the object is apart. (`nezet`: another view than the progress's own.) */
+  function repulesAll(nezet = nezetKever(repulesAllapot ? lagyFok : 0), ablak = repulesAllapot ? lagyFok : 0) {
+    nezetAlkalmaz(nezet)
+    const w = tarolo.clientWidth, h = tarolo.clientHeight
+    const c = ablak > 0 && repulesAllapot ? hova(repulesAllapot.resz) : { x: 0, y: 0, w, h }
+    rács.uniforms.ablak.value.set((c.x / w) * ablak, (1 - (c.y + c.h) / h) * ablak, 1 + ((c.x + c.w) / w - 1) * ablak, 1 - (c.y / h) * ablak)
+    for (const r of ['weboldal', 'mernoki'] as const) szet[r].all(repulesAllapot?.resz === r ? kameraLagy(Math.max(0, (haladas() - REPULES_SZET) / (1 - REPULES_SZET))) : 0)
+  }
+  /** The flight's own time 0..1 by its curve: on the way home from a landed flight the curve is turned round (it, too, starts at once and settles long). */
+  const haladas = () => (repulesAllapot?.haza ? visszaIdo(lagyFok) : (repulesAllapot?.fok ?? 0))
   function meret() {
     const w = Math.max(1, tarolo.clientWidth)
     const h = Math.max(1, tarolo.clientHeight)
@@ -899,7 +954,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     kameraAlap()
     alapNezet = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, fel: Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * ALAP_RAHAGYAS }
     if (celNezet && repulesAllapot) celNezet = reszNezet(repulesAllapot.resz)
-    nezetAlkalmaz(nezetKever(repulesAllapot ? lagyFok : 0))
+    repulesAll()
     for (const m of vonalAnyagok) m.resolution.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
     if (kilX !== 0 || kilY !== 0) kameraKileng()
   }
@@ -917,7 +972,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     fedo.append(g)
     const pont = horgony(`a_ballon_${resz}`)
     const eltol: [number, number] = resz === 'weboldal' ? [-48, -86] : resz === 'mernoki' ? [44, -86] : [80, -50]
-    return { g, pont, eltol, resz }
+    return { g, pont, eltol, resz, kor: [0, 0] as [number, number] }
   })
   // A balloon stays inside the scene's box: on a wide, low window the plotter stands high in the frame, and its balloon, 86 px above the anchor,
   // ran over the box's top edge into the header, under the Kapcsolat tag (the owner's report, 2026-12-16, at 1700 x 700 and 1536 x 730). Where the
@@ -941,12 +996,15 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   function ballonHely() {
     const w = tarolo.clientWidth
     const h = tarolo.clientHeight
+    if (!w || !h) return // (the scene's cell is not shown: a window made narrow)
     fedo.setAttribute('viewBox', `0 0 ${w} ${h}`)
-    for (const { g, pont, eltol, resz } of ballonok) {
+    for (const b of ballonok) {
+      const { g, pont, eltol, resz } = b
       // the ring is placed from the object's rest point, so a pick-up never moves it under the row's leader line (which is aimed once); only its own short line and the dot
       // on the object follow the lift and the arm
       const v0 = pont.clone().project(kamera)
       const [bx, by] = ballonPont(((v0.x + 1) / 2) * w, ((1 - v0.y) / 2) * h, eltol, w)
+      b.kor = [bx, by]
       const v = pont.clone().setY(pont.y + emelY[resz])
       if (resz === 'mernoki') v.add(karEltol)
       v.project(kamera)
@@ -1012,7 +1070,12 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       m.opacity = op
     }
   }
+  /** The part to light when the flight is over: what the page or the pointer asked for meanwhile. */
+  let jelolUtan: Resz | '' = ''
+  /** The pointer's last move over the scene during the flight: what is under it is asked when the scene stands still again. */
+  let mozgasUtan: PointerEvent | null = null
   function jelol(resz: Resz | '') {
+    jelolUtan = resz
     if (repulesAllapot) return
     // the plotter's pen dips when the plotter is lit (a hover on it or its row, a keyboard focus on the row)
     if (resz === 'mernoki' && kiemelt !== 'mernoki' && toll) tollKeres = true
@@ -1023,26 +1086,40 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
 
   // ---- the pointer: hovering an object lights it, a click opens its part
-  const sugar = new Raycaster()
-  const talalat = (e: PointerEvent): Resz | '' => {
+  // An object answers on its whole outline, the gaps between the plotter's arm and its sheet too, and on its numbered balloon. (Until 2026-12-22 a ray was cast against the model's triangles: a click
+  // through a gap did nothing.) The outlines of the two objects do not overlap on the stage.
+  const resze = (r: Resz) => szelsok([...testek, ...kepernyok].filter((h) => reszAlatt(h) === r))
+  const szelsoPont = { weboldal: resze('weboldal'), mernoki: resze('mernoki') }
+  const talalat = (e: MouseEvent): Resz | '' => {
     const r = vaszon.getBoundingClientRect()
-    sugar.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), kamera)
-    let legjobb: { t: number; resz: Resz } | null = null
-    for (const [resz, k] of Object.entries(kontur) as [Resz, (typeof kontur)[Resz]][]) {
-      for (const g of k.gyokerek) {
-        const h = sugar.intersectObject(g, true)[0]
-        if (h && (!legjobb || h.distance < legjobb.t)) legjobb = { t: h.distance, resz }
-      }
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top]
+    for (const { resz, kor } of ballonok) if (Math.hypot(kor[0] - x, kor[1] - y) <= BALLON_SZEL) return resz
+    const q = new Vector3()
+    for (const resz of ['weboldal', 'mernoki'] as const) {
+      const kep = szelsoPont[resz].map((p) => {
+        q.copy(p).project(kamera)
+        return { x: ((q.x + 1) / 2) * r.width, y: ((1 - q.y) / 2) * r.height }
+      })
+      if (burkonBelul(kep, x, y, 6)) return resz
     }
-    return legjobb?.resz ?? ''
+    return ''
+  }
+  /** The part under the pointer, as last told to the page: its row lights with it. */
+  let alatta: Resz | '' = ''
+  const alattaLesz = (resz: Resz | '') => {
+    if (resz === alatta) return
+    alatta = resz
+    o.alatta?.(resz)
   }
   const mozgas = (e: PointerEvent) => {
+    mozgasUtan = repulesAllapot ? e : null
     if (repulesAllapot) return
     const r = talalat(e)
     if (r !== kiemelt) jelol(r)
+    alattaLesz(r)
   }
   const kattintas = (e: MouseEvent) => {
-    const r = talalat(e as PointerEvent)
+    const r = talalat(e)
     if (r) o.valaszt(r, e)
     else if (kulonCsomag < 0 && eletBe && kabelKozel(e.clientX, e.clientY)) {
       // hidden (owner 2026-12-17): a click on the cable sends one more packet along it (KULON_MS, faster than the signal); the objects wake as it passes, as for the signal
@@ -1066,37 +1143,91 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     return false
   }
   vaszon.addEventListener('pointermove', mozgas)
-  vaszon.addEventListener('pointerleave', () => jelol(''))
+  vaszon.addEventListener('pointerleave', () => {
+    mozgasUtan = null
+    jelol('')
+    alattaLesz('')
+  })
   vaszon.addEventListener('click', kattintas)
 
-  // ---- the flight (DESIGN.md section 4): 0-200 ms the other objects drop to REPULES_HALVANY, 0-700 ms the camera narrows to the part. The navigation is the page's own timer.
+  // ---- the flight (DESIGN.md section 4): the camera goes to the still's view, so that the object ends in the place, the size and the exploded view of the part page's picture; on the way the
+  // others drop to REPULES_HALVANY and run back onto the cable, which then goes too. The navigation is the page's own timer.
   function repul(resz: Resz) {
     if (szint >= 2) return
+    // (a flight home from the other part is cut short: a new one starts at the desk)
+    if (repulesAllapot && repulesAllapot.resz !== resz) visszaall(true)
+    if (!repulesAllapot) {
+      repulesCsomag = t
+      repulesKil = [kilX, kilY]
+    }
+    repulesAllapot = { resz, fok: repulesAllapot ? visszaIdo(lagyFok) : 0, irany: 1 }
+    repulesTart = false
     celNezet = reszNezet(resz)
-    if (!repulesAllapot) repulesCsomag = t
-    repulesAllapot = { resz, fok: repulesAllapot?.fok ?? 0, irany: 1 }
     erk = 1
     kiemelt = resz
+    mozgasUtan = null
     for (const r of ['weboldal', 'mernoki'] as const) cel[r] = r === resz ? FENY.ki : REPULES_HALVANY
     vaszon.style.cursor = ''
     tarolo.classList.add('repul')
     piszkos = true
   }
+  function repulesVege() {
+    repulesAllapot = null
+    repulesTart = false
+    celNezet = null
+    lagyFok = 0
+    tarolo.classList.remove('repul')
+    repulesAll()
+    ballonHely()
+    if (mozgasUtan) mozgas(mozgasUtan)
+    else if (jelolUtan) jelol(jelolUtan)
+    o.ballonMozdult?.()
+  }
   function visszaall(azonnal = false) {
     if (!repulesAllapot) return
-    tarolo.classList.remove('repul')
     kiemelt = ''
     for (const r of ['weboldal', 'mernoki'] as const) cel[r] = FENY.alap
     if (azonnal) {
-      repulesAllapot = null
-      celNezet = null
-      lagyFok = 0
       for (const r of ['weboldal', 'mernoki'] as const) mostani[r] = FENY.alap
-      nezetAlkalmaz(alapNezet)
       emelNyugszik()
-      ballonHely()
+      repulesVege()
     } else repulesAllapot.irany = -1
     piszkos = true
+  }
+  /** Puts the scene to where a flight to the part ends (or to a moment on the way), with nothing left in motion. */
+  function repulesHelyre(resz: Resz, fok: number) {
+    repulesAllapot = { resz, fok, irany: 1 }
+    celNezet = reszNezet(resz)
+    lagyFok = kameraLagy(fok)
+    repulesKil = [0, 0]
+    kilX = kilY = 0
+    kameraAlap()
+    erk = 1
+    kiemelt = ''
+    for (const r of ['weboldal', 'mernoki'] as const) mostani[r] = cel[r] = r === resz ? FENY.alap : REPULES_HALVANY
+    emelNyugszik()
+    tarolo.classList.add('repul')
+    repulesAll()
+    reszekAll()
+    ballonHely()
+  }
+  function haza(resz: Resz, indul?: Promise<unknown>) {
+    atadVege()
+    jelolUtan = ''
+    mozgasUtan = null
+    if (szint >= 2 || !eletHat()) return visszaall(true)
+    repulesHelyre(resz, 1)
+    repulesAllapot = { resz, fok: 1, irany: -1, haza: true }
+    for (const r of ['weboldal', 'mernoki'] as const) cel[r] = FENY.alap
+    elozo = performance.now()
+    renderer.render(scene, kamera)
+    if (!indul) return
+    repulesTart = true
+    const el = () => {
+      if (repulesAllapot?.haza) repulesTart = false
+    }
+    void indul.then(el, el)
+    setTimeout(el, 400)
   }
 
   // ---- quality tiers (DESIGN.md section 4a). The meter looks at the gaps between frames drawn one after the other; two bad windows in a row step one tier down, only down,
@@ -1171,15 +1302,15 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const por = new Points(
     porGeo,
     new ShaderMaterial({
-      uniforms: { szin: { value: new Color(tollak.halvany) }, uT: { value: 0 }, pr: { value: renderer.getPixelRatio() } },
-      vertexShader: `attribute float meret; uniform float uT; uniform float pr; varying float vA;
+      uniforms: { szin: { value: new Color(tollak.halvany) }, uT: { value: 0 }, uKi: { value: 1 }, pr: { value: renderer.getPixelRatio() } },
+      vertexShader: `attribute float meret; uniform float uT; uniform float uKi; uniform float pr; varying float vA;
         void main(){
           vec3 p = position;
           float sp = 0.012 + meret * 0.006;
           p.y = fract(p.y + uT * sp) * 1.25;
           p.x += 0.04 * sin(uT * 0.4 + position.z * 7.0);
           p.z += 0.04 * cos(uT * 0.33 + position.x * 5.0);
-          vA = smoothstep(0.0, 0.12, p.y) * (1.0 - smoothstep(0.85, 1.25, p.y)) * 0.95;
+          vA = smoothstep(0.0, 0.12, p.y) * (1.0 - smoothstep(0.85, 1.25, p.y)) * 0.95 * uKi;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           float d0 = meret * pr * 1.7, d1 = max(d0, ${PONT_MIN.toFixed(1)});
           vA *= d0 * d0 / (d1 * d1);
@@ -1198,7 +1329,6 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   por.renderOrder = 0
   por.visible = false
   por.frustumCulled = false
-  por.raycast = () => undefined
   scene.add(por)
   // the pointer, as a place on the screen -1..1 (a mouse or a pen; a finger does not sway the camera)
   let ptrX = 0
@@ -1237,10 +1367,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   /** The most a pen motion moves on in one frame: on slow frames (a busy machine, a software renderer: CI saw over 200 ms) the 200 ms dip would start and end between two frames and
    *  never be seen, so a motion goes at least four frames, slower there, never skipped. At 60 fps a frame moves the dip on by 0.08 and the draw by 0.03, so this never binds. */
   const TOLL_LEPES = 0.34
-  /** The most a play moves on in one frame, ms (a slow frame slows it, nothing is skipped), and the time in which a flight has the rest of its part's play finished: the page leaves 600 ms after
+  /** The most a play moves on in one frame, ms (a slow frame slows it, nothing is skipped), and the time in which a flight has the rest of its part's play finished: the page leaves REPULES_MS after
    *  the pick, and the part page's still shows the finished object. */
   const JATEK_LEPES = 64
-  const SIET_MS = 450
+  const SIET_MS = 220
   let tollKeres = false
   let tollKezd = -1
   let tollFajta: 'rajz' | 'kopp' | 'kalib' = 'rajz'
@@ -1469,7 +1599,7 @@ void main() {`,
     for (const p of pontAnyagok) {
       const u = p.anyag.uniforms
       u.uT.value = T
-      u.uTw.value = be ? 0.34 : 0
+      u.uTw.value = be ? 0.34 * (1 - (repulesAllapot ? lagyFok : 0)) : 0
       if (p.resz === 'kabel') {
         u.uCom.value = be ? 1 : 0
         u.uP.value = csomag
@@ -1514,7 +1644,31 @@ void main() {`,
   kitoltes.opacity = erk >= 1 ? 1 : 0
   for (const k of Object.values(kitR)) k.opacity = kitoltes.opacity
   alkalmaz()
+  /** Each part's own look, and the cable's, at the arrival's and the flight's progress. */
+  function reszekAll() {
+    // each part's arrival: the same for both at the start; in a flight the other parts' particles run back onto the cable and their bodies, outlines and screens go with them
+    epR.weboldal = epR.mernoki = erk
+    if (repulesAllapot) for (const r of ['weboldal', 'mernoki'] as const) if (r !== repulesAllapot.resz) epR[r] = Math.max(0, 1 - lagyFok * 1.2)
+    alkalmaz()
+    // the still shows the object alone: the cable, the grains that ran back onto it and the dust go before the flight ends
+    const ki = repulesAllapot ? 1 - lagy(Math.min(1, Math.max(0, (lagyFok - 0.4) / 0.5))) : 1
+    for (const p of pontAnyagok) if (p.resz === 'kabel') p.anyag.uniforms.uKi.value = ki
+    por.material.uniforms.uKi.value = ki
+    for (const r of ['weboldal', 'mernoki'] as const) {
+      reszPont[r].uniforms.erk.value = epR[r]
+      const tavozik = !!repulesAllapot && r !== repulesAllapot.resz
+      reszPont[r].uniforms.uEgy.value = tavozik ? 1 : 0
+      kitR[r].opacity = tavozik ? egyAblak(epR[r]) : Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
+      kontur[r].el.opacity *= tavozik ? egyAblak(epR[r]) : elFelirat(epR[r])
+      // (by the alpha, not by the brightness: on the dark paper a point without light would still cover it, as a black streak)
+      reszPont[r].uniforms.uKi.value = tavozik ? ki : 1
+    }
+    for (const t of talpok) t.m.opacity *= repulesAllapot && t.resz !== repulesAllapot.resz ? egyAblak(epR[t.resz]) : elFelirat(epR[t.resz])
+  }
+  /** The object is handed over (`atad`): nothing is drawn until `atadVege`. */
+  let atadva: Resz | null = null
   const kor = (most: number) => {
+    if (atadva) return
     if (most - elozo < KERET_MIN) return
     const dt = Math.min(64, most - elozo)
     const rawDt = most - elozo
@@ -1541,16 +1695,20 @@ void main() {`,
       }
     }
     if (repulesAllapot) {
-      repulesAllapot.fok = Math.min(1, Math.max(0, repulesAllapot.fok + (repulesAllapot.irany * dt) / REPULES_MS))
-      lagyFok = kameraLagy(repulesAllapot.fok)
-      nezetAlkalmaz(nezetKever(lagyFok))
-      ballonHely()
-      valtozott = true
-      if (repulesAllapot.irany < 0 && repulesAllapot.fok <= 0) {
-        repulesAllapot = null
-        celNezet = null
-        lagyFok = 0
+      const a = repulesAllapot
+      if (!repulesTart) a.fok = Math.min(1, Math.max(0, a.fok + (a.irany * dt) / REPULES_MS))
+      lagyFok = a.haza ? 1 - kameraLagy(1 - a.fok) : kameraLagy(a.fok)
+      if (a.irany > 0 && a.fok > REPULES_LETESZ && kiemelt) {
+        kiemelt = ''
+        cel[a.resz] = FENY.alap
       }
+      // (the balloons come back when the scene is nearly home)
+      if (a.irany < 0 && lagyFok < 0.3) tarolo.classList.remove('repul')
+      repulesAll()
+      ballonHely()
+      if (a.irany < 0 && lagyFok < 0.3) o.ballonMozdult?.()
+      valtozott = true
+      if (a.irany < 0 && a.fok <= 0) repulesVege()
     }
     // The plotter's pen: the plan's draw once the scene has arrived, and again when the page asks; a dip on a light; the idle homing; one motion at a time, and only where the life runs. Where the
     // life stands the drawing is finished and stays so (a later start of the life does not take the plan back off the sheet). A flight to the plotter does not cut the draw: it runs the rest of it
@@ -1680,18 +1838,7 @@ void main() {`,
       if (kulonCsomag > 1.5 || !mozog) kulonCsomag = -1
     }
     jelPont.visible = erk >= 0.95 && !repulesAllapot
-    // each part's arrival: the same for both at the start; in a flight the other parts' particles run back onto the cable and their bodies, outlines and screens go with them
-    epR.weboldal = epR.mernoki = erk
-    if (repulesAllapot) for (const r of ['weboldal', 'mernoki'] as const) if (r !== repulesAllapot.resz) epR[r] = Math.max(0, 1 - lagyFok * 1.2)
-    alkalmaz()
-    for (const r of ['weboldal', 'mernoki'] as const) {
-      reszPont[r].uniforms.erk.value = epR[r]
-      const tavozik = !!repulesAllapot && r !== repulesAllapot.resz
-      reszPont[r].uniforms.uEgy.value = tavozik ? 1 : 0
-      kitR[r].opacity = tavozik ? egyAblak(epR[r]) : Math.min(1, Math.max(0, (epR[r] - 0.3) / 0.45))
-      kontur[r].el.opacity *= tavozik ? egyAblak(epR[r]) : elFelirat(epR[r])
-    }
-    for (const t of talpok) t.m.opacity *= repulesAllapot && t.resz !== repulesAllapot.resz ? egyAblak(epR[t.resz]) : elFelirat(epR[t.resz])
+    reszekAll()
 
     // the packet's head: the signal's place, in a flight running on to the chosen part
     let csomag = t
@@ -1704,11 +1851,14 @@ void main() {`,
       const tart = !o.mozoghat() && !!document.querySelector('[data-vezeto]')
       const celX = szint === 0 && !repulesAllapot ? ptrX : 0
       const celY = szint === 0 && !repulesAllapot ? ptrY : 0
-      if (!tart) {
+      if (repulesAllapot) {
+        kilX = repulesKil[0] * (1 - lagyFok)
+        kilY = repulesKil[1] * (1 - lagyFok)
+      } else if (!tart) {
         kilX += (celX - kilX) * k
         kilY += (celY - kilY) * k
       }
-      if (Math.abs(kilX) + Math.abs(kilY) > 0.0005 || Math.abs(celX) + Math.abs(celY) > 0) {
+      if (repulesAllapot || Math.abs(kilX) + Math.abs(kilY) > 0.0005 || Math.abs(celX) + Math.abs(celY) > 0) {
         kameraKileng()
         ballonHely()
       }
@@ -1728,6 +1878,7 @@ void main() {`,
   o.kiegeszit?.({
     scene, kamera, gyoker, renderer,
     doboz: (resz) => dobozKamera(pontForras[resz]),
+    szet,
     nezet: (cx, cy, fel) => {
       nezetAlkalmaz({ cx, cy, fel })
       ballonHely()
@@ -1739,6 +1890,72 @@ void main() {`,
       return { x: ((v.x + 1) / 2) * tarolo.clientWidth, y: ((1 - v.y) / 2) * tarolo.clientHeight }
     },
   })
+
+  const csop = (r: Resz) => csomopont(r === 'weboldal' ? 'laptop' : 'gep')
+  /** Shows one part alone, or everything but it, or (null) all of the scene. */
+  const lathato = (resz: Resz | null, csakAz: boolean) => {
+    for (const r of ['weboldal', 'mernoki'] as const) {
+      const lat = resz === null || (r === resz) === csakAz
+      const c = csop(r)
+      if (c) c.visible = lat
+      for (const x of talpok) if (x.resz === r) x.vonal.visible = lat
+    }
+    for (const x of folyamok) x.visible = !csakAz
+    if (csakAz) por.visible = jelPont.visible = false
+    if (resz) for (const s of sarokJelek) s.vonal.visible = false
+  }
+  function atad(resz: Resz): { kep: HTMLCanvasElement; hely: Doboz } {
+    const w = tarolo.clientWidth, h = tarolo.clientHeight
+    const landolt = repulesAllapot?.resz === resz && repulesAllapot.irany > 0
+    jelolUtan = ''
+    mozgasUtan = null
+    vaszon.style.cursor = ''
+    tollNyugszik()
+    kepNyugszik()
+    sima = 0
+    if (landolt) repulesHelyre(resz, 1)
+    else if (repulesAllapot) visszaall(true)
+    kilX = kilY = 0
+    kameraAlap()
+    emelNyugszik()
+    kiemelt = ''
+    for (const r of ['weboldal', 'mernoki'] as const) if (!landolt) mostani[r] = cel[r] = FENY.alap
+    eletUniform(false, 0, t, szint)
+    // the still's view, the object alone, in the still's own box
+    const c = hova(resz)
+    const cel0 = reszNezet(resz)
+    const allapot = repulesAllapot
+    repulesAllapot = { resz, fok: landolt ? 1 : 0, irany: 1 }
+    repulesAll(cel0, 1)
+    repulesAllapot = allapot
+    reszekAll()
+    lathato(resz, true)
+    renderer.render(scene, kamera)
+    const pr = renderer.getPixelRatio()
+    const kep = document.createElement('canvas')
+    kep.width = Math.round(c.w * pr)
+    kep.height = Math.round(c.h * pr)
+    kep.getContext('2d')?.drawImage(vaszon, c.x * pr, c.y * pr, c.w * pr, c.h * pr, 0, 0, kep.width, kep.height)
+    // where that view stands in the view the visitor sees now
+    const n = landolt ? cel0 : alapNezet
+    const k = cel0.fel / n.fel
+    const hely = { x: w / 2 + (c.x - w / 2) * k + ((cel0.cx - n.cx) * h) / (2 * n.fel), y: h / 2 + (c.y - h / 2) * k - ((cel0.cy - n.cy) * h) / (2 * n.fel), w: c.w * k, h: c.h * k }
+    // the desk without it (after a flight there is nothing left on it)
+    repulesAll()
+    lathato(resz, false)
+    talaj.visible = !landolt
+    renderer.render(scene, kamera)
+    atadva = resz
+    return { kep, hely }
+  }
+  function atadVege() {
+    if (!atadva) return
+    atadva = null
+    lathato(null, false)
+    talaj.visible = true
+    elozo = performance.now()
+    piszkos = true
+  }
 
   const vilag: Vilag = {
     jelol,
@@ -1826,9 +2043,21 @@ void main() {`,
       const k = kepernyok.find((x) => x.name.startsWith(resz === 'weboldal' ? 'l_' : 'g_'))
       return k ? (k.material as MeshBasicMaterial).opacity : 1
     },
-    kiemelt: () => kiemelt,
+    kiemelt: () => (repulesAllapot && repulesAllapot.irany > 0 ? repulesAllapot.resz : kiemelt),
     repul,
     visszaall,
+    haza,
+    atad,
+    atadVege,
+    repulAll: (resz, fok) => {
+      if (fok === null) visszaall(true)
+      else {
+        tollNyugszik()
+        kepNyugszik()
+        repulesHelyre(resz, fok)
+        repulesTart = true
+      }
+    },
     repules: () => (repulesAllapot ? { resz: repulesAllapot.resz, fok: repulesAllapot.fok } : null),
     szint: () => szint,
     elet: () => ({ aktiv: eletBe, por: por.visible, kileng: Math.hypot(kilX * KILENG_X, kilY * KILENG_Y), jel: t, kulon: kulonCsomag }),
@@ -1862,6 +2091,7 @@ void main() {`,
       renderer.dispose()
       vaszon.remove()
       fedo.remove()
+      tarolo.classList.remove('repul')
     },
   }
 

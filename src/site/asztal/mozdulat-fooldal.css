@@ -7,23 +7,25 @@
   .r-meret-bal { transform-origin: 100% 50%; }
   .r-meret-jobb { transform-origin: 0 50%; }
   .r-meret-vege { animation: mz-be var(--ido-alap) var(--lagy) calc(var(--ido-kamera) + var(--ido-rajzol)) both; }
-  @keyframes mz-nyujt { from { transform: scaleX(0); } }
+  /* Not from scaleX(0): these lines keep their width whatever the scale (vector-effect: non-scaling-stroke, muhely.css), and at a scale just above 0 Chrome gives such a line a layer of enormous size and
+     draws nothing on the whole page for seconds (2026-12-22: about 1 load in 25). From 1 % it cannot happen; the opacity hides that 1 % while the line waits. */
+  @keyframes mz-nyujt { from { transform: scaleX(.01); opacity: 0; } 1% { opacity: 1; } }
   /* hidden (2026-12-17): a mouse over the dimension line stretches it again (the script flips data-mz-ujra between "a" and "b", and each name starts the motion anew) */
   .r-meret[data-mz-ujra] :is(.r-meret-bal, .r-meret-jobb) { animation: mz-nyujt-a var(--ido-rajzol) var(--lagy) both; }
   .r-meret[data-mz-ujra="b"] :is(.r-meret-bal, .r-meret-jobb) { animation-name: mz-nyujt-b; }
   .r-meret[data-mz-ujra] .r-meret-vege { animation: none; }
-  @keyframes mz-nyujt-a { from { transform: scaleX(0); } }
-  @keyframes mz-nyujt-b { from { transform: scaleX(0); } }
+  @keyframes mz-nyujt-a { from { transform: scaleX(.01); opacity: 0; } 1% { opacity: 1; } }
+  @keyframes mz-nyujt-b { from { transform: scaleX(.01); opacity: 0; } 1% { opacity: 1; } }
 }
 /* the pause key (the page's `data-szunet="be"`): the drawing is whole, nothing of this file moves or starts */
 .muhely[data-szunet="be"] :is(.r-meret-bal, .r-meret-jobb, .r-meret-vege) { animation: none; }
 
 /* ---------- 04: a parts row answers the pointer and the keyboard (home): its hairline is drawn from the left and its balloon fills with the part's colour. It adds to the leader line, it
-   does not replace it. The states are outside the media query (under reduced motion they show at once); the transitions inside. ---------- */
+   does not replace it. A row also answers for its object: `data-alatta` while the pointer is over the object on the stage (asztal.ts), at once, without a transition. The states are outside the media query (under reduced motion they show at once); the transitions inside. ---------- */
 .ajto a { position: relative; }
 .ajto a::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--vonal-vekony)); height: var(--vonal-vekony); background: var(--resz); pointer-events: none; transform: scaleX(0); transform-origin: left; }
-.ajto a:focus-visible::after { transform: scaleX(1); }
-.ajto a:focus-visible .ballon { background: var(--resz); border-color: var(--resz); color: var(--resz-tinta); }
+.ajto a:is(:focus-visible, [data-alatta])::after { transform: scaleX(1); }
+.ajto a:is(:focus-visible, [data-alatta]) .ballon { background: var(--resz); border-color: var(--resz); color: var(--resz-tinta); }
 @media (hover: hover) {
   .ajto a:hover::after { transform: scaleX(1); }
   .ajto a:hover .ballon { background: var(--resz); border-color: var(--resz); color: var(--resz-tinta); }
@@ -36,7 +38,7 @@
   .ajto a:hover::after { transition: transform var(--ido-gyors) var(--lagy); }
   .ajto a:hover .ballon { transition: background-color var(--ido-gyors) var(--lagy), color var(--ido-gyors) var(--lagy), border-color var(--ido-gyors) var(--lagy); }
 }
-.muhely[data-szunet="be"] .ajto a::after, .muhely[data-szunet="be"] .ajto a .ballon { transition: none; }
+.muhely[data-szunet="be"] .ajto a::after, .muhely[data-szunet="be"] .ajto a .ballon, .ajto a[data-alatta] .cimke { transition: none; }
 
 /* ---------- 04, 05 and 08 while the 3D scene is on the stage (.van-3d, asztal.ts): the same end states, at once. On the owner's 240 Hz laptop a 120 ms transition beside the running scene stopped the
    whole page for about 265 ms (2026-12-22, two runs: 9 and 13 of 64 marks with the transition, 0 and 2 of 64 without it). Where the drawing

@@ -14,6 +14,12 @@ export const TILTOTT = [
   [/előleg|fizetési\s+(?:határidő|ütem)|átutal/i, 'a payment term (the written offer states those, not the page)'],
 ]
 
+/**
+ * The one payment sentence the page may carry (the text PR of 2026-12-22; the owner's decision of 2026-12-09: this package has no advance and one invoice after the second part): the terms' general
+ * 50% rule reads as if it applied here. Only this exact sentence; any other mention of an advance is still a problem.
+ */
+export const ENGEDETT_MONDAT = 'Előleget nem kérek, a számlát a második rész átadása után küldöm.'
+
 /** Words that may appear only negated ("nem tanúsítás"): the service is neither a certification nor a conformity assessment. */
 export const CSAK_TAGADVA = ['tanúsítás', 'megfelelőségértékelés']
 
@@ -34,8 +40,9 @@ export function latszoSzoveg(html) {
 /** The problems of a page's text: a forbidden expression, and a "tanúsítás" or "megfelelőségértékelés" that is not directly preceded by "nem". */
 export function szoveghibak(szoveg) {
   const hibak = []
+  const maradek = szoveg.replace(ENGEDETT_MONDAT, '')
   for (const [re, mit] of TILTOTT) {
-    const m = re.exec(szoveg)
+    const m = re.exec(maradek)
     if (m) hibak.push(`the text carries ${mit}: ${JSON.stringify(m[0])}`)
   }
   for (const szo of CSAK_TAGADVA) {

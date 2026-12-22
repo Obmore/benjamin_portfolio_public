@@ -48,7 +48,7 @@ const MUNKAIM_SZOVEG = {
     sorok: ['Profile site for a mental-health counsellor and English teacher'],
     feladat: 'Build a profile site for the two services of a mental-health counsellor and English teacher.',
     amitCsinaltam: 'I designed and built the site, wrote its texts, set up the domain and hosting, and I have run it ever since.',
-    amitKap: 'Visitors learn about the two service areas, how the work together goes, and how to get in touch. Your own profile site could look like this too.',
+    amitKap: 'Visitors learn about the two service areas, how the work together goes, and how to get in touch. Your own profile site could look like this too. For this job I also wrote the texts; for the Company profile site package you provide them.',
     technika: 'React, Tailwind CSS, Vite.',
     gomb: ELO_FELIRAT,
     alt: 'The opening screen of the Lélek & Nyelv site (in Hungarian): a headline reading “Biztos tér. Bátrabb hang.” (“A safe space. A braver voice.”), a short introduction below it, and a button.',
@@ -56,7 +56,7 @@ const MUNKAIM_SZOVEG = {
   rollin: {
     // The label above already says "Team project" (fajta): the line no longer repeats it (2026-12-16; both lines approved by the owner on 2026-12-16 (text card: "Mind mehet így")).
     sorok: ['At a former employer', 'Electric scooter and bicycle rental for hotels'],
-    // Draft (2026-12-15), awaiting the owner's approval (the English twin of the Hungarian draft).
+    // The twin of the Hungarian line: the text PR of 2026-12-22 (the owner approves it by its merge).
     feladat: 'Software for the hotel rental of electric scooters and bicycles: the rental software and the program that runs the docking stations.',
     amitCsinaltam: 'In the team I worked on two pieces of software: the rental software (web interface, server-side system, remote control of the electric bicycles) and the station software running on a Raspberry Pi.',
     amitKap: 'The front desk can start the unlocking from the software. Locking a returned vehicle, ending the rental and charging happen automatically.',

@@ -18,13 +18,13 @@ import { TEMA_VALTO } from '../tema-kulcs'
 
 /**
  * The laptop screen's picture: "Weboldal készül" (a website being built: its code on the left, the page on the right), the owner's choice of screen on 2026-12-14. Rendered from the
- * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől.") are drafts, not approved copy.
+ * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől."): the text PR of 2026-12-22 (the owner approves it by its merge).
  */
 export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
 
 /**
  * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
- * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it are a draft until the owner approves them.
+ * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it: the text PR of 2026-12-22 (the owner approves it by its merge).
  */
 export const LAPTERV = '/work/lapterv.webp'
 

@@ -37,14 +37,19 @@
 /* the row's tag (S): the part's colour, its code and the tag's one arrow (a tag without words) */
 .cimke-kicsi { min-height: 34px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .ajto-mernoki .cimke { background: var(--cian); color: var(--cian-tinta); }
-.ajto a:hover .ajto-cim { text-decoration: underline; text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 5px; }
-.ajto a:hover .cimke { translate: 3px 0; }
+.ajto a:is(:hover, [data-alatta]) .ajto-cim { text-decoration: underline; text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 5px; }
+.ajto a:is(:hover, [data-alatta]) .cimke { translate: 3px 0; }
 /* the focus ring goes around the whole row (the tag's clip-path would cut it) */
 .ajto a:focus-visible { outline: var(--vonal-fokusz) dashed var(--jel); outline-offset: 5px; border-radius: var(--sarok); }
 
 /* ---------- the drawing's box and over it the 3D scene's cell (.jelenet3d: shown from 1100 px; the scene fits its objects to this box) ---------- */
 .rajz-keret { position: relative; }
 .jelenet3d { display: none; }
+/* The picked object's picture at the moment of leaving for its part page, and of coming back (asztal.ts, the object hand-off): over its own place on the stage, in the part page's still's frame. The drawing goes on without it. */
+.atadas { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; pointer-events: none; view-transition-name: obj; }
+.atadas > * { display: block; width: 100% !important; height: 100% !important; visibility: visible !important; }
+.rajz-keret[data-atad="weboldal"] > .rajz [data-targy="weboldal"], .rajz-keret[data-atad="mernoki"] > .rajz [data-targy="mernoki"] { opacity: 0; }
+.rajz-keret[data-atad] :is(.r-ballon, .r-kozep, .elet-vaszon) { opacity: 0; }
 
 /* ---------- the flowing page: a phone, a low window, a 200 % zoom. The sentence, the drawing about 300 px wide at the right, the parts list; the page scrolls. ---------- */
 .szinpad { display: flex; flex-direction: column; padding: var(--ter-5) var(--szel) 0; }
@@ -207,4 +212,11 @@
   .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity var(--ido-rajzol) var(--lagy); }
   /* a camera flight (asztal.ts, DESIGN.md section 4): the balloons go out in 200 ms, the scene is the only thing on the stage */
   .van-3d .jelenet3d.repul .jelenet3d-ballonok { opacity: 0; transition-duration: var(--ido-alap); }
+}
+/* ... and the row's leader line, whose balloon has gone, goes at once (it would cross the landing object) */
+.szinpad:has(.jelenet3d.repul) .vezeto { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-haza]::view-transition-group(obj) { animation-duration: var(--ido-atad); animation-timing-function: var(--lagy); }
+  /* after a flight the still has no pair: the scene itself stands under it and sets off for home, so the still goes quickly */
+  html[data-haza]::view-transition-old(obj):only-child { animation: atad-ki var(--ido-gyors) linear both; }
 }

@@ -38,7 +38,10 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
-  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
+  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The part pages' jump to their offers, under the lead below 1000 px
+  (the works come first, so the offers are screens away), is a plain in-page link that the page script answers itself: it scrolls at once, puts the focus on the
+  heading and leaves no `#` in the address.
 
 ## 3. Brand: "Cianotípia", light and dark
 
@@ -128,7 +131,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Secondary link** (`.hiv`): one pattern on every page: the text in ink, underlined 1 px in the part's colour (2 px on
   hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza az asztalhoz".
 - **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
-  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
+  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag with the mail address under it as text (the tag only opens a mail program; one click selects the whole address), the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
   a detail mark: a balloon letter and the section's name as a `cim-2` heading ("B · Csomagok és árak").
   One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
@@ -138,8 +141,9 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
-  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column).
-  Four blocks in the page's order, four equal columns from 1000 px like the columns of a parts list (two from 600 px, one on a
+  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column). Under it one small line says when the answer comes (`VALASZIDO`);
+  on a low screen and on an upright tablet the line stands over it, at the right end of the back link's row, so the sheet still fits.
+  Four blocks in the page's order, four columns from 1000 px (equal; under 720 px of height the steps' is wider) like the columns of a parts list (two from 600 px, one on a
   phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
   over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).
   Each block is a heading and one body on two rows of a subgrid: the headings stand on their bodies, and the bodies of a row
@@ -153,8 +157,8 @@ The page is a technical drawing. The approved spec and its pictures live outside
   Dokumentumok | Lap, the first cell's caption on the first row's line.
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
-- New wording of the sheet (the codes, the title block's other captions, "Lap 1 / 4") is a draft until the owner
-  approves the copy. Approved on 2026-12-15: "Tétel / Megnevezés", "Kelt", "Dokumentumok" and their English twins.
+- All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
+  "Dokumentumok", "Lap 1 / 4") was a draft until the text PR of 2026-12-22 (approved by its merge).
 - Under the name in "Készítette" stands the registration number (Evtv. 16. § (4)).
 
 ## 3b. The system's scales (enforced)
@@ -176,7 +180,7 @@ scale itself exact.
   device pixels, so a 1x screen drew 1 px.
 - **Spacing: 4 px steps**, `--ter-1` … `--ter-8`, `--ter-12`, `--ter-18`.
 - **Time**: `--ido-gyors` 120 ms (hover), `--ido-alap` 200 ms, `--ido-rajzol` 600 ms (a first draw), `--ido-kamera`
-  700 ms; curves `--lagy` for the UI, `--kamera-lagy` for the camera only. The small one-shot motions (section 3c) add
+  700 ms, `--ido-atad` 440 ms (the object hand-off, section 4); curves `--lagy` for the UI, `--kamera-lagy` for slow large moves (the flight has a curve of its own, section 4). The small one-shot motions (section 3c) add
   `--ido-lepes` 40 ms (one step of a sequence), `--ido-dob` 300 ms (one drum) and `--ido-vonal` 400 ms (a pen line).
 - **The sheet's unit** `--k` (1 px): type and spacing are `calc(N * var(--k))`, so the home sheet grows as one piece on
   a big screen (section 3d). Lines never scale.
@@ -207,7 +211,8 @@ scale itself exact.
   the end state, so a script that never runs costs only the effect: 01 an amount rolls once like a meter drum when it
   comes into view (the old world's idea of 2026-12-07; the text is the same all the time); 02 the top rule of an offer or
   a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
-  03 on the home sheet the dimension line stretches from its caption and the sheet number's digit rolls; 04 a parts row's
+  03 on the home sheet the dimension line stretches from its caption (from 1 %, never from `scaleX(0)`: a line with
+  `non-scaling-stroke` at a scale just above 0 stops Chrome's drawing for seconds) and the sheet number's digit rolls; 04 a parts row's
   hairline is drawn and its balloon fills with the part's colour on hover or focus; 05 from 1100 px, with a mouse, the
   frame's zone number and letter under the pointer turn orange; 06 on a part page the still's centre line and its two
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
@@ -226,8 +231,8 @@ scale itself exact.
   or in a flight, and a light or a flight that comes during it sends the arm straight back in 300 ms, the pen lifted); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
   cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); a click on the cable sends one more packet along it (1.4 s; the objects
   wake as it passes); the home sheet's dimension line stretches again when the mouse comes onto it (once a visit); the sheet number's digit rolls on
-  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
-  and fades (600 + 1600 + 600 ms); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
+  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); on the home page only, after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
+  and fades (600 + 1600 + 600 ms; the other pages lost it on 2026-12-22, the owner's yes: it crossed the text while someone read); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
   title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
   part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
   `kabelPont` and `elet().kulon` (`e2e/vilag-elet.spec.ts`), the page's in `e2e/mozdulat.spec.ts` (10).
@@ -250,7 +255,7 @@ scale itself exact.
   still picture itself; a script that never runs, a pause or a page left half way costs only the effect. In the scene the cover is part of the picture's
   own material, so it fades in a flight as one layer. One half plays again when a mouse rests on its row for 150 ms or the keyboard's focus comes to it
   (not on a touch, not in a loop); the play over the finished picture first takes it off in 0.1-0.2 s. A flight out (a pick) does not cut the
-  chosen half: it runs the rest in 450 ms, or starts with the flight, so the part page is handed a finished object; the other half runs on. A page left
+  chosen half: it runs the rest in 220 ms, or starts with the flight, so the part page is handed a finished object; the other half runs on. A page left
   without a flight (Enter on a row) finishes both at once, before the browser takes its picture of the old page (`pageswap`). Under
   reduced motion, SZÜNET, Save-Data and from T2 both are finished at once and the pen rests lifted at the last arrow's end (the model's own pose).
   Like 11 and 12 it is longer than the rule for the ten. If a picture changes (`kepernyo.mjs`, `lapterv.mjs`), its boxes in `epul.ts` change with it:
@@ -294,7 +299,7 @@ scale itself exact.
 - **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 50 % every 96 px (39 px
   under 768 px), drawn by CSS alone (`.muhely::before` in `muhely.css`), behind the page and under its text as on drawing
   paper; from 1100 px it starts at the sheet's frame. Drawn by no script and nothing in it moves by itself (a click on the bare paper may mark one
-  of its crossings and an idle page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
+  of its crossings and the idle home page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
 - **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor
   trace sweeping each page's own signal every 4.2 s) was the loudest form of the signal motif he had turned down that day,
   a second moving thing beside the home page's 3D life, and its cut-out round the text left dark boxes and broken signal
@@ -349,23 +354,35 @@ scale itself exact.
   also picked up off the desk while it is lit, its corner marks on the desk (3c);
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
-- **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`): a plain click on a door row (or on the object)
-  flies the camera to the object for 700 ms (`--kamera-lagy`, time-based, not frame-based), the balloons fade and **the other
-  objects' particles run back onto the cable** (their bodies, outlines and screens go with them, the packet runs on to the chosen
-  part and the part flashes as it arrives: the particle transition), then the page
-  opens at 600 ms by a `setTimeout`, independent of frames. Only a plain click flies (no modifier, not Enter, not a middle
-  click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels;
-  `pageshow` (back/forward cache) resets it. **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked):
-  where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox leaves without the effect) and motion is allowed, the stage's box (`.rajz-keret`, named
-  `obj` by the home page's `pageswap` handler in `asztal.ts`, only for a part's address and only for that moment) and the part page's still (`.rh-rajz`, named `obj` by `resz.css` while
-  `html[data-vonnan="be"]`) are one pair: the browser moves the stage's box onto the still's box in the camera's own time (700 ms, `--kamera-lagy`) and cross-fades the pictures
-  (the plotter on the desk into the still's exploded view, where the sheet is lifted off the desk and turned up to the viewer), `object-fit: contain` so neither is stretched. The flag is set before the first frame by the shared head snippet
-  (`src/site/jel-fej.ts`, `pagereveal`: a transition runs and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing
-  forms from particles** and the overlay's drawing-in (06) starts when the transition has ended (`elet-futtat.ts`). The same pair works from the drawing where there is no scene (a phone, a weak GPU).
-  Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
+- **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`; redrawn 2026-12-22 on the owner's wish): a plain click on a door row (or on the object) flies the camera in 560 ms
+  (`REPULES_MS`, one curve, time-based, not frame-based) **to the view of the part page's still**: the object ends in the place, the size and the exploded view that the still has on the coming page, so
+  the way to the part is one motion and not a flight, a stop and then a second move. On the way it comes apart (from 0.22 of the flight, `src/vilag/szethuzas.ts`, the one source of the exploded view for
+  the flight and for the baked still), it gives back its highlight, the desk's grid narrows to the still's own patch, the balloons and the row's leader line go and **the other object's particles run back onto the cable**
+  (its body, outline and screen go with them), which then goes too. The page opens by a `setTimeout` of the same 560 ms, independent of frames. Only a plain click flies (no modifier, not Enter, not a
+  middle click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels. The still's place is computed on the home page (`alloHely`) and compared
+  with the real page by `e2e/vilag-atvezetes.spec.ts`: **a change of the part page's head has to change `ALLO` too.** In a window lower than about 630 px the stage
+  does not reach over that place: the flight ends at the stage's nearest edge (30 px off at 1280x600, more in a lower one) and the transition carries the object the rest.
+- **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked): where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox
+  leaves without the effect) and motion is allowed, `asztal.ts` lays the picked object alone, as a picture in the still's own frame, over its place on the stage at the moment of leaving (`pageswap`;
+  `.atadas`, named `obj`; from the 3D scene a canvas, from the drawing its own lines), only for a part's address. The part page's still (`.rh-rajz`) carries the same name while `html[data-vonnan="be"]`.
+  After a flight the two lie on each other and nothing moves, the picture only changes (120 ms whole, then 200 ms); after Enter, on tier 2, and from the drawing (a phone, a weak GPU) the object travels from
+  its place to the still's in 440 ms (`--ido-atad`). Both pictures have the same proportions, so nothing is stretched. The sheet does not turn: the two pages change in place in 200 ms, the frame and the
+  graticule stand still, and the part's sentence comes in from the right (`mondat`). The flag is set before the first frame by the shared head snippet (`src/site/jel-fej.ts`, `pagereveal`: a transition runs
+  and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing forms from particles** and the overlay's drawing-in (06)
+  starts when the transition has ended (`elet-futtat.ts`).
+- **The way back** goes the same way (the browser's back button, and the "Vissza az asztalhoz" link where the home page is the entry before: it takes the browser's own step back). The back/forward cache gives
+  the desk back as it was left: after a flight the scene stands under the still and flies home from there (`haza`), else the still travels back to the object's place. Where the cache gave nothing back, the
+  home page opens as a new page with the page turn.
+- **Asked for in advance** (`elokeszit`): a press, a mouse that rests on a row for 150 ms, or the keyboard's focus asks for the part page, its stylesheet and its still, so the page is there when the
+  flight ends. Once per part, not with Save-Data. 
+- **What answers the pointer** (2026-12-22, from the usability review): the laptop, the plotter and their numbered balloons open their part, in the 3D scene and on the drawing (a phone too). Each answers
+  on its whole outline, the gaps between the plotter's arm and its sheet too (`talalat` in `src/vilag/index.ts`; the drawing: `asztal.ts`). While the mouse is over an object its row lights
+  (`data-alatta`): the end state at once, no transition and no leader line, so nothing new moves.
+- Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
-  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition, reduced motion, the pause key, Save-Data.
-  The way back to the home page and a page that is not a part are not touched (they take the page turn only).
+  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition. With reduced motion or Save-Data the still is simply there. With SZÜNET on the home page there is no flight and
+  the object does not travel: the pages only change.
+  A page that is not a part takes the page turn only.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.

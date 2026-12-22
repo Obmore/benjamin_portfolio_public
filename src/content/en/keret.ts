@@ -26,10 +26,10 @@ export const KERET: Iker<typeof HU.KERET> = {
     ado: 'Tax number',
     jogi: 'Legal information',
     fel: 'Back to the top',
-    // `keszitette`, `jelmondat` and `lap`: drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved.
+    // `keszitette`, `jelmondat` and `lap`: the "B · Rajzlap" UI (2026-12-14); the words: the text PR of 2026-12-22 (the owner approves it by its merge).
     // `lapok` and `kelt`: the Rajzlap plan of 2026-12-15 ("Dokumentumok", "Kelt"), approved by the owner on 2026-12-15.
     fejlec: { keszitette: 'Made by', jelmondat: 'Motto', lapok: 'Documents', lap: 'Sheet', kelt: 'Dated' },
   },
-  // Draft English of the approved Hungarian slogan, for the owner's approval.
+  // The English of the approved Hungarian slogan: the text PR of 2026-12-22 (the owner approves it by its merge).
   jelmondat: 'From the signal to the browser.',
 }

@@ -38,7 +38,7 @@ export const BEMUTATKOZO: Szegmens = {
       'Alapvető keresőbeállítás: oldalcím és leírás a Google-találatokhoz, valamint az oldal regisztrálása a Google Search Console-ban.',
       'Egy javítási kör.',
     ],
-    nemTartalmaz: ['a domain díja (külön fizetendő)', 'hat résznél több tartalmi rész, tíznél több fotó', 'üzemeltetés (kérésre, havi díjért)'],
+    nemTartalmaz: ['a szövegek megírása', 'a domain díja (külön fizetendő)', 'hat résznél több tartalmi rész, tíznél több fotó', 'üzemeltetés (kérésre, havi díjért)'],
     kell: [
       'a szövegek, amelyeket az oldalon látni szeretne',
       'legalább hat, legfeljebb tíz fotó, amelynek felhasználására jogosult',
