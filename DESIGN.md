@@ -372,7 +372,7 @@ scale itself exact.
   commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
   `--svg /tmp/preview.svg`.
 - **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no
-  flight; T3 the scene is gone and the SVG stays. The meter reads rAF deltas in 90-frame windows (the first 30 skipped); a
+  flight; T3 the scene is gone and the SVG stays. The meter reads the gaps between the scene's own drawn frames in 90-frame windows (the first 30 skipped); a
   window is bad when its median exceeds max(1.6 x the fastest quartile, clamped to 8-34 ms, 40 ms); two bad windows in a
   row step down one tier, only at rest, never up. A software rasteriser is T2 at once; a lost WebGL context is T3.
 - **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same

@@ -400,7 +400,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
       uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; varying float vA;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; varying float vA; varying float vTinta;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl * (1.0 - 0.8 * uEgy)) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
@@ -414,15 +414,16 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           float d0 = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 1.2 * b);
           // never drawn under PONT_MIN pixels: a smaller point goes wide and fainter, with the same ink (see PONT_MIN)
           float d1 = max(d0, ${PONT_MIN.toFixed(1)});
-          vA *= (1.0 - uSima) * d0 * d0 / (d1 * d1);
+          vTinta = (1.0 - uSima) * d0 * d0 / (d1 * d1);
           gl_PointSize = d1;
         }`,
-      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; varying float vA;
+      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; varying float vA; varying float vTinta;
         void main(){
           float d = length(gl_PointCoord - 0.5) * 2.0;
           float a = smoothstep(1.0, 0.0, d); a = a * a * vA;
           gl_FragColor = uVil > 0.5 ? vec4(szin, min(a * fenyero / uAlap, 1.0)) : vec4(szin * fenyero * a, a);
           #include <colorspace_fragment>
+          gl_FragColor.a *= vTinta; // last, on the alpha alone: the dark theme's blend adds rgb * alpha, so in the brightness it would count more than once
         }`,
       transparent: true,
       depthWrite: false,
@@ -1178,7 +1179,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           p.z += 0.04 * cos(uT * 0.33 + position.x * 5.0);
           vA = smoothstep(0.0, 0.12, p.y) * (1.0 - smoothstep(0.85, 1.25, p.y)) * 0.95;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = meret * pr * 1.7;
+          float d0 = meret * pr * 1.7, d1 = max(d0, ${PONT_MIN.toFixed(1)});
+          vA *= d0 * d0 / (d1 * d1);
+          gl_PointSize = d1;
         }`,
       fragmentShader: `uniform vec3 szin; varying float vA;
         void main(){
@@ -1759,7 +1762,8 @@ void main() {`,
       piszkos = true
     },
     befejez: () => {
-      if (tervKesz && kepKesz && tollKezd < 0) return
+      if (tervKesz && kepKesz && tollKezd < 0 && sima === 0) return
+      sima = 0
       tollNyugszik()
       kepNyugszik()
       renderer.render(scene, kamera)
@@ -1862,9 +1866,17 @@ void main() {`,
   // The first frame before the scene shows: the shaders are compiled (off the main thread where the browser can), the pictures go up to the GPU and one frame is drawn unseen, and only when the
   // GPU is through with it does the loop, and with it the arrival, start. Without this the first frame that was seen held the page for about 0.2 s in the middle of the arrival.
   await bemelegit(renderer, scene, kamera, [por, jelPont])
-  if (renderer.getContext().isContextLost()) {
+  // (also when it was lost and given back between two looks: the listener has put the tier to 3)
+  if (vilag.szint() >= 3 || renderer.getContext().isContextLost()) {
     vilag.leall()
     throw new Error('the WebGL context was lost while the first frame was being made')
+  }
+  // the pause key or reduced motion that came during the wait: the finished form at once, no arrival
+  if (!eletHat()) {
+    erk = 1
+    for (const p of pontAnyagok) p.anyag.uniforms.erk.value = 1
+    tollNyugszik()
+    kepNyugszik()
   }
   elozo = performance.now()
   utolsoBe = Math.max(utolsoBe, elozo)
@@ -1872,7 +1884,8 @@ void main() {`,
   return vilag
 }
 
-/** Compiles, uploads and draws one frame with everything in it that shows later (`rejtett` is hidden now), and waits for the GPU. Never longer than BEMELEGIT_MS: the loop then starts as it is. */
+/** Compiles, uploads and draws one frame with everything in it that shows later (`rejtett` is hidden now), and waits for the GPU. The waits together last BEMELEGIT_MS at most; a frame drawn after a compile that
+ *  did not end in that time can still hold the page, as the first frame always did. */
 const BEMELEGIT_MS = 3000
 async function bemelegit(renderer: WebGLRenderer, scene: Scene, kamera: OrthographicCamera, rejtett: Object3D[]): Promise<void> {
   const gl = renderer.getContext() as WebGL2RenderingContext
