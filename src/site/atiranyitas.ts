@@ -30,8 +30,8 @@ export function kulsoCel(to: string): boolean {
 export function csereKifejezes(to: string, horgonyok?: Atiranyitas['horgonyok']): string {
   if (horgonyok) {
     // An old anchor with a new place goes there; anything else goes to `to` as below.
-    const tabla = Object.fromEntries(Object.entries(horgonyok).map(([regi, uj]) => [regi, szetvalaszt(uj)]))
-    return `(function (c) { return c ? c[0] + location.search + c[1] : ${csereKifejezes(to)} })(${JSON.stringify(tabla).replace(/</g, '\\u003c')}[location.hash])`
+    const tabla = Object.fromEntries(Object.entries(horgonyok).map(([regi, uj]) => [regi, kulsoCel(uj) ? uj : szetvalaszt(uj)]))
+    return `(function (c) { return typeof c === 'string' ? c : c ? c[0] + location.search + c[1] : ${csereKifejezes(to)} })(${JSON.stringify(tabla).replace(/</g, '\\u003c')}[location.hash])`
   }
   if (kulsoCel(to)) return atiranyitasSzoveg(to)
   const [ut, hash] = szetvalaszt(to)
@@ -44,7 +44,9 @@ export function csereKifejezes(to: string, horgonyok?: Atiranyitas['horgonyok'])
  */
 export function atiranyitasVisszaesesiSzkript(lista: readonly Atiranyitas[]): string {
   const tabla = Object.fromEntries(lista.map((a) => [a.from.normalize('NFC').toLowerCase(), a.to]))
-  const horgonyok = Object.fromEntries(lista.filter((a) => a.horgonyok).map((a) => [a.from.normalize('NFC').toLowerCase(), a.horgonyok]))
+  // The anchor tables are shared between entries, so each is written once (the 404 page has a size budget) and an entry names its table by number.
+  const tablak = [...new Set(lista.flatMap((a) => (a.horgonyok ? [a.horgonyok] : [])))]
+  const melyik = Object.fromEntries(lista.flatMap((a) => (a.horgonyok ? [[a.from.normalize('NFC').toLowerCase(), tablak.indexOf(a.horgonyok)]] : [])))
   return `<script>
       (function () {
         var p = location.pathname
@@ -52,9 +54,10 @@ export function atiranyitasVisszaesesiSzkript(lista: readonly Atiranyitas[]): st
           p = decodeURIComponent(p)
         } catch (e) {}
         var t = ${JSON.stringify(tabla).replace(/</g, '\\u003c')}[p.normalize('NFC').replace(/\\/+$/, '').toLowerCase() + '/']
-        var h = ${JSON.stringify(horgonyok).replace(/</g, '\\u003c')}[p.normalize('NFC').replace(/\\/+$/, '').toLowerCase() + '/']
+        var h = ${JSON.stringify(tablak).replace(/</g, '\\u003c')}[${JSON.stringify(melyik).replace(/</g, '\\u003c')}[p.normalize('NFC').replace(/\\/+$/, '').toLowerCase() + '/']]
         var c = h && h[location.hash]
-        if (c) {
+        if (c && c.charAt(0) !== '/') location.replace(c)
+        else if (c) {
           var j = c.indexOf('#')
           location.replace((j < 0 ? c : c.slice(0, j)) + location.search + (j < 0 ? '' : c.slice(j)))
         } else if (t) {

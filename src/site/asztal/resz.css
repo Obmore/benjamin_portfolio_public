@@ -278,6 +278,8 @@
 /* the name and the registration number keep a line each: wrapped to four they made the title block a line too tall for a low window */
 @media (min-width: 1100px) and (min-height: 600px) {
   .resz-kapcsolat .ml-nev { white-space: nowrap; }
+  /* its cell keeps the lines' width: squeezed, the number ran into the cell's line at 1100 px */
+  .resz-kapcsolat .ml-tabla > .ml-keszitette { flex: none; }
 }
 /* the same spacing as the home page's title block in the tight density (asztal.css): room to spare where the runner wraps a line more */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {

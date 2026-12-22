@@ -237,6 +237,9 @@ test.describe('static GitHub Pages helpers', () => {
       ['/munkaim/#munka-rollin', '/mernoki/#munka-rollin'],
       ['/#kapcsolat', '/kapcsolat/'],
       ['/en/#kapcsolat', '/en/contact/'],
+      ['/#csomagok', '/weboldal/'],
+      ['/en/#arjegyzek', '/en/website/'],
+      ['/en/packages/', '/en/website/'],
     ]) {
       await page.goto(regi)
       await expect(page).toHaveURL((url) => url.pathname + url.hash === uj)

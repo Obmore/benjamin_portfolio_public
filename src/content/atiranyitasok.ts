@@ -25,6 +25,8 @@ const ujHorgonyok = (weboldal: string, mernoki: string, kapcsolat: string): Read
   ...Object.fromEntries(['gepkonyv', 'lapszabaszat', 'rendelolap', 'adatok', 'automatizalas'].map((id) => [`#szolgaltatas-${id}`, `${mernoki}#${id}`])),
   '#munka-rollin': `${mernoki}#munka-rollin`,
   '#kapcsolat': kapcsolat,
+  // the works page's experience timeline: it is the career site's now, as /tapasztalat/
+  '#evek': `${KARRIER_HELYE}/#palya`,
 })
 const HORGONYOK = ujHorgonyok('/weboldal/', '/mernoki/', '/kapcsolat/')
 const HORGONYOK_EN = ujHorgonyok('/en/website/', '/en/engineering/', '/en/contact/')
@@ -47,16 +49,17 @@ export const ATIRANYITASOK: readonly Atiranyitas[] = [
   // The exact places are the career site's own (its /tapasztalat/ and /cv/ stubs lead to the same anchors, so there is no loop): the experience to #palya, the CV to #kapcsolat.
   { from: '/tapasztalat/', to: `${KARRIER_HELYE}/#palya`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
   { from: '/cv/', to: `${KARRIER_HELYE}/#kapcsolat`, cim: 'Átirányítás a karrier-oldalra', link: 'Tovább a karrier-oldalra' },
-  // The old English pages: to the English home page (a build without it sends them to the Hungarian one, see atiranyitasokEpitesre below).
-  { from: '/en/works/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en', horgonyok: HORGONYOK_EN },
-  { from: '/en/packages/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en', horgonyok: HORGONYOK_EN },
-  { from: '/en/custom/', to: '/en/', cim: 'Redirecting to the home page', link: 'Continue to the home page', nyelv: 'en', horgonyok: HORGONYOK_EN },
+  // The old English pages: to the English part pages, as their Hungarian pairs (a build without the English site sends them to the Hungarian ones, see atiranyitasokEpitesre below).
+  { from: '/en/works/', to: '/en/website/', cim: 'Redirecting', link: 'Continue to the new page', nyelv: 'en', horgonyok: HORGONYOK_EN },
+  { from: '/en/packages/', to: '/en/website/', cim: 'Redirecting', link: 'Continue to the new page', nyelv: 'en', horgonyok: HORGONYOK_EN },
+  { from: '/en/custom/', to: '/en/engineering/', cim: 'Redirecting', link: 'Continue to the new page', nyelv: 'en', horgonyok: HORGONYOK_EN },
 ]
 
 /**
- * The list as one build writes it. The old English addresses lead to the English home page; in a live build where the English home page is not approved
- * (ANGOL_ELES.fooldal, so `/en/` is not built) they lead to the Hungarian home page instead, so no stub points at a missing page. `angolFooldal`: is /en/ built.
+ * The list as one build writes it. The old English addresses lead to the English part pages; in a live build where the English home page is not approved
+ * (ANGOL_ELES.fooldal) they lead to the Hungarian pairs instead, so no stub points at a missing page. `angolFooldal`: is /en/ built.
  */
 export function atiranyitasokEpitesre(angolFooldal: boolean): readonly Atiranyitas[] {
-  return angolFooldal ? ATIRANYITASOK : ATIRANYITASOK.map((a) => (a.nyelv === 'en' && a.to === '/en/' ? { ...a, to: '/', horgonyok: HORGONYOK } : a))
+  const MAGYAR: Record<string, string> = { '/en/website/': '/weboldal/', '/en/engineering/': '/mernoki/' }
+  return angolFooldal ? ATIRANYITASOK : ATIRANYITASOK.map((a) => (a.nyelv === 'en' ? { ...a, to: MAGYAR[a.to], horgonyok: HORGONYOK } : a))
 }

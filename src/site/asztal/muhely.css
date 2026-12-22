@@ -106,6 +106,8 @@ main:focus { outline: none; }
 
 /* the page's one h1 (cim-1): 48 px on every sheet, 30 px under 1100 px; long Hungarian words break rather than push the page wider */
 h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.012em; margin: var(--ter-3) 0 var(--ter-4); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+/* English words are short enough: no "tech-nical" in a part's h1 */
+:root:lang(en) h1 { hyphens: manual; }
 
 /* ---------- the two themes' pictures (DESIGN.md section 3): a baked still exists once per theme (scripts/allokep.mjs), each <img> marked with its theme. Only the page's theme's picture is displayed;
    the other is display:none and lazy, so it is not fetched until the theme turns. A page without script has no data-tema: the light one. ---------- */

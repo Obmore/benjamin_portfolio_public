@@ -50,6 +50,7 @@ for (const { from, to, cim, link, nyelv, horgonyok } of ATIRANYITASOK) {
   if (!kulso && !fs.existsSync(path.join(dist, target.slice(1), 'index.html'))) errors.push(`${label}: the target ${target} has no page in dist`)
   // Every new place of an old anchor exists: the page is built and, where an anchor is named, it has that id.
   for (const cel of Object.values(horgonyok ?? {})) {
+    if (kulsoCel(cel)) continue
     const [ut, id] = cel.split('#')
     const oldal = path.join(dist, ut.slice(1), 'index.html')
     if (!fs.existsSync(oldal)) errors.push(`${label}: the anchor target ${cel} has no page in dist`)

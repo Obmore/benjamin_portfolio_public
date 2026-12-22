@@ -41,7 +41,7 @@ export const SITE_URL = 'https://ev.ottbenjamin.hu'
 // nyilvántartását a sajtó szerint 2027-01-01-től az MKIK veszi át – akkor frissíteni kell).
 export const NYILVANTARTO: Ertek = 'Nemzeti Adó- és Vámhivatal'
 
-// Benjámin döntése, 2026-11-05: telefonszám nincs az oldalon (a kapcsolat írásban; a levél láblécében ott van).
+// Benjámin döntése, 2026-11-05: telefonszám nincs az oldalon (a kapcsolat írásban).
 export const TELEFON: Ertek<{ kijelzett: string; href: string }> = null
 
 // Benjámin döntése, 2026-11-05: a levelező bot fix visszaigazolásával egyezően.

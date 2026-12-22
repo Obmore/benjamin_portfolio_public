@@ -258,3 +258,12 @@ test('a cancelled flight lights what is under the pointer then, not what was pic
   expect(await page.evaluate(() => (window as unknown as VilagAblak).__vilag.kiemelt())).toBe('')
   await expect(page.locator('a[data-alatta]')).toHaveCount(0)
 })
+
+test('a double click on a door does not cancel the flight; a later click does', async ({ page }) => {
+  await indit(page, { width: 1516, height: 683 }, 60_000)
+  const repul = () => page.evaluate(() => (window as unknown as VilagAblak).__vilag.repules()?.resz ?? null)
+  await page.locator('a[data-resz="weboldal"]').dblclick()
+  expect(await repul()).toBe('weboldal')
+  await page.locator('a[data-resz="weboldal"]').dispatchEvent('click', { detail: 1 })
+  await expect.poll(repul, { timeout: 20_000 }).toBeNull()
+})

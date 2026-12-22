@@ -1,5 +1,5 @@
 // The home page's script (src/site/asztal/Asztal.tsx). The page is complete without it; this only adds:
-// - the old address /#kapcsolat (and /en/#kapcsolat) goes on to the contact page;
+// - the old home page's anchors (/#kapcsolat, /#csomagok, /#tapasztalat, …, in both languages) go on to where their content is now;
 // - the motion control of the moving signal (WCAG 2.2.2), the title block's left cell: shown only where the signal moves (prefers-reduced-motion: no-preference); a toggle button
 //   whose pressed state is the pause (`data-szunet="be"` on the page stops the signal, asztal.css); its visible state (switch closed "BE" / open "SZÜNET") follows aria-pressed in CSS;
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
@@ -14,11 +14,26 @@ import { ALLO_HELY } from './allo-adat'
 import { NYUGVO_MS } from './epul'
 import { ballonPont, vezetoReteg } from './vezeto'
 
-// The old home page's #kapcsolat: contact is a page of its own now (the link this page already has, in its own language).
-if (location.hash === '#kapcsolat') {
-  const cel = document.querySelector<HTMLAnchorElement>('a[href$="/kapcsolat/"], a[href$="/contact/"]')
-  if (cel) location.replace(cel.href + location.search)
+// The old home page's anchors that are pages of their own now, as the previous live site led them on. Contact and the packages: the link this page already has, in its own language;
+// the experience, the CV and "about me" belong to the career site (the owner's decision, 2026-12-21).
+// (the same address as KARRIER_HELYE in src/content/atiranyitasok.ts: importing it would bring that module's Hungarian stub titles into the English script)
+const KARRIER = 'https://ottbenjamin.hu'
+const oldalLink = (valaszto: string) => () => {
+  const cel = document.querySelector<HTMLAnchorElement>(valaszto)
+  return cel && cel.href + location.search
 }
+const csomagok = oldalLink('a[data-resz="weboldal"]')
+const REGI_HORGONYOK: Record<string, () => string | null> = {
+  '#kapcsolat': oldalLink('a[href$="/kapcsolat/"], a[href$="/contact/"]'),
+  '#csomagok': csomagok,
+  '#arjegyzek': csomagok,
+  '#megoldasok': csomagok,
+  '#tapasztalat': () => `${KARRIER}/#palya`,
+  '#oneletrajz': () => `${KARRIER}/#kapcsolat`,
+  '#rolam': () => `${KARRIER}/`,
+}
+const regiHely = REGI_HORGONYOK[location.hash]?.()
+if (regiHely) location.replace(regiHely)
 
 const lap = document.querySelector<HTMLElement>('.muhely')
 const gomb = document.querySelector<HTMLButtonElement>('[data-szunet]')
@@ -456,7 +471,7 @@ async function vilagIndit() {
 
   // ---- the camera flight (DESIGN.md section 4): a plain click on a row or an object flies the camera to the part, and the page navigates by its own timer when the flight ends (not by a
   // frame: a hidden tab or a slow machine still arrives). Plain links, with no flight: Enter or any keyboard activation (detail 0), Ctrl/Cmd/Shift/Alt or a middle click, reduced
-  // motion, the pause key, and every tier from the still (2) up. Esc or a second click cancels; a return by the back button (bfcache) resets the scene.
+  // motion, the pause key, and every tier from the still (2) up. Esc or a later click cancels (the second click of a double click does not: e.detail counts it); a return by the back button (bfcache) resets the scene.
   const NAVIGACIO_MS = (window as Window & { __vilagProba?: Proba }).__vilagProba?.repulesMs ?? REPULES_MS
   let ido: ReturnType<typeof setTimeout> | undefined
   let indult = 0
@@ -473,7 +488,7 @@ async function vilagIndit() {
       if (e.defaultPrevented) return
       if (ido !== undefined) {
         e.preventDefault()
-        megszakit()
+        if (e.detail < 2) megszakit()
         return
       }
       if (!repulhat(e)) return
@@ -486,7 +501,7 @@ async function vilagIndit() {
   keret.addEventListener('click', (e) => {
     // a second click anywhere on the stage while flying also cancels
     // (the click that started the flight bubbles here too: it is not the second one)
-    if (ido !== undefined && performance.now() - indult > 50 && !(e.target as Element | null)?.closest('a')) megszakit()
+    if (ido !== undefined && e.detail < 2 && performance.now() - indult > 50 && !(e.target as Element | null)?.closest('a')) megszakit()
   })
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && ido !== undefined) {
