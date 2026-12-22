@@ -80,7 +80,25 @@ test('a drawing below the fold waits until it is in view', async ({ page }) => {
   await page.waitForTimeout(800)
   expect(await fedett(page)).toEqual([])
   await page.locator('svg.rajz').evaluate((e) => e.scrollIntoView({ block: 'center' }))
-  await expect.poll(() => fedett(page), { timeout: 10_000 }).toEqual(['weboldal', 'mernoki'])
+  // (when it does not play, the report says whether the page scrolled, whether an observer of the test's own sees the drawing, and whether frames come)
+  const miert = () => page.evaluate(async () => {
+    const e = document.querySelector('svg.rajz')!
+    const r = e.getBoundingClientRect()
+    const kepkocka = await new Promise<number>((ok) => {
+      let db = 0
+      const k = () => { db++; requestAnimationFrame(k) }
+      requestAnimationFrame(k)
+      setTimeout(() => ok(db), 500)
+    })
+    const lat = await new Promise<string>((ok) => {
+      new IntersectionObserver((l) => ok(l.map((x) => `${x.isIntersecting} ${x.intersectionRatio.toFixed(2)} root ${x.rootBounds?.height}`).join()), { threshold: 0.6 }).observe(e)
+      setTimeout(() => ok('no answer'), 1_000)
+    })
+    return JSON.stringify({ gorgetve: scrollY, rajz: [r.top, r.bottom].map(Math.round), ablak: [innerWidth, innerHeight], kepkocka, lat, fut: (window as Ablak).__epul!.fut(), lathato: document.visibilityState, mozog: matchMedia('(prefers-reduced-motion: no-preference)').matches })
+  })
+  await expect.poll(() => fedett(page), { timeout: 10_000 }).toEqual(['weboldal', 'mernoki']).catch(async (h: Error) => {
+    throw new Error(`${h.message}\n${await miert()}`)
+  })
 })
 
 test('the pictures\' own words and lines lie inside the boxes from which the work uncovers them, and the blank patches are blank', async ({ page }) => {
