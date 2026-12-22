@@ -224,3 +224,37 @@ for (const sorrend of [
     .toBeLessThan(4)
   expect(page.url()).toMatch(/\/$/)
 })
+
+test('in a browser without view transitions the desk is whole again after every return, not only the first', async ({ page }) => {
+  await indit(page, { width: 1516, height: 683 }, 60_000)
+  for (let kor = 0; kor < 3; kor++) {
+    const m = await page.evaluate(() => {
+      const v = (window as unknown as VilagAblak).__vilag
+      document.querySelector('a[data-resz="weboldal"]')!.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+      const repul = v.repules()?.resz
+      dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+      return { repul, utana: v.repules(), kiemelt: v.kiemelt(), osztaly: document.querySelector('.jelenet3d')!.classList.contains('repul') }
+    })
+    expect(m, `round ${kor + 1}`).toEqual({ repul: 'weboldal', utana: null, kiemelt: '', osztaly: false })
+  }
+})
+
+test('a cancelled flight lights what is under the pointer then, not what was picked', async ({ page }) => {
+  await indit(page, { width: 1516, height: 683 }, 60_000)
+  await page.evaluate(() => {
+    const v = (window as unknown as VilagAblak).__vilag
+    const vaszon = document.querySelector<HTMLCanvasElement>('.jelenet3d canvas')!
+    const s = vaszon.getBoundingClientRect()
+    const d = v.reszDoboz('mernoki')
+    const kuld = (x: number, y: number) => vaszon.dispatchEvent(new PointerEvent('pointermove', { clientX: s.left + x, clientY: s.top + y, pointerType: 'mouse' }))
+    kuld((d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2)
+    vaszon.dispatchEvent(new MouseEvent('click', { clientX: s.left + (d.x0 + d.x1) / 2, clientY: s.top + (d.y0 + d.y1) / 2, detail: 1, bubbles: true }))
+    kuld(s.width - 4, 4)
+  })
+  expect(await page.evaluate(() => (window as unknown as VilagAblak).__vilag.repules()?.resz)).toBe('mernoki')
+  await page.keyboard.press('Escape')
+  await expect.poll(() => page.evaluate(() => (window as unknown as VilagAblak).__vilag.repules()), { timeout: 20_000 }).toBeNull()
+  expect(await page.evaluate(() => (window as unknown as VilagAblak).__vilag.kiemelt())).toBe('')
+  await expect(page.locator('a[data-alatta]')).toHaveCount(0)
+})

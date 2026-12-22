@@ -355,7 +355,7 @@ scale itself exact.
   (its body, outline and screen go with them), which then goes too. The page opens by a `setTimeout` of the same 560 ms, independent of frames. Only a plain click flies (no modifier, not Enter, not a
   middle click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels. The still's place is computed on the home page (`alloHely`) and compared
   with the real page by `e2e/vilag-atvezetes.spec.ts`: **a change of the part page's head has to change `ALLO` too.** In a window lower than about 630 px the stage
-  is too short for that place: the flight ends a few pixels higher and the transition carries the object the rest.
+  does not reach over that place: the flight ends at the stage's nearest edge (30 px off at 1280x600, more in a lower one) and the transition carries the object the rest.
 - **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked): where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox
   leaves without the effect) and motion is allowed, `asztal.ts` lays the picked object alone, as a picture in the still's own frame, over its place on the stage at the moment of leaving (`pageswap`;
   `.atadas`, named `obj`; from the 3D scene a canvas, from the drawing its own lines), only for a part's address. The part page's still (`.rh-rajz`) carries the same name while `html[data-vonnan="be"]`.

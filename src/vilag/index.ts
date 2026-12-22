@@ -1072,6 +1072,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   /** The part to light when the flight is over: what the page or the pointer asked for meanwhile. */
   let jelolUtan: Resz | '' = ''
+  /** The pointer's last move over the scene during the flight: what is under it is asked when the scene stands still again. */
+  let mozgasUtan: PointerEvent | null = null
   function jelol(resz: Resz | '') {
     jelolUtan = resz
     if (repulesAllapot) return
@@ -1110,6 +1112,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     o.alatta?.(resz)
   }
   const mozgas = (e: PointerEvent) => {
+    mozgasUtan = repulesAllapot ? e : null
     if (repulesAllapot) return
     const r = talalat(e)
     if (r !== kiemelt) jelol(r)
@@ -1141,6 +1144,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   }
   vaszon.addEventListener('pointermove', mozgas)
   vaszon.addEventListener('pointerleave', () => {
+    mozgasUtan = null
     jelol('')
     alattaLesz('')
   })
@@ -1161,6 +1165,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     celNezet = reszNezet(resz)
     erk = 1
     kiemelt = resz
+    mozgasUtan = null
     for (const r of ['weboldal', 'mernoki'] as const) cel[r] = r === resz ? FENY.ki : REPULES_HALVANY
     vaszon.style.cursor = ''
     tarolo.classList.add('repul')
@@ -1174,7 +1179,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     tarolo.classList.remove('repul')
     repulesAll()
     ballonHely()
-    if (jelolUtan) jelol(jelolUtan)
+    if (mozgasUtan) mozgas(mozgasUtan)
+    else if (jelolUtan) jelol(jelolUtan)
     o.ballonMozdult?.()
   }
   function visszaall(azonnal = false) {
@@ -1208,6 +1214,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   function haza(resz: Resz, indul?: Promise<unknown>) {
     atadVege()
     jelolUtan = ''
+    mozgasUtan = null
     if (szint >= 2 || !eletHat()) return visszaall(true)
     repulesHelyre(resz, 1)
     repulesAllapot = { resz, fok: 1, irany: -1, haza: true }
@@ -1901,6 +1908,8 @@ void main() {`,
     const w = tarolo.clientWidth, h = tarolo.clientHeight
     const landolt = repulesAllapot?.resz === resz && repulesAllapot.irany > 0
     jelolUtan = ''
+    mozgasUtan = null
+    vaszon.style.cursor = ''
     tollNyugszik()
     kepNyugszik()
     sima = 0

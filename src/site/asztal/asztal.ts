@@ -197,7 +197,7 @@ if (keret) {
   // the still's own place, and flies home from there; else the transition carries the still back to the object's place.
   let hazaIndul: () => void = () => undefined
   let visszajott = false
-  addEventListener('pageswap', () => (visszajott = false))
+  addEventListener('pagehide', () => (visszajott = false))
   // (whichever of the two events of a return comes first: browsers and the specification do not agree on the order)
   const visszater = () => {
     if (visszajott) return
@@ -206,7 +206,10 @@ if (keret) {
     if (vilag && szinen() && utolso?.repult) {
       // (it starts when the transition's pictures are up, so that the still fades over an object that has only just begun to move)
       vilag.haza(utolso.resz, 'onpagereveal' in window ? new Promise<void>((ok) => (hazaIndul = ok)) : undefined)
-    } else vilag?.visszaall(true)
+    } else {
+      vilag?.visszaall(true)
+      vilag?.jelol('')
+    }
   }
   addEventListener('pageshow', (e) => {
     if (e.persisted) visszater()
@@ -216,6 +219,9 @@ if (keret) {
     const vege = () => {
       if (atadas) atadasVege()
       delete document.documentElement.dataset.haza
+      // the row that still has the keyboard's focus lights its object again
+      const sor = sorok.find((a) => a.matches(':focus-visible'))
+      if (sor) vilag?.jelol(sor.dataset.resz as Resz)
     }
     // (a page that was left for a part and is shown again)
     if (utolso) visszater()
