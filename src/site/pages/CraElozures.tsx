@@ -81,7 +81,7 @@ export function CraElozures() {
               <h2 id="ido-es-ar">{O.idoAr.cim}</h2>
               <p>{O.idoAr.ido}</p>
               <p>
-                {O.idoAr.arElo} <strong className="cra-ar">{arakkal(O.idoAr.ar)}</strong> {O.idoAr.arUtan} {AFA}. {O.idoAr.feltetel}
+                {O.idoAr.arElo} <strong className="cra-ar">{arakkal(O.idoAr.ar)}</strong> {O.idoAr.arUtan} {AFA}. {O.idoAr.eloleg} {O.idoAr.feltetel}
               </p>
 
               <h2 id="minta">{M.cim}</h2>

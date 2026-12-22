@@ -15,6 +15,8 @@ export const AMOUNTS = {
   machineManualEntry: 149_000,
   // CRA-előszűrés: one product, one fixed fee (owner's decision, 2026-12-09). Shown on /cra-elozures/ only.
   craPrescreen: 149_000,
+  // Műszaki felmérés: the paid first step of the three custom offers, credited against the price of the order (owner's decision, 2026-12-21; shown on the site since 2026-12-22).
+  technicalAssessment: 120_000,
 } as const
 
 // Thresholds of the general terms (ÁSZF). Not package prices: they appear in no price place, no JSON-LD and no meta text. The ÁSZF shows

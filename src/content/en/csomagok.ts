@@ -35,6 +35,10 @@ export const CSOMAGOK_LAB: Iker<typeof HU.CSOMAGOK_LAB> = {
   aszf: 'General Terms and Conditions (Hungarian)',
 }
 
+// The twin of the Hungarian FELMERES_DIJ (the owner's yes of 2026-12-22).
+const FELMERES_DIJ =
+  'The first step is the paid Technical assessment: a written summary of the task, the risks, the solution I propose, and what is and is not part of the work. The assessment fee is {ar:technicalAssessment}, {afa}. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.'
+
 export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
   {
     id: 'rendelolap',
@@ -84,7 +88,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
         szoveg:
           'If something is done by hand the same way every week or every day, for example copying spreadsheets together, retyping data from one place to another, or sending out the same email many times, a small program can often do it. I work with Excel files, CSV exports and emails, and I write the program in Python. At the end of the work you get a short description of how to use it.',
       },
-      { tipus: 'dij', szoveg: 'The first step is the paid Technical assessment: I give its fixed fee in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.' },
+      { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],
     gomb: 'Request a quote',
   },
@@ -97,7 +101,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
         szoveg:
           'As an electrical engineer and software developer, I also work with measurement and technical data. If files exported from instruments or systems are sorted and summarised by hand today, a Python program that can be run again at any time can do it. The result is a summary table or chart and a short description.',
       },
-      { tipus: 'dij', szoveg: 'The first step is the paid Technical assessment: I give its fixed fee in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.' },
+      { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],
     gomb: 'Request a quote',
   },
@@ -110,7 +114,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
         szoveg:
           'If your ordering or quoting needs calculation, status tracking or an interface of its own, or you want to simplify an internal record, I build a custom web solution. Where a ready, reliable solution already exists, I build on it and do not write everything from scratch. Describe briefly how it works now. I look it over, and we talk. After the paid Technical assessment I send a written quote with the exact contents, the price and the expected duration. For a bigger job, a smaller but already usable version comes first.',
       },
-      { tipus: 'dij', szoveg: 'The first step is the paid Technical assessment: I give its fixed fee in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.' },
+      { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],
     gomb: 'Request a quote',
   },

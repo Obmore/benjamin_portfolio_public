@@ -54,14 +54,14 @@ if (!('depositFrom' in THRESHOLDS)) errors.push('pricing.ts: could not read THRE
 // craPrescreen is shown on /cra-elozures/ only (check-cra-elozures.mjs).
 const PAGES = {
   weboldal: {
-    places: { introSite: 1, productDescriptionsTrial: 1, hosting: 1, hostingWithEdits: 1 },
+    places: { introSite: 1, productDescriptionsTrial: 1, hosting: 1, hostingWithEdits: 1, technicalAssessment: 1 },
     ids: ['bemutatkozo', 'termekleiras', 'egyedi', 'uzemeltetes'],
     custom: 1,
     foot: true,
   },
   mernoki: {
-    // hosting twice: the manual's yearly upkeep after delivery and the order form's hosting on request; orderFormSheet twice: the board-cutting order form and the order form from the client's own sheet.
-    places: { machineManualEntry: 1, hosting: 2, orderFormSheet: 2, orderForm: 1 },
+    // hosting twice: the manual's yearly upkeep after delivery and the order form's hosting on request; orderFormSheet twice: the board-cutting order form and the order form from the client's own sheet; technicalAssessment in the text of each custom offer (one on /weboldal/, two here).
+    places: { machineManualEntry: 1, hosting: 2, orderFormSheet: 2, orderForm: 1, technicalAssessment: 2 },
     ids: ['gepkonyv', 'lapszabaszat', 'rendelolap', 'adatok', 'automatizalas'],
     custom: 2,
     foot: true,
