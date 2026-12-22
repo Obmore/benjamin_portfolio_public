@@ -275,6 +275,17 @@
   .resz-kapcsolat .mf { height: 56px; padding-top: 12px; }
   .resz-kapcsolat .mf-kapcsolat .cimke { min-height: 36px; }
 }
+/* the name and the registration number keep a line each: wrapped to four they made the title block a line too tall for a low window */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .resz-kapcsolat .ml-nev { white-space: nowrap; }
+  /* its cell keeps the lines' width: squeezed, the number ran into the cell's line at 1100 px */
+  .resz-kapcsolat .ml-tabla > .ml-keszitette { flex: none; }
+}
+/* the same spacing as the home page's title block in the tight density (asztal.css): room to spare where the runner wraps a line more */
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
+  .resz-kapcsolat .ml-cella, .resz-kapcsolat .ml-cella:nth-child(even), .resz-kapcsolat .ml-tabla > .ml-cella:last-child { padding-top: var(--ter-1); padding-bottom: var(--ter-1); }
+  .resz-kapcsolat .ml-cimke { margin-bottom: 0; }
+}
 @media (min-width: 1100px) and (min-height: 700px) and (max-height: 879.98px) {
   .resz-kapcsolat .mf { height: 64px; padding-top: 12px; }
 }

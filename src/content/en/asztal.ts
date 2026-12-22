@@ -22,7 +22,7 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
   tetelek: { tetel: 'Item', megnevezes: 'Description' },
   fejlec: { kapcsolat: 'Contact', kod: 'K-00' },
   szunet: { nev: 'Motion: pause', felirat: 'Motion', be: 'ON', szunet: 'PAUSED' },
-  // Draft of 2026-12-17, the twin of the theme switch's Hungarian words: not yet approved by the owner.
+  // The twin of the theme switch's Hungarian words, approved by the owner on 2026-12-17.
   tema: { nev: 'Theme: dark', felirat: 'Theme', vilagos: 'LIGHT', sotet: 'DARK' },
   // The twin of the Hungarian line: the text PR of 2026-12-22 (the owner approves it by its merge).
   rajzAlt: 'A workbench: a laptop and a pen plotter drawing a system plan, joined by a cable.',

@@ -2,6 +2,7 @@ import { ASZTAL, type Ajto, type AjtoId } from '@/content/asztal'
 import { VALLALKOZO } from '@/content/alapadatok'
 import { CRA_LINKEK } from '@/content/cra-elozures'
 import { KERET, type LablecKulcs } from '@/content/keret'
+import { NYELV } from '@/content/nyelv'
 import { RESZEK } from '@/content/reszek'
 import { OB_UT } from '../ob-jel'
 import { NyelvValto } from '../fooldal/NyelvValto'
@@ -249,8 +250,12 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
       <div className="ml-tabla">
         <div className="ml-cella ml-keszitette">
           <span className="ml-cimke">{F.keszitette}</span>
-          <p className="ml-nev" lang="hu">
-            {VALLALKOZO.jogiNev}
+          {/* Evtv. 16. § (4): the registration number stands beside the name. One paragraph: the privacy notice's size budget is tight. */}
+          <p className="ml-nev">
+            {/* the legal name is Hungarian in both languages: marked only where the page is not */}
+            {NYELV === 'hu' ? VALLALKOZO.jogiNev : <span lang="hu">{VALLALKOZO.jogiNev}</span>}
+            <br />
+            {L.nyilvantartasi}: {VALLALKOZO.nyilvantartasiSzam}
           </p>
         </div>
         <div className="ml-cella ml-jelmondat">

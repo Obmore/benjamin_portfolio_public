@@ -6,7 +6,7 @@
 2027-01-01 előtt a NAV a nyilvántartó, tehát az oldalon is az áll. A build statikus és csak `main`-re push-ra épül újra (`deploy.yml`), a repóban nincs dátum szerinti váltás, ezért az átállás egy külön, kis PR, amit **2027-01-01-én vagy utána** kell merge-elni (a merge után a deploy automatikus). Dátumkapu nem érdemes: egy sor, kétszer előforduló szöveg.
 
 ## Két repó (2026-12-21 óta)
-Az élő ev.ottbenjamin.hu oldalt a privát repó építi (az új oldal élesítéséig), ezért ugyanez a csere **két PR**: a privát repóba (ez érinti az élő oldalt, 2027-01-05 előtt élesben kell lennie) és a nyilvános repóba (az előnézet és a későbbi visszajátszás miatt). Mindkettő 2027-01-01-én vagy utána olvasztható be.
+**Az átállás után (amikor az élő oldal már ebből a repóból épül) csak ennek a repónak a PR-ja kell, és a beolvasztása élesítés.** Addig az élő ev.ottbenjamin.hu oldalt a privát repó építi, ezért ugyanez a csere **két PR**: a privát repóba (ez érinti az élő oldalt, 2027-01-05 előtt élesben kell lennie) és a nyilvános repóba (az előnézet és a későbbi visszajátszás miatt). Mindkettő 2027-01-01-én vagy utána olvasztható be.
 
 ## A PR tartalma (4 hely, mind szöveg)
 1. `src/content/alapadatok.ts:42`: `NYILVANTARTO` értéke `'Magyar Kereskedelmi és Iparkamara'`, a fölötte lévő kommentet frissíteni (forrás + dátum). A privát repóban ez adja a láblécet (`src/site/fooldal/Lablec.tsx`).

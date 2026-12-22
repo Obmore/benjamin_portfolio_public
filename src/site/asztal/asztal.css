@@ -126,6 +126,12 @@
   /* the doors' line runs on under the tag, so it keeps to one line */
   .ajto a { grid-template-areas: "b c t" "b l l"; }
 }
+/* the name's cell has two lines (the registration number): from 1100 px in the tight density the title block's cells give up their spacing, so the sheet still fits
+   (below 1100 px the band keeps it: the first cell's caption stands on the first row's line) */
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
+  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-top: var(--ter-1); padding-bottom: var(--ter-1); }
+  .ml-cimke { margin-bottom: 0; }
+}
 /* the sheet's frame hairline runs 12 px inside the top edge from 1100 px: a header only 56 px tall lets the 40 px tall Kapcsolat tag (and the links) cross it (found on a 1536 x 864 screen,
    2026-12-15). The header here starts below that line: 12 px of padding, 64 px in all (56 px under 700 px of height, with a 36 px tag), so the tag stands clear of the hairline. */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 699.98px) {

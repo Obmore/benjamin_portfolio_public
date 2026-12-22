@@ -1,7 +1,7 @@
 # Ott Benjámin – ev.ottbenjamin.hu
 
 Website of Ott Benjámin e.v. (sole proprietor, Hungary): custom websites and technical software, with fixed-price entry
-packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Goes live at <https://ev.ottbenjamin.hu> (GitHub Pages; until the go-live the old site is on <https://ottbenjamin.hu>, which then becomes the separate career site).
+packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Live at <https://ev.ottbenjamin.hu> (GitHub Pages); the apex <https://ottbenjamin.hu> is the separate career site. **A merge to `main` publishes the live site** (see CI).
 
 ## Stack
 
@@ -124,7 +124,8 @@ official Playwright container whose image tag must match `@playwright/test` in `
 
 - `.github/workflows/verify.yml` (pull requests to `main`, manual): `verify` (`npm run check`), `e2e (chromium 1/2)` and
   `(2/2)`, `e2e (vilag 1/1)`, `compatibility (firefox)`, `compatibility (webkit)`. Details and the reasons for the split are in the file.
-- `.github/workflows/deploy.yml` (push to `main`, manual): production build with `ELES_BUILD=1`, deployed to GitHub Pages.
+- `.github/workflows/deploy.yml` (push to `main`, manual): production build with `ELES_BUILD=1`, deployed to GitHub Pages at ev.ottbenjamin.hu. This is the live site, so a pull request is merged only on the owner's say-so (`CLAUDE.md`).
+- Preview: Cloudflare Pages builds every branch of this repository except `main` with `ELES_BUILD=1` (`noindex`) and comments the link on the pull request. Like the live build, it leaves out unapproved pages and fails on an open `[KÉRDÉS: …]`.
 - `.github/workflows/claude-review.yml`: an automatic review of non-draft pull requests when they are opened, reopened or marked ready, and of any pull request that gets the `claude-review` label; needs the secret
   `CLAUDE_CODE_OAUTH_TOKEN`.
 
