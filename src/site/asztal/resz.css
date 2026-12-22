@@ -35,12 +35,17 @@
   /* Arriving from the home page's stage with a view transition (src/site/jel-fej.ts sets `data-vonnan`): the still is what the object hand-off lands on, so it shows at once and nothing forms from particles. */
   html[data-vonnan] .rh-allo { opacity: 1; animation: none; }
 }
-/* The object hand-off (DESIGN.md section 4): while the transition runs, the still's box is named `obj` like the home stage's box (src/site/asztal/asztal.ts, `pageswap`); the browser moves the box from
-   one to the other in the camera's own time and cross-fades the two pictures. The pictures keep their proportions inside the moving box (the stage is wide, the still almost square); both sit on the page's paper. */
+/* The object hand-off (DESIGN.md section 4): while the transition runs, the still's box is named `obj` like the picture of the object that the home page lays over its stage (src/site/asztal/asztal.ts,
+   `pageswap`): the same frame, the same view, so the browser moves one box onto the other (after the camera flight they already lie on each other) and changes the pictures under way: the old one
+   stays whole for a moment, so a still that arrives a little late is not missed. The sheet itself stays where it is, only what is written on it changes (no page turn beside the moving object):
+   the home page's words go, and the part's own sentence comes in from the right (`mondat`). */
 @media (prefers-reduced-motion: no-preference) {
   html[data-vonnan="be"] .rh-rajz { view-transition-name: obj; }
-  ::view-transition-group(obj) { animation-duration: var(--ido-kamera); animation-timing-function: var(--kamera-lagy); }
-  ::view-transition-old(obj), ::view-transition-new(obj) { width: 100%; height: 100%; object-fit: contain; }
+  html[data-vonnan="be"] .rh-szoveg { view-transition-name: mondat; }
+  html[data-vonnan="be"]::view-transition-group(obj) { animation-duration: var(--ido-atad); animation-timing-function: var(--lagy); }
+  html[data-vonnan="be"]::view-transition-old(obj) { animation: atad-ki var(--ido-alap) linear var(--ido-gyors) both; mix-blend-mode: plus-lighter; }
+  html[data-vonnan="be"]::view-transition-new(obj) { animation: atad-be var(--ido-alap) linear var(--ido-gyors) both; mix-blend-mode: plus-lighter; }
+  html[data-vonnan="be"]::view-transition-new(mondat) { animation: atad-mondat var(--ido-atad) var(--lagy) 60ms both; }
 }
 @media print { .rh-allo { opacity: 1; animation: none; } }
 @media (min-width: 1000px) {
