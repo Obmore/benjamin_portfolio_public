@@ -18,7 +18,7 @@ export const RESZEK = {
     havi: 'Havi',
     /**
      * The offer as a drawing's specification row ("B · Rajzlap" UI, owner-approved 2026-12-14): the contents table's head (sentence case) and the label of its
-     * last row, which lists what the package does not contain. Drafts, not yet approved; the rows themselves are the approved package texts.
+     * last row, which lists what the package does not contain. Its words: the text PR of 2026-12-22 (the owner approves it by its merge); the rows themselves are the approved package texts.
      */
     poz: 'Poz.',
     tartalmazza: 'Tartalmazza',
@@ -32,7 +32,7 @@ export const RESZEK = {
     kicker: 'Weboldal',
     h1: 'Weboldalak kisvállalkozásoknak.',
     lead: 'Bemutatkozó oldal, termékleírás és üzemeltetés fix áron. Ha egyedi megoldás kell, előbb megbeszéljük, mire van szüksége.',
-    // Draft (2026-12-14): the laptop's screen now shows a website being built (the owner's choice of screen), no longer a finished client site.
+    // 2026-12-14: the laptop's screen shows a website being built (the owner's choice of screen), no longer a finished client site. Its words: the text PR of 2026-12-22 (the owner approves it by its merge).
     rajzAlt: 'A műhelyasztal laptopja; a képernyőjén egy készülő weboldal.',
     ajanlatokCim: 'Csomagok és árak',
     munkakCim: 'Munkák',
@@ -45,12 +45,12 @@ export const RESZEK = {
     kicker: 'Mérnöki megoldások',
     h1: 'Mérnöki megoldások műszaki cégeknek.',
     lead: 'Gépkönyv QR-kóddal, webes rendelőlap, gépadatok Pythonban és automatizálás. Villamosmérnökként a mérésektől a webes felületig értem a feladatot.',
-    // Draft of 2026-12-17 (the arm pen plotter replaced the QR machine): not yet approved by the owner.
+    /** The end of the lead: the way to the custom work, which is offered on the web page (`link` leads to its #egyedi sheet). The text PR of 2026-12-22. */
+    mas: { elo: 'Más feladata van? ', link: 'Egyedi webes megoldást', utan: ' is készítek, például saját kezelőfelületet, állapotkövetést vagy belső nyilvántartást.' },
+    // 2026-12-17: the arm pen plotter replaced the QR machine. Its words: the text PR of 2026-12-22 (the owner approves it by its merge).
     rajzAlt: 'A műhelyasztal tollplottere; a lapján egy rendszerterv: gép, adat, felület.',
     ajanlatokCim: 'Megoldások és árak',
-    craCim: 'CRA-előszűrés',
     munkakCim: 'Munkák',
-    craSzoveg: 'Gyárt vagy forgalmaz digitális elemet tartalmazó terméket? Néhány kérdés alapján megmutatja, érintheti-e a kiberbiztonsági rendelet.',
   },
   kapcsolat: {
     meta: {
@@ -59,7 +59,6 @@ export const RESZEK = {
     },
     kicker: 'Kapcsolat',
     h1: 'Írjon, és megbeszéljük.',
-    linkedin: 'LinkedIn',
     partnerekCim: 'Akikkel dolgoztam',
     /**
      * Each partner with one line on the work, and a link where the owner gave one (2026-12-16: "Dominterior portfóliót fejlesztettem, mehetnek linkek is", the address
@@ -77,6 +76,7 @@ export const RESZEK = {
      * Who the visitor talks to, and how the work goes (the facelift of 2026-12-16: the "bemutatkozás" and "hogyan dolgozom" of the owner's content list). The home page's name links here (#benjamin, `rolamHorgony`).
      * Written from the owner's own words in the survey (2026-12-16: "a rendetlen dolgot használható rendszerré rakom"; his process "megértés, rendbe rakás, egyszerűsödés"); approved by him on 2026-12-16 (text card: "Mind mehet így").
      * After the sentence stands the approved line on working alone (src/content/munkaim.ts, EVEK.zaro), and step 2 is the approved sentence that stood under the first-message question.
+     * Steps 1 and 2 follow the paid assessment (the owner's decision of 2026-12-21) since the text PR of 2026-12-22.
      */
     /** The anchor of "Kivel beszél" (the home page's name links to it): the owner's name, the same in both languages (check:nyelv holds the pages' ids equal; the review of 2026-12-16 found the Hungarian #rolam in an English address). */
     rolamHorgony: 'benjamin',
@@ -84,8 +84,8 @@ export const RESZEK = {
     rolam: 'Ott Benjámin vagyok, villamosmérnök. Azt szeretem, amikor egy szétszórt, kézzel vitt munkából használható rendszer lesz, és utána tényleg használják.',
     lepesekCim: 'Hogyan dolgozom',
     lepesek: [
-      { cim: 'Megértem', szoveg: 'Megnézem, hogyan dolgozik most, és hol akad el a munka.' },
-      { cim: 'Rendbe rakom', szoveg: 'Először egy kisebb, már használható változat készül.' },
+      { cim: 'Megértem', szoveg: 'Megnézem, hogyan dolgozik most, és hol akad el a munka. Egyedi munkánál ez a fizetős Műszaki felmérés.' },
+      { cim: 'Rendbe rakom', szoveg: 'Nagyobb munkánál először egy kisebb, már használható változat készül.' },
       { cim: 'Egyszerűsítem', szoveg: 'Addig csiszolom, amíg magától megy.' },
     ],
   },

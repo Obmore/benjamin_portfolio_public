@@ -26,7 +26,7 @@ export const BEMUTATKOZO: Szegmens = {
       'Basic search setup: page title and description for Google results, and registering the site in Google Search Console.',
       'One round of corrections.',
     ],
-    nemTartalmaz: ['the domain fee (paid separately)', 'more than six content sections, more than ten photos', 'hosting and operation (on request, for a monthly fee)'],
+    nemTartalmaz: ['writing the texts', 'the domain fee (paid separately)', 'more than six content sections, more than ten photos', 'hosting and operation (on request, for a monthly fee)'],
     kell: [
       'the texts you want to see on the site',
       'at least six and at most ten photos that you are entitled to use',

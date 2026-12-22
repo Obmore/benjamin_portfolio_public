@@ -40,11 +40,12 @@ export const ASZF_ELSO_RESZ = '/aszf/#elso-resz'
 /**
  * A táblázat lába (a tulajdonos jóváhagyta, 2026-11-18; az ÁSZF 3. és 8. pontja szerint; a fizetés első mondata a tulajdonos döntése, 2026-11-18: „Feltétel a tábla alatt”, az ÁSZF első rész pontja szerint): két bekezdés, az ár véglegességéről szóló az első, a fizetésről szóló a második.
  * A küszöb-helyőrző helyére a pricing.ts küszöbe kerül, AAM-jelölés nélkül; az „{aszf}” helyén az „ÁSZF” hivatkozás áll (az ÁSZF első rész pontjára: /aszf/#elso-resz). Az összeg és az utána álló „-os” nem törik.
+ * A „{cra}” helyén csak a CRA-kártyát mutató oldalon áll a CRA_KARTYA.eloleg mondata (src/content/cra-elozures.ts), máshol semmi.
  */
 export const CSOMAGOK_LAB = {
   dij: 'A díjat a munka előtt írásban rögzítem: csomagnál a fix díjat, egyedi munkánál az ajánlat összegét. Külön fizetendő például a domain és az új funkció.',
   fizetes:
-    'A négy belépő csomagnál nem fizet, ha az első rész átadása után 8 munkanapon belül írásban jelzi, hogy nem folytatja. {kuszob:depositFrom}-os vagy nagyobb fix díjas csomagnál 50% előleg jár, a belépő csomagoknál csak az első rész elfogadása után. Részletek: {aszf}.',
+    'A négy belépő csomagnál nem fizet, ha az első rész átadása után 8 munkanapon belül írásban jelzi, hogy nem folytatja. {kuszob:depositFrom}-os vagy nagyobb fix díjas csomagnál 50% előleg jár, a belépő csomagoknál csak az első rész elfogadása után. {cra}Részletek: {aszf}.',
   aszf: 'ÁSZF',
 }
 
@@ -71,6 +72,10 @@ export interface Szolgaltatas {
   /** A hivatkozás felirata: „Megrendelés” fix díjnál, „Kérjen ajánlatot” egyedi munkánál. */
   gomb: string
 }
+
+// The three custom offers' first step, one text. The first two sentences, which say what the visitor gets for the fee, are the text PR of 2026-12-22 (the owner approves it by its merge); the rest was approved on 2026-12-21.
+const FELMERES_DIJ =
+  'Az első lépés a fizetős Műszaki felmérés: írásos összefoglaló a feladatról, a kockázatokról, a javasolt megoldásról, és arról, mi tartozik a munkába és mi nem. A felmérés fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.'
 
 // Forrás: megrendeles/index.html (korábbi állapot) és e2e/fixtures/catalog-approved.json, A–F kártyák.
 // A „Mit tartalmaz:” felvezetés és a felsorolás pontjai szó szerint. Az összeg a fejsor cellájában áll (a mondat záró pontja nélkül), az üzemeltetés két sora a vesszőnél szétválasztva.
@@ -123,7 +128,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         szoveg:
           'Ha valamit hetente vagy naponta ugyanúgy, kézzel végeznek, például táblázatokat másolnak össze, adatokat írnak át egyik helyről a másikra, vagy ugyanazt az e-mailt küldik ki sokszor, azt gyakran egy kis program is el tudja végezni. Excel-fájlokkal, CSV-exportokkal és e-mailekkel dolgozom, a programot Pythonban írom. A munka végén rövid leírást kap arról, hogyan kell használni.',
       },
-      { tipus: 'dij', szoveg: 'Az első lépés a fizetős Műszaki felmérés: a fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.' },
+      { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],
     gomb: 'Kérjen ajánlatot',
   },
@@ -136,7 +141,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         szoveg:
           'Villamosmérnökként és szoftverfejlesztőként mérési és műszaki adatokkal is dolgozom. Ha a műszerekből vagy rendszerekből exportált fájlokat ma kézzel rendezik és összesítik, ezt egy bármikor újra lefuttatható Python-program is elvégezheti. Az eredmény egy összesítő táblázat vagy grafikon, és egy rövid leírás.',
       },
-      { tipus: 'dij', szoveg: 'Az első lépés a fizetős Műszaki felmérés: a fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.' },
+      { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],
     gomb: 'Kérjen ajánlatot',
   },
@@ -149,7 +154,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         szoveg:
           'Ha a rendelés vagy az ajánlatkérés számolást, állapotkövetést vagy saját kezelőfelületet igényel, vagy egy belső nyilvántartást szeretne egyszerűbbé tenni, ahhoz egyedi webes megoldást készítek. Ahol már létezik kész, megbízható megoldás, arra építek, és nem írok meg mindent az alapoktól. Írja le röviden, hogyan működik most. Átnézem, és egyeztetünk. A fizetős Műszaki felmérés után írásos ajánlatot küldök, benne a pontos tartalommal, az árral és a várható időtartammal. Nagyobb munkánál először egy kisebb, de már használható változat készül el.',
       },
-      { tipus: 'dij', szoveg: 'Az első lépés a fizetős Műszaki felmérés: a fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.' },
+      { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],
     gomb: 'Kérjen ajánlatot',
   },

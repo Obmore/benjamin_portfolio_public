@@ -19,6 +19,11 @@
 .vissza:hover { color: var(--tinta); }
 .resz h1 { margin: 0 0 var(--ter-4); max-width: 16ch; }
 .rh-lead { color: var(--tinta-halk); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); max-width: 52ch; }
+/* the jump to the offers: only where the opening is one column (a phone, a tablet), so the offers are screens below it; the heading it lands on keeps a little air above it */
+.rh-ugras { margin: var(--ter-4) 0 0; font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+.rh-ugras a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 1000px) { .rh-ugras { display: none; } }
+.reszlet-cim, .aj { scroll-margin-top: var(--ter-4); }
 /* The close-up stays inside the sheet: the box keeps the close-up's own proportions, so nothing hangs out over the page's edge. */
 .rh-rajz { min-width: 0; width: clamp(280px, 70vw, 440px); max-width: 100%; justify-self: end; }
 .rh-allo { display: block; width: 100%; height: auto; }
@@ -82,6 +87,8 @@
 @media (max-width: 299.98px) {
   .gomb .cimke { padding-right: var(--ter-3); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
 }
+/* the address under the request tag: text, not a second link; one click selects the whole of it */
+.aj-email { margin-top: calc(-1 * var(--ter-2)); max-width: 100%; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 /* the secondary link: the one link pattern (.hiv, muhely.css): ink, underlined in the part's colour, no arrow */
 .aj-link { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .aj .aj-garancia { margin-top: var(--ter-4); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
@@ -164,6 +171,8 @@
 @media (max-width: 419.98px) {
   .kapcs-email a { font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); overflow-wrap: normal; }
 }
+/* when the answer comes, under the address */
+.kapcs-valasz { display: block; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
 .kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
 /* the partners: each name (a link where the owner gave one) over one soft line on the work, parted by hairlines */
 .kapcs-partnerek { display: grid; gap: var(--ter-3); max-width: 520px; }

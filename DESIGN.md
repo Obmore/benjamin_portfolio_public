@@ -38,7 +38,10 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
   control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
-  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`) and the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages).
+  into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The part pages' jump to their offers, under the lead below 1000 px
+  (the works come first, so the offers are screens away), is a plain in-page link that the page script answers itself: it scrolls at once, puts the focus on the
+  heading and leaves no `#` in the address.
 
 ## 3. Brand: "Cianotípia", light and dark
 
@@ -128,7 +131,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Secondary link** (`.hiv`): one pattern on every page: the text in ink, underlined 1 px in the part's colour (2 px on
   hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza az asztalhoz".
 - **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
-  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag, the secondary link; the lead and
+  price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag with the mail address under it as text (the tag only opens a mail program; one click selects the whole address), the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
   a detail mark: a balloon letter and the section's name as a `cim-2` heading ("B · Csomagok és árak").
   One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
@@ -138,7 +141,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
-  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column).
+  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column). Under it one small line says when the answer comes (`VALASZIDO`).
   Four blocks in the page's order, four equal columns from 1000 px like the columns of a parts list (two from 600 px, one on a
   phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
   over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).

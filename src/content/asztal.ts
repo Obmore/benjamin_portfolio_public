@@ -53,6 +53,6 @@ export const ASZTAL = {
    */
   tema: { nev: 'Téma: sötét', felirat: 'Téma', vilagos: 'VILÁGOS', sotet: 'SÖTÉT' },
   /** The drawing's text alternative: what the picture shows, for a screen reader (the picture itself is decoration beside the doors, which carry the meaning). */
-  // Draft of 2026-12-17 (the arm pen plotter replaced the QR machine): not yet approved by the owner.
-  rajzAlt: 'Éjszakai műhelyasztal: egy laptop és egy tollplotter, amely egy rendszertervet rajzol, kábellel összekötve.',
+  // 2026-12-17: the arm pen plotter replaced the QR machine. The words: the text PR of 2026-12-22 (the owner approves it by its merge).
+  rajzAlt: 'Műhelyasztal: egy laptop és egy tollplotter, amely egy rendszertervet rajzol, kábellel összekötve.',
 } as const
