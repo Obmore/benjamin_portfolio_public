@@ -102,6 +102,40 @@ test.describe('03 the sheet is put together (home)', () => {
     expect(await page.locator('[data-porog]').first().evaluate((e) => e.parentElement!.textContent!.replace(/\s+/g, ' ').trim())).toMatch(/1 \/ 4$/)
   })
 
+  // Chrome draws no frame at all for seconds when a line that keeps its width (vector-effect: non-scaling-stroke) stands at a scale just above 0. Whether a load met that moment was a matter of
+  // hundredths of a millisecond, so here the stretch is held there.
+  for (const [nev, ujra, kezdet] of [['mz-nyujt', '', 700], ['mz-nyujt-a', 'a', 0], ['mz-nyujt-b', 'b', 0]] as const) {
+    test(`the page goes on drawing in the first moment of the dimension line's stretch (${nev})`, async ({ page }) => {
+      await mozog(page)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('/')
+      for (const ms of [0.02, 0.5]) {
+        const r = await page.evaluate(
+          async ([nev, ujra, ido]) => {
+            if (ujra) document.querySelector<SVGElement>('.r-meret')!.dataset.mzUjra = ujra
+            const mozgo = document.getAnimations().filter((a) => (a as CSSAnimation).animationName === nev)
+            for (const a of mozgo) {
+              a.pause()
+              a.currentTime = ido
+            }
+            let kepek = 0
+            const kep = () => {
+              kepek++
+              requestAnimationFrame(kep)
+            }
+            requestAnimationFrame(kep)
+            await new Promise((ok) => setTimeout(ok, 1_500))
+            return { mozgo: mozgo.length, kepek }
+          },
+          [nev, ujra, kezdet + ms] as const,
+        )
+        expect(r.mozgo, `${ms} ms: both arms are held`).toBe(2)
+        // (a frozen page gives 1 to 3 frames in this time, a slow runner well over ten)
+        expect(r.kepek, `${ms} ms: frames in 1.5 s`).toBeGreaterThan(10)
+      }
+    })
+  }
+
   test('under reduced motion the dimension line is whole at once (no animation)', async ({ page }) => {
     await nyugodt(page)
     await page.setViewportSize({ width: 1440, height: 900 })

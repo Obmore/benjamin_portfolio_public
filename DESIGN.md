@@ -210,7 +210,8 @@ scale itself exact.
   the end state, so a script that never runs costs only the effect: 01 an amount rolls once like a meter drum when it
   comes into view (the old world's idea of 2026-12-07; the text is the same all the time); 02 the top rule of an offer or
   a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
-  03 on the home sheet the dimension line stretches from its caption and the sheet number's digit rolls; 04 a parts row's
+  03 on the home sheet the dimension line stretches from its caption (from 1 %, never from `scaleX(0)`: a line with
+  `non-scaling-stroke` at a scale just above 0 stops Chrome's drawing for seconds) and the sheet number's digit rolls; 04 a parts row's
   hairline is drawn and its balloon fills with the part's colour on hover or focus; 05 from 1100 px, with a mouse, the
   frame's zone number and letter under the pointer turn orange; 06 on a part page the still's centre line and its two
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by

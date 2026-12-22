@@ -7,13 +7,15 @@
   .r-meret-bal { transform-origin: 100% 50%; }
   .r-meret-jobb { transform-origin: 0 50%; }
   .r-meret-vege { animation: mz-be var(--ido-alap) var(--lagy) calc(var(--ido-kamera) + var(--ido-rajzol)) both; }
-  @keyframes mz-nyujt { from { transform: scaleX(0); } }
+  /* Not from scaleX(0): these lines keep their width whatever the scale (vector-effect: non-scaling-stroke, muhely.css), and at a scale just above 0 Chrome gives such a line a layer of enormous size and
+     draws nothing on the whole page for seconds (2026-12-22: about 1 load in 25). From 1 % it cannot happen; the opacity hides that 1 % while the line waits. */
+  @keyframes mz-nyujt { from { transform: scaleX(.01); opacity: 0; } 1% { opacity: 1; } }
   /* hidden (2026-12-17): a mouse over the dimension line stretches it again (the script flips data-mz-ujra between "a" and "b", and each name starts the motion anew) */
   .r-meret[data-mz-ujra] :is(.r-meret-bal, .r-meret-jobb) { animation: mz-nyujt-a var(--ido-rajzol) var(--lagy) both; }
   .r-meret[data-mz-ujra="b"] :is(.r-meret-bal, .r-meret-jobb) { animation-name: mz-nyujt-b; }
   .r-meret[data-mz-ujra] .r-meret-vege { animation: none; }
-  @keyframes mz-nyujt-a { from { transform: scaleX(0); } }
-  @keyframes mz-nyujt-b { from { transform: scaleX(0); } }
+  @keyframes mz-nyujt-a { from { transform: scaleX(.01); opacity: 0; } 1% { opacity: 1; } }
+  @keyframes mz-nyujt-b { from { transform: scaleX(.01); opacity: 0; } 1% { opacity: 1; } }
 }
 /* the pause key (the page's `data-szunet="be"`): the drawing is whole, nothing of this file moves or starts */
 .muhely[data-szunet="be"] :is(.r-meret-bal, .r-meret-jobb, .r-meret-vege) { animation: none; }
