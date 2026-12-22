@@ -184,7 +184,7 @@ scale itself exact.
 
 - **The workbench is alive** (owner's pick "A + C" of 2026-12-15, after "too little animation" against the old world):
   the 3D scene's particles sparkle, a signal packet with a tail of sparks runs along the cable, each object wakes
-  (brighter, a little jitter) when the packet passes, a few dust specks rise, and the camera sways a few degrees with the
+  (brighter; its points stand still) when the packet passes, a few dust specks rise, and the camera sways a few degrees with the
   mouse (`src/vilag/index.ts`). The drawing (phone, tablet, no WebGL) gets the same life from a small 2D canvas over the
   SVG (`src/site/elet-futtat.ts`): the packet, a hairline ring where it reaches an object, dust. The signal's dot stands
   while a leader line shows; the rest goes on. Still where the visitor wants it still: reduced motion, SZÜNET, a hidden
@@ -323,12 +323,17 @@ scale itself exact.
   sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the plotter a footprint
   outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
   The cable runs from the laptop's side across the desk to the plotter's base; it turns from orange to blue half way and the signal packet wakes the plotter at its end.
+- **A calm grain (the owner's note of 2026-12-22: the laptop's and the plotter's motions "crackle", the phone's drawing is good).** Three rules for anything that moves in the scene.
+  (1) No particle moves by itself on a surface: a wake and a light change brightness, not places. (2) No particle is drawn under 2.8 device pixels (`PONT_MIN`): a smaller one goes wide and
+  fainter with the same ink, else it blinks as it crosses the pixels. (3) A part that travels does it as a line drawing: while the plotter's arm is on its way its grain fades to 20 %
+  (`SZEMCSE_MOZGO`, 180 ms) and its outline carries it; the arm and the pen have their silhouette as lines for this (`sziluett`). The scene shows only after its first frame has been drawn unseen
+  (`bemelegit`), so the arrival does not start with a stopped page.
 - **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the engineering object (the plotter since 2026-12-17) in front and to the right at 1.3 times the
   laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), plotter at (0.10, 0, 0.34)); it is the bigger of the two and whole on the stage. **The fit** (`meret()` in
   `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
   the mouse goes (the sway used to push the machine of 2026-12-16 off the stage). Measured at 1235x680, 1516x683 and 1920x1080: at least 45 px of room at the extremes (about 70 px at rest at 1516);
   `e2e/vilag-elter.spec.ts` keeps 30 px (`__vilag.reszDoboz`). (The machine's band of light of 2026-12-16 left with the machine: the plotter's own motion is its pen.)
-- Highlight: the chosen object gets brighter and thicker edges (and its particles jitter a little on hover), the others fade; with motion allowed it is
+- Highlight: the chosen object gets brighter and thicker edges (its particles stand still: the jitter of 2026-12-15 was taken out on 2026-12-22, below), the others fade; with motion allowed it is
   also picked up off the desk while it is lit, its corner marks on the desk (3c);
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.

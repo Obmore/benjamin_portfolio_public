@@ -626,3 +626,39 @@ test('under reduced motion a click on the cable sends nothing', async ({ page })
   await page.waitForTimeout(500)
   expect((await elet(page)).kulon).toBe(-1)
 })
+
+// ---------- a calm grain (DESIGN.md section 4, the owner's note of 2026-12-22 that the motions "crackle") ----------
+/** Two pictures of the stage some time apart: the share of the pixels (per mille) in the box that changed strongly. */
+async function ugrasok(page: Page, doboz: { x: number; y: number; width: number; height: number }, ms: number): Promise<number> {
+  const a = await page.screenshot({ clip: doboz })
+  await page.waitForTimeout(ms)
+  const b = await page.screenshot({ clip: doboz })
+  return page.evaluate(
+    async (kepek) => {
+      const [p, q] = await Promise.all(
+        kepek.map(async (b64) => {
+          const k = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
+          const c = new OffscreenCanvas(k.width, k.height).getContext('2d')!
+          c.drawImage(k, 0, 0)
+          return c.getImageData(0, 0, k.width, k.height).data
+        }),
+      )
+      let n = 0
+      for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i + 2] - q[i + 2]) > 60) n++
+      return (4000 * n) / p.length
+    },
+    [a.toString('base64'), b.toString('base64')],
+  )
+}
+
+test('the grain of a lit object stands still: its points do not jump about on the surface', async ({ page }) => {
+  await indit(page)
+  await expect.poll(async () => (await kep(page)).kesz, { timeout: 60_000 }).toBe(true)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))
+  await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).jel, { timeout: 20_000 }).toBe(1)
+  // the laptop's keyboard; three goes, because the packet brightens the laptop as it passes. Measured: 1-2 per mille now, 17-21 with the jitter of 2026-12-15
+  const [p, q] = await page.evaluate(() => [(window as VilagAblak).__vilag!.kepPont(100, 1130), (window as VilagAblak).__vilag!.kepPont(1100, 1130)])
+  const doboz = { x: Math.round(p.x), y: Math.round(p.y), width: Math.round(q.x - p.x), height: 40 }
+  const mert = [await ugrasok(page, doboz, 350), await ugrasok(page, doboz, 350), await ugrasok(page, doboz, 350)]
+  expect(Math.min(...mert), JSON.stringify(mert)).toBeLessThan(8)
+})
