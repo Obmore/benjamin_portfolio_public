@@ -27,6 +27,12 @@ test('the drawing data has both screens, both balloons and both cables', () => {
   assert.deepEqual(Object.keys(adat.ballonok).sort(), ['mernoki', 'weboldal'])
   assert.deepEqual(adat.kabel.map((k) => k.szin).sort(), ['arany', 'cian'])
   for (const resz of ['weboldal', 'mernoki']) assert.ok(adat[resz].kontur.length > 20, `${resz} has outlines`)
+  // the plotter's moving parts, each a layer of its own: its paper, its lines, and the cut-out of what stands before it
+  for (const nev of ['szan', 'toll']) {
+    assert.ok(adat[nev].sziluett.startsWith('M') && adat[nev].takar.startsWith('M'), `${nev} has a silhouette and a cut-out`)
+    assert.ok(adat[nev].vonal.kontur.length > 0, `${nev} has outlines`)
+  }
+  assert.ok(adat.tollEmel > 0, 'the pen has a lift')
 })
 
 /** The distance from point p to the nearest drawn line of a path set (each path: one absolute M, then relative l / v / h pieces). */
@@ -51,8 +57,9 @@ function tavolsag([px, py], utak) {
 
 test('each balloon points at its object: the leader line ends on a drawn line, not in the air', () => {
   const adat = JSON.parse(/RajzAdat = (.*) as RajzAdat/s.exec(fs.readFileSync(path.join(root, 'src/site/asztal/rajz-adat.ts'), 'utf8'))[1])
-  for (const resz of ['weboldal', 'mernoki']) {
-    const t = tavolsag(adat.ballonok[resz], Object.values(adat[resz]).flat())
+  // (the plotter's balloon points at its arm, a layer of its own)
+  for (const [resz, vonal] of [['weboldal', adat.weboldal], ['mernoki', adat.szan.vonal]]) {
+    const t = tavolsag(adat.ballonok[resz], Object.values(vonal).flat())
     assert.ok(t < 8, `${resz}: the balloon's point is ${t.toFixed(1)} units from the object (the drawing is 920 wide)`)
   }
 })

@@ -177,7 +177,8 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 /* ---------- the drawing (rajz.ts, taken from the 3D model): the ISO line series (outline 1.4 px, edges 1 px, details and hatching 0.7 px, dimension and leader lines 1 px, cables and the
    signal curve 2 px), hatching of the faces turned from the drawing light, dash-dot centre lines, balloons, the dimension line. The lines keep their width whatever size the drawing is
    drawn at (non-scaling strokes). ---------- */
-.rajz { display: block; width: 100%; height: auto; }
+/* (overflow: the plotter's arm reaches a little past the drawing's right edge at the end of its way, src/site/epul-futtat.ts) */
+.rajz { display: block; width: 100%; height: auto; overflow: visible; }
 .rajz :is(path, line, polyline, polygon, circle, rect, ellipse) { vector-effect: non-scaling-stroke; }
 .r-kontur, .r-el, .r-hajszal, .r-sraff { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .r-kontur { stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
@@ -186,6 +187,10 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-sraff { stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); }
 .r-kijelzo { fill: var(--papir-2); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
 .r-kep { opacity: .92; }
+/* the paper under a moving part of the plotter: it hides the sheet and the lines behind the part (rajz.ts, reteg) */
+.rajz .r-fedo { fill: var(--papir); stroke: none; }
+/* the wireframe that the laptop sketches before the page (src/site/epul-futtat.ts), in the picture's own pixels: each outline is one dash long (pathLength 1) */
+.rajz .r-vaz { fill: none; stroke: var(--jel-forro); stroke-dasharray: 1 1; vector-effect: none; }
 .r-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-kabel-arany { stroke: var(--jel); }
 .r-kabel-cian { stroke: var(--cian); }

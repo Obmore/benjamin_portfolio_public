@@ -6,8 +6,10 @@
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import eletUrl from '../elet-futtat.ts?worker&url&asztal'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&asztal'
+import epulUrl from '../epul-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
+import { NYUGVO_MS } from './epul'
 import { ballonPont, vezetoReteg } from './vezeto'
 
 const lap = document.querySelector<HTMLElement>('.muhely')
@@ -183,8 +185,17 @@ function tollakOlvas() {
   }
 }
 
+/** The workbench at work on the line drawing (src/site/epul-futtat.ts, DESIGN.md section 3c, 13): only where the drawing is what stays, also when the scene failed to come. The 3D scene plays
+ *  the same by itself. */
+function rajzEpul() {
+  const s = document.createElement('script')
+  s.type = 'module'
+  s.src = epulUrl
+  document.head.append(s)
+}
+
 async function vilagIndit() {
-  if (!tarolo || !keret || !szeles.matches || !kapu()) return
+  if (!tarolo || !keret || !szeles.matches || !kapu()) return rajzEpul()
   const szam = (resz: Resz) => Number(keret.querySelector(`[data-ballon="${resz}"] text`)?.textContent ?? '0')
   const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
   const elakadt = new Promise<null>((ok) => setTimeout(() => ok(null), 20000))
@@ -222,7 +233,7 @@ async function vilagIndit() {
   if (!vilag) {
     // Too late: the drawing stays, and a scene that still arrives is stopped at once.
     void indul.then((v) => v.leall()).catch(() => undefined)
-    return
+    return rajzEpul()
   }
   keret.classList.add('van-3d')
   // a leader line shown while the scene arrives, or while the scene's box changes size, is aimed at the scene's balloon (this observer is younger than the scene's own, so it runs after it)
@@ -241,11 +252,23 @@ async function vilagIndit() {
   temaValt()
   for (const a of sorok) {
     const resz = a.dataset.resz as Resz
-    a.addEventListener('pointerenter', () => vilag.jelol(resz))
-    a.addEventListener('pointerleave', () => vilag.jelol(''))
-    a.addEventListener('focus', () => vilag.jelol(resz))
+    // a mouse that rests on the row, or the keyboard's focus, also plays the object's work again (DESIGN.md section 3c, 13); a pointer passing over the list only lights the object
+    let varo: ReturnType<typeof setTimeout> | undefined
+    a.addEventListener('pointerenter', (e) => {
+      vilag.jelol(resz)
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') varo = setTimeout(() => vilag.jatszd(resz), NYUGVO_MS)
+    })
+    a.addEventListener('pointerleave', () => {
+      clearTimeout(varo)
+      vilag.jelol('')
+    })
+    a.addEventListener('focus', () => {
+      vilag.jelol(resz)
+      if (a.matches(':focus-visible')) vilag.jatszd(resz)
+    })
     a.addEventListener('blur', () => vilag.jelol(''))
   }
+  addEventListener('pageswap', vilag.befejez)
   ;(window as unknown as { __vilag?: unknown }).__vilag = vilag
 
   // ---- the camera flight (DESIGN.md section 4): a plain click on a row or an object flies the camera to the part, and the page navigates by its own timer at 600 ms (not by a
@@ -298,7 +321,8 @@ async function vilagIndit() {
 
 function inditKesobb() {
   const ri = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback
-  const futtat = () => void vilagIndit().catch(() => undefined)
+  // (a scene that fails before it shows leaves the drawing, and the drawing then works as it does without one)
+  const futtat = () => void vilagIndit().catch(() => !keret?.classList.contains('van-3d') && rajzEpul())
   if (ri) ri(futtat, { timeout: 1500 })
   else setTimeout(futtat, 300)
 }

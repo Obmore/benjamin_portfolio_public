@@ -6,8 +6,8 @@
 //
 // The sheet is a small software system plan, the engineering part's work in one picture: a machine, its data, a screen, joined by two arrows ("Gép -> Adat -> Felület").
 // It is paper on the desk, so it is light on a light page and on a dark one (an object's own surface, DESIGN.md section 1), drawn in the light Cianotípia ink, its edge a frame
-// in the ink so that the sheet stands off the page paper (at 1x the edge is above 3:1 against the light paper). The last arrow (LAP.nyil) is the one the pen draws on the home page:
-// the picture holds it finished (the still form), the scene hides it under a strip of the sheet's own paper until the pen has drawn it. The words are a draft until the owner
+// in the ink so that the sheet stands off the page paper (at 1x the edge is above 3:1 against the light paper). On the home page the pen draws the plan (src/site/asztal/epul.ts):
+// the picture holds it finished (the still form), the page covers it with the sheet's own blank paper until the pen has passed; the frame, the machine and the title block stay. The words are a draft until the owner
 // approves them; "minta" says that the plan is a sample, not a client's.
 // SVG in the page's own fonts, shot by Playwright and encoded as WebP in the browser, so nothing beyond the repository's dev dependencies is needed.
 import fs from 'node:fs'
