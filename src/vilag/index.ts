@@ -4,7 +4,7 @@
 // them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
 // bakery page and the plotter's sheet) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
 // One orthographic oblique view, like the drawing it replaces. The workbench is alive (owner's pick "A + C" of 2026-12-15, DESIGN.md sections 3c and 4): the particles sparkle, a signal
-// packet with a tail runs on the cable and each object wakes when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
+// packet with a tail runs on the cable and each object wakes (brighter) when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
 // other objects' particles run back onto the cable (the "particle transition"). All of it stands still under reduced motion, while the page's motion control is on pause, and from tier 2.
 //
 // This file is built as ONE self-contained module (vite.config.ts, `vilag()`), loaded by the home page's script (src/site/asztal/asztal.ts) only on a wide
@@ -27,6 +27,7 @@ import {
   Object3D,
   OrthographicCamera,
   PlaneGeometry,
+  Ray,
   Points,
   Raycaster,
   Scene,
@@ -178,6 +179,77 @@ const SZORAS = /^g_(test|szan|toll)$/
 const ARNYEK_IRANY = new Vector3(-0.6, 0, -0.4).normalize()
 const ARNYEK_HOSSZ = 0.32
 
+/** The least size a particle is drawn at, device pixels. The points are 1.1-5 CSS pixels wide, so on a 1x or 1.5x screen most were smaller than two device pixels: such a point shows or not by
+ *  where it falls between the pixels' centres (at 1.65 px its ink varies by 69 %, at 2.8 px by 4 %), so everything that moved crackled. */
+const PONT_MIN = 2.8
+/** While the plotter's arm travels, its grain fades to this share and the outline carries the form, as on the line drawing: a sparse random grain that moves by its own size in each frame
+ *  flickers however well each point is drawn. The time in which it goes and comes back, ms. */
+const SZEMCSE_MOZGO = 0.2
+const SZEMCSE_IDO = 180
+/** The plotter's moving parts: the arm with the pen carriage, and the pen. */
+const MOZGO = /^g_(szan|toll)$/
+
+/** The outline of a body seen along `nezet` (world): the edges between a face turned to the viewer and one turned away, as pairs of points in the body's own space. The crease edges do not hold
+ *  it where the body is round (the arm, the pen). */
+function sziluett(h: Mesh, nezet: Vector3): number[] {
+  const g = h.geometry
+  const pos = g.attributes.position
+  const db = g.index ? g.index.count : pos.count
+  const p = [new Vector3(), new Vector3(), new Vector3()]
+  const n = new Vector3()
+  const el = new Map<string, { felenk: boolean; a: Vector3; b: Vector3 }>()
+  const ki: number[] = []
+  const nev = (v: Vector3) => `${Math.round(v.x * 1e5)},${Math.round(v.y * 1e5)},${Math.round(v.z * 1e5)}`
+  for (let i = 0; i < db; i += 3) {
+    for (let k = 0; k < 3; k++) p[k].fromBufferAttribute(pos, g.index ? g.index.getX(i + k) : i + k)
+    const nevek = p.map(nev)
+    if (new Set(nevek).size < 3) continue
+    const [a, b, c] = p.map((v) => v.clone().applyMatrix4(h.matrixWorld))
+    const felenk = n.copy(b).sub(a).cross(c.sub(a)).dot(nezet) < 0
+    for (let k = 0; k < 3; k++) {
+      const j = (k + 1) % 3
+      const kulcs = [nevek[k], nevek[j]].sort().join(' ')
+      const masik = el.get(kulcs)
+      if (!masik) el.set(kulcs, { felenk, a: p[k].clone(), b: p[j].clone() })
+      else if (masik.felenk !== felenk) ki.push(...p[k].toArray(), ...p[j].toArray())
+    }
+  }
+  return ki
+}
+
+/** The pointer's ray against a body, in groups of its triangles with a box each: three.js's own test walks every triangle at every move of the mouse (12 000 on the laptop: 1.6 ms, with peaks
+ *  over 10 ms, and frames were lost under the mouse on a 240 Hz screen). The same hits: front faces only, as the body's material. */
+function gyorsSugar(h: Mesh) {
+  const CSOPORT = 64
+  const g = h.geometry
+  const pos = g.attributes.position
+  const db = g.index ? g.index.count : pos.count
+  const p = new Float32Array(db * 3)
+  const v = new Vector3()
+  for (let i = 0; i < db; i++) v.fromBufferAttribute(pos, g.index ? g.index.getX(i) : i).toArray(p, i * 3)
+  const dobozok: Box3[] = []
+  for (let i = 0; i < db; i += CSOPORT * 3) {
+    const b = new Box3()
+    for (let k = i; k < Math.min(db, i + CSOPORT * 3); k++) b.expandByPoint(v.fromArray(p, k * 3))
+    dobozok.push(b)
+  }
+  const sugar = new Ray()
+  const inv = new Matrix4()
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  h.raycast = (r, talalatok) => {
+    sugar.copy(r.ray).applyMatrix4(inv.copy(h.matrixWorld).invert())
+    for (let d = 0; d < dobozok.length; d++) {
+      if (!sugar.intersectsBox(dobozok[d])) continue
+      for (let i = d * CSOPORT * 3; i < Math.min(db, (d + 1) * CSOPORT * 3); i += 3) {
+        if (!sugar.intersectTriangle(a.fromArray(p, i * 3), b.fromArray(p, i * 3 + 3), c.fromArray(p, i * 3 + 6), true, v)) continue
+        const pont = v.clone().applyMatrix4(h.matrixWorld)
+        const distance = r.ray.origin.distanceTo(pont)
+        if (distance >= r.near && distance <= r.far) talalatok.push({ distance, point: pont, object: h })
+      }
+    }
+  }
+}
+
 /** A small seeded generator (mulberry32). */
 function veletlen(mag: number): () => number {
   let a = mag >>> 0
@@ -198,7 +270,7 @@ const REPULES_TOLTES = 0.6
 const REPULES_ELTOL = 0.12
 /** In a flight the other objects' light stays this bright while their particles run back onto the cable (the chosen one is at the highlight); they leave through the arrival's own curve. */
 const REPULES_HALVANY = 0.75
-/** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the plotter at the cable's end; an object wakes (brighter, a little more particle jitter) as it passes. */
+/** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the plotter at the cable's end; an object wakes (brighter) as it passes. */
 const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.95 }
 /** The camera sways with the mouse: the most it turns to either side and up/down (radians), and the time it takes to follow (ms). */
 const KILENG_X = 0.075
@@ -226,6 +298,13 @@ function kameraLagy(t: number): number {
 /** The tier meter (DESIGN.md section 4a): only gaps between frames drawn one after the other, the last 90, never the first 30 (shader compile), never a gap over 100 ms. */
 const MERO_ABLAK = 90
 const MERO_ELDOB = 30
+
+/** The least time between two frames of the scene, ms: every display frame up to 100 Hz, every second one at 120-165 Hz, every third at 240 Hz (80 a second). With the scene at
+ *  240 frames a second a small CSS transition anywhere on the page (a hover, the frame's zone mark) stopped the whole page for 262 ms: on the owner's 240 Hz laptop, 2026-12-22, 7 of 32
+ *  transitions at 240 a second, 3 of 32 at 120, none of 32 at 80. (The reason inside the browser is not known.) The cap makes the stop rare, not impossible (3 of 64 in a later run at 80), so the
+ *  page's hover transitions are also off while the scene is on (mozdulat-fooldal.css). The value stands between two frames at 240 Hz (8.3) and one at 100 Hz (10), so that the timestamps' jitter
+ *  does not change which frame is drawn. */
+const KERET_MIN = 9
 
 export async function inditas(o: Inditas): Promise<Vilag> {
   const { tarolo, tollak } = o
@@ -319,31 +398,34 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   let vilagos = vilagosPapir(tollak.papir)
   const pontAnyag = (szinje: Resz, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
-      // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uBoil the highlighted object's jitter, uCom/uP the
+      // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uSima how far the grain of a moving part has faded, uCom/uP the
       // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head).
-      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uBoil: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 } },
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uBoil; uniform float uEgy; uniform float uP2; varying float vA;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; varying float vA; varying float vTinta;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl * (1.0 - 0.8 * uEgy)) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
           vA = 0.12 + 0.88 * e;
           float h = h1(position * 91.7);
           vec3 p = mix(kezdo, position, e);
-          float ag = (uWake + uBoil) * e;
-          if (ag > 0.0) p += (vec3(h1(position * 13.1), h1(position * 7.7 + 1.3), h1(position * 5.3 + 2.9)) - 0.5) * 0.007 * ag * (0.5 + 0.5 * sin(uT * 9.0 + h * 40.0));
           vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
           float b = 0.0;
           if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; float d2 = uP2 - ut; if (uP2 >= 0.0 && d2 >= 0.0) b = max(b, exp(-d2 * 14.0) * step(d2, 0.45)); vA *= 1.0 + 3.2 * b; }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 0.45 * uWake + 1.2 * b);
+          float d0 = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 1.2 * b);
+          // never drawn under PONT_MIN pixels: a smaller point goes wide and fainter, with the same ink (see PONT_MIN)
+          float d1 = max(d0, ${PONT_MIN.toFixed(1)});
+          vTinta = (1.0 - uSima) * d0 * d0 / (d1 * d1);
+          gl_PointSize = d1;
         }`,
-      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; varying float vA;
+      fragmentShader: `uniform vec3 szin; uniform float fenyero; uniform float uAlap; uniform float uVil; varying float vA; varying float vTinta;
         void main(){
           float d = length(gl_PointCoord - 0.5) * 2.0;
           float a = smoothstep(1.0, 0.0, d); a = a * a * vA;
           gl_FragColor = uVil > 0.5 ? vec4(szin, min(a * fenyero / uAlap, 1.0)) : vec4(szin * fenyero * a, a);
           #include <colorspace_fragment>
+          gl_FragColor.a *= vTinta; // last, on the alpha alone: the dark theme's blend adds rgb * alpha, so in the brightness it would count more than once
         }`,
       transparent: true,
       depthWrite: false,
@@ -376,6 +458,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   ]
   const jelUt = new CatmullRomCurve3(utPontok, false, 'centripetal')
 
+  // the resting view's direction (the camera looks at the desk's centre)
+  const NEZET = new Box3().setFromObject(gyoker).getCenter(new Vector3()).sub(kamera.position).normalize()
+  /** How far the moving parts' grain has faded, 0..1 (SZEMCSE_MOZGO at 1). */
+  let sima = 0
   const testek: Mesh[] = []
   const kepernyok: Mesh[] = []
   gyoker.traverse((x) => {
@@ -423,6 +509,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const eredeti = h.material as Material
     h.material = kitR[resz]
     eredeti.dispose()
+    gyorsSugar(h)
     const vilagMeret = h.getWorldScale(new Vector3()).x || 1
     const g = h.geometry.index ? h.geometry.toNonIndexed() : h.geometry
     const pos = g.attributes.position
@@ -476,11 +563,20 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const pts = new Points(pg, reszPont[resz])
     pts.renderOrder = 3
     pts.raycast = () => undefined
+    if (resz === 'mernoki') {
+      // one material for the whole plotter: the fade is each mesh's own, set just before it is drawn
+      const mozgo = MOZGO.test(h.name)
+      pts.onBeforeRender = () => {
+        reszPont.mernoki.uniforms.uSima.value = mozgo ? sima * (1 - SZEMCSE_MOZGO) : 0
+        reszPont.mernoki.uniformsNeedUpdate = true
+      }
+    }
     h.add(pts)
     if (g !== h.geometry) g.dispose()
     if (NINCS_KONTUR.test(h.name)) continue
     const el = new EdgesGeometry(h.geometry, h.name.startsWith('g_') ? 55 : 38)
-    const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(el.attributes.position.array as Float32Array), kontur[resz].el)
+    const elek = [...el.attributes.position.array, ...(MOZGO.test(h.name) ? sziluett(h, NEZET) : [])]
+    const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(elek), kontur[resz].el)
     vonal.renderOrder = 2
     vonal.raycast = () => undefined
     h.add(vonal)
@@ -1085,7 +1181,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           p.z += 0.04 * cos(uT * 0.33 + position.x * 5.0);
           vA = smoothstep(0.0, 0.12, p.y) * (1.0 - smoothstep(0.85, 1.25, p.y)) * 0.95;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = meret * pr * 1.7;
+          float d0 = meret * pr * 1.7, d1 = max(d0, ${PONT_MIN.toFixed(1)});
+          vA *= d0 * d0 / (d1 * d1);
+          gl_PointSize = d1;
         }`,
       fragmentShader: `uniform vec3 szin; varying float vA;
         void main(){
@@ -1200,8 +1298,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           [
             '#ifdef USE_MAP',
             '  vec2 lapDx = dFdx(vMapUv), lapDy = dFdy(vMapUv);',
-            '  bool ures = vMapUv.x >= uTakar.x && vMapUv.x <= uTakar.y && vMapUv.y >= uTakar.z && vMapUv.y <= uTakar.w;',
-            '  diffuseColor *= mix(textureGrad(map, vMapUv, lapDx, lapDy), textureGrad(map, uUres, lapDx, lapDy), ures ? uTakarE : 0.0);',
+            '  bool ures = vMapUv.x <= uTakar.y && vMapUv.y >= uTakar.z && vMapUv.y <= uTakar.w;',
+            // the moving edge goes over one screen pixel, so it glides and does not step along the sheet's slant
+            '  float szel = clamp((vMapUv.x - uTakar.x) / max(length(vec2(lapDx.x, lapDy.x)), 1e-6) + 0.5, 0.0, 1.0);',
+            '  diffuseColor *= mix(textureGrad(map, vMapUv, lapDx, lapDy), textureGrad(map, uUres, lapDx, lapDy), ures ? uTakarE * szel : 0.0);',
             '#endif',
           ].join('\n'),
         )
@@ -1250,6 +1350,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     toll.poz(a.toll, a.le)
     toll.takar(a.tinta, a.takar)
   }
+  /** Is the plotter's arm on its way (the plan's draw, the homing; a dip moves the pen alone)? */
+  const karMegy = () => (fagy.mernoki ? karFagy : tollKezd >= 0 && tollFajta !== 'kopp')
+  let karFagy = false
   /** A half held still at a time (pictures and tests). */
   const fagy: Record<Resz, boolean> = { weboldal: false, mernoki: false }
 
@@ -1328,6 +1431,8 @@ void main() {`,
 #endif`,
         )
     }
+    // the same as for the sheet: the small rows of the source bead and shimmer without it when the camera sways
+    anyag.map.anisotropy = renderer.capabilities.getMaxAnisotropy()
     anyag.customProgramCacheKey = () => 'l_kepernyo-epul'
     anyag.needsUpdate = true
     return {
@@ -1377,7 +1482,6 @@ void main() {`,
       // in a flight the chosen part flashes once as the packet arrives
       if (be && repulesAllapot?.resz === r) ebred = Math.max(ebred, 1.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (lagyFok - 0.55) / 0.45))))
       reszPont[r].uniforms.uWake.value = ebred
-      reszPont[r].uniforms.uBoil.value = be && eletSzint === 0 && kiemelt === r ? 0.55 : 0
     }
   }
   let eletBe = false
@@ -1410,7 +1514,8 @@ void main() {`,
   kitoltes.opacity = erk >= 1 ? 1 : 0
   for (const k of Object.values(kitR)) k.opacity = kitoltes.opacity
   alkalmaz()
-  renderer.setAnimationLoop((most: number) => {
+  const kor = (most: number) => {
+    if (most - elozo < KERET_MIN) return
     const dt = Math.min(64, most - elozo)
     const rawDt = most - elozo
     elozo = most
@@ -1521,6 +1626,11 @@ void main() {`,
         valtozott = true
       }
     }
+    const simaCel = karMegy() ? 1 : 0
+    if (sima !== simaCel) {
+      sima = mozog && !fagy.mernoki ? (simaCel ? Math.min(1, sima + dt / SZEMCSE_IDO) : Math.max(0, sima - dt / SZEMCSE_IDO)) : simaCel
+      valtozott = true
+    }
     // the laptop's screen, by the same rules
     if (kepernyo && !fagy.weboldal) {
       if (!kepKesz && (!eletHat() || szint >= 2)) {
@@ -1612,7 +1722,7 @@ void main() {`,
     rajzolt++
     // a tier steps down only at rest: no flight, no highlight in motion
     if (lepesre && !repulesAllapot && !valtozott) szintLep()
-  })
+  }
   jelol('')
 
   o.kiegeszit?.({
@@ -1630,7 +1740,7 @@ void main() {`,
     },
   })
 
-  return {
+  const vilag: Vilag = {
     jelol,
     erkezes: (fok) => {
       fagyott = fok
@@ -1654,7 +1764,8 @@ void main() {`,
       piszkos = true
     },
     befejez: () => {
-      if (tervKesz && kepKesz && tollKezd < 0) return
+      if (tervKesz && kepKesz && tollKezd < 0 && sima === 0) return
+      sima = 0
       tollNyugszik()
       kepNyugszik()
       renderer.render(scene, kamera)
@@ -1665,6 +1776,7 @@ void main() {`,
         if (ms === null) tollNyugszik()
         else {
           tollKezd = -1
+          karFagy = ms < TERV_MS
           tervAll(ms)
           ballonHely()
         }
@@ -1752,4 +1864,43 @@ void main() {`,
       fedo.remove()
     },
   }
+
+  // The first frame before the scene shows: the shaders are compiled (off the main thread where the browser can), the pictures go up to the GPU and one frame is drawn unseen, and only when the
+  // GPU is through with it does the loop, and with it the arrival, start. Without this the first frame that was seen held the page for about 0.2 s in the middle of the arrival.
+  await bemelegit(renderer, scene, kamera, [por, jelPont])
+  // (also when it was lost and given back between two looks: the listener has put the tier to 3)
+  if (vilag.szint() >= 3 || renderer.getContext().isContextLost()) {
+    vilag.leall()
+    throw new Error('the WebGL context was lost while the first frame was being made')
+  }
+  // the pause key or reduced motion that came during the wait: the finished form at once, no arrival
+  if (!eletHat()) {
+    erk = 1
+    for (const p of pontAnyagok) p.anyag.uniforms.erk.value = 1
+    tollNyugszik()
+    kepNyugszik()
+  }
+  elozo = performance.now()
+  utolsoBe = Math.max(utolsoBe, elozo)
+  renderer.setAnimationLoop(kor)
+  return vilag
+}
+
+/** Compiles, uploads and draws one frame with everything in it that shows later (`rejtett` is hidden now), and waits for the GPU. The waits together last BEMELEGIT_MS at most; a frame drawn after a compile that
+ *  did not end in that time can still hold the page, as the first frame always did. */
+const BEMELEGIT_MS = 3000
+async function bemelegit(renderer: WebGLRenderer, scene: Scene, kamera: OrthographicCamera, rejtett: Object3D[]): Promise<void> {
+  const gl = renderer.getContext() as WebGL2RenderingContext
+  const hatar = performance.now() + BEMELEGIT_MS
+  const varj = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
+  await Promise.race([renderer.compileAsync(scene, kamera).catch(() => undefined), varj(BEMELEGIT_MS)])
+  if (gl.isContextLost()) return
+  const volt = rejtett.map((x) => x.visible)
+  for (const x of rejtett) x.visible = true
+  renderer.render(scene, kamera)
+  rejtett.forEach((x, i) => { x.visible = volt[i] })
+  const jel = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  gl.flush()
+  while (jel && performance.now() < hatar && !gl.isContextLost() && gl.getSyncParameter(jel, gl.SYNC_STATUS) !== gl.SIGNALED) await varj(8)
+  gl.deleteSync(jel)
 }
