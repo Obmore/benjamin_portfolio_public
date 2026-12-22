@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 // The small one-shot motions of the sheets (the owner's pick "Mind a 10" of 2026-12-16; DESIGN.md section 3c; src/site/mozdulat-futtat.ts and src/site/asztal/mozdulat*.css). The rules under test:
-// each motion runs once and only where motion is allowed, it changes no word, and under reduced motion the page is exactly what it was. (Item 10, the plotter's draw in the 3D scene, is in
-// vilag-elet.spec.ts.) What this cannot judge is how the motion looks and feels on a real screen and a real touch: that is the owner's eye.
+// each motion runs once and only where motion is allowed, it changes no word, and under reduced motion the page is exactly what it was. (Item 10, the plotter's dip in the 3D scene, is in
+// vilag-elet.spec.ts; number 13, the workbench at work, in epul.spec.ts and there.) What this cannot judge is how the motion looks and feels on a real screen and a real touch: that is the owner's eye.
 
 const mozog = (page: Page) => page.emulateMedia({ reducedMotion: 'no-preference' })
 const nyugodt = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })

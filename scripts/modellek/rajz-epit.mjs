@@ -43,6 +43,17 @@ const FENY = norm([0.8, 2.0, 0.5]) // direction TOWARDS the fixed drawing light 
 const ARNYEK = 0.3 // a visible face with n . FENY below this is hatched
 const ZBIAS = 0.0012 // metres: an edge sample this much behind the surface still counts as on it
 const SIZE_BUDGET = 70 * 1024 // bytes of path data
+/** The plotter's moving parts, each a layer of its own (epul.ts moves them): the arm with the pen carriage, and the pen. */
+const RETEGEK = { szan: 'g_szan', toll: 'g_toll' }
+/** The arm's travel in the plan's drawing, as places of the pen along the sheet's u (src/site/asztal/epul.ts, TERV.x0 and x1 over the sheet's 1400 px); the model rests at NYUG_U. */
+const UT_U = [390 / 1400, 1310 / 1400]
+const NYUG_U = 995 / 1400
+/** How far a layer's cut-out reaches past the part's edge, drawing units: half an outline on the smallest drawing (1.4 px where a unit is 0.3 px). */
+const KITER = 2.5
+/** The most samples (SS x SS to a square drawing unit) that may stand both before and behind a moving layer. */
+const VITAS_MAX = 400
+/** The pen's lift in the model (plotter.mjs, UP, times the group's scale 1.3 in epit.mjs), metres. */
+const TOLL_EMEL = 0.012 * 1.3
 
 function norm(v) {
   const l = Math.hypot(...v)
@@ -51,7 +62,6 @@ function norm(v) {
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const f1 = (n) => Math.round(n * 10) / 10
 
 // ---------------------------------------------------------------- reading the model
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
@@ -131,52 +141,61 @@ const vetit = (p) => {
 // ---------------------------------------------------------------- the depth buffer
 const W = Math.ceil(960 * SS)
 const H = Math.ceil(880 * SS)
-const mely = new Float32Array(W * H).fill(Infinity)
-const fajta = new Uint8Array(W * H) // 0 empty, 1 screen, 2 lit, 3 turned from the light
 const px = (u) => u * SS
-
-for (const d of dok) {
-  const db = d.p.length / 3
-  const V = new Array(db)
-  for (let k = 0; k < db; k++) {
-    const q = vetit([d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]])
-    V[k] = [px(q[0]), px(q[1]), q[2]]
-  }
-  for (let t = 0; t < d.i.length; t += 3) {
-    const a = d.i[t], b = d.i[t + 1], c = d.i[t + 2]
-    // face normal (world) -> light
-    const A = [d.p[a * 3], d.p[a * 3 + 1], d.p[a * 3 + 2]]
-    const B = [d.p[b * 3], d.p[b * 3 + 1], d.p[b * 3 + 2]]
-    const C = [d.p[c * 3], d.p[c * 3 + 1], d.p[c * 3 + 2]]
-    let n = cross(sub(B, A), sub(C, A))
-    const nl = Math.hypot(...n)
-    if (nl < 1e-12) continue
-    n = n.map((x) => x / nl)
-    // turn it towards the viewer for the shade test (the model may be wound either way)
-    if (dot(n, elore) > 0) n = n.map((x) => -x)
-    const tip = d.kep ? 1 : dot(n, FENY) < ARNYEK ? 3 : 2
-    const [x0, y0, z0] = V[a], [x1, y1, z1] = V[b], [x2, y2, z2] = V[c]
-    const minx = Math.max(0, Math.floor(Math.min(x0, x1, x2))), maxx = Math.min(W - 1, Math.ceil(Math.max(x0, x1, x2)))
-    const miny = Math.max(0, Math.floor(Math.min(y0, y1, y2))), maxy = Math.min(H - 1, Math.ceil(Math.max(y0, y1, y2)))
-    const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-    if (Math.abs(den) < 1e-9) continue
-    for (let y = miny; y <= maxy; y++) {
-      for (let x = minx; x <= maxx; x++) {
-        const sx = x + 0.5, sy = y + 0.5
-        const l0 = ((y1 - y2) * (sx - x2) + (x2 - x1) * (sy - y2)) / den
-        const l1 = ((y2 - y0) * (sx - x2) + (x0 - x2) * (sy - y2)) / den
-        const l2 = 1 - l0 - l1
-        if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue
-        const z = l0 * z0 + l1 * z1 + l2 * z2
-        const o = y * W + x
-        if (z < mely[o]) {
-          mely[o] = z
-          fajta[o] = tip
+/** The parts' depth and kind per buffer pixel (0 empty, 1 screen, 2 lit, 3 turned from the light), the parts moved by `el` (world, metres). */
+function raszter(reszek, el = [0, 0, 0]) {
+  const mely = new Float32Array(W * H).fill(Infinity)
+  const fajta = new Uint8Array(W * H)
+  for (const d of reszek) {
+    const db = d.p.length / 3
+    const V = new Array(db)
+    for (let k = 0; k < db; k++) {
+      const q = vetit([d.p[k * 3] + el[0], d.p[k * 3 + 1] + el[1], d.p[k * 3 + 2] + el[2]])
+      V[k] = [px(q[0]), px(q[1]), q[2]]
+    }
+    for (let t = 0; t < d.i.length; t += 3) {
+      const a = d.i[t], b = d.i[t + 1], c = d.i[t + 2]
+      // face normal (world) -> light
+      const A = [d.p[a * 3], d.p[a * 3 + 1], d.p[a * 3 + 2]]
+      const B = [d.p[b * 3], d.p[b * 3 + 1], d.p[b * 3 + 2]]
+      const C = [d.p[c * 3], d.p[c * 3 + 1], d.p[c * 3 + 2]]
+      let n = cross(sub(B, A), sub(C, A))
+      const nl = Math.hypot(...n)
+      if (nl < 1e-12) continue
+      n = n.map((x) => x / nl)
+      // turn it towards the viewer for the shade test (the model may be wound either way)
+      if (dot(n, elore) > 0) n = n.map((x) => -x)
+      const tip = d.kep ? 1 : dot(n, FENY) < ARNYEK ? 3 : 2
+      const [x0, y0, z0] = V[a], [x1, y1, z1] = V[b], [x2, y2, z2] = V[c]
+      const minx = Math.max(0, Math.floor(Math.min(x0, x1, x2))), maxx = Math.min(W - 1, Math.ceil(Math.max(x0, x1, x2)))
+      const miny = Math.max(0, Math.floor(Math.min(y0, y1, y2))), maxy = Math.min(H - 1, Math.ceil(Math.max(y0, y1, y2)))
+      const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+      if (Math.abs(den) < 1e-9) continue
+      for (let y = miny; y <= maxy; y++) {
+        for (let x = minx; x <= maxx; x++) {
+          const sx = x + 0.5, sy = y + 0.5
+          const l0 = ((y1 - y2) * (sx - x2) + (x2 - x1) * (sy - y2)) / den
+          const l1 = ((y2 - y0) * (sx - x2) + (x0 - x2) * (sy - y2)) / den
+          const l2 = 1 - l0 - l1
+          if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue
+          const z = l0 * z0 + l1 * z1 + l2 * z2
+          const o = y * W + x
+          if (z < mely[o]) {
+            mely[o] = z
+            fajta[o] = tip
+          }
         }
       }
     }
   }
+  return { mely, fajta }
 }
+/** The parts that stand still, and the buffer in use: the lines and the hatching below are taken from it (the still parts first, then each moving layer by itself, so that nothing it
+ *  covers at rest is missing when it moves away). */
+const mozgo = (d) => Object.values(RETEGEK).includes(d.nev)
+const allo = dok.filter((d) => !mozgo(d))
+const alloPuffer = raszter(allo)
+let puffer = alloPuffer
 
 /** The smallest depth around a buffer pixel (a 3 x 3 look: an edge lies on the border of two pixels). */
 function felszin(x, y) {
@@ -184,7 +203,7 @@ function felszin(x, y) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const xx = x + dx, yy = y + dy
     if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue
-    const z = mely[yy * W + xx]
+    const z = puffer.mely[yy * W + xx]
     if (z < m) m = z
   }
   return m
@@ -193,39 +212,12 @@ const latszik = (u, v, z, bias = ZBIAS) => {
   const x = Math.floor(px(u)), y = Math.floor(px(v))
   if (x < 0 || y < 0 || x >= W || y >= H) return true
   // behind a screen quad only the finest tolerance counts (a logo on the back of the lid lies a few millimetres behind it)
-  return z <= felszin(x, y) + (fajta[y * W + x] === 1 ? 0.0006 : bias)
+  return z <= felszin(x, y) + (puffer.fajta[y * W + x] === 1 ? 0.0006 : bias)
 }
 
 // ---------------------------------------------------------------- feature edges
 const kulcs = (x, y, z) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`
-/** @type {Map<string, { a: number[], b: number[], n: number[][], resz: string, kep: boolean }>} */
-const elek = new Map()
 const cosCrease = Math.cos((CREASE * Math.PI) / 180)
-for (const d of dok) {
-  const db = d.p.length / 3
-  const pt = (k) => [d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]]
-  for (let t = 0; t < d.i.length; t += 3) {
-    const idx = [d.i[t], d.i[t + 1], d.i[t + 2]]
-    const P3 = idx.map(pt)
-    let n = cross(sub(P3[1], P3[0]), sub(P3[2], P3[0]))
-    const nl = Math.hypot(...n)
-    if (nl < 1e-12) continue
-    n = n.map((x) => x / nl)
-    for (let e = 0; e < 3; e++) {
-      const a = P3[e], b = P3[(e + 1) % 3]
-      const ka = kulcs(...a), kb = kulcs(...b)
-      if (ka === kb) continue
-      const kk = ka < kb ? `${d.nev}|${ka}|${kb}` : `${d.nev}|${kb}|${ka}`
-      let r = elek.get(kk)
-      if (!r) elek.set(kk, (r = { a, b, n: [], resz: d.resz, kep: d.kep, nev: d.nev }))
-      r.n.push(n)
-    }
-  }
-  void db
-}
-
-/** @type {{ resz: string, tip: 'kontur'|'el'|'hajszal'|'alatet', pts: number[][] }[]} */
-const futamok = []
 /** Walk a segment a -> b (world) in small steps; returns runs of visible 3D points. */
 function lathato(a, b, lepes = 0.5, bias = ZBIAS) {
   const pa = vetit(a), pb = vetit(b)
@@ -245,21 +237,52 @@ function lathato(a, b, lepes = 0.5, bias = ZBIAS) {
   }
   return futam
 }
-for (const r of elek.values()) {
-  if (r.kep) continue
-  const mind = r.n
-  let tip = null
-  if (mind.length === 1) tip = 'kontur' // open boundary
-  else {
-    const f0 = dot(mind[0], elore) > 0, f1b = dot(mind[1], elore) > 0
-    if (f0 !== f1b) tip = 'kontur' // silhouette
-    else if (dot(mind[0], mind[1]) < cosCrease) tip = 'el'
+/** The parts' visible line runs in the buffer in use.
+ *  @returns {{ resz: string, tip: 'kontur'|'el'|'hajszal'|'alatet', pts: number[][] }[]} */
+function vonalai(reszek) {
+  /** @type {Map<string, { a: number[], b: number[], n: number[][], resz: string, kep: boolean }>} */
+  const elek = new Map()
+  for (const d of reszek) {
+    const db = d.p.length / 3
+    const pt = (k) => [d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]]
+    for (let t = 0; t < d.i.length; t += 3) {
+      const idx = [d.i[t], d.i[t + 1], d.i[t + 2]]
+      const P3 = idx.map(pt)
+      let n = cross(sub(P3[1], P3[0]), sub(P3[2], P3[0]))
+      const nl = Math.hypot(...n)
+      if (nl < 1e-12) continue
+      n = n.map((x) => x / nl)
+      for (let e = 0; e < 3; e++) {
+        const a = P3[e], b = P3[(e + 1) % 3]
+        const ka = kulcs(...a), kb = kulcs(...b)
+        if (ka === kb) continue
+        const kk = ka < kb ? `${d.nev}|${ka}|${kb}` : `${d.nev}|${kb}|${ka}`
+        let r = elek.get(kk)
+        if (!r) elek.set(kk, (r = { a, b, n: [], resz: d.resz, kep: d.kep, nev: d.nev }))
+        r.n.push(n)
+      }
+    }
+    void db
   }
-  if (!tip) continue
-  for (const run of lathato(r.a, r.b, 0.5, tip === 'kontur' ? 0.004 : ZBIAS)) {
-    if (run.length < 2) continue
-    futamok.push({ resz: r.resz, tip, pts: [run[0], run[run.length - 1]] })
+
+  const futamok = []
+  for (const r of elek.values()) {
+    if (r.kep) continue
+    const mind = r.n
+    let tip = null
+    if (mind.length === 1) tip = 'kontur' // open boundary
+    else {
+      const f0 = dot(mind[0], elore) > 0, f1b = dot(mind[1], elore) > 0
+      if (f0 !== f1b) tip = 'kontur' // silhouette
+      else if (dot(mind[0], mind[1]) < cosCrease) tip = 'el'
+    }
+    if (!tip) continue
+    for (const run of lathato(r.a, r.b, 0.5, tip === 'kontur' ? 0.004 : ZBIAS)) {
+      if (run.length < 2) continue
+      futamok.push({ resz: r.resz, tip, pts: [run[0], run[run.length - 1]] })
+    }
   }
+  return futamok
 }
 
 // ---------------------------------------------------------------- the screens' affine maps (the quad's uv -> drawing units)
@@ -280,8 +303,8 @@ for (const d of dok) {
 }
 
 // ---------------------------------------------------------------- hatching: 45 degree lines, kept where the visible surface is turned from the light
-const hajlasok = []
-{
+function hajlasai() {
+  const hajlasok = []
   const lepes = HAT_KOZ * Math.SQRT2 // distance along the x axis between two lines that are HAT_KOZ apart
   for (let c = -H / SS; c < W / SS + H / SS; c += lepes) {
     // line: x - y = c (drawing units) -> goes right-up on the page (y down), i.e. a "/" line
@@ -290,13 +313,20 @@ const hajlasok = []
     for (let st = 0; st <= n; st++) {
       const bx = Math.floor(c * SS + st * 0.7071)
       const by = H - 1 - Math.floor(st * 0.7071)
-      const ok = bx >= 0 && bx < W && by >= 0 && by < H && fajta[by * W + bx] === 3
+      const ok = bx >= 0 && bx < W && by >= 0 && by < H && puffer.fajta[by * W + bx] === 3
       if (ok) {
         if (!akt) hajlasok.push((akt = [[bx / SS, by / SS], [bx / SS, by / SS]]))
         else akt[1] = [bx / SS, by / SS]
       } else akt = null
     }
   }
+  const sraff = []
+  for (const [a, b] of hajlasok) {
+    // thin by length: each run is one stroke
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 3) continue
+    sraff.push(`M${kerek(a[0])} ${kerek(a[1])}L${kerek(b[0])} ${kerek(b[1])}`)
+  }
+  return sraff
 }
 
 // ---------------------------------------------------------------- chain and thin
@@ -359,8 +389,9 @@ function utAdat(pts) {
   return s.replace(/ -/g, '-').replace(/l0 /g, 'v').replace(/(l-?[\d.]+) 0(?![\d.])/g, (m, a) => 'h' + a.slice(1))
 }
 
-const csoportok = { weboldal: {}, mernoki: {} }
-const kiad = (lista, kuszob) => {
+/** The runs as path data, by part and pen. */
+function utak(lista) {
+  const ki = { weboldal: {}, mernoki: {} }
   for (const ch of lanc(lista)) {
     const egyszeru = rdp(ch.pts, RDP)
     let tip = ch.tip
@@ -368,23 +399,13 @@ const kiad = (lista, kuszob) => {
       const xs = egyszeru.map((q) => q[0]), ys = egyszeru.map((q) => q[1])
       if (Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys) < HAJSZAL_U) tip = 'hajszal'
     }
-    if (hossz(egyszeru) < kuszob(tip)) continue
-    const g = (csoportok[ch.resz][tip] ??= [])
-    g.push(utAdat(egyszeru))
+    if (hossz(egyszeru) < (tip === 'kontur' ? RESZ_KONTUR : tip === 'hajszal' ? 3.5 : RESZ_EL)) continue
+    ;(ki[ch.resz][tip] ??= []).push(utAdat(egyszeru))
   }
+  return ki
 }
-kiad(futamok, (tip) => (tip === 'kontur' ? RESZ_KONTUR : tip === 'hajszal' ? 3.5 : RESZ_EL))
-// hatching: each run is one stroke; thin by length
-{
-  const lista = hajlasok.map((pts) => ({ resz: 'x', tip: 'sraff', pts }))
-  const sraff = []
-  for (const h of lista) {
-    const [a, b] = h.pts
-    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 3) continue
-    sraff.push(`M${kerek(a[0])} ${kerek(a[1])}L${kerek(b[0])} ${kerek(b[1])}`)
-  }
-  csoportok.sraff = sraff
-}
+const alloVonal = utak(vonalai(allo))
+const alloSraff = hajlasai()
 
 // ---------------------------------------------------------------- cable and anchors
 const kabelPont = (nev, y) => {
@@ -439,19 +460,111 @@ const alatet = []
 }
 const alatetUtak = alatet.map((s) => `M${kerek(s.pts[0][0])} ${kerek(s.pts[0][1])}L${kerek(s.pts[1][0])} ${kerek(s.pts[1][1])}`)
 
+// ---------------------------------------------------------------- the moving layers: the plotter's arm (with the pen carriage) and its pen
+/** The outline of a mask of buffer pixels as closed path data (even-odd), islands under `kicsi` square units dropped. */
+function korvonal(maszk, kicsi = 2) {
+  // the border between a pixel inside and one outside, walked with the inside on the right
+  const kov = new Map()
+  const bent = (x, y) => x >= 0 && y >= 0 && x < W && y < H && maszk[y * W + x]
+  const csucs = (x, y) => y * (W + 1) + x
+  const el = (a, b) => (kov.has(a) ? kov.get(a).push(b) : kov.set(a, [b]))
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!maszk[y * W + x]) continue
+    if (!bent(x, y - 1)) el(csucs(x, y), csucs(x + 1, y))
+    if (!bent(x + 1, y)) el(csucs(x + 1, y), csucs(x + 1, y + 1))
+    if (!bent(x, y + 1)) el(csucs(x + 1, y + 1), csucs(x, y + 1))
+    if (!bent(x - 1, y)) el(csucs(x, y + 1), csucs(x, y))
+  }
+  let ki = ''
+  for (const kezd of kov.keys()) {
+    while (kov.get(kezd)?.length) {
+      const hurok = [kezd]
+      let p = kov.get(kezd).pop()
+      while (p !== kezd) {
+        hurok.push(p)
+        p = kov.get(p).pop()
+      }
+      const pts = hurok.map((q) => [(q % (W + 1)) / SS, Math.floor(q / (W + 1)) / SS])
+      let ter = 0
+      pts.forEach(([x, y], i) => {
+        const [x1, y1] = pts[(i + 1) % pts.length]
+        ter += (x * y1 - x1 * y) / 2
+      })
+      if (Math.abs(ter) < kicsi) continue
+      // a loop has no ends to keep: thin its two halves from the first point to the farthest one
+      const tav = pts.map(([x, y]) => Math.hypot(x - pts[0][0], y - pts[0][1]))
+      const f = tav.indexOf(Math.max(...tav))
+      const vekony = [...rdp(pts.slice(0, f + 1), RDP).slice(0, -1), ...rdp([...pts.slice(f), pts[0]], RDP).slice(0, -1)]
+      ki += utAdat(vekony) + 'z'
+    }
+  }
+  return ki
+}
+/** Where `elott` stands before the moving part somewhere on its way (the shifts `utja`), as closed path data: there the layer must not be drawn. */
+function takaras(elott, reszek, utja) {
+  const maszk = new Uint8Array(W * H)
+  let vitas = 0
+  const felette = new Uint8Array(W * H)
+  for (const el of utja) {
+    const { mely } = raszter(reszek, el)
+    for (let o = 0; o < maszk.length; o++) {
+      if (mely[o] === Infinity) continue
+      if (elott[o] < mely[o] - ZBIAS) maszk[o] = 1
+      else felette[o] = 1
+    }
+  }
+  for (let o = 0; o < maszk.length; o++) if (maszk[o] && felette[o]) vitas++
+  // grown by half a line's width, but not onto the part itself: along the part's own edge the outer half of its outline would show beside the cut-out
+  for (let kor = 0; kor < KITER * SS; kor++) {
+    const volt = maszk.slice()
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const o = y * W + x
+      if (!volt[o] && !felette[o] && (volt[o - 1] || volt[o + 1] || volt[o - W] || volt[o + W])) maszk[o] = 1
+    }
+  }
+  // a pixel both before and behind the part on its way would need a mask that moves. The arm has a few at the saddle's opening, at the far end of its way (330 samples, 20 square units); many more would show
+  console.log(`  a layer's cut-out: ${maszk.reduce((a, b) => a + b, 0)} px, disputed: ${vitas} px`)
+  if (vitas > VITAS_MAX) throw new Error(`${vitas} px stand both before and behind a moving layer (at most ${VITAS_MAX}): the model or the arm's way has changed`)
+  return korvonal(maszk)
+}
+const szan = dok.filter((d) => d.nev === RETEGEK.szan)
+const tollResz = dok.filter((d) => d.nev === RETEGEK.toll)
+const reteg = (reszek, takar) => {
+  puffer = raszter(reszek)
+  return { sziluett: korvonal(puffer.mely.map((z) => (z < Infinity ? 1 : 0))), takar, sraff: hajlasai(), vonal: utak(vonalai(reszek)).mernoki }
+}
+// the sheet's u axis in the world: the way the arm slides
+const lapU = (() => {
+  const d = dok.find((x) => x.nev === 'g_lap')
+  const csucs = (u, v) => {
+    for (let k = 0; k < d.p.length / 3; k++) if (d.uv[k * 2] === u && d.uv[k * 2 + 1] === v) return [d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]]
+    throw new Error('the sheet has no such corner')
+  }
+  return sub(csucs(1, 0), csucs(0, 0))
+})()
+const LEPES = 48
+const szanUtja = Array.from({ length: LEPES + 1 }, (_, k) => UT_U[0] + ((UT_U[1] - UT_U[0]) * k) / LEPES - NYUG_U).map((u) => lapU.map((x) => x * u))
+const szanTakar = takaras(alloPuffer.mely, szan, [[0, 0, 0], ...szanUtja])
+const szanPuffer = raszter(szan)
+const tollTakar = takaras(szanPuffer.mely, tollResz, [0, 0.25, 0.5, 0.75, 1].map((k) => [0, -TOLL_EMEL * k, 0]))
+const retegek = { szan: reteg(szan, szanTakar), toll: reteg(tollResz, tollTakar) }
+puffer = alloPuffer
+
 // ---------------------------------------------------------------- write
 const adat = {
   keret: [KERET.x0, KERET.y0, KERET.x1, KERET.y1],
   kepernyok,
   ballonok,
   alatet: alatetUtak,
-  sraff: csoportok.sraff,
-  weboldal: csoportok.weboldal,
-  mernoki: csoportok.mernoki,
+  sraff: alloSraff,
+  weboldal: alloVonal.weboldal,
+  mernoki: alloVonal.mernoki,
+  ...retegek,
+  tollEmel: kerek(vetit([0, 0, 0])[1] - vetit([0, TOLL_EMEL, 0])[1]),
   kabel: kabelUt.map((k) => ({ szin: k.szin, d: utAdat(k.pts), kozep: k.pts[Math.floor(k.pts.length / 2)].map(kerek) })),
   skala: Math.round(skala * 10) / 10,
 }
-const meret = Buffer.byteLength(JSON.stringify([adat.alatet, adat.sraff, adat.weboldal, adat.mernoki, adat.kabel]))
+const meret = Buffer.byteLength(JSON.stringify([adat.alatet, adat.sraff, adat.weboldal, adat.mernoki, adat.szan, adat.toll, adat.kabel]))
 console.log(`path data: ${(meret / 1024).toFixed(1)} KiB  (lines: weboldal ${Object.entries(adat.weboldal).map(([k, v]) => `${k} ${v.length}`).join(', ')}; mernoki ${Object.entries(adat.mernoki).map(([k, v]) => `${k} ${v.length}`).join(', ')}; sraff ${adat.sraff.length}; alatet ${adat.alatet.length})`)
 if (meret > SIZE_BUDGET) {
   console.error(`over the size budget (${SIZE_BUDGET} bytes)`)
@@ -459,6 +572,14 @@ if (meret > SIZE_BUDGET) {
 }
 const ts = `// GENERATED by scripts/modellek/rajz-epit.mjs from public/vilag/asztal.glb: the home page's line drawing (hidden lines removed). Do not edit by hand; DESIGN.md section 4b.
 // Drawing units of the home drawing's viewBox (rajz.ts). Path data: M start, then relative l/h/v runs.
+/** A moving part of the plotter as a layer over the still drawing, in its rest pose: its silhouette (filled with the paper), the places where something stands before it on its way
+ *  (closed path data in the still frame: the layer is not drawn there), its hatching and its lines. */
+export interface RajzReteg {
+  sziluett: string
+  takar: string
+  sraff: readonly string[]
+  vonal: Readonly<Record<string, readonly string[]>>
+}
 export interface RajzAdat {
   keret: readonly [number, number, number, number]
   /** The affine map (matrix(a b c d e f)) of each screen quad's uv square to the drawing. */
@@ -468,6 +589,11 @@ export interface RajzAdat {
   sraff: readonly string[]
   weboldal: Readonly<Record<string, readonly string[]>>
   mernoki: Readonly<Record<string, readonly string[]>>
+  /** The arm with the pen carriage, and the pen (its \`takar\` moves with the arm). */
+  szan: RajzReteg
+  toll: RajzReteg
+  /** How far the pen comes down onto the sheet. */
+  tollEmel: number
   kabel: readonly { szin: 'arany' | 'cian'; d: string; kozep: readonly [number, number] }[]
   skala: number
 }
@@ -483,6 +609,7 @@ if (svgOut) {
   s += `<path class="sraff" d="${adat.sraff.join('')}"/>`
   for (const r of ['weboldal', 'mernoki']) for (const [tip, lista] of Object.entries(adat[r])) s += `<path class="${tip}" d="${lista.join('')}"/>`
   for (const k of adat.kabel) s += `<path class="${k.szin}" d="${k.d}"/>`
+  for (const n of ['szan', 'toll']) s += `<path style="fill:#eef1ef" d="${adat[n].sziluett}"/><path class="sraff" d="${adat[n].sraff.join('')}"/>${Object.entries(adat[n].vonal).map(([t, l]) => `<path class="${t}" d="${l.join('')}"/>`).join('')}<path style="stroke:#b93c0f" d="${adat[n].takar}"/>`
   for (const [r, p] of Object.entries(ballonok)) s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${r === 'weboldal' ? '#b93c0f' : '#1d46b8'}"/>`
   for (const [n, m] of Object.entries(kepernyok)) s += `<polygon points="${[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `${m[0] * u + m[2] * v + m[4]},${m[1] * u + m[3] * v + m[5]}`).join(' ')}" fill="none" stroke="${n.startsWith('l') ? '#b93c0f' : '#1d46b8'}" stroke-width="1"/>`
   fs.writeFileSync(svgOut, s + '</svg>')

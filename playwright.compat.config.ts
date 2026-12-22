@@ -5,7 +5,7 @@ import config from './playwright.config'
 // The list is manual: a new cross-engine spec must be added to `testMatch` by hand.
 export default defineConfig({
   ...config,
-  testMatch: ['privacy.spec.ts', 'muhely.spec.ts', 'jogi-linkek.spec.ts', 'mozgas.spec.ts', 'horgony.spec.ts'],
+  testMatch: ['privacy.spec.ts', 'muhely.spec.ts', 'jogi-linkek.spec.ts', 'mozgas.spec.ts', 'horgony.spec.ts', 'epul.spec.ts'],
   projects: [
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },

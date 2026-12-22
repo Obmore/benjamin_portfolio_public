@@ -113,7 +113,8 @@ The page is a technical drawing. The approved spec and its pictures live outside
   cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
   the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
   böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
-  plotter's sheet its picture (`public/work/lapterv.webp`) on the sheet quad. No glow.
+  plotter's sheet its picture (`public/work/lapterv.webp`) on the sheet quad. The plotter's arm and, on it, the pen are layers of their own
+  over the sheet, filled with the paper, so that they can move (section 3c, 13; section 4b). No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
@@ -201,7 +202,7 @@ scale itself exact.
   SZÜNET it is straight at once.
 - **The ten small motions** (owner's pick "Mind a 10" of 2026-12-16; `src/site/mozdulat-futtat.ts`,
   `src/site/asztal/mozdulat.css` for what the pages share, `mozdulat-fooldal.css` and `mozdulat-resz.css` for the home
-  page and the part and contact pages; the plotter's draw is in the 3D scene). Each runs once, 100-600 ms, and starts from
+  page and the part and contact pages; the plotter's dip is in the 3D scene). Each runs once, 100-600 ms, and starts from
   the end state, so a script that never runs costs only the effect: 01 an amount rolls once like a meter drum when it
   comes into view (the old world's idea of 2026-12-07; the text is the same all the time); 02 the top rule of an offer or
   a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
@@ -211,13 +212,8 @@ scale itself exact.
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
   `scripts/allokep.mjs` with the still); 07 on Kapcsolat the three steps' rings and lines come together; 08 a mouse hover
   thickens the secondary link's underline 1 to 2 px in 120 ms (a native underline cannot be drawn from one side); 09 the
-  title block's switch lever turns on the release (and the theme switch's lever turns over in 200 ms on a change); 10 the plotter draws: the sheet's last arrow (data to screen) waits under a
-  strip of the sheet's own paper with the pen lifted over its start; when the packet first arrives the pen comes down, draws the arrow
-  left to right as the strip wipes away and lifts at its head (600 ms, once); after that a hover on the plotter or its row dips the pen
-  once onto the paper (200 ms). Under reduced motion, SZÜNET and from T2 the arrow is on the sheet and the pen rests lifted at its end
-  (the model's own pose), and a drawing once finished is never taken back. A flight out (a pick) does not cut the draw: one under way runs on,
-  and a pick of the plotter starts one not yet come with the flight, so the sheet is handed to the part page drawn (a pick of the laptop does not). The strip is part of the sheet's own material
-  (the sheet reads blank paper from higher up inside the strip's box), so the sheet fades in a flight as one layer. On slow frames a pen
+  title block's switch lever turns on the release (and the theme switch's lever turns over in 200 ms on a change); 10 the plotter: a hover on it
+  or its row dips the pen once onto the paper (200 ms; its draw of the sheet's last arrow gave way to 13 on 2026-12-21). On slow frames a pen
   motion moves on at most a third per frame, so it is seen, slower, instead of starting and ending between two frames.
 - **The plotter refined, and the hidden small motions** (the owner's ask of 2026-12-17, "a 'kijelölt' eszköz jobban kiemelkedik", "a teljes kar
   mozduljon a tollal együtt", "rejts el apró animációkat, háttérben is"; his pick "Mind (1-12)"). The plotter: the whole arm slides through the saddle with
@@ -239,9 +235,25 @@ scale itself exact.
   same-document view transition; `mozdulat-futtat.ts` 8, `mozdulat.css`); on a legal page, in a browser without view transitions, under reduced
   motion and SZÜNET the change is immediate, as before; a click on the page during the circle ends it and goes on to what was clicked. 12: a work's picture stands as a blue print of itself (a layer in `--cian`,
   `mix-blend-mode: color`; the picture is never changed) from the first paint and is developed into colour once, when more than half of it is in
-  view, from left to right behind a thin line (`--ido-elohiv`, 1.5 s: the one motion longer than the rule below, approved at that pace on the
+  view, from left to right behind a thin line (`--ido-elohiv`, 1.5 s: longer than the rule for the ten, approved at that pace on the
   sample; `mozdulat-futtat.ts` 9, `mozdulat-resz.css`). Without the script the layer fades by itself at 3.6 s; with Save-Data it stands
   until the script takes it off (CSS cannot ask for it), with no wipe; in forced colours there is none.
+- **The workbench at work** (owner's pick of 2026-12-21, the sample's "Laptop és plotter"; number 13 in the files). Once, when the scene has arrived or
+  most of the drawing is in view, both objects do their work at the same time, in about 3 s: the laptop types its page's source, sketches the page as a
+  wireframe in `--jel-forro` and turns it into the finished page; the plotter's arm carries the pen over the sheet and the plan appears under it (the
+  frame, the machine and the title block are printed on the sheet beforehand), then the pen lifts and goes back to its rest. The 3D scene and the
+  line drawing (phone, tablet, no WebGL) play the same, from one timing file (`src/site/asztal/epul.ts`: pure functions from the time to a state;
+  the players are `src/vilag/index.ts` and `src/site/epul-futtat.ts`, which loads after the page and only where the scene is not coming, or did not
+  come: a failed or stalled download). A scene lost later (T3) leaves the drawing as a still.
+  **Nothing is drawn anew**: the two pictures are the finished ones, covered with their own blank ground and uncovered in order, so the end is the
+  still picture itself; a script that never runs, a pause or a page left half way costs only the effect. In the scene the cover is part of the picture's
+  own material, so it fades in a flight as one layer. One half plays again when a mouse rests on its row for 150 ms or the keyboard's focus comes to it
+  (not on a touch, not in a loop); the play over the finished picture first takes it off in 0.1-0.2 s. A flight out (a pick) does not cut the
+  chosen half: it runs the rest in 450 ms, or starts with the flight, so the part page is handed a finished object; the other half runs on. A page left
+  without a flight (Enter on a row) finishes both at once, before the browser takes its picture of the old page (`pageswap`). Under
+  reduced motion, SZÜNET, Save-Data and from T2 both are finished at once and the pen rests lifted at the last arrow's end (the model's own pose).
+  Like 11 and 12 it is longer than the rule for the ten. If a picture changes (`kepernyo.mjs`, `lapterv.mjs`), its boxes in `epul.ts` change with it:
+  `e2e/epul.spec.ts` compares them with the pictures. For tests and pictures `__vilag.all(part, ms)` and `__epul.all(part, ms)` hold a half at a time.
 - The rules of all of these: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
   that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,
@@ -346,8 +358,11 @@ scale itself exact.
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
   camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
   (0.8, 2, 0.5)), chains and thins the runs (Ramer-Douglas-Peucker) and writes path data with one decimal. A crease chain
-  whose extent is under 14 drawing units gets the finest pen. Budget: 70 KiB of path data (the script fails above it); now about
-  35 KiB, the home HTML 17.4 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
+  whose extent is under 14 drawing units gets the finest pen. The plotter's arm (with the pen carriage) and its pen are rasterised apart, as two layers
+  over the still rest: each has its silhouette (the paper under it), its own lines and hatching, and a cut-out of what stands before it (the saddle, the
+  clamp) that stays in place while the layer moves. The cut-out holds for the arm's whole way (`UT_U`, the ends of the draw in `epul.ts`);
+  `tollEmel` is the pen's lift. Budget: 70 KiB of path data (the script fails above it); now about
+  21 KiB, the home HTML 12.9 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
   commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
   `--svg /tmp/preview.svg`.
 - **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no
@@ -355,7 +370,7 @@ scale itself exact.
   window is bad when its median exceeds max(1.6 x the fastest quartile, clamped to 8-34 ms, 40 ms); two bad windows in a
   row step down one tier, only at rest, never up. A software rasteriser is T2 at once; a lost WebGL context is T3.
 - **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same
-  words, no motion and no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
+  words and the same work (section 3c, 13), no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
   a stalled world download (20 s), screens below 1100 px, no script, screen readers and search engines. Under reduced
   motion the 3D scene stays, as a still (no signal, no fade).
 

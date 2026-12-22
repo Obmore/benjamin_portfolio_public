@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 // The ambient life of the 3D workbench (src/vilag/index.ts; DESIGN.md sections 3c and 4, the owner's pick "A + C" of 2026-12-15): the particles sparkle, the signal's packet runs, dust rises,
-// the camera sways with the mouse, and the plotter draws its arrow and dips its pen (item 10 of the owner's "Mind a 10" of 2026-12-16, the plotter since 2026-12-17); all of it stands under reduced
-// motion and the pause key, and from tier 1 down the dust and the sway go. Chromium on SwiftShader through the CI hook;
-// what this cannot prove is the frame time on a real GPU.
+// the camera sways with the mouse, and the workbench works (motion 13, the owner's pick of 2026-12-21: the laptop builds its page, the plotter draws the plan and dips its pen on a light); all of
+// it stands under reduced motion and the pause key, and from tier 1 down the dust and the sway go. The work's order in time is checked on the line drawing (e2e/epul.spec.ts), which shares it.
+// Chromium on SwiftShader through the CI hook; what this cannot prove is the frame time on a real GPU.
 
 interface Elet {
   aktiv: boolean
@@ -21,10 +21,17 @@ interface Toll {
   /** How far the pen is down: 0 lifted, 1 on the paper. */
   le: number
   db: number
-  /** The arrow is on the sheet. */
+  /** The plan is on the sheet. */
   rajzolt: boolean
-  /** The strip of paper still covers the arrow. */
+  /** Blank paper still covers some of the plan. */
   takar: boolean
+}
+interface Kep {
+  aktiv: boolean
+  ms: number
+  db: number
+  /** The finished page stands on the laptop. */
+  kesz: boolean
 }
 interface VilagAblak {
   __vilag?: {
@@ -34,11 +41,15 @@ interface VilagAblak {
     keretek: () => number
     koppint: () => void
     toll: () => Toll
+    kep: () => Kep
+    jatszd: (resz: 'weboldal' | 'mernoki') => void
+    all: (resz: 'weboldal' | 'mernoki', ms: number | null) => void
     repul: (resz: 'weboldal' | 'mernoki') => void
     repules: () => { resz: string; fok: number } | null
     visszaall: (azonnal?: boolean) => void
     kalibral: () => void
     kabelPont: (u: number) => { x: number; y: number }
+    kepPont: (x: number, y: number) => { x: number; y: number }
     jelol: (resz: 'weboldal' | 'mernoki' | '') => void
     emeles: (resz: 'weboldal' | 'mernoki') => { y: number; jel: number }
   }
@@ -119,8 +130,16 @@ test('tier 1 keeps the sparkle and the packet but drops the dust and the sway; t
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 10_000 }).toBe(false)
 })
 
-// ---------- item 10: the plotter draws (the sheet's last arrow, 600 ms, once on the packet's arrival) and dips its pen (200 ms, on a hover) ----------
+// ---------- motion 13: the workbench at work (about 3 s, once when the scene has arrived, and again on a rest on the row), and the pen's dip (200 ms, on a light) ----------
 const toll = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag!.toll())
+const kep = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag!.kep())
+/** The first play is not waited for: both halves are let go into their finished form (a play takes at least 52 frames, 15 s on CI's software renderer). */
+const keszre = (page: Page) =>
+  page.evaluate(() => {
+    const v = (window as VilagAblak).__vilag!
+    v.all('weboldal', null)
+    v.all('mernoki', null)
+  })
 /** Asks for a dip and watches the frames for a second: did it run, how far, how deep the pen went, how many pen motions in all. */
 const koppint = (page: Page) =>
   page.evaluate(
@@ -144,106 +163,241 @@ const koppint = (page: Page) =>
       }),
   )
 
-test('the plotter draws its arrow once by itself when the packet arrives, and after that dips its pen only on a request (a hover)', async ({ page }) => {
+test('the workbench works once by itself when the scene has arrived, both halves together, and after that the pen dips only on a request (a light)', async ({ page }) => {
   await indit(page)
-  // before the packet: the arrow is under the strip of paper, the pen lifted
+  // before the work: a blank screen, a blank sheet, the pen lifted
   const elotte = await toll(page)
   expect(elotte.rajzolt).toBe(false)
   expect(elotte.takar).toBe(true)
-  expect(elotte.le).toBe(0)
-  // a dip asked for before the drawing is ignored
-  const korai = await koppint(page)
-  expect(korai.latott).toBe(false)
-  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
-  const utana = await toll(page)
-  expect(utana.db).toBe(1)
-  expect(utana.takar).toBe(false)
-  // longer than a whole cycle of the signal (3.6 s): no second motion without a request
-  await page.waitForTimeout(4_500)
-  expect((await toll(page)).db).toBe(1)
-  // a request: the pen goes down and comes back up, the motion ends by itself and counts
-  const r = await koppint(page)
-  expect(r.latott).toBe(true)
-  expect(r.legtobbFok).toBeGreaterThan(0.2)
-  expect(r.legmelyebb).toBeGreaterThan(0.3)
-  expect(r.vegen).toBe(true)
-  expect(r.le).toBe(0)
-  expect(r.db).toBe(2)
-  expect((await toll(page)).fok).toBe(0)
-})
-
-test('the draw is seen running: it starts when the packet reaches the plotter, the pen comes down and the strip wipes away under it', async ({ page }) => {
-  await indit(page)
-  const { lepesek, jel } = await page.evaluate(
+  expect((await kep(page)).kesz).toBe(false)
+  // the whole of it, frame by frame
+  const r = await page.evaluate(
     () =>
-      new Promise<{ lepesek: { le: number; takar: boolean }[]; jel: number | null }>((kesz) => {
+      new Promise<{ egyutt: boolean[]; le: number; takart: boolean; kopp: boolean; fokok: number[]; kepMs: number[] }>((kesz) => {
         const v = (window as VilagAblak).__vilag!
-        const ki: { le: number; takar: boolean }[] = []
-        let jel: number | null = null
+        const ki = { egyutt: [] as boolean[], le: 0, takart: false, kopp: false, fokok: [] as number[], kepMs: [] as number[] }
         const t0 = performance.now()
         const kor = () => {
-          const o = v.toll()
+          const [o, k] = [v.toll(), v.kep()]
           if (o.aktiv && o.fajta === 'rajz') {
-            if (jel === null) jel = v.elet().jel
-            ki.push({ le: o.le, takar: o.takar })
+            // the laptop's half is 100 ms shorter, so they are compared up to its last frames
+            if (o.fok < 0.9) ki.egyutt.push(k.aktiv)
+            ki.le = Math.max(ki.le, o.le)
+            ki.takart ||= o.takar
+            ki.fokok.push(o.fok)
+            ki.kepMs.push(k.ms)
+            // a dip asked for in the middle of the draw is ignored
+            v.koppint()
           }
-          if (o.rajzolt || performance.now() - t0 > 30_000) kesz({ lepesek: ki, jel })
+          if (o.aktiv && o.fajta === 'kopp' && !o.rajzolt) ki.kopp = true
+          if ((o.rajzolt && k.kesz) || performance.now() - t0 > 60_000) kesz(ki)
           else requestAnimationFrame(kor)
         }
         requestAnimationFrame(kor)
       }),
   )
-  // the packet's place on the cable at the draw's first frame: at the plotter's end (0.95 there, the draw starts a little before it arrives)
-  expect(jel).not.toBeNull()
-  expect(jel!).toBeGreaterThanOrEqual(0.92)
-  expect(jel!).toBeLessThanOrEqual(1)
-  expect(lepesek.length).toBeGreaterThan(0)
-  expect(Math.max(...lepesek.map((l) => l.le))).toBeGreaterThan(0.3)
-  expect(lepesek.some((l) => l.takar)).toBe(true)
-  const vege = await toll(page)
-  expect(vege.takar).toBe(false)
-  expect(vege.le).toBe(0)
+  expect(r.egyutt.length).toBeGreaterThan(3)
+  expect(r.egyutt.every(Boolean)).toBe(true)
+  expect(r.le).toBe(1)
+  expect(r.takart).toBe(true)
+  expect(r.kopp).toBe(false)
+  for (const sor of [r.fokok, r.kepMs]) for (let i = 1; i < sor.length; i++) expect(sor[i]).toBeGreaterThanOrEqual(sor[i - 1])
+  const utana = await toll(page)
+  expect(utana.db).toBe(1)
+  expect(utana.takar).toBe(false)
+  expect(utana.le).toBe(0)
+  expect(await kep(page)).toMatchObject({ aktiv: false, db: 1, kesz: true })
+  // longer than a whole cycle of the signal (3.6 s): no second motion without a request
+  await page.waitForTimeout(4_500)
+  expect((await toll(page)).db).toBe(1)
+  expect((await kep(page)).db).toBe(1)
+  // a request: the pen goes down and comes back up, the motion ends by itself and counts
+  const k = await koppint(page)
+  expect(k.latott).toBe(true)
+  expect(k.legtobbFok).toBeGreaterThan(0.2)
+  expect(k.legmelyebb).toBeGreaterThan(0.3)
+  expect(k.vegen).toBe(true)
+  expect(k.le).toBe(0)
+  expect(k.db).toBe(2)
+  expect((await toll(page)).fok).toBe(0)
 })
 
-test('hovering the plotter\'s row dips the pen', async ({ page }) => {
-  await indit(page)
-  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
-  await page.waitForTimeout(800)
+for (const [resz, sor] of [['mernoki', '.ajto-mernoki a'], ['weboldal', '.ajto-weboldal a']] as const) {
+  test(`a mouse that rests on the row of ${resz} plays its half again, the other one stands; a mouse that only passes over it does not`, async ({ page }) => {
+    await indit(page)
+    await keszre(page)
+    const [t0, k0] = [await toll(page), await kep(page)]
+    const doboz = (await page.locator(sor).boundingBox())!
+    const [x, y] = [doboz.x + doboz.width / 2, doboz.y + doboz.height / 2]
+    // over it and away in one go (in the page, so that a slow runner cannot turn it into a rest)
+    await page.locator(sor).evaluate((a) => {
+      a.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      a.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    })
+    await page.waitForTimeout(700)
+    expect((await kep(page)).db).toBe(k0.db)
+    expect((await toll(page)).rajzolt).toBe(true)
+    await page.mouse.move(x, y)
+    if (resz === 'weboldal') {
+      await expect.poll(async () => (await kep(page)).db, { timeout: 15_000 }).toBe(k0.db + 1)
+      expect((await toll(page)).db).toBe(t0.db)
+      await expect.poll(async () => (await kep(page)).kesz, { timeout: 45_000 }).toBe(true)
+    } else {
+      // the light's dip first, then the draw
+      await expect.poll(async () => (await toll(page)).fajta, { timeout: 15_000 }).toBe('rajz')
+      expect((await toll(page)).db).toBeGreaterThan(t0.db)
+      expect((await kep(page)).db).toBe(k0.db)
+      const db = (await toll(page)).db
+      await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 45_000 }).toBe(true)
+      // the mouse is still there: it plays once for a rest, not in a loop
+      await page.waitForTimeout(1_000)
+      expect(await toll(page)).toMatchObject({ db, takar: false, le: 0, aktiv: false })
+    }
+  })
+}
+
+/** The strongest red (0-255) in a box of the laptop's picture (the picture's own pixels) as it stands on the screen: the picture's empty ground stays under 60, the web part's orange is over 150. */
+async function voros(page: Page, x0: number, y0: number, x1: number, y1: number): Promise<number> {
+  const s = await page.evaluate(([a, b, c, d]) => {
+    const v = (window as VilagAblak).__vilag!
+    // the screen stands aslant: the upright box inside its four corners
+    const [q, r, t, u] = [v.kepPont(a, b), v.kepPont(c, b), v.kepPont(a, d), v.kepPont(c, d)]
+    const [x, y] = [Math.max(q.x, t.x), Math.max(q.y, r.y)]
+    return { x, y, width: Math.min(r.x, u.x) - x, height: Math.min(t.y, u.y) - y }
+  }, [x0, y0, x1, y1])
+  const png = await page.screenshot({ clip: s })
+  return page.evaluate(async (b64) => {
+    const b = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
+    const c = new OffscreenCanvas(b.width, b.height).getContext('2d')!
+    c.drawImage(b, 0, 0)
+    const p = c.getImageData(0, 0, b.width, b.height).data
+    let m = 0
+    for (let i = 0; i < p.length; i += 4) m = Math.max(m, p[i])
+    return m
+  }, png.toString('base64'))
+}
+
+test('the finished screen carries no speck of the lid\'s back: right of the page\'s button and under it, where the badge\'s points used to come through, the picture is empty', async ({ page }) => {
+  await indit(page, true)
+  expect(await voros(page, 900, 440, 1300, 600)).toBeLessThan(90)
+  // (the measure sees the button)
+  expect(await voros(page, 680, 470, 840, 510)).toBeGreaterThan(150)
+})
+
+test('the wireframe: nothing of it before its time, then outlines with an empty inside', async ({ page }) => {
+  await indit(page, true)
+  const all = (ms: number) => page.evaluate((t) => (window as VilagAblak).__vilag!.all('weboldal', t), ms)
+  await all(400)
+  await page.waitForTimeout(300)
+  expect(await voros(page, 612, 70, 1400, 600)).toBeLessThan(90)
+  await all(1_600)
+  await page.waitForTimeout(300)
+  // the title's first row and the button: their outlines, and inside them the blank ground
+  expect(await voros(page, 640, 160, 1200, 260)).toBeGreaterThan(150)
+  expect(await voros(page, 690, 185, 1150, 232)).toBeLessThan(90)
+  expect(await voros(page, 685, 475, 840, 507)).toBeLessThan(90)
+})
+
+test('a scene that cannot come leaves the drawing, and the drawing does the work', async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true }
+  })
+  await page.route('**/vilag/asztal.glb', (r) => r.abort())
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('[data-epul]')).toHaveCount(2, { timeout: 45_000 })
+  await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(0)
+})
+
+test('a context lost while the model is still loading leaves the drawing too, not an empty stage', async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true }
+  })
+  await page.route('**/vilag/asztal.glb', async (r) => {
+    await page.locator('.jelenet3d-vaszon').evaluate((v) => (v as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
+    await r.continue()
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('[data-epul]')).toHaveCount(2, { timeout: 45_000 })
+  await expect(page.locator('.rajz-keret.van-3d, .jelenet3d-vaszon')).toHaveCount(0)
+})
+
+test('a replay asked for while the motion is off is forgotten, not kept for later', async ({ page }) => {
+  await indit(page, true)
   await page.locator('.ajto-mernoki a').hover()
-  await expect.poll(async () => (await toll(page)).db, { timeout: 10_000 }).toBe(2)
+  await page.evaluate(() => (window as VilagAblak).__vilag!.jatszd('mernoki'))
+  await page.waitForTimeout(600)
+  const { db } = await toll(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForTimeout(1_500)
+  expect((await toll(page)).db).toBe(db)
 })
 
-test('under reduced motion the arrow is on the sheet from the start and the pen never moves', async ({ page }) => {
+for (const resz of ['weboldal', 'mernoki'] as const) {
+  test(`Enter on the row of ${resz} in the middle of its play leaves with the finished objects`, async ({ page }) => {
+    await indit(page)
+    await keszre(page)
+    // (this listener is younger than the page's own, so it sees what the browser is about to take a picture of)
+    await page.evaluate(() => {
+      const v = (window as VilagAblak).__vilag!
+      addEventListener('pageswap', () => sessionStorage.setItem('kilepes', JSON.stringify({ kep: v.kep(), toll: v.toll() })))
+    })
+    await page.keyboard.press('Tab')
+    await page.locator(`.ajto-${resz} a`).focus()
+    await expect.poll(async () => (resz === 'weboldal' ? (await kep(page)).aktiv : (await toll(page)).fajta === 'rajz'), { timeout: 15_000, intervals: [50] }).toBe(true)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(resz === 'weboldal' ? '/weboldal/' : '/mernoki/')
+    const k = JSON.parse((await page.evaluate(() => sessionStorage.getItem('kilepes')))!) as { kep: Kep; toll: Toll }
+    expect(k.kep).toMatchObject({ aktiv: false, kesz: true })
+    expect(k.toll).toMatchObject({ aktiv: false, rajzolt: true, takar: false, le: 0 })
+  })
+}
+
+test('under reduced motion the plan is on the sheet and the page on the screen from the start, and the pen never moves', async ({ page }) => {
   await indit(page, true)
   const t = await toll(page)
   expect(t.rajzolt).toBe(true)
   expect(t.takar).toBe(false)
+  expect(await kep(page)).toMatchObject({ aktiv: false, db: 0, kesz: true })
+  await page.evaluate(() => {
+    for (const r of ['weboldal', 'mernoki'] as const) (window as VilagAblak).__vilag!.jatszd(r)
+  })
   const r = await koppint(page)
   expect(r.latott).toBe(false)
   expect(r.legmelyebb).toBe(0)
   expect(r.db).toBe(0)
+  expect(await kep(page)).toMatchObject({ aktiv: false, db: 0, kesz: true })
   await page.close()
 })
 
-test('the pause key finishes the drawing, stops a pen motion, and no new one starts', async ({ page }) => {
+test('the pause key finishes the plan and the page, stops a pen motion, and no new one starts', async ({ page }) => {
   await indit(page)
   await page.locator('button[data-szunet]').click()
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 10_000 }).toBe(false)
-  // the still form: the arrow on the sheet, the pen at rest, whether or not the draw had come
+  // the still form: the plan on the sheet, the page on the screen, the pen at rest, whether or not the work had begun
   await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 5_000 }).toBe(true)
   const t = await toll(page)
   expect(t.aktiv).toBe(false)
   expect(t.takar).toBe(false)
   expect(t.le).toBe(0)
+  const k = await kep(page)
+  expect(k).toMatchObject({ aktiv: false, kesz: true })
+  await page.evaluate(() => {
+    for (const r of ['weboldal', 'mernoki'] as const) (window as VilagAblak).__vilag!.jatszd(r)
+  })
   const r = await koppint(page)
   expect(r.latott).toBe(false)
   expect(r.db).toBe(t.db)
+  expect((await kep(page)).db).toBe(k.db)
 })
 
-test('reduced motion switched on before the draw finishes the drawing, and switching it off again neither takes it back nor draws it twice', async ({ page }) => {
+test('reduced motion switched on during the first work finishes it, and switching it off again neither takes the plan back nor draws it twice', async ({ page }) => {
   await indit(page)
   const elotte = await toll(page)
-  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  test.skip(elotte.rajzolt, 'the work was over before the check (a very slow start)')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 5_000 }).toBe(true)
   const kesz = await toll(page)
@@ -258,10 +412,10 @@ test('reduced motion switched on before the draw finishes the drawing, and switc
   expect(utana.db).toBe(kesz.db)
 })
 
-test('tier 2 before the draw shows the finished drawing at once', async ({ page }) => {
+test('tier 2 before or during the draw shows the finished plan at once', async ({ page }) => {
   await indit(page)
   const elotte = await toll(page)
-  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  test.skip(elotte.rajzolt, 'the work was over before the check (a very slow start)')
   await page.evaluate(() => {
     for (let i = 0; i < 2 * (30 + 90 * 2 + 2); i++) (window as VilagAblak).__vilag!.szintMeres(80)
   })
@@ -273,10 +427,10 @@ test('tier 2 before the draw shows the finished drawing at once', async ({ page 
   expect(t.le).toBe(0)
 })
 
-test('a pick before the draw: the pen draws the arrow inside the flight, so the sheet is handed over drawn', async ({ page }) => {
+test('a pick before the draw: the pen draws the plan inside the flight, so the sheet is handed over drawn', async ({ page }) => {
   await indit(page)
   const elotte = await toll(page)
-  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  test.skip(elotte.rajzolt, 'the work was over before the check (a very slow start)')
   const r = await page.evaluate(
     () =>
       new Promise<{ repulesben: boolean; legtobbFok: number; vegen: Toll; repules: number }>((kesz) => {
@@ -303,37 +457,31 @@ test('a pick before the draw: the pen draws the arrow inside the flight, so the 
   expect(r.vegen.db).toBe(1)
 })
 
-test('a pick of the laptop before the draw leaves the plotter\'s arrow for the packet: no draw in that flight or on the way back', async ({ page }) => {
+test('a pick of the laptop: its page is finished inside the flight, so the screen is handed over finished', async ({ page }) => {
   await indit(page)
-  const elotte = await toll(page)
-  test.skip(elotte.rajzolt, 'the packet came before the check (a very slow start)')
+  const elotte = await kep(page)
+  test.skip(elotte.kesz, 'the work was over before the check (a very slow start)')
   const r = await page.evaluate(
     () =>
-      new Promise<{ rajzRepulesben: boolean; vegen: Toll }>((kesz) => {
+      new Promise<{ repulesben: boolean; vegen: Kep; fok: number }>((kesz) => {
         const v = (window as VilagAblak).__vilag!
         v.repul('weboldal')
-        let rajzRepulesben = false
-        let vissza = false
+        let repulesben = false
         const t0 = performance.now()
         const kor = () => {
-          const o = v.toll()
-          if (o.aktiv && o.fajta === 'rajz' && v.repules()) rajzRepulesben = true
-          // cancelled early, as Esc does: the camera comes home
-          if (!vissza && performance.now() - t0 > 150) {
-            vissza = true
-            v.visszaall()
-          }
-          if ((vissza && !v.repules()) || performance.now() - t0 > 5_000) kesz({ rajzRepulesben, vegen: o })
+          const k = v.kep()
+          const f = v.repules()
+          if (k.aktiv && f) repulesben = true
+          if (k.kesz || performance.now() - t0 > 30_000) kesz({ repulesben, vegen: k, fok: f?.fok ?? -1 })
           else requestAnimationFrame(kor)
         }
         requestAnimationFrame(kor)
       }),
   )
-  // (no count check here: the packet may reach the plotter in the frame the camera is home again, and that draw is the right one)
-  expect(r.rajzRepulesben).toBe(false)
-  // the packet still brings the draw afterwards
-  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
-  expect((await toll(page)).db).toBe(1)
+  expect(r.repulesben).toBe(true)
+  expect(r.vegen).toMatchObject({ aktiv: false, db: 1, kesz: true })
+  // the camera is still there, on the laptop
+  expect(r.fok).toBeGreaterThan(0)
 })
 
 // ---- the owner's ask of 2026-12-17 ("Mind (1-12)"): the pick-up of a lit object, the idle homing of the plotter's arm, and a packet sent by a click on the cable
@@ -377,8 +525,9 @@ test('under reduced motion a lit object is not lifted (its corner marks show at 
 
 test('the idle homing: the arm runs home, the pen taps, and the arm comes back, once; reduced motion never runs it', async ({ page }) => {
   await indit(page)
-  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  await keszre(page)
   await page.waitForTimeout(800)
+  const { db } = await toll(page)
   const r = await page.evaluate(
     () =>
       new Promise<{ latott: boolean; legmelyebb: number; vegen: Toll }>((kesz) => {
@@ -402,14 +551,15 @@ test('the idle homing: the arm runs home, the pen taps, and the arm comes back, 
   // (the tap's depth is not checked: on a software renderer a frame can step over the 0.12-long tap, see TOLL_LEPES)
   expect(r.latott).toBe(true)
   expect(r.vegen.le).toBe(0)
-  expect(r.vegen.db).toBe(2)
+  expect(r.vegen.db).toBe(db + 1)
   expect(r.vegen.rajzolt).toBe(true)
 })
 
 test('a light during the homing sends the arm straight back, and the hover\'s dip follows', async ({ page }) => {
   await indit(page)
-  await expect.poll(async () => (await toll(page)).rajzolt, { timeout: 30_000 }).toBe(true)
+  await keszre(page)
   await page.waitForTimeout(800)
+  const { db } = await toll(page)
   const r = await page.evaluate(
     () =>
       new Promise<{ fokLit: number; fokUtana: number[]; kopp: boolean; vegen: Toll }>((kesz) => {
@@ -442,7 +592,7 @@ test('a light during the homing sends the arm straight back, and the hover\'s di
   for (let i = 1; i < r.fokUtana.length; i++) expect(r.fokUtana[i]).toBeGreaterThanOrEqual(r.fokUtana[i - 1])
   expect(r.kopp).toBe(true)
   expect(r.vegen.le).toBe(0)
-  expect(r.vegen.db).toBe(3)
+  expect(r.vegen.db).toBe(db + 2)
 })
 
 test('under reduced motion the idle homing does not run', async ({ page }) => {

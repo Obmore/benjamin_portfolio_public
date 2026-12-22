@@ -6,7 +6,7 @@
 // model's own screen quads (an affine map each).
 // Numbered balloons with leader lines (the same numbers as the parts list beside the drawing) and a dimension line under the desk carrying the slogan. No glow, no light blobs.
 // Built into the page at build time. No colour literal: strokes and fills are classes whose colours are tokens (muhely.css).
-import { RAJZ } from './rajz-adat'
+import { RAJZ, type RajzReteg } from './rajz-adat'
 
 const f = (n: number) => Math.round(n * 10) / 10
 
@@ -18,6 +18,10 @@ type Pont = readonly [number, number]
 type Matrix = readonly number[]
 const matrix = (m: Matrix) => `matrix(${m.join(' ')})`
 const hol = (m: Matrix, u: number, v: number): Pont => [f(m[0] * u + m[2] * v + m[4]), f(m[1] * u + m[3] * v + m[5])]
+
+/** A picture on its quad. The group is the quad's unit square: the motion lays its covers in it, over the picture (src/site/epul-futtat.ts). */
+const kepe = (url: string, m: Matrix, resz: string) =>
+  `<g class="r-kep" data-kepe="${resz}" transform="${matrix(m)}"><image href="${url}" width="1" height="1" preserveAspectRatio="none"/></g>`
 
 /** One path per pen: the part's edges as classes (outline, edge, detail). */
 function vonalak(csoport: Readonly<Record<string, readonly string[]>>): string {
@@ -36,6 +40,17 @@ function ballon(x: number, y: number, ax: number, ay: number, n: number, resz: s
   const ex = f(x + ((ax - x) / d) * 16)
   const ey = f(y + ((ay - y) / d) * 16)
   return `<g class="r-ballon r-ballon-${resz}" data-ballon="${resz}"><line class="r-mutato-vonal" x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}"/><circle class="r-mutato-pont" cx="${ax}" cy="${ay}" r="2.6"/><g class="r-ballon-fej" style="transform-origin:${f(x)}px ${f(y)}px"><circle class="r-ballon-kor" cx="${f(x)}" cy="${f(y)}" r="16"/><text class="r-ballon-szam" x="${f(x)}" y="${f(y + 1)}">${n}</text></g></g>`
+}
+
+/** A moving part of the plotter over the still drawing: the paper under it, its hatching and lines, and what rides on it (`belul`). `nev` marks the group that moves; the cut-out where something
+ *  stands before the part (the saddle before the arm, the clamp before the pen) stays where it is. */
+function reteg(r: RajzReteg, nev: 'kar' | 'toll', belul = ''): string {
+  const id = `r-takar-${nev}`
+  return (
+    `<clipPath id="${id}"><path clip-rule="evenodd" d="M-999-999H1999V1999H-999z${r.takar}"/></clipPath>` +
+    `<g clip-path="url(#${id})"><g data-mozgo="${nev}"${nev === 'toll' ? ` data-emel="${RAJZ.tollEmel}"` : ''}>` +
+    `<path class="r-fedo" d="${r.sziluett}"/><path class="r-sraff" d="${r.sraff.join('')}"/>${vonalak(r.vonal)}${belul}</g></g>`
+  )
 }
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -68,12 +83,12 @@ export function asztalRajz({
   // the laptop: the screen picture on the model's own screen quad, then its lines
   const lt = [hol(lk, 0, 0), hol(lk, 1, 0), hol(lk, 1, 1), hol(lk, 0, 1)]
   s += `<g data-targy="weboldal"><polygon class="r-kijelzo" points="${lt.map((p) => p.join(',')).join(' ')}"/>`
-  s += `<image class="r-kep" href="${kep}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="${matrix(lk)}"/>`
+  s += kepe(kep, lk, 'weboldal')
   s += vonalak(RAJZ.weboldal) + '</g>'
   // the plotter: the sheet's picture on the model's own sheet quad, then its lines
   const mt = [hol(mk, 0, 0), hol(mk, 1, 0), hol(mk, 1, 1), hol(mk, 0, 1)]
   s += `<g data-targy="mernoki"><polygon class="r-kijelzo" points="${mt.map((p) => p.join(',')).join(' ')}"/>`
-  s += `<image class="r-kep" href="${lap}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="${matrix(mk)}"/>`
+  s += kepe(lap, mk, 'mernoki')
   s += vonalak(RAJZ.mernoki) + '</g>'
   // centre line (dash-dot): the sheet's long axis, on the sheet's two sides only. (A line across the plan, and the laptop's own axis across its screen, ran over the pictures on them.)
   const kozep: readonly (readonly [Pont, Pont])[] = [
@@ -89,6 +104,8 @@ export function asztalRajz({
     s += `<path class="r-kabel r-kabel-cian" d="${cian.d}"/>`
     s += `<circle class="r-jel" r="4.5" style="--jel-ut: path('${cian.d}'); --jel-x: ${cian.kozep[0]}px; --jel-y: ${cian.kozep[1]}px"/>`
   }
+  // the plotter's arm and, on it, the pen: over the sheet, the axis and the cable, each a layer that can move (src/site/epul-futtat.ts)
+  s += `<g data-targy="mernoki">${reteg(RAJZ.szan, 'kar', reteg(RAJZ.toll, 'toll'))}</g>`
   // the balloons: 1 the laptop, 2 the plotter
   const lp = RAJZ.ballonok.weboldal
   const mp = RAJZ.ballonok.mernoki
