@@ -175,7 +175,7 @@ scale itself exact.
   device pixels, so a 1x screen drew 1 px.
 - **Spacing: 4 px steps**, `--ter-1` … `--ter-8`, `--ter-12`, `--ter-18`.
 - **Time**: `--ido-gyors` 120 ms (hover), `--ido-alap` 200 ms, `--ido-rajzol` 600 ms (a first draw), `--ido-kamera`
-  700 ms; curves `--lagy` for the UI, `--kamera-lagy` for the camera only. The small one-shot motions (section 3c) add
+  700 ms, `--ido-atad` 440 ms (the object hand-off, section 4); curves `--lagy` for the UI, `--kamera-lagy` for slow large moves (the flight has a curve of its own, section 4). The small one-shot motions (section 3c) add
   `--ido-lepes` 40 ms (one step of a sequence), `--ido-dob` 300 ms (one drum) and `--ido-vonal` 400 ms (a pen line).
 - **The sheet's unit** `--k` (1 px): type and spacing are `calc(N * var(--k))`, so the home sheet grows as one piece on
   a big screen (section 3d). Lines never scale.
@@ -249,7 +249,7 @@ scale itself exact.
   still picture itself; a script that never runs, a pause or a page left half way costs only the effect. In the scene the cover is part of the picture's
   own material, so it fades in a flight as one layer. One half plays again when a mouse rests on its row for 150 ms or the keyboard's focus comes to it
   (not on a touch, not in a loop); the play over the finished picture first takes it off in 0.1-0.2 s. A flight out (a pick) does not cut the
-  chosen half: it runs the rest in 450 ms, or starts with the flight, so the part page is handed a finished object; the other half runs on. A page left
+  chosen half: it runs the rest in 220 ms, or starts with the flight, so the part page is handed a finished object; the other half runs on. A page left
   without a flight (Enter on a row) finishes both at once, before the browser takes its picture of the old page (`pageswap`). Under
   reduced motion, SZÜNET, Save-Data and from T2 both are finished at once and the pen rests lifted at the last arrow's end (the model's own pose).
   Like 11 and 12 it is longer than the rule for the ten. If a picture changes (`kepernyo.mjs`, `lapterv.mjs`), its boxes in `epul.ts` change with it:
@@ -348,23 +348,33 @@ scale itself exact.
   also picked up off the desk while it is lit, its corner marks on the desk (3c);
   the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
 - Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
-- **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`): a plain click on a door row (or on the object)
-  flies the camera to the object for 700 ms (`--kamera-lagy`, time-based, not frame-based), the balloons fade and **the other
-  objects' particles run back onto the cable** (their bodies, outlines and screens go with them, the packet runs on to the chosen
-  part and the part flashes as it arrives: the particle transition), then the page
-  opens at 600 ms by a `setTimeout`, independent of frames. Only a plain click flies (no modifier, not Enter, not a middle
-  click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels;
-  `pageshow` (back/forward cache) resets it. **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked):
-  where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox leaves without the effect) and motion is allowed, the stage's box (`.rajz-keret`, named
-  `obj` by the home page's `pageswap` handler in `asztal.ts`, only for a part's address and only for that moment) and the part page's still (`.rh-rajz`, named `obj` by `resz.css` while
-  `html[data-vonnan="be"]`) are one pair: the browser moves the stage's box onto the still's box in the camera's own time (700 ms, `--kamera-lagy`) and cross-fades the pictures
-  (the plotter on the desk into the still's exploded view, where the sheet is lifted off the desk and turned up to the viewer), `object-fit: contain` so neither is stretched. The flag is set before the first frame by the shared head snippet
-  (`src/site/jel-fej.ts`, `pagereveal`: a transition runs and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing
-  forms from particles** and the overlay's drawing-in (06) starts when the transition has ended (`elet-futtat.ts`). The same pair works from the drawing where there is no scene (a phone, a weak GPU).
-  Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
+- **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`; redrawn 2026-12-22 on the owner's wish): a plain click on a door row (or on the object) flies the camera in 560 ms
+  (`REPULES_MS`, one curve, time-based, not frame-based) **to the view of the part page's still**: the object ends in the place, the size and the exploded view that the still has on the coming page, so
+  the way to the part is one motion and not a flight, a stop and then a second move. On the way it comes apart (from 0.22 of the flight, `src/vilag/szethuzas.ts`, the one source of the exploded view for
+  the flight and for the baked still), it gives back its highlight, the desk's grid narrows to the still's own patch, the balloons and the row's leader line go and **the other object's particles run back onto the cable**
+  (its body, outline and screen go with them), which then goes too. The page opens by a `setTimeout` of the same 560 ms, independent of frames. Only a plain click flies (no modifier, not Enter, not a
+  middle click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a second click cancels. The still's place is computed on the home page (`alloHely`) and compared
+  with the real page by `e2e/vilag-atvezetes.spec.ts`: **a change of the part page's head has to change `ALLO` too.**
+- **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked): where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox
+  leaves without the effect) and motion is allowed, `asztal.ts` lays the picked object alone, as a picture in the still's own frame, over its place on the stage at the moment of leaving (`pageswap`;
+  `.atadas`, named `obj`; from the 3D scene a canvas, from the drawing its own lines), only for a part's address. The part page's still (`.rh-rajz`) carries the same name while `html[data-vonnan="be"]`.
+  After a flight the two lie on each other and nothing moves, the picture only changes (120 ms whole, then 200 ms); after Enter, on tier 2, and from the drawing (a phone, a weak GPU) the object travels from
+  its place to the still's in 440 ms (`--ido-atad`). Both pictures have the same proportions, so nothing is stretched. The sheet does not turn: the two pages change in place in 200 ms, the frame and the
+  graticule stand still, and the part's sentence comes in from the right (`mondat`). The flag is set before the first frame by the shared head snippet (`src/site/jel-fej.ts`, `pagereveal`: a transition runs
+  and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing forms from particles** and the overlay's drawing-in (06)
+  starts when the transition has ended (`elet-futtat.ts`).
+- **The way back** goes the same way (the browser's back button, and the "Vissza az asztalhoz" link where the home page is the entry before: it takes the browser's own step back). The back/forward cache gives
+  the desk back as it was left: after a flight the scene stands under the still and flies home from there (`haza`), else the still travels back to the object's place. Where the cache gave nothing back, the
+  home page opens as a new page with the page turn.
+- **Asked for in advance** (`elokeszit`): a press, a mouse that rests on a row for 150 ms, or the keyboard's focus asks for the part page, its stylesheet and its still, so the page is there when the
+  flight ends. Once per part, not with Save-Data. 
+- **What answers the pointer** (2026-12-22, from the usability review): the laptop, the plotter and their numbered balloons open their part, in the 3D scene and on the drawing (a phone too). Each answers
+  on its whole outline, the gaps between the plotter's arm and its sheet too (`talalat` in `src/vilag/index.ts`; the drawing: `asztal.ts`). While the mouse is over an object its row lights
+  (`data-alatta`): the end state at once, no transition and no leader line, so nothing new moves.
+- Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
-  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition, reduced motion, the pause key, Save-Data.
-  The way back to the home page and a page that is not a part are not touched (they take the page turn only).
+  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition. With reduced motion, the pause key or Save-Data the still is simply there.
+  A page that is not a part takes the page turn only.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.

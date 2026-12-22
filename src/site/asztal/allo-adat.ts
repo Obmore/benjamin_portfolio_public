@@ -20,3 +20,8 @@ export const ALLO_FEDES: Record<'weboldal' | 'mernoki', AlloFedes> = {
   weboldal: {tengely:[[187.4,89.9,203.6,124.9]],ballonok:[{n:1,bx:450.8,by:179.8,ax:391.1,ay:213.8,ex:436.8,ey:187.7},{n:2,bx:29.2,by:198.2,ax:75.4,ay:164.2,ex:42.1,ey:188.7}]},
   mernoki: {tengely:[[317.9,157.2,317.9,101.9]],ballonok:[{n:1,bx:454,by:210,ax:394.5,ay:244,ex:440.1,ey:218},{n:2,bx:26,by:268.1,ax:73.2,ay:234.1,ex:39,ey:258.8}]},
 }
+/** The still's box on the home page's line drawing, in the drawing's units (x, y, width, height): the same view of the same model, so the object goes from one into the other (asztal.ts). */
+export const ALLO_HELY: Record<'weboldal' | 'mernoki', readonly [number, number, number, number]> = {
+  weboldal: [17.8,228.9,384.7,352.6],
+  mernoki: [402.8,267.8,565.8,518.6],
+}

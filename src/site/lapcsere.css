@@ -12,13 +12,8 @@
   ::view-transition-new(root) { animation: lap-be 320ms cubic-bezier(0.65, 0, 0.35, 1) both; }
   @keyframes lap-ki { 50%, to { opacity: 0; transform: translateX(-28px); } }
   @keyframes lap-be { from, 50% { opacity: 0; transform: translateX(28px); } }
-  /* Leaving the world home page (plan "Kaland: a világ mint főoldal", stage 5): the world's canvas is its own snapshot (view-transition-name: vilag,
-     src/site/vilag-fooldal/vilag-fooldal.css) and says goodbye with one short move, a push forward into the scene while it fades, in the same
-     320 ms as the page turn. The rule lives here because the pseudo-elements of a cross-document transition belong to the new page. */
-  ::view-transition-old(vilag) { animation: vilag-ki 320ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-  @keyframes vilag-ki { to { opacity: 0; transform: scale(1.08); } }
   /* The new sheet arrives on a spring (owner pick 2026-12-08, "B Rugó"): the old one is out in 200 ms, the new one starts at 140 ms (the old is a fifth visible by then) and rises from the same 28 px
-     offset in 520 ms on a damped spring of ratio .74 that overshoots by 3 % (--rugo, shared with the world's label, src/site/vilag-fooldal/uveg.css). Where linear() is not known the sequential turn above stays. */
+     offset in 520 ms on a damped spring of ratio .74 that overshoots by 3 % (--rugo). Where linear() is not known the sequential turn above stays. */
   @supports (animation-timing-function: linear(0, 1)) {
     :root { --rugo: linear(0, .093, .288, .501, .688, .83, .928, .987, 1.018, 1.03, 1.031, 1.026, 1.02, 1.013, 1.008, 1.004, 1.001, 1, .999, .999, .999, .999, .999, 1, 1, 1, 1, 1, 1); }
     ::view-transition-old(root) { animation: lap-ki-rugo 200ms cubic-bezier(0.4, 0, 1, 1) both; }
@@ -26,4 +21,11 @@
     @keyframes lap-ki-rugo { to { opacity: 0; transform: translateX(-18px); } }
     @keyframes lap-be-rugo { from { opacity: 0; transform: translateX(28px); } }
   }
+  /* Between the home page and a part page the object goes along (the object hand-off, src/site/asztal/resz.css and asztal.css): the sheet does not turn, the two pages change in place. With
+     plus-lighter the frame, the graticule and the header, the same on both, stand still. */
+  html:is([data-vonnan="be"], [data-haza])::view-transition-old(root) { animation: atad-ki var(--ido-alap) linear both; mix-blend-mode: plus-lighter; }
+  html:is([data-vonnan="be"], [data-haza])::view-transition-new(root) { animation: atad-be var(--ido-alap) linear both; mix-blend-mode: plus-lighter; }
+  @keyframes atad-ki { to { opacity: 0; } }
+  @keyframes atad-be { from { opacity: 0; } }
+  @keyframes atad-mondat { from { opacity: 0; transform: translateX(28px); } }
 }

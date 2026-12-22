@@ -9,6 +9,7 @@ import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&asztal'
 import epulUrl from '../epul-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
+import { ALLO_HELY } from './allo-adat'
 import { NYUGVO_MS } from './epul'
 import { ballonPont, vezetoReteg } from './vezeto'
 
@@ -116,26 +117,177 @@ const tarolo = document.querySelector<HTMLElement>('[data-jelenet3d]')
 const keret = tarolo?.closest<HTMLElement>('.rajz-keret')
 const szeles = matchMedia('(min-width: 1100px)')
 
-// ---------- the object hand-off (DESIGN.md section 4): what the stage shows goes on into the part page ----------
-// When a view transition leaves for a part page, the stage's box (the 3D scene, or the drawing where there is no scene) is named `obj` for that one moment; the part page names its still the
-// same (resz.css), so the browser moves one box into the other and cross-fades the pictures. The name is set only here, at the moment of leaving, and only for a part's address, so that no other
-// way out of the home page (the contact page, a legal page, the back button) is touched. Where the event or the transition does not exist, nothing happens and the page leaves as it did.
-interface KilepesEsemeny extends Event {
-  viewTransition?: { finished: Promise<unknown> } | null
+// ---------- the object hand-off (DESIGN.md section 4): the picked object goes on into the part page ----------
+// When a view transition leaves for a part page, the picked object alone is laid over its own place on the stage as a picture in the part page's still's frame (`.atadas`), named `obj` for that one
+// moment; the rest of the page leaves without it. The part page names its still the same (resz.css), so the browser moves one box into the other: the two have the same proportions and show the
+// same view of the same model, so the object travels and nothing is stretched or shown twice. After the camera flight the picture already stands in the still's place, so nothing moves at all.
+// The picture is made at the moment of leaving and only for a part's address, so no other way out of the home page is touched. Where the event or the transition does not exist, the page leaves as it is.
+interface AtmenetEsemeny extends Event {
+  viewTransition?: { ready: Promise<unknown>; finished: Promise<unknown> } | null
   activation?: { entry?: { url?: string } } | null
 }
+const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
+/** The part page's still: 440 px wide from 1000 px, 132 px from the top, at the right edge of a column of 1440 px (resz.css .rh; e2e/vilag-atvezetes.spec.ts compares it with the page). */
+const ALLO = { w: 440, h: (440 * 440) / 480, fent: 132, oszlop: 1440 }
+const alloSzeles = () => (innerWidth >= 1000 ? ALLO.w : Math.min(ALLO.w, Math.max(280, innerWidth * 0.7)))
+/** The still's box on the coming page, in CSS pixels of the stage. (The part page scrolls: a classic scrollbar, `--sav`, takes its width there.) */
+function alloHely() {
+  const s = tarolo!.getBoundingClientRect()
+  const w = innerWidth - (parseFloat(document.documentElement.style.getPropertyValue('--sav')) || 0)
+  const szel = parseFloat(getComputedStyle(document.querySelector('.szinpad')!).paddingRight)
+  // (the place can begin a few pixels above the stage, where the still's own frame is empty; further up, on a home page scrolled in a low window, the flight ends at the stage's edge and the
+  // transition takes the rest)
+  return { x: w - Math.max(0, (w - ALLO.oszlop) / 2) - szel - ALLO.w - s.left, y: Math.min(Math.max(0, s.height - ALLO.h), Math.max(-12, ALLO.fent - s.top)), w: ALLO.w, h: ALLO.h }
+}
+let vilag: import('../../vilag/index').Vilag | null = null
+let atadas: HTMLElement | null = null
+/** The part the page was last left for, and whether by a flight. */
+let utolso: { resz: Resz; repult: boolean } | null = null
+
+/** The drawing's half of the hand-over: the object's own lines in the still's frame. */
+function rajzAtad(svg: SVGSVGElement, resz: Resz) {
+  const [x, y, w, h] = ALLO_HELY[resz]
+  const m = svg.getScreenCTM()
+  if (!m) return null
+  const masolat = svg.cloneNode(true) as SVGSVGElement
+  masolat.setAttribute('viewBox', `${x} ${y} ${w} ${h}`)
+  for (const e of [...masolat.children]) if (e.getAttribute('data-targy') !== resz && !e.matches('.r-alatet, .r-sraff')) e.remove()
+  // finished, whatever was in motion on it (epul-futtat.ts)
+  for (const e of masolat.querySelectorAll('[data-epul]')) e.remove()
+  for (const e of masolat.querySelectorAll('[data-mozgo]')) e.removeAttribute('transform')
+  const k = keret!.getBoundingClientRect()
+  return { kep: masolat, hely: { x: m.a * x + m.e - k.left, y: m.d * y + m.f - k.top, w: m.a * w, h: m.d * h } }
+}
+function atadasKesz(resz: Resz) {
+  atadasVege()
+  const svg = document.querySelector<SVGSVGElement>('svg.rajz')
+  const a = vilag ? vilag.atad(resz) : svg && rajzAtad(svg, resz)
+  if (!a || !keret) return
+  // as large as it will be there, scaled down to its place: the browser's picture of it is sharp at the end of its way
+  const w = alloSzeles()
+  atadas = document.createElement('div')
+  atadas.className = 'atadas'
+  atadas.setAttribute('aria-hidden', 'true')
+  Object.assign(atadas.style, { width: `${w}px`, height: `${(w * a.hely.h) / a.hely.w}px`, transform: `translate(${a.hely.x}px, ${a.hely.y}px) scale(${a.hely.w / w})` })
+  atadas.append(a.kep)
+  keret.append(atadas)
+  keret.dataset.atad = resz
+}
+function atadasVege() {
+  atadas?.remove()
+  atadas = null
+  delete keret?.dataset.atad
+  vilag?.atadVege()
+}
 if (keret) {
-  const nev = () => keret.style.removeProperty('view-transition-name')
   addEventListener('pageswap', (e) => {
-    const { viewTransition: vt, activation } = e as KilepesEsemeny
-    const cel = activation?.entry?.url
-    if (!vt || !cel || ![...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')].some((a) => a.href === cel)) return
-    keret.style.setProperty('view-transition-name', 'obj')
-    void vt.finished.then(nev, nev)
+    const { viewTransition: vt, activation } = e as AtmenetEsemeny
+    const resz = sorok.find((a) => a.href === activation?.entry?.url)?.dataset.resz as Resz | undefined
+    utolso = resz ? { resz, repult: vilag?.repules()?.resz === resz } : null
+    if (!vt || !resz) return
+    atadasKesz(resz)
+    void vt.finished.then(atadasVege, atadasVege)
   })
-  addEventListener('pageshow', (e) => e.persisted && nev())
+  // The way back (the back/forward cache gives this page back as it was left): the still goes back onto the desk the way it came. After a flight the scene stands where the flight ended, under
+  // the still's own place, and flies home from there; else the transition carries the still back to the object's place.
+  let hazaIndul: () => void = () => undefined
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return
+    atadasVege()
+    if (vilag && utolso?.repult) {
+      // (it starts when the transition's pictures are up, so that the still fades over an object that has only just begun to move)
+      vilag.haza(utolso.resz, 'onpagereveal' in window ? new Promise<void>((ok) => (hazaIndul = ok)) : undefined)
+      document.documentElement.dataset.haza = ''
+    } else vilag?.visszaall(true)
+  })
+  addEventListener('pagereveal', (e) => {
+    const vt = (e as AtmenetEsemeny).viewTransition
+    const vege = () => {
+      if (atadas) atadasVege()
+      delete document.documentElement.dataset.haza
+    }
+    if (!vt) {
+      hazaIndul()
+      return vege()
+    }
+    void vt.ready.then(hazaIndul, hazaIndul)
+    if (!utolso) return
+    if (!utolso.repult) atadasKesz(utolso.resz)
+    document.documentElement.dataset.haza = ''
+    void vt.finished.then(vege, vege)
+  })
 }
 
+/** What the part page needs for its first picture is asked for as soon as the visitor means to go there (a press, a rest on the row, the keyboard's focus): the page, its stylesheet, the still. */
+const kert = new Set<string>()
+function elokeszit(a: HTMLAnchorElement) {
+  const k = (navigator as Navigator & { connection?: Kapcsolat }).connection
+  if (kert.has(a.href) || k?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches) return
+  kert.add(a.href)
+  const link = (href: string, as: string) => {
+    const l = document.createElement('link')
+    l.rel = 'prefetch'
+    l.as = as
+    l.href = href
+    document.head.append(l)
+  }
+  const nev = `/allo/${a.dataset.resz}${document.documentElement.dataset.tema === 'sotet' ? '-sotet' : ''}`
+  const kep = new Image()
+  kep.sizes = '(min-width: 1000px) 440px, min(70vw, 440px)'
+  kep.srcset = `${nev}-1x.webp 480w, ${nev}-2x.webp 960w`
+  void fetch(a.href)
+    .then((r) => (r.ok ? r.text() : ''))
+    .then((html) => {
+      for (const l of new DOMParser().parseFromString(html, 'text/html').querySelectorAll('link[rel="stylesheet"]')) link(l.getAttribute('href')!, 'style')
+    })
+    .catch(() => undefined)
+}
+for (const a of sorok) {
+  let varo: ReturnType<typeof setTimeout> | undefined
+  a.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') varo = setTimeout(() => elokeszit(a), NYUGVO_MS)
+  })
+  a.addEventListener('pointerleave', () => clearTimeout(varo))
+  a.addEventListener('pointerdown', () => elokeszit(a))
+  a.addEventListener('focus', () => a.matches(':focus-visible') && elokeszit(a))
+  a.addEventListener('click', () => elokeszit(a))
+}
+/** The row of the part under the pointer lights at once, as the row itself does under the pointer (mozdulat-fooldal.css, 04): it says where the object leads. */
+const sorFeny = (resz: string) => {
+  for (const a of sorok) a.toggleAttribute('data-alatta', a.dataset.resz === resz)
+}
+// The objects of the drawing and their numbered balloons open their part, as in the 3D scene (the rows are the links; this is a larger target for a finger or a mouse).
+if (rajz) {
+  // The objects' boxes on the drawing, whole, so the gaps between the plotter's arm and its sheet count too. Read now, as drawn: the plan and the page that are drawn later (epul-futtat.ts) lie in the
+  // same groups and reach far beyond them.
+  const dobozok = [...rajz.querySelectorAll<SVGGElement>('[data-targy]')].map((g) => ({ resz: g.getAttribute('data-targy')!, b: g.getBBox() }))
+  /** The part at a point of the window; a balloon answers within a finger's 22 px. */
+  const alatt = ({ clientX: x, clientY: y }: MouseEvent) => {
+    for (const k of rajz.querySelectorAll('[data-ballon]')) {
+      const b = k.querySelector('.r-ballon-kor')!.getBoundingClientRect()
+      if (b.width && Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y) <= Math.max(22, b.width / 2)) return k.getAttribute('data-ballon')!
+    }
+    const m = rajz.getScreenCTM()
+    if (!m) return ''
+    const p = new DOMPoint(x, y).matrixTransform(m.inverse())
+    return dobozok.find(({ b }) => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height)?.resz ?? ''
+  }
+  rajz.addEventListener('click', (e) => {
+    const resz = alatt(e)
+    sorok.find((a) => a.dataset.resz === resz)?.click()
+  })
+  rajz.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
+    const resz = alatt(e)
+    rajz.style.cursor = resz ? 'pointer' : ''
+    sorFeny(resz)
+  })
+  rajz.addEventListener('pointerleave', () => sorFeny(''))
+}
+addEventListener('pageshow', (e) => e.persisted && sorFeny(''))
+
+/** The camera flight's length, ms: the same as REPULES_MS in src/vilag/index.ts (the scene is a module of its own, so nothing is imported from it). */
+const REPULES_MS = 560
 /** Software renderers draw every frame on the CPU: too slow, and they heat a laptop. The drawing stays there. */
 const SZOFTVERES = /swiftshader|llvmpipe|softpipe|basic render|warp/i
 /**
@@ -146,7 +298,7 @@ interface Proba {
   szoftveres?: boolean
   /** Switch the tier meter's own frame times off: the test feeds fake ones (`__vilag.szintMeres(ms)`). */
   keziMero?: boolean
-  /** The flight's navigation timer in ms (default 600): a test on a slow runner holds the page long enough to look at the flight. */
+  /** The flight's navigation timer in ms (default REPULES_MS): a test on a slow runner holds the page long enough to look at the flight. */
   repulesMs?: number
 }
 
@@ -197,7 +349,6 @@ function rajzEpul() {
 async function vilagIndit() {
   if (!tarolo || !keret || !szeles.matches || !kapu()) return rajzEpul()
   const szam = (resz: Resz) => Number(keret.querySelector(`[data-ballon="${resz}"] text`)?.textContent ?? '0')
-  const sorok = [...document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')]
   const elakadt = new Promise<null>((ok) => setTimeout(() => ok(null), 20000))
   // the pens the scene starts with (a theme change while it loads is caught once it is up, below)
   const inditoTollak = tollakOlvas()
@@ -208,6 +359,7 @@ async function vilagIndit() {
       modell: '/vilag/asztal.glb',
       tollak: inditoTollak,
       ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki') },
+      hova: alloHely,
       // The signal stands while a leader line is shown (the line is drawn on a quiet sheet); the ambient life (sparkle, wake, dust, sway) goes on, and stops with reduced motion and the pause key.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
       elet: () => mozoghat.matches && lap?.dataset.szunet !== 'be',
@@ -218,23 +370,27 @@ async function vilagIndit() {
           new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, button: e.button, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey }),
         )
       },
+      alatta: sorFeny,
       sajatMero: !(window as Window & { __vilagProba?: Proba }).__vilagProba?.keziMero,
       szintValt: (szint) => {
         if (szint >= 3) {
           // the scene is lost or too slow even as a still: the SVG drawing takes over, the links work as before
           keret.classList.remove('van-3d')
+          vilag = null
           void indul.then((v) => v.leall()).catch(() => undefined)
           ;(window as unknown as { __vilag?: unknown }).__vilag = undefined
         }
       },
     })
   })()
-  const vilag = await Promise.race([indul, elakadt])
-  if (!vilag) {
+  const v = await Promise.race([indul, elakadt])
+  if (!v) {
     // Too late: the drawing stays, and a scene that still arrives is stopped at once.
     void indul.then((v) => v.leall()).catch(() => undefined)
     return rajzEpul()
   }
+  // (the page's own handle: gone with the scene, `szintValt`)
+  vilag = v
   keret.classList.add('van-3d')
   // a leader line shown while the scene arrives, or while the scene's box changes size, is aimed at the scene's balloon (this observer is younger than the scene's own, so it runs after it)
   new ResizeObserver(() => vezetoIgazit()).observe(tarolo)
@@ -246,7 +402,7 @@ async function vilagIndit() {
     const kulcs = JSON.stringify(most)
     if (kulcs === utolsoTollak) return
     utolsoTollak = kulcs
-    vilag.tollakFrissit(most)
+    v.tollakFrissit(most)
   }
   addEventListener('jel-tema', temaValt)
   temaValt()
@@ -255,36 +411,37 @@ async function vilagIndit() {
     // a mouse that rests on the row, or the keyboard's focus, also plays the object's work again (DESIGN.md section 3c, 13); a pointer passing over the list only lights the object
     let varo: ReturnType<typeof setTimeout> | undefined
     a.addEventListener('pointerenter', (e) => {
-      vilag.jelol(resz)
-      if (e.pointerType === 'mouse' || e.pointerType === 'pen') varo = setTimeout(() => vilag.jatszd(resz), NYUGVO_MS)
+      v.jelol(resz)
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') varo = setTimeout(() => v.jatszd(resz), NYUGVO_MS)
     })
     a.addEventListener('pointerleave', () => {
       clearTimeout(varo)
-      vilag.jelol('')
+      v.jelol('')
     })
     a.addEventListener('focus', () => {
-      vilag.jelol(resz)
-      if (a.matches(':focus-visible')) vilag.jatszd(resz)
+      v.jelol(resz)
+      if (a.matches(':focus-visible')) v.jatszd(resz)
     })
-    a.addEventListener('blur', () => vilag.jelol(''))
+    a.addEventListener('blur', () => v.jelol(''))
   }
-  addEventListener('pageswap', vilag.befejez)
-  ;(window as unknown as { __vilag?: unknown }).__vilag = vilag
+  // (after the hand-over's own listener: a page left for elsewhere, with whole objects)
+  addEventListener('pageswap', () => atadas ?? v.befejez())
+  ;(window as unknown as { __vilag?: unknown }).__vilag = v
 
-  // ---- the camera flight (DESIGN.md section 4): a plain click on a row or an object flies the camera to the part, and the page navigates by its own timer at 600 ms (not by a
+  // ---- the camera flight (DESIGN.md section 4): a plain click on a row or an object flies the camera to the part, and the page navigates by its own timer when the flight ends (not by a
   // frame: a hidden tab or a slow machine still arrives). Plain links, with no flight: Enter or any keyboard activation (detail 0), Ctrl/Cmd/Shift/Alt or a middle click, reduced
   // motion, the pause key, and every tier from the still (2) up. Esc or a second click cancels; a return by the back button (bfcache) resets the scene.
-  const NAVIGACIO_MS = (window as Window & { __vilagProba?: Proba }).__vilagProba?.repulesMs ?? 600
+  const NAVIGACIO_MS = (window as Window & { __vilagProba?: Proba }).__vilagProba?.repulesMs ?? REPULES_MS
   let ido: ReturnType<typeof setTimeout> | undefined
   let indult = 0
   const megszakit = () => {
     if (ido === undefined) return
     clearTimeout(ido)
     ido = undefined
-    vilag.visszaall()
+    v.visszaall()
   }
   const repulhat = (e: MouseEvent) =>
-    e.button === 0 && e.detail > 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && mozoghat.matches && lap?.dataset.szunet !== 'be' && vilag.szint() < 2 && keret.classList.contains('van-3d')
+    e.button === 0 && e.detail > 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && mozoghat.matches && lap?.dataset.szunet !== 'be' && v.szint() < 2 && keret.classList.contains('van-3d')
   for (const a of sorok) {
     a.addEventListener('click', (e) => {
       if (e.defaultPrevented) return
@@ -295,7 +452,7 @@ async function vilagIndit() {
       }
       if (!repulhat(e)) return
       e.preventDefault()
-      vilag.repul(a.dataset.resz as Resz)
+      v.repul(a.dataset.resz as Resz)
       indult = performance.now()
       ido = setTimeout(() => location.assign(a.href), NAVIGACIO_MS)
     })
@@ -315,7 +472,6 @@ async function vilagIndit() {
     if (!e.persisted) return
     if (ido !== undefined) clearTimeout(ido)
     ido = undefined
-    vilag.visszaall(true)
   })
 }
 

@@ -41,6 +41,23 @@ const allo =
   document.querySelector<HTMLImageElement>('img.rh-allo')
 if (allo) {
   osszeallIndit(allo)
+  // The way back to the home page (DESIGN.md section 4): the way back's link takes the browser's own step back where the home page is the entry before this one, so the desk comes back as it was
+  // left (the back/forward cache) and not as a new page; and on that step the still is named, so that it goes back onto the desk.
+  const vissza = document.querySelector<HTMLAnchorElement>('a.vissza')
+  const nav = (window as Window & { navigation?: { currentEntry?: { index: number } | null; entries: () => { url: string | null }[] } }).navigation
+  vissza?.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || nav?.entries()[(nav.currentEntry?.index ?? 0) - 1]?.url !== vissza.href) return
+    e.preventDefault()
+    history.back()
+  })
+  addEventListener('pageswap', (e) => {
+    const { viewTransition: vt, activation } = e as Event & { viewTransition?: { finished: Promise<unknown> } | null; activation?: { navigationType?: string; entry?: { url?: string } } | null }
+    const doboz = allo.closest<HTMLElement>('.rh-rajz')
+    if (!vt || !doboz || activation?.navigationType !== 'traverse' || activation.entry?.url !== vissza?.href || doboz.getBoundingClientRect().bottom < 80) return
+    doboz.style.setProperty('view-transition-name', 'obj')
+    const nev = () => doboz.style.removeProperty('view-transition-name')
+    void vt.finished.then(nev, nev)
+  })
   // after a theme change the other still is displayed: it shows at once (the CSS fallback fade would hide it for 2.4 s again), and its overlay is the same
   addEventListener('jel-tema', () => {
     for (const k of document.querySelectorAll<HTMLImageElement>('img.rh-allo')) {
