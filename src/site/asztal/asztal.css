@@ -135,6 +135,11 @@
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
   .muhely { --cim-1-meret: clamp(30px, (100vh - 480px) / 4.2, 48px); --cim-1-meret: clamp(30px, (100svh - 480px) / 4.2, 48px); --cim-1-sor: calc(var(--cim-1-meret) * 1.04); }
 }
+/* the English sentence is longer than the Hungarian (up to five lines in the 560 px column): where the title block takes two rows (about 1100-1300 px wide) and the screen is under
+   720 px high, the doors ran into it, so the English h1 grows later (30 px up to 658 px of height, 48 again from 716). Found on 1200 × 630, the link preview's own size. */
+@media (min-width: 1100px) and (max-width: 1299.98px) and (min-height: 600px) and (max-height: 719.98px) {
+  html[lang="en"] .muhely { --cim-1-meret: clamp(30px, (100vh - 562px) / 3.2, 48px); --cim-1-meret: clamp(30px, (100svh - 562px) / 3.2, 48px); }
+}
 @media (min-width: 1100px) and (min-height: 600px) {
   .ml { margin: 0 12px 12px; }
   .ml-elso { padding: 0 var(--ter-6) 0 calc(var(--szel) - 12px); }

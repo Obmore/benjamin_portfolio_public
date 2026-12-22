@@ -115,13 +115,17 @@ const KIFER = [
   [1280, 800],
   [1024, 768],
   [768, 1024],
+  // the link preview's size and two neighbours: the longer English sentence ran the doors into the title block here
+  [1200, 630],
+  [1280, 640],
+  [1200, 700],
 ] as const
 
 test.describe('the home sheet fits the screen', () => {
-  for (const [width, height] of KIFER) {
-    test(`${width}×${height}: header to title block without a scrollbar, the drawing's box has room, no text under its style`, async ({ page }) => {
+  for (const [ut, width, height] of ['/', '/en/'].flatMap((u) => KIFER.map(([w, h]) => [u, w, h] as const))) {
+    test(`${ut} ${width}×${height}: header to title block without a scrollbar, the drawing's box has room, no text under its style`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto('/')
+      await page.goto(ut)
       await betukBetoltve(page)
       const m = await page.evaluate(() => {
         const d = document.documentElement

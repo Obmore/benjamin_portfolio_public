@@ -164,7 +164,7 @@ scale itself exact.
 
 - **Type: 11 styles**, each a `--<style>-meret` / `--<style>-sor` pair: `cim-1` 48/50 (the h1 everywhere; 30/32 under
   1100 px; on a low two-column home sheet, 600-879 px high, it steps between the two with the height: 30 px at 600,
-  36 at 631, 42 at 657, 48 from 682), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
+  36 at 631, 42 at 657, 48 from 682; the longer English sentence, 1100-1300 px wide and under 720 px high: 30 px up to 658, 48 from 716), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
   `mono-ar` 30/34 (prices), `mono-ballon` 13/13, `mono-meret` 12/14, `mono-kod` 11/14. Nothing under 11 px; body text
   never under 13 px. A font size is a token or `inherit`, nothing else. The home drawing's own labels (the balloons'
   numbers, the slogan) shrink with the SVG, so `asztal.ts` enlarges them where they would fall under 11 px on the screen
