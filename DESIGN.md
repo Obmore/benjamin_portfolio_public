@@ -254,6 +254,15 @@ scale itself exact.
   reduced motion, SZÜNET, Save-Data and from T2 both are finished at once and the pen rests lifted at the last arrow's end (the model's own pose).
   Like 11 and 12 it is longer than the rule for the ten. If a picture changes (`kepernyo.mjs`, `lapterv.mjs`), its boxes in `epul.ts` change with it:
   `e2e/epul.spec.ts` compares them with the pictures. For tests and pictures `__vilag.all(part, ms)` and `__epul.all(part, ms)` hold a half at a time.
+- **The part pages come alive** (the owner's ask of 2026-12-22, a few more motions "so that the page is a little livelier"; numbers 14 to 16 in the files; the home page got none, its scene already
+  moves). 14, the still at work: once the still and its overlay stand (06) and it is in view, a small play of 2.2 s runs over it once. On the engineering page a reading (an orange dot, the home page's
+  signal) leaves the machine on the plan, waits in the data store and draws the screen's chart: machine, data, screen, as the page's sentence says it. On the web page a pointer comes to the sample
+  page's button and presses it. A mouse resting on the still for 150 ms plays it again. The marks lie over the picture (`Jaras` in `Reszek.tsx`, points in `jaras-adat.ts`, measured on the
+  pictures: a re-bake asks for a new measure, and `e2e/mozdulat.spec.ts` compares them with the pictures) and are not drawn while nothing plays. 15, the reading line: from 900 px an offer's
+  divider is drawn down in the part's colour as the offer is scrolled past the reading height (a quarter of the window from the bottom, at most 240 px), a node at its tip, so a visitor sees where
+  one offer ends and how much of it is left. CSS scroll-driven animation only: it moves with the visitor's own scroll, on the compositor; a browser without it keeps the hairline. 16, the contents
+  table is filled in: when a package's table comes well into view a pen line in the part's colour passes along each row's hairline, row after row (80 ms apart, 600 ms each), and the
+  row's number appears; the words are there all the time.
 - The rules of all of these: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
   that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,

@@ -11,6 +11,9 @@
 //    The script marks a row that waits (`data-mz="var"`) and then lets it draw (`data-mz="fut"`); the CSS paints the rest and the mark is taken off when the line is done.
 // 3. The frame's zone marks (05): from 1100 px, with a mouse, the zone number above the sheet's frame and the zone letter beside it that the pointer is in turn gold and show a small tick.
 // Below them the hidden ones of 2026-12-17 (4 to 7), and the owner's pick of 2026-12-21: 8 the new theme's paper spreads from the switch (11), 9 a work's picture is developed from a blueprint (12).
+// And the two of 2026-12-22 that need a script: 10 the part page's still at work (14), 11 the contents table is filled in (16); 15, the reading line, is CSS alone.
+
+import { ADAT_UT, GORBE_TOL, MUTATO_UT, type UtPont } from './asztal/jaras-adat'
 
 const mozoghat = matchMedia('(prefers-reduced-motion: no-preference)')
 const kapcsolat = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
@@ -445,4 +448,96 @@ if (kepek.length > 0) {
     io.observe(el)
   }
   mozoghat.addEventListener('change', () => { if (!mozoghat.matches) kepek.forEach(kesz) })
+}
+
+// ---------- 10. the part page's still at work (14) ----------
+// (2026-12-22) Once the still has formed and its overlay is drawn (`data-mz="fut"` on its box, src/site/elet-futtat.ts), and the picture is in view, a small play runs over it once: on the engineering
+// page a reading leaves the machine on the plan, waits in the data store and draws the screen's chart; on the web page a pointer comes to the sample page's button and presses it. A mouse that rests
+// on the picture plays it again. The marks are in the page (Reszek.tsx, Jaras), shown only while they play; the picture itself is never changed.
+const allo = document.querySelector<HTMLElement>('.rh-rajz')
+const jaras = allo?.querySelector<SVGGElement>('.rh-jaras')
+if (allo && jaras && 'IntersectionObserver' in window) {
+  const JARAS_MS = 2200
+  const jel = (nev: string) => jaras.querySelector<SVGElement>(nev)!
+  const hely = (p: readonly UtPont[]): Keyframe[] => {
+    const k = p.map(([x, y, t]) => ({ transform: `translate(${x}px, ${y}px)`, offset: t }))
+    return [{ ...k[0]!, offset: 0 }, ...(p[0]![2] > 0 ? k : k.slice(1)), { ...k[k.length - 1]!, offset: 1 }]
+  }
+  /** Shown from `be` to `ki` (0-1 of the play), with a short fade at each end. */
+  const latszik = (be: number, ki: number): Keyframe[] => [{ opacity: 0 }, { opacity: 0, offset: be }, { opacity: 1, offset: be + 0.05 }, { opacity: 1, offset: ki - 0.12 }, { opacity: 0, offset: ki }, { opacity: 0 }]
+  const lepesek = (): [SVGElement, Keyframe[]][] => {
+    if (jaras.dataset.jaras === 'mernoki') {
+      // the chart's line is drawn with the reading: at each of its points as much of the line as lies behind it
+      const gorbe = ADAT_UT.slice(GORBE_TOL)
+      const ut = [0]
+      for (let i = 1; i < gorbe.length; i++) ut.push(ut[i - 1]! + Math.hypot(gorbe[i]![0] - gorbe[i - 1]![0], gorbe[i]![1] - gorbe[i - 1]![1]))
+      const vonal = gorbe.map(([, , t], i) => ({ strokeDashoffset: 1 - ut[i]! / ut[ut.length - 1]!, offset: t }))
+      return [
+        [jel('.rh-adat'), hely(ADAT_UT)],
+        [jel('.rh-adat'), latszik(0, 0.86)],
+        [jel('.rh-gorbe'), [{ strokeDashoffset: 1 }, ...vonal, { strokeDashoffset: 0 }]],
+        [jel('.rh-gorbe'), latszik(gorbe[0]![2] - 0.05, 1)],
+      ]
+    }
+    return [
+      [jel('.rh-mutato'), hely(MUTATO_UT)],
+      [jel('.rh-mutato'), latszik(0, 0.95)],
+      [jel('.rh-mutato path'), [{ transform: 'scale(1)' }, { transform: 'scale(1)', offset: 0.56 }, { transform: 'scale(.82)', offset: 0.6 }, { transform: 'scale(1)', offset: 0.66 }, { transform: 'scale(1)' }]],
+      [jel('.rh-nyomas'), [{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1)', opacity: 0, offset: 0.59 }, { transform: 'scale(1)', opacity: 1, offset: 0.6 }, { transform: 'scale(1.7, 2.4)', opacity: 0, offset: 0.86 }, { transform: 'scale(1.7, 2.4)', opacity: 0 }]],
+    ]
+  }
+  let futnak: Animation[] = []
+  const vege = () => {
+    for (const a of futnak) a.cancel()
+    futnak = []
+    delete jaras.dataset.mz
+  }
+  const jatszik = () => {
+    if (futnak.length > 0 || !engedett() || document.hidden) return
+    jaras.dataset.mz = 'fut'
+    futnak = lepesek().map(([el, kockak]) => el.animate(kockak, { duration: JARAS_MS, fill: 'both' }))
+    futnak[0]!.onfinish = vege
+  }
+  let lathato = false
+  let volt = false
+  const elso = () => {
+    if (volt || !lathato || allo.dataset.mz !== 'fut') return
+    volt = true
+    io.disconnect()
+    // the overlay's own drawing-in (06) takes 400 ms
+    setTimeout(jatszik, 500)
+  }
+  const io = new IntersectionObserver((b) => { lathato = b[b.length - 1]!.intersectionRatio >= 0.6; elso() }, { threshold: [0, 0.6] })
+  io.observe(allo)
+  new MutationObserver(elso).observe(allo, { attributes: true, attributeFilter: ['data-mz'] })
+  let pihen = 0
+  allo.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse' && volt) pihen = window.setTimeout(jatszik, 150)
+  })
+  allo.addEventListener('pointerleave', () => clearTimeout(pihen))
+  mozoghat.addEventListener('change', () => { if (!mozoghat.matches) vege() })
+}
+
+// ---------- 11. the contents table is filled in (16) ----------
+// (2026-12-22) A package's contents table below the fold waits without its row numbers; when its head has come well into view the rows are ticked off one after the other (mozdulat-resz.css).
+const tablak = [...document.querySelectorAll<HTMLElement>('.aj-tabla')]
+if (tablak.length > 0 && engedett() && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(
+    (bejegyzesek) => {
+      for (const b of bejegyzesek) {
+        if (!b.isIntersecting) continue
+        io.unobserve(b.target)
+        const el = b.target as HTMLElement
+        el.dataset.mz = 'fut'
+        // the sixth row and every later one start at 400 ms and are done at 1000
+        setTimeout(() => delete el.dataset.mz, 1300)
+      }
+    },
+    { rootMargin: '0px 0px -30% 0px' },
+  )
+  for (const el of tablak) {
+    if (el.getBoundingClientRect().top < innerHeight) continue
+    el.dataset.mz = 'var'
+    io.observe(el)
+  }
 }

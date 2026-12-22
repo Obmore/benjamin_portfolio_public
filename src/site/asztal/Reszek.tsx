@@ -19,6 +19,7 @@ import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
 import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
 import { ALLO_FEDES } from './allo-adat'
+import { ADAT_UT, GOMB, GORBE_TOL } from './jaras-adat'
 
 // The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
 // 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail (its balloon letter and its name) and each
@@ -54,6 +55,15 @@ function Gomb({ href, felirat, esemeny, cimke }: { href: string; felirat: string
     <a className="gomb cimke-a" href={href} data-esemeny={esemeny} {...(cimke ? { 'aria-label': cimke } : {})}>
       <span className="cimke">{felirat}</span>
     </a>
+  )
+}
+
+/** The reading line on an offer's divider (15, mozdulat-resz.css): drawn down as the offer is read. Decoration; without scroll-driven animations the divider stays the plain hairline. */
+function OlvasoVonal() {
+  return (
+    <span className="aj-olvaso" aria-hidden="true">
+      <i />
+    </span>
   )
 }
 
@@ -105,7 +115,31 @@ function AlloFedes({ resz }: { resz: AjtoId }) {
           </text>
         </g>
       ))}
+      <Jaras resz={resz} />
     </svg>
+  )
+}
+
+/** The marks of the still's small play (14, jaras-adat.ts), not drawn until the script plays it: the reading and the chart's line on the plan, or the pointer and the pressed button's ring on the sample page. */
+function Jaras({ resz }: { resz: AjtoId }) {
+  return (
+    <g className="rh-jaras" data-jaras={resz}>
+      {resz === 'mernoki' ? (
+        <>
+          <path className="rh-gorbe" d={`M${ADAT_UT.slice(GORBE_TOL).map(([x, y]) => `${x} ${y}`).join('L')}`} pathLength="1" />
+          <circle className="rh-adat" r="4.5" />
+        </>
+      ) : (
+        <>
+          <g transform={`translate(${GOMB.x} ${GOMB.y}) rotate(${GOMB.fok})`}>
+            <rect className="rh-nyomas" x={-GOMB.w / 2} y={-GOMB.h / 2} width={GOMB.w} height={GOMB.h} rx={GOMB.h / 2} />
+          </g>
+          <g className="rh-mutato">
+            <path d="M0 0V19L4.8 14.8L8 22L11 20.7L7.9 13.6H14.4Z" />
+          </g>
+        </>
+      )}
+    </g>
   )
 }
 
@@ -231,6 +265,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
   return (
     <article className="aj" id={adat.id} aria-labelledby={`${adat.id}-cim`}>
       <div className="aj-bal">
+        <OlvasoVonal />
         <p className="aj-kinek">
           <code aria-hidden="true">{kod}</code> {hos.kinek}
         </p>
@@ -335,6 +370,7 @@ function SzolgaltatasLap({ s, demo, kod }: { s: Szolgaltatas; demo?: { href: str
   return (
     <article className="aj" id={s.id} aria-labelledby={`${s.id}-cim`}>
       <div className="aj-bal">
+        <OlvasoVonal />
         <p className="aj-kinek">
           <code aria-hidden="true">{kod}</code>
         </p>
@@ -521,6 +557,7 @@ export function Mernoki() {
         {craOldalVan(eles) && (
           <article className="aj aj-cra" id="cra" aria-labelledby="cra-cim" data-csak-hu="">
             <div className="aj-bal">
+              <OlvasoVonal />
               <p className="aj-kinek">
                 <code aria-hidden="true">{poz('mernoki', 6)}</code>
               </p>

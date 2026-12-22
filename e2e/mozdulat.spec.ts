@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { ADAT_UT, GOMB, GORBE_TOL, MUTATO_UT } from '../src/site/asztal/jaras-adat'
 
 // The small one-shot motions of the sheets (the owner's pick "Mind a 10" of 2026-12-16; DESIGN.md section 3c; src/site/mozdulat-futtat.ts and src/site/asztal/mozdulat*.css). The rules under test:
 // each motion runs once and only where motion is allowed, it changes no word, and under reduced motion the page is exactly what it was. (Item 10, the plotter's dip in the 3D scene, is in
@@ -730,5 +731,154 @@ test.describe('12 a work\'s picture is developed from a blueprint', () => {
     const atlatszo = () => page.locator('.munka-kep-lap').first().evaluate((e) => getComputedStyle(e, '::after').opacity)
     expect(await atlatszo()).toBe('1')
     await expect.poll(atlatszo, { timeout: 8000 }).toBe('0')
+  })
+})
+
+// The three of 2026-12-22 (the owner's ask for a livelier page), on the part pages.
+test.describe('14 the still at work', () => {
+  const jaras = (page: Page) => page.locator('.rh-jaras')
+
+  for (const [ut, jel] of [['/mernoki/', '.rh-adat'], ['/weboldal/', '.rh-mutato']] as const) {
+    test(`${ut}: the play runs once after the still has formed, leaves nothing behind, and a resting mouse plays it again`, async ({ page }) => {
+      await mozog(page)
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(ut)
+      // before the play its marks are not drawn at all
+      expect(await jaras(page).evaluate((e) => getComputedStyle(e).display)).toBe('none')
+      await expect(jaras(page)).toHaveAttribute('data-mz', 'fut', { timeout: 10_000 })
+      expect(await jaras(page).evaluate((e) => getComputedStyle(e).display)).toBe('inline')
+      expect(await page.locator(jel).evaluate((e) => e.getAnimations().length)).toBeGreaterThan(0)
+      await expect(jaras(page)).not.toHaveAttribute('data-mz', /.*/, { timeout: 10_000 })
+      expect(await jaras(page).evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0)
+      await page.waitForTimeout(700)
+      await expect(jaras(page)).not.toHaveAttribute('data-mz', /.*/)
+      await page.locator('.rh-rajz').hover()
+      await expect(jaras(page)).toHaveAttribute('data-mz', 'fut', { timeout: 5_000 })
+    })
+  }
+
+  test('under reduced motion it never plays, not under a mouse either; switching it on ends a play', async ({ page }) => {
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/mernoki/')
+    await expect(page.locator('.rh-rajz')).toHaveAttribute('data-mz', 'fut')
+    await page.locator('.rh-rajz').hover()
+    await page.waitForTimeout(1_200)
+    await expect(jaras(page)).not.toHaveAttribute('data-mz', /.*/)
+    await mozog(page)
+    await page.mouse.move(2, 2)
+    await page.locator('.rh-rajz').hover()
+    await expect(jaras(page)).toHaveAttribute('data-mz', 'fut', { timeout: 5_000 })
+    await nyugodt(page)
+    await expect(jaras(page)).not.toHaveAttribute('data-mz', /.*/, { timeout: 1_000 })
+  })
+
+  test('its points lie on the pictures: the chart\'s own line and the sample page\'s button (both themes)', async ({ page }) => {
+    await nyugodt(page)
+    await page.goto('/mernoki/')
+    /** The colour of the picture (2x) at points of the 480 x 440 box. */
+    const szinek = (kep: string, pontok: readonly (readonly [number, number])[]) =>
+      page.evaluate(async ({ kep, pontok }) => {
+        const img = new Image()
+        img.src = kep
+        await img.decode()
+        const c = document.createElement('canvas')
+        c.width = 960
+        c.height = 880
+        const g = c.getContext('2d')!
+        g.drawImage(img, 0, 0)
+        return pontok.map(([x, y]) => [...g.getImageData(Math.round(x * 2), Math.round(y * 2), 1, 1).data])
+      }, { kep, pontok })
+    const gorbe = ADAT_UT.slice(GORBE_TOL)
+    // the middle of each piece of the chart as well as its points, so that a shifted line cannot pass by its corners alone
+    const kozepek = gorbe.slice(1).map((p, i) => [(p[0] + gorbe[i]![0]) / 2, (p[1] + gorbe[i]![1]) / 2] as const)
+    for (const tema of ['', '-sotet']) {
+      for (const [r, , b] of await szinek(`/allo/mernoki${tema}-2x.webp`, [...gorbe.map(([x, y]) => [x, y] as const), ...kozepek])) {
+        expect(b! - r!, `the chart's blue line (${tema || 'light'})`).toBeGreaterThan(60)
+      }
+      // the button is orange a little inside each end and at its middle's top, where no letter stands
+      for (const [r, , b] of await szinek(`/allo/weboldal${tema}-2x.webp`, [[GOMB.x - GOMB.w / 2 + 3, GOMB.y + 0.8], [GOMB.x + GOMB.w / 2 - 3, GOMB.y - 0.8], [GOMB.x, GOMB.y - 4.5]])) {
+        expect(r! - b!, `the button's orange (${tema || 'light'})`).toBeGreaterThan(100)
+      }
+    }
+    // the pointer ends on the button
+    const [mx, my] = MUTATO_UT[MUTATO_UT.length - 1]!
+    expect(Math.abs(mx - GOMB.x)).toBeLessThan(GOMB.w / 2)
+    expect(Math.abs(my - GOMB.y)).toBeLessThan(GOMB.h / 2)
+  })
+})
+
+test.describe('15 the reading line', () => {
+  /** The first offer's line: how much of it is drawn (0-1), and where its tip stands in the window. */
+  const vonal = (page: Page) =>
+    page.locator('.aj').first().evaluate((aj) => {
+      const v = aj.querySelector('.aj-olvaso')!
+      const m = /matrix\(1, 0, 0, ([-\d.e]+)/.exec(getComputedStyle(v, '::before').transform)
+      const r = v.getBoundingClientRect()
+      const arany = m ? Number(m[1]) : 1
+      return { arany, hegy: r.top + r.height * arany }
+    })
+
+  test('it is drawn by the visitor\'s own scroll, its tip at the reading height, and it does not make the page longer', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'scroll-driven animations')
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/weboldal/')
+    const magas = () => page.evaluate(() => document.documentElement.scrollHeight)
+    const kezdet = await magas()
+    expect((await vonal(page)).arany).toBe(0)
+    await page.locator('.aj').first().evaluate((e) => { document.documentElement.style.scrollBehavior = 'auto'; scrollBy(0, e.getBoundingClientRect().top - 300) })
+    // a quarter of the window from the bottom: 600 px of 800
+    await expect.poll(async () => Math.abs((await vonal(page)).hegy - 600)).toBeLessThan(4)
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    await expect.poll(async () => (await vonal(page)).arany).toBe(1)
+    // the last offer's line is finished too at the end of the page
+    await expect.poll(() => page.locator('.aj-olvaso').last().evaluate((v) => getComputedStyle(v, '::before').transform)).toBe('matrix(1, 0, 0, 1, 0, 0)')
+    expect(await magas()).toBe(kezdet)
+  })
+
+  test('under reduced motion and on a phone the divider is as it was', async ({ page }) => {
+    await nyugodt(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/weboldal/')
+    expect(await page.locator('.aj-olvaso').first().evaluate((e) => getComputedStyle(e).display)).toBe('none')
+    await mozog(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await page.locator('.aj-olvaso').first().evaluate((e) => getComputedStyle(e).display)).toBe('none')
+  })
+})
+
+test.describe('16 the contents table is filled in', () => {
+  test('a table below the fold waits for its numbers, is filled in once, and then is exactly what it was', async ({ page }) => {
+    await mozog(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/weboldal/')
+    const tabla = page.locator('.aj-tabla').first()
+    const szam = tabla.locator('td.aj-tabla-poz').first()
+    await expect(tabla).toHaveAttribute('data-mz', 'var', { timeout: 10_000 })
+    const szoveg = await tabla.evaluate((e) => e.textContent)
+    expect(await szam.evaluate((e) => getComputedStyle(e).opacity)).toBe('0')
+    await tabla.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await expect(tabla).toHaveAttribute('data-mz', 'fut')
+    await expect(tabla).not.toHaveAttribute('data-mz', /.*/, { timeout: 5_000 })
+    expect(await szam.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
+    expect(await tabla.evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0)
+    expect(await tabla.evaluate((e) => e.textContent)).toBe(szoveg)
+  })
+
+  test('under reduced motion no table waits, and one that waits when it is switched on, or in print, shows its numbers', async ({ page }) => {
+    await nyugodt(page)
+    await page.goto('/weboldal/')
+    await page.waitForTimeout(500)
+    expect(await page.locator('.aj-tabla[data-mz]').count()).toBe(0)
+    await mozog(page)
+    await page.reload()
+    const tabla = page.locator('.aj-tabla').first()
+    await expect(tabla).toHaveAttribute('data-mz', 'var', { timeout: 10_000 })
+    const latszik = () => tabla.locator('td.aj-tabla-poz').first().evaluate((e) => getComputedStyle(e).opacity)
+    await nyugodt(page)
+    expect(await latszik()).toBe('1')
+    await page.emulateMedia({ media: 'print', reducedMotion: 'no-preference' })
+    expect(await latszik()).toBe('1')
   })
 })
