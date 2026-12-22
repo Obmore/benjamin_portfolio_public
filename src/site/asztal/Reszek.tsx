@@ -398,7 +398,10 @@ function MunkaLap({ m, alairas }: { m: Munka; alairas?: string }) {
   return (
     <article className="munka" aria-labelledby={`munka-${m.id}`}>
       <figure className="munka-kep">
-        <img src={`${m.kep.alap}.webp`} width={m.kep.szelesseg} height={m.kep.magassag} alt={m.kep.alt} loading="lazy" decoding="async" />
+        {/* the box the picture is developed in (mozdulat-resz.css, 12): the blue print is a layer over the picture, never the picture itself */}
+        <div className="munka-kep-lap">
+          <img src={`${m.kep.alap}.webp`} width={m.kep.szelesseg} height={m.kep.magassag} alt={m.kep.alt} loading="lazy" decoding="async" />
+        </div>
         {alairas && <figcaption>{alairas}</figcaption>}
       </figure>
       <div className="munka-szoveg">

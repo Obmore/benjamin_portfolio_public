@@ -165,7 +165,10 @@ scale itself exact.
   1100 px; on a low two-column home sheet, 600-879 px high, it steps between the two with the height: 30 px at 600,
   36 at 631, 42 at 657, 48 from 682), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
   `mono-ar` 30/34 (prices), `mono-ballon` 13/13, `mono-meret` 12/14, `mono-kod` 11/14. Nothing under 11 px; body text
-  never under 13 px. A font size is a token or `inherit`, nothing else.
+  never under 13 px. A font size is a token or `inherit`, nothing else. The home drawing's own labels (the balloons'
+  numbers, the slogan) shrink with the SVG, so `asztal.ts` enlarges them where they would fall under 11 px on the screen
+  (`--rajz-nagy`, `--rajz-felirat`, muhely.css), and hides them where that would take more than three times their size (a low,
+  narrow window; the parts list has the numbers).
 - **Lines: the ISO 128 √2 series** `--vonal-hajszal` 0.7, `--vonal-vekony` 1, `--vonal-kozep` 1.4, `--vonal-vastag` 2,
   and `--vonal-fokusz` 2 px (dashed). The ring was 1.5 px in the design system, but Chromium snaps an outline to whole
   device pixels, so a 1x screen drew 1 px.
@@ -231,7 +234,15 @@ scale itself exact.
   title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
   part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
   `kabelPont` and `elet().kulon` (`e2e/vilag-elet.spec.ts`), the page's in `e2e/mozdulat.spec.ts` (10).
-  The rules: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
+- **The switch's circle and the blueprint** (owner's pick of 2026-12-21, from the moving sample "EV-oldal: animációs javaslatok"; numbers 11
+  and 12 in the files). 11: a press of the theme switch opens the new theme's paper in a circle from the switch (700 ms, `--ido-kamera`, a
+  same-document view transition; `mozdulat-futtat.ts` 8, `mozdulat.css`); on a legal page, in a browser without view transitions, under reduced
+  motion and SZÜNET the change is immediate, as before; a click on the page during the circle ends it and goes on to what was clicked. 12: a work's picture stands as a blue print of itself (a layer in `--cian`,
+  `mix-blend-mode: color`; the picture is never changed) from the first paint and is developed into colour once, when more than half of it is in
+  view, from left to right behind a thin line (`--ido-elohiv`, 1.5 s: the one motion longer than the rule below, approved at that pace on the
+  sample; `mozdulat-futtat.ts` 9, `mozdulat-resz.css`). Without the script the layer fades by itself at 3.6 s; with Save-Data it stands
+  until the script takes it off (CSS cannot ask for it), with no wipe; in forced colours there is none.
+- The rules of all of these: only inside `prefers-reduced-motion: no-preference` (and no Save-Data), and not while SZÜNET is pressed
   (a roll in progress ends at once); a line that is "drawn" is the page's own border under a cover in the page's colour
   that wipes away, so the border is never replaced (a high-contrast mode and no script keep it); only transform, opacity,
   stroke-dashoffset and a narrow clip-path move; a transition is declared on the state it arrives in, never on the

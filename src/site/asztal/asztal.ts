@@ -68,6 +68,40 @@ try {
   /* no motions: the page is the same without them */
 }
 
+// ---------- the drawing's labels: never under 11 px (DESIGN.md section 3b) ----------
+// The SVG's labels scale with the drawing: the balloons' numbers came out 4 px tall on a phone and 8 px at 1366 px. Where they would fall under 11 px, they grow about their own centre by two
+// custom properties (muhely.css), and the dimension line's two halves make room for the larger slogan. Past three times their size they would cover the drawing: then they are hidden.
+const MIN_BETU = 11
+const MAX_NAGYITAS = 3
+/** Aims a shown leader line again (set below, where the leader is made): the balloons change size after the window's own resize event. */
+let vezetoIgazit = () => {}
+const rajz = document.querySelector<SVGSVGElement>('svg.rajz')
+if (rajz) {
+  const szam = rajz.querySelector('.r-ballon-szam')
+  const felirat = rajz.querySelector<SVGTextElement>('.r-meret-szoveg')
+  const [bal, jobb] = ['.r-meret-bal', '.r-meret-jobb'].map((k) => rajz.querySelector(k))
+  const [bal0, jobb0] = [Number(bal?.getAttribute('x2')), Number(jobb?.getAttribute('x1'))]
+  const betuk = () => {
+    const { width, height } = rajz.viewBox.baseVal
+    const k = Math.min(rajz.clientWidth / width, rajz.clientHeight / height)
+    if (!(k > 0)) return
+    const kell = (e: Element | null) => (e ? Math.max(1, MIN_BETU / (parseFloat(getComputedStyle(e).fontSize) * k)) : 1)
+    const nagyit = (e: Element | null) => Math.min(MAX_NAGYITAS, kell(e))
+    rajz.toggleAttribute('data-aprora', kell(szam) > MAX_NAGYITAS)
+    rajz.style.setProperty('--rajz-nagy', nagyit(szam).toFixed(3))
+    const n = nagyit(felirat)
+    rajz.style.setProperty('--rajz-felirat', n.toFixed(3))
+    // half of the slogan's gap: as drawn, or wider where the enlarged words need it (a hidden slogan measures 0 and leaves the lines as they are)
+    const kozep = (bal0 + jobb0) / 2
+    const fel = Math.max((jobb0 - bal0) / 2, ((felirat?.getComputedTextLength() ?? 0) / 2) * n + 16)
+    bal?.setAttribute('x2', String(kozep - fel))
+    jobb?.setAttribute('x1', String(kozep + fel))
+    vezetoIgazit()
+  }
+  new ResizeObserver(betuk).observe(rajz)
+  void document.fonts?.ready.then(betuk)
+}
+
 // ---------- the 3D workbench over the drawing (DESIGN.md section 4) ----------
 // Only on the two-column sheet (>= 1100 px), with a hardware WebGL2, on a 4g-class line without data saving. The SVG drawing is the page until the scene has drawn
 // its first frame; then the scene fades in over it. Anything that fails, or a scene that is not ready within 20 s, leaves the drawing as it is.
@@ -191,6 +225,8 @@ async function vilagIndit() {
     return
   }
   keret.classList.add('van-3d')
+  // a leader line shown while the scene arrives, or while the scene's box changes size, is aimed at the scene's balloon (this observer is younger than the scene's own, so it runs after it)
+  new ResizeObserver(() => vezetoIgazit()).observe(tarolo)
   // the theme switch (the head snippet sends `jel-tema` after a change, src/site/jel-fej.ts): the scene takes the new pens in place. A change while the scene was still loading is
   // caught too: the pens are compared once now with the ones it started with.
   let utolsoTollak = JSON.stringify(inditoTollak)
@@ -302,6 +338,7 @@ if (szinpad && keret && lap) {
     a.addEventListener('focus', () => fel(a))
     a.addEventListener('blur', () => aktiv === a && le())
   }
+  vezetoIgazit = ujra
   addEventListener('resize', ujra)
   addEventListener('scroll', ujra, { passive: true })
   void document.fonts?.ready.then(ujra)

@@ -102,7 +102,7 @@ export function plotter() {
     ],
     /** Where the cable lands: on the desk, at the base's outer side, near its front. */
     kabel: at([BX - BW / 2 - 0.004, 0.004, BZ1 - 0.04]),
-    /** The balloon's point: over the arm, near its tip. */
-    ballon: at([AX1 - 0.045, AY + 0.03, AZ]),
+    /** The balloon's point: on the arm's top face, near its tip (the arm slides 2.7 cm at most, so the point stays on it). */
+    ballon: at([AX1 - 0.045, AY + 0.008, AZ]),
   }
 }
