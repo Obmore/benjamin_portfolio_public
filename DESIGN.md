@@ -228,8 +228,8 @@ scale itself exact.
   or in a flight, and a light or a flight that comes during it sends the arm straight back in 300 ms, the pen lifted); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
   cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); a click on the cable sends one more packet along it (1.4 s; the objects
   wake as it passes); the home sheet's dimension line stretches again when the mouse comes onto it (once a visit); the sheet number's digit rolls on
-  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
-  and fades (600 + 1600 + 600 ms); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
+  every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); on the home page only, after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
+  and fades (600 + 1600 + 600 ms; the other pages lost it on 2026-12-22, the owner's yes: it crossed the text while someone read); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
   title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
   part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
   `kabelPont` and `elet().kulon` (`e2e/vilag-elet.spec.ts`), the page's in `e2e/mozdulat.spec.ts` (10).
@@ -296,7 +296,7 @@ scale itself exact.
 - **A still graticule** behind every page of the site (not the demos): hairlines of `--oldal` at 50 % every 96 px (39 px
   under 768 px), drawn by CSS alone (`.muhely::before` in `muhely.css`), behind the page and under its text as on drawing
   paper; from 1100 px it starts at the sheet's frame. Drawn by no script and nothing in it moves by itself (a click on the bare paper may mark one
-  of its crossings and an idle page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
+  of its crossings and the idle home page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
 - **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor
   trace sweeping each page's own signal every 4.2 s) was the loudest form of the signal motif he had turned down that day,
   a second moving thing beside the home page's 3D life, and its cut-out round the text left dark boxes and broken signal

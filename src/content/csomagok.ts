@@ -55,7 +55,7 @@ export type Blokk =
   | { tipus: 'ul'; elemek: string[] }
   /** Egy sor szöveg „{ar:…}” összeggel és AAM-jelöléssel, szövegméretben. */
   | { tipus: 'arSor'; szoveg: string }
-  /** A jóváhagyott díjmondat ott, ahol nincs összeg: félkövéren. */
+  /** A jóváhagyott díjmondat ott, ahol a munkának nincs előre adott ára: félkövéren. „{ar:…}” és mellette „{afa}”: a felmérés díja. */
   | { tipus: 'dij'; szoveg: string }
 
 export interface Szolgaltatas {
@@ -73,9 +73,9 @@ export interface Szolgaltatas {
   gomb: string
 }
 
-// The three custom offers' first step, one text. The first two sentences, which say what the visitor gets for the fee, are the text PR of 2026-12-22 (the owner approves it by its merge); the rest was approved on 2026-12-21.
+// The three custom offers' first step, one text. What the visitor gets for the fee and the amount: the owner's yes of 2026-12-22; the rest: 2026-12-21. „{afa}” is the VAT mark of the amount (VAT_LABEL, pricing.ts).
 const FELMERES_DIJ =
-  'Az első lépés a fizetős Műszaki felmérés: írásos összefoglaló a feladatról, a kockázatokról, a javasolt megoldásról, és arról, mi tartozik a munkába és mi nem. A felmérés fix díját előre, írásban megadom. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.'
+  'Az első lépés a fizetős Műszaki felmérés: írásos összefoglaló a feladatról, a kockázatokról, a javasolt megoldásról, és arról, mi tartozik a munkába és mi nem. A felmérés díja {ar:technicalAssessment}, {afa}. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.'
 
 // Forrás: megrendeles/index.html (korábbi állapot) és e2e/fixtures/catalog-approved.json, A–F kártyák.
 // A „Mit tartalmaz:” felvezetés és a felsorolás pontjai szó szerint. Az összeg a fejsor cellájában áll (a mondat záró pontja nélkül), az üzemeltetés két sora a vesszőnél szétválasztva.

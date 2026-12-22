@@ -360,7 +360,7 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
           case 'dij':
             return (
               <p className="aj-dij" key={i}>
-                {b.szoveg}
+                {arakkal(b.szoveg).replace('{afa}', AFA)}
               </p>
             )
           case 'ul':

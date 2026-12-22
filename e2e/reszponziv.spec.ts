@@ -210,6 +210,12 @@ test.describe('the contact sheet fits the screen', () => {
             min: Math.min(...betu),
             // the mail address on one line (it never breaks after the @ on a screen wider than a phone)
             cimSorai: document.querySelector('.kapcs-email a > span')!.getClientRects().length,
+            // the reply time lies on nothing: neither on the title nor on the back link nor on the address
+            valaszon: ['.kapcs h1', '.kapcs .vissza', '.kapcs-email a'].filter((s) => {
+              const a = document.querySelector('.kapcs-valasz')!.getBoundingClientRect()
+              const b = document.querySelector(s)!.getBoundingClientRect()
+              return a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1
+            }),
             elcsuszik: sorok.map((r) => Math.max(...r) - Math.min(...r)),
           }
         })
@@ -218,6 +224,7 @@ test.describe('the contact sheet fits the screen', () => {
         expect(m.alja, `${ut}: title block inside the screen`).toBeLessThanOrEqual(0.5)
         expect(m.min, ut).toBeGreaterThanOrEqual(11)
         expect(m.cimSorai, `${ut}: the mail address on one line`).toBe(1)
+        expect(m.valaszon, `${ut}: the reply time lies on`).toEqual([])
         expect(Math.max(...m.elcsuszik), `${ut}: the blocks' bodies start on one line`).toBeLessThanOrEqual(1)
       }
     })

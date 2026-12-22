@@ -272,10 +272,10 @@ if (meretVonal) {
   )
 }
 
-// ---------- 6. hidden: a construction line on an idle sheet ----------
-// (2026-12-17) After 40 s with no input, once a page, from 1100 px (where the sheet has its frame): a faint dash-dot construction line is drawn across the sheet on a graticule row near
+// ---------- 6. hidden: a construction line on the idle home sheet ----------
+// (2026-12-17; only on the home page since 2026-12-22, the owner's yes: on the other pages it crossed the text while someone read) After 40 s with no input, once a page, from 1100 px (where the sheet has its frame): a faint dash-dot construction line is drawn across the sheet on a graticule row near
 // the middle of the window, behind the text, holds for a moment and fades (600 + 1600 + 600 ms). It leaves nothing behind.
-if (mezo && engedett()) {
+if (mezo?.dataset.hatter === 'fooldal' && engedett()) {
   const szeles = matchMedia('(min-width: 1100px)')
   let utolso = performance.now()
   let volt = false

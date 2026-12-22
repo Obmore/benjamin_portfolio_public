@@ -35,9 +35,9 @@ export const CSOMAGOK_LAB: Iker<typeof HU.CSOMAGOK_LAB> = {
   aszf: 'General Terms and Conditions (Hungarian)',
 }
 
-// The twin of the Hungarian FELMERES_DIJ (the first two sentences: the text PR of 2026-12-22).
+// The twin of the Hungarian FELMERES_DIJ (the owner's yes of 2026-12-22).
 const FELMERES_DIJ =
-  'The first step is the paid Technical assessment: a written summary of the task, the risks, the solution I propose, and what is and is not part of the work. I give the fixed fee of the assessment in writing beforehand. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.'
+  'The first step is the paid Technical assessment: a written summary of the task, the risks, the solution I propose, and what is and is not part of the work. The assessment fee is {ar:technicalAssessment}, {afa}. I give the price of the work after the assessment. If you then order the work, I credit the assessment fee against the price of the order.'
 
 export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
   {
