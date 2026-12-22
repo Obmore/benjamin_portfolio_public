@@ -73,6 +73,8 @@
 :root[data-tema="sotet"] .rh-mutato { fill: var(--tinta); stroke: var(--papir); }
 @media screen and (prefers-reduced-motion: no-preference) {
   .rh-jaras[data-mz="fut"] { display: inline; }
+  /* the overlay is a layer of its own, so a frame of the play does not paint the picture under it again (on the owner's 240 Hz screen: 13 and 19 skipped frames in five plays without it, 2 and 4 with it) */
+  .rh-fedes { will-change: transform; }
 }
 
 /* ---------- 15: the reading line (from 900 px, where an offer has its divider): the hairline between an offer's name and its contents is drawn down in the part's colour as the offer is scrolled past the
