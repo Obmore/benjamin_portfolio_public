@@ -189,7 +189,8 @@ test.describe('the home sheet fits the screen', () => {
 // The contact sheet fits the screen as the home sheet does (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra rezponzívan, telón persze nem kell"):
 // on the same screens, header to title block without a scrollbar, in both languages; a phone scrolls in one column.
 test.describe('the contact sheet fits the screen', () => {
-  for (const [width, height] of KIFER) {
+  // the last three: low windows where the address stands under the title, not beside it (the review of 2026-12-22 found the reply time on the English title there)
+  for (const [width, height] of [...KIFER, [1100, 640], [1200, 660], [1280, 670]] as const) {
     test(`${width}×${height}: /kapcsolat/ and /en/contact/ show header to title block without a scrollbar`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       for (const ut of ['/kapcsolat/', '/en/contact/']) {

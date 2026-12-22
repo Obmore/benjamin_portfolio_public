@@ -358,6 +358,8 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
           case 'p':
             return <p key={i}>{b.szoveg}</p>
           case 'dij':
+            // an amount never stands without its VAT mark (check-megrendeles.mjs counts them on the Hungarian pages; this holds the English text to it too)
+            if (b.szoveg.includes('{ar:') !== b.szoveg.includes('{afa}')) throw new Error(`An amount and its VAT mark go together: ${b.szoveg}`)
             return (
               <p className="aj-dij" key={i}>
                 {arakkal(b.szoveg).replace('{afa}', AFA)}

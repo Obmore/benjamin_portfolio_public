@@ -141,8 +141,9 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
-  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column). Under it one small line says when the answer comes (`VALASZIDO`).
-  Four blocks in the page's order, four equal columns from 1000 px like the columns of a parts list (two from 600 px, one on a
+  breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column). Under it one small line says when the answer comes (`VALASZIDO`);
+  on a low screen and on an upright tablet the line stands over it, at the right end of the back link's row, so the sheet still fits.
+  Four blocks in the page's order, four columns from 1000 px (equal; under 720 px of height the steps' is wider) like the columns of a parts list (two from 600 px, one on a
   phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
   over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).
   Each block is a heading and one body on two rows of a subgrid: the headings stand on their bodies, and the bodies of a row
@@ -157,7 +158,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **Phone**: the drawing about 300 px wide at the right, rows full width with 44 px targets, codes hidden, the motion
   control under the list (the title block's first cell).
 - All new wording of the sheet (Tétel / Megnevezés, the codes, the title block's captions incl. "Kelt" and
-  "Dokumentumok", "Lap 1 / 4") is a draft until the owner approves the copy.
+  "Dokumentumok", "Lap 1 / 4") was a draft until the text PR of 2026-12-22 (approved by its merge).
 
 ## 3b. The system's scales (enforced)
 
