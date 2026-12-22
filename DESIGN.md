@@ -327,7 +327,8 @@ scale itself exact.
   (1) No particle moves by itself on a surface: a wake and a light change brightness, not places. (2) No particle is drawn under 2.8 device pixels (`PONT_MIN`): a smaller one goes wide and
   fainter with the same ink, else it blinks as it crosses the pixels. (3) A part that travels does it as a line drawing: while the plotter's arm is on its way its grain fades to 20 %
   (`SZEMCSE_MOZGO`, 180 ms) and its outline carries it; the arm and the pen have their silhouette as lines for this (`sziluett`). The scene shows only after its first frame has been drawn unseen
-  (`bemelegit`), so the arrival does not start with a stopped page.
+  (`bemelegit`), so the arrival does not start with a stopped page, and it never draws more than about 100 frames a second (`KERET_MIN`): at 240 the page stopped for a quarter of a second under
+  the mouse.
 - **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the engineering object (the plotter since 2026-12-17) in front and to the right at 1.3 times the
   laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), plotter at (0.10, 0, 0.34)); it is the bigger of the two and whole on the stage. **The fit** (`meret()` in
   `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
