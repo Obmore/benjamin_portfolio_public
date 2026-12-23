@@ -274,7 +274,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
         : null
   const utana = lepcsok.filter((l) => arasLepcsok || l.ar === undefined)
   return (
-    <article className="aj" id={adat.id} aria-labelledby={`${adat.id}-cim`}>
+    <article className="aj" id={adat.id} data-szakasz={adat.id} aria-labelledby={`${adat.id}-cim`}>
       <div className="aj-bal">
         <OlvasoVonal />
         <p className="aj-kinek">
@@ -382,7 +382,7 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
 /** A further service as one sheet: the name and the price (or "Egyedi ajánlat") on the left, its text and its nested rows on the right. `demo`: a demo of the same kind of work. */
 function SzolgaltatasLap({ s, demo, kod }: { s: Szolgaltatas; demo?: { href: string; nev: string }; kod: string }) {
   return (
-    <article className="aj" id={s.id} aria-labelledby={`${s.id}-cim`}>
+    <article className="aj" id={s.id} data-szakasz={s.id} aria-labelledby={`${s.id}-cim`}>
       <div className="aj-bal">
         <OlvasoVonal />
         <p className="aj-kinek">
@@ -434,7 +434,7 @@ function Feltetelek({ cra = false }: { cra?: boolean }) {
   return (
     <div className="feltetelek">
       <p>{CSOMAGOK_LAB.dij}</p>
-      <p>
+      <p data-szakasz="vege">
         {arakkal(elo)}
         <a href={ASZF_ELSO_RESZ}>{CSOMAGOK_LAB.aszf}</a>
         {utan}
@@ -504,12 +504,12 @@ const munka = (id: string): Munka => {
   return m
 }
 
-/** The page frame shared by the four pages: the header with this page marked, the content, the footer. */
+/** The page frame shared by the four pages: the header with this page marked, the content, the footer. `data-oldal` and the `data-szakasz` marks: the reading depth (src/site/meres.ts). */
 function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: string; children: ReactNode }) {
   return (
     <div className={`muhely resz resz-${resz}`} id="top" data-hatter={resz}>
       <MuhelyFejlec lap={lap} aktualis={resz} />
-      <main id="tartalom" tabIndex={-1}>
+      <main id="tartalom" tabIndex={-1} data-oldal={resz}>
         {children}
       </main>
       <MuhelyLablec lap={LAPOK[resz]} />
@@ -523,7 +523,7 @@ export function Weboldal() {
     <ReszOldal resz="weboldal" lap={utvonal('weboldal')}>
       <ReszHos resz="weboldal" h1={R.h1} lead={R.lead} ajanlatok={R.ajanlatokCim} rajzAlt={R.rajzAlt} />
       {/* The works come first, right under the sentence (the facelift of 2026-12-16): what was made before what it costs. */}
-      <section className="munkak" aria-labelledby="munkak-cim">
+      <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
         <MunkaLap m={munka('lelek-es-nyelv')} />
         <article className="munka munka-sajat" aria-labelledby="munka-sajat">
@@ -571,7 +571,7 @@ export function Mernoki() {
       />
       {/* The one engineering work with a team, first under the sentence (the facelift of 2026-12-16): Rollin was a software task (the rental software and the program that runs the docking
           stations), no longer a part of its own (2026-12-15). */}
-      <section className="munkak" aria-labelledby="munkak-cim">
+      <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
         <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
       </section>
@@ -584,7 +584,7 @@ export function Mernoki() {
         <SzolgaltatasLap s={szolgaltatas('automatizalas')} kod={poz('mernoki', 5)} />
         {/* The Hungarian-only CRA pre-screening: only where this build has the page; marked data-csak-hu for the language check. */}
         {craOldalVan(eles) && (
-          <article className="aj aj-cra" id="cra" aria-labelledby="cra-cim" data-csak-hu="">
+          <article className="aj aj-cra" id="cra" data-szakasz="cra" aria-labelledby="cra-cim" data-csak-hu="">
             <div className="aj-bal">
               <OlvasoVonal />
               <p className="aj-kinek">

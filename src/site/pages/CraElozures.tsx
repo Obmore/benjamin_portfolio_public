@@ -30,7 +30,7 @@ export function CraElozures() {
   return (
     <div className="muhely jogi" id="top" data-hatter="cra">
       <MuhelyFejlec lap={utvonal('craElozures')} />
-      <main id="tartalom" className="tsec" tabIndex={-1}>
+      <main id="tartalom" className="tsec" tabIndex={-1} data-oldal="cra">
         <section className="ph cra-hos" aria-labelledby="h1">
           <div className="in cra-hos-racs">
             <h1 className="ph-h1 cra-h1" id="h1">
@@ -62,29 +62,29 @@ export function CraElozures() {
                 <Egysoros szoveg={O.bevezeto} vedett={O.egysoros} />
               </p>
 
-              <h2 id="kinek">{O.kinek.cim}</h2>
+              <h2 id="kinek" data-szakasz="kinek">{O.kinek.cim}</h2>
               <p>{O.kinek.szoveg}</p>
 
-              <h2 id="mit-kap">{O.kap.cim}</h2>
+              <h2 id="mit-kap" data-szakasz="mit-kap">{O.kap.cim}</h2>
               <p>{O.kap.szoveg}</p>
 
-              <h2 id="mit-nem">{O.nem.cim}</h2>
+              <h2 id="mit-nem" data-szakasz="mit-nem">{O.nem.cim}</h2>
               <p>{O.nem.szoveg}</p>
 
-              <h2 id="folyamat">{O.folyamat.cim}</h2>
+              <h2 id="folyamat" data-szakasz="folyamat">{O.folyamat.cim}</h2>
               <ol>
                 {O.folyamat.lepesek.map((l) => (
                   <li key={l}>{l}</li>
                 ))}
               </ol>
 
-              <h2 id="ido-es-ar">{O.idoAr.cim}</h2>
+              <h2 id="ido-es-ar" data-szakasz="ido-es-ar">{O.idoAr.cim}</h2>
               <p>{O.idoAr.ido}</p>
               <p>
                 {O.idoAr.arElo} <strong className="cra-ar">{arakkal(O.idoAr.ar)}</strong> {O.idoAr.arUtan} {AFA}. {O.idoAr.eloleg} {O.idoAr.feltetel}
               </p>
 
-              <h2 id="minta">{M.cim}</h2>
+              <h2 id="minta" data-szakasz="minta">{M.cim}</h2>
               <p>{M.szoveg}</p>
               <div className="cra-minta">
                 <p className="cra-jelzes">{M.jelzes}</p>
@@ -127,7 +127,7 @@ export function CraElozures() {
                 </table>
               </div>
 
-              <h2 id="kapcsolat">{O.kapcsolat.cim}</h2>
+              <h2 id="kapcsolat" data-szakasz="kapcsolat">{O.kapcsolat.cim}</h2>
               <p>
                 <a className="nb" href={`mailto:${VALLALKOZO.email}`} data-esemeny="email">
                   {VALLALKOZO.email}

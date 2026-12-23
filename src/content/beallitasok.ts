@@ -2,7 +2,8 @@
 // helyőrzők, hanem kikapcsolt funkciók.
 
 // Látogatottságmérés (Umami Cloud, EU adatrégió; Benjámin döntése, 2026-11-10). Sütik nélkül méri az oldalmegtekintéseket,
-// és azt, hogy melyik gombtípusra kattintottak (data-esemeny: fo-gomb, email, telefon, demo, hivas, ajto). Csak az éles
+// azt, hogy melyik gombtípusra kattintottak (data-esemeny: fo-gomb, email, demo), és azt, hogy a hosszú oldalakon melyik szakaszig jutottak el
+// (data-szakasz; leolvasása: docs/latogatottsag-olvasasa.md). Csak az éles
 // címen (ev.ottbenjamin.hu) töltődik be a szkript; helyi futtatás, előnézet és teszt semmit nem küld. A weboldal-azonosító
 // nyilvános (minden oldalon ott van), nem titok. Kikapcsolás: null; ekkor az adatkezelési tájékoztatót is vissza kell írni.
 export interface Analitika {
