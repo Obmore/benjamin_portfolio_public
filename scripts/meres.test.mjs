@@ -34,6 +34,7 @@ test('on the production host the script tag has the right src, async and data-we
     assert.equal(el.async, true)
     assert.equal(el.attrs['data-website-id'], ANALITIKA.azonosito)
     assert.equal(el.attrs['data-do-not-track'], 'true')
+    assert.equal(el.attrs['data-exclude-hash'], 'true')
   }
 })
 
@@ -212,4 +213,54 @@ test('a page without marks adds no listener; a throwing tracker never reaches th
   l.win.umami = { track: () => { throw new Error('boom') } }
   szakaszKovetes(l.doc, l.win)
   assert.doesNotThrow(() => l.ora())
+})
+
+test('leaving by pagehide alone sends the last position', () => {
+  const l = fakeLap()
+  szakaszKovetes(l.doc, l.win)
+  l.gorget(600)
+  l.esemeny('pagehide')
+  assert.deepEqual(l.hivasok, ['weboldal/munkak'])
+})
+
+test('Umami that arrives after the window has loaded gets the depth from its own load event, even if the visitor has scrolled back', () => {
+  const l = fakeLap({ umami: false })
+  const szkript = { addEventListener: (type, fn) => (l.figyelok[`szkript-${type}`] ??= []).push(fn) }
+  szakaszKovetes(l.doc, l.win, szkript)
+  l.esemeny('load')
+  l.gorget(1600)
+  l.ora()
+  l.gorget(0)
+  l.ora()
+  l.win.umami = { track: (nev) => void l.hivasok.push(nev) }
+  l.esemeny('szkript-load')
+  l.ora()
+  assert.deepEqual(l.hivasok, ['weboldal/munkak', 'weboldal/bemutatkozo'])
+})
+
+test('a section waits for the one before it to arrive; leaving does not wait, and nothing goes out twice', async () => {
+  const l = fakeLap()
+  const kesz = []
+  l.win.umami = { track: (nev) => new Promise((ok) => { l.hivasok.push(nev); kesz.push(ok) }) }
+  szakaszKovetes(l.doc, l.win)
+  l.gorget(2600)
+  l.ora()
+  assert.deepEqual(l.hivasok, ['weboldal/munkak'])
+  kesz[0]()
+  await new Promise((ok) => setImmediate(ok))
+  assert.deepEqual(l.hivasok, ['weboldal/munkak', 'weboldal/bemutatkozo'])
+  l.esemeny('pagehide')
+  kesz[1]()
+  await new Promise((ok) => setImmediate(ok))
+  assert.deepEqual(l.hivasok, ['weboldal/munkak', 'weboldal/bemutatkozo', 'weboldal/vege'])
+})
+
+test('a click is reported after the section it happened in', () => {
+  const l = fakeLap()
+  esemenyKovetes(l.doc, l.win, szakaszKovetes(l.doc, l.win))
+  l.gorget(600)
+  globalThis.Element ??= class {}
+  const gomb = Object.assign(new globalThis.Element(), { closest: () => gomb, getAttribute: () => 'fo-gomb' })
+  l.figyelok.click[0]({ target: gomb })
+  assert.deepEqual(l.hivasok, ['weboldal/munkak', 'fo-gomb'])
 })
