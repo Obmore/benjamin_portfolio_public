@@ -88,7 +88,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
       {
         tipus: 'p',
         szoveg:
-          'Ha a vevőinek ma le kell tölteniük egy Excel- vagy PDF-lapot, ki kell tölteniük, majd e-mailben vissza kell küldeniük, ugyanezt egy webes űrlap is el tudja végezni az Ön oldalán. A vevő az oldalon adja meg az adatokat, és a rajzot vagy más fájlt is feltölthet. Ön a kérést egyben, rendezetten kapja meg e-mailben. A megszokott Excel-lap ettől még megmaradhat azoknak, akik ahhoz szoktak.',
+          'Ha a vevői ma Excel- vagy PDF-lapot töltenek le, kitöltik, majd e-mailben visszaküldik, ezt az Ön oldalán egy webes űrlap kiválthatja. A vevő az oldalon adja meg az adatokat, és a rajzot vagy más fájlt is feltölthet. Ön a kérést egyben, rendezetten kapja meg e-mailben. A megszokott Excel-lap ettől még megmaradhat azoknak, akik ahhoz szoktak.',
       },
       { tipus: 'p', szoveg: 'Mit tartalmaz:' },
       {
@@ -152,7 +152,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
       {
         tipus: 'p',
         szoveg:
-          'Ha a rendelés vagy az ajánlatkérés számolást, állapotkövetést vagy saját kezelőfelületet igényel, vagy egy belső nyilvántartást szeretne egyszerűbbé tenni, ahhoz egyedi webes megoldást készítek. Ahol már létezik kész, megbízható megoldás, arra építek, és nem írok meg mindent az alapoktól. Írja le röviden, hogyan működik most. Átnézem, és egyeztetünk. A fizetős Műszaki felmérés után írásos ajánlatot küldök, benne a pontos tartalommal, az árral és a várható időtartammal. Nagyobb munkánál először egy kisebb, de már használható változat készül el.',
+          'Egyedi webes megoldást készítek, ha a rendelés vagy az ajánlatkérés számolást, állapotkövetést vagy saját kezelőfelületet igényel. Akkor is, ha egy belső nyilvántartást szeretne egyszerűbbé tenni. Ahol már létezik kész, megbízható megoldás, arra építek, és nem írok meg mindent az alapoktól. Írja le röviden, hogyan működik most. Átnézem, és egyeztetünk. A fizetős Műszaki felmérés után írásos ajánlatot küldök, benne a pontos tartalommal, az árral és a várható időtartammal. Nagyobb munkánál először egy kisebb, de már használható változat készül el.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
     ],

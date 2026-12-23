@@ -31,7 +31,7 @@ export const CRA_OLDAL = {
   kap: {
     cim: 'Mit kap',
     szoveg:
-      'Egy termékre: egyoldalas előzetes besorolást (melyik kategóriába eső termékről lehet szó), hiánylistát a firmware-ben és a dokumentációban (frissítés, szoftver-alkotrészlista, sérülékenység-bejelentési pont, jelentési folyamat), a három legfontosabb teendő sorrendjét, valamint két sablont: a műszaki dokumentáció vázát és a sérülékenység-bejelentési szabályt.',
+      'Egy termékre egyoldalas előzetes besorolást kap arról, melyik kategóriába eshet. Hiánylistát is kap a firmware-ről és a dokumentációról: frissítés, szoftver-alkotrészlista, sérülékenység-bejelentési pont, jelentési folyamat. Megkapja a három legfontosabb teendő sorrendjét és két sablont is: a műszaki dokumentáció vázát és a sérülékenység-bejelentési szabályt.',
   },
   nem: {
     cim: 'Mit nem',
@@ -41,9 +41,9 @@ export const CRA_OLDAL = {
   folyamat: {
     cim: 'Folyamat',
     lepesek: [
-      'Megadják a termék alapadatait (rövid kérdőív).',
+      'Ön megadja a termék alapadatait (rövid kérdőív).',
       'Két munkanapon belül átadom az első részt: az előzetes besorolást és a teendők témáit.',
-      'Az első rész átadása után 8 munkanapig dönthetnek: ha írásban jelzik, hogy nem folytatják, nem fizetnek.',
+      'Az első rész átadása után 8 munkanapig dönthet: ha írásban jelzi, hogy nem folytatja, nem fizet.',
       'Egyébként elkészül a második rész: hiánylista, a három legfontosabb teendő sorrendje és a sablonok. Az átbeszélés egy kör írásos kérdés-válasz, hívás nélkül; a második rész átadása után egy javítási kör van.',
     ],
   },
@@ -60,7 +60,7 @@ export const CRA_OLDAL = {
   },
   minta: {
     cim: 'Minta',
-    szoveg: 'A lent álló példa egy kitalált termékre készült, nem élő megbízás: „Példa: Wi-Fi-s hőmérséklet-adatgyűjtő (kitalált termék)”.',
+    szoveg: 'A lenti példa kitalált termékre készült, nem élő megbízás.',
     // A kiemelt doboz felirata, a bevezető mondata és a táblázat felirata (caption).
     jelzes: 'kitalált termék, példa',
     bevezeto: 'A konkrét besorolás mindig a termék műszaki leírása alapján dől el, a CRA mellékletei szerint.',

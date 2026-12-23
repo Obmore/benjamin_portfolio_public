@@ -44,7 +44,7 @@ export const RESZEK = {
     },
     kicker: 'Mérnöki megoldások',
     h1: 'Mérnöki megoldások műszaki cégeknek.',
-    lead: 'Gépkönyv QR-kóddal, webes rendelőlap, gépadatok Pythonban és automatizálás. Villamosmérnökként a mérésektől a webes felületig értem a feladatot.',
+    lead: 'Gépkönyv QR-kóddal, webes rendelőlap, gépadatok feldolgozása Pythonban és automatizálás. Villamosmérnökként a mérésektől a webes felületig értem a feladatot.',
     /** The end of the lead: the way to the custom work, which is offered on the web page (`link` leads to its #egyedi sheet). The text PR of 2026-12-22. */
     mas: { elo: 'Más feladata van? ', link: 'Egyedi webes megoldást', utan: ' is készítek, például saját kezelőfelületet, állapotkövetést vagy belső nyilvántartást.' },
     // 2026-12-17: the arm pen plotter replaced the QR machine. Its words: the text PR of 2026-12-22 (the owner approves it by its merge).
