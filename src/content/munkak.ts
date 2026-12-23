@@ -114,7 +114,7 @@ const MUNKAIM_SZOVEG = {
     sorok: ['Egy korábbi munkahelyen', 'Elektromos rollerek és kerékpárok bérlése szállodáknak'],
     // Forrás: régi főoldal, „Rollin Technologies”; Benjámin leírása (2026-11-05): a recepció nyit, a lezárás, a bérlés befejezése és a töltés automatikus.
     // 2026-12-15 (a szöveg: 2026-12-22-i szöveg-PR, Benjámin a beolvasztással hagyja jóvá): a Rollin szoftverfejlesztési feladat volt (a bérlési szoftver és a Raspberry Pi-n futó állomásvezérlő program), nem külön „egyedi rendszer”.
-    feladat: 'Elektromos rollerek és kerékpárok szállodai bérlését kiszolgáló szoftver: a bérlési szoftver és a dokkolóállomásokat vezérlő program.',
+    feladat: 'Elektromos rollerek és kerékpárok szállodai bérlésének rendszere: a bérlési szoftver és a dokkolóállomásokat vezérlő program.',
     amitCsinaltam: 'A csapatban két szoftveren dolgoztam: a bérlési szoftveren (webes felület, szerveroldali rendszer, az elektromos kerékpárok távoli vezérlése) és a Raspberry Pi-n futó állomásvezérlő szoftveren.',
     amitKap: 'A recepció a szoftverből indíthatja a nyitást. A visszahelyezett jármű lezárása, a bérlés befejezése és a töltés automatikus.',
     technika: 'React, TypeScript, .NET, Azure, Raspberry Pi, Python.',
@@ -145,6 +145,6 @@ export function technikaCimkek(szoveg: string): string[] {
 /** Ez a honlap mint saját munka (egy mondat). Forrás: README (a szöveg és az ár egy-egy helyen van megírva: src/content, src/data/pricing.ts). A korábbi „a böngészőbe kb. 2 KB-nyi szkript kerül” tagmondat kikerült: nincs mérve (spec 2.3). */
 export const SAJAT_HONLAP = {
   cim: 'Ez a honlap',
-  szoveg: 'Ezt a honlapot is magam terveztem és építettem: a szövegei és az árai egy-egy helyen vannak megírva, ezért az oldalak nem térhetnek el egymástól.',
+  szoveg: 'Ezt a honlapot is magam terveztem és építettem. Minden szöveg és ár csak egy helyen van megírva, így az oldalak nem mondhatnak egymásnak ellent.',
   technika: 'Vite, TypeScript.',
 }
