@@ -1,8 +1,8 @@
 import { SITE_URL } from '../content/alapadatok.ts'
 import { ANALITIKA, type Analitika } from '../content/beallitasok.ts'
 
-// Cookieless visitor analytics (Umami Cloud, see ANALITIKA in src/content/beallitasok.ts): the loader and the
-// button-click events. Both are small and never throw: a missing or blocked script must not change how the page works.
+// Cookieless visitor analytics (Umami Cloud, see ANALITIKA in src/content/beallitasok.ts): the loader, the button-click
+// events and the reading depth. All are small and never throw: a missing or blocked script must not change how the page works.
 
 /**
  * The only host that sends measurements: the canonical site host (ev.ottbenjamin.hu since the 2026-12-14 domain split; a subdomain has no
@@ -57,7 +57,70 @@ export function esemenyKovetes(doc: Document, win: Window & { umami?: { track?: 
   )
 }
 
+/** A section counts as reached when its top has come above this share of the window's height (measured from the top). */
+const VONAL = 0.6
+/** The page's position is looked at this long after a scroll (or the load), so at most once in this time. */
+const MINTA_MS = 1000
+
+/**
+ * How many of the page's sections (in page order) have been reached: up to the deepest one whose top is above the line. The last one often cannot rise that far, the page ends first: it is
+ * reached as soon as its bottom is in the window.
+ */
+export function elertSzakaszok(helyek: readonly { top: number; bottom: number }[], ablak: number): number {
+  let n = 0
+  helyek.forEach(({ top, bottom }, i) => {
+    if (top < ablak * VONAL || (i === helyek.length - 1 && bottom <= ablak + 1)) n = i + 1
+  })
+  return n
+}
+
+/**
+ * How far the visitor gets on a long page: one event per section (`data-szakasz`, under `<main data-oldal>`), once per page view, named "weboldal/munkak" ("en/weboldal/munkak" on the English page).
+ * A depth, not a reading: whoever jumps to a section has reached the ones above it too, so the counts only fall down the page and the fall is where visitors leave
+ * (docs/latogatottsag-olvasasa.md). The page view itself is the first step, so nothing is sent for it. Plain event names, no event data: Umami bills each property as one more event.
+ */
+export function szakaszKovetes(doc: Document, win: Window & { umami?: { track?: (nev: string) => void } }, szkript: HTMLScriptElement | null = null): void {
+  const oldal = doc.querySelector('main[data-oldal]')?.getAttribute('data-oldal')
+  const szakaszok = [...doc.querySelectorAll('main [data-szakasz]')]
+  if (!oldal || !szakaszok.length) return
+  const elotag = `${doc.documentElement.lang === 'en' ? 'en/' : ''}${oldal}/`
+  let kuldve = 0
+  let idozito = 0
+  // A tab opened in the background and closed unseen has reached nothing.
+  let latott = doc.visibilityState === 'visible'
+  const kuld = () => {
+    try {
+      // Umami sends the page view when the document is complete: a section must not come before it (its funnels go by time). Without Umami nothing is marked as sent.
+      if (!latott || doc.readyState !== 'complete' || !win.umami?.track) return
+      const elert = elertSzakaszok(szakaszok.map((e) => e.getBoundingClientRect()), win.innerHeight)
+      while (kuldve < elert) win.umami.track(elotag + szakaszok[kuldve++]!.getAttribute('data-szakasz'))
+    } catch {
+      /* a measuring failure must never reach the visitor */
+    }
+  }
+  const idozit = () => {
+    if (idozito || kuldve === szakaszok.length) return
+    idozito = win.setTimeout(() => {
+      idozito = 0
+      if (doc.visibilityState === 'visible') kuld()
+    }, MINTA_MS)
+  }
+  win.addEventListener('scroll', idozit, { passive: true })
+  win.addEventListener('load', idozit)
+  szkript?.addEventListener('load', idozit)
+  // Leaving, or switching to another tab or app: the last position is sent at once (Umami's request outlives the page).
+  win.addEventListener('pagehide', kuld)
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.visibilityState !== 'visible') return kuld()
+    latott = true
+    idozit()
+  })
+  idozit()
+}
+
 export function meresIndit(): void {
+  const [nav, win] = [navigator as Jelzesek, window as unknown as Jelzesek]
   esemenyKovetes(document, window)
-  mereshezBetolt(ANALITIKA, location.hostname, document, navigator as Jelzesek, window as unknown as Jelzesek)
+  const szkript = mereshezBetolt(ANALITIKA, location.hostname, document, nav, win)
+  if (!kikapcsolt(nav, win)) szakaszKovetes(document, window, szkript)
 }
