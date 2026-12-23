@@ -15,7 +15,7 @@ export const TERMEKLEIRAS: Szegmens = {
   id: 'termekleiras',
   hos: {
     kinek: 'For webshops',
-    cim: 'Product pages without descriptions? I fill them in on your current webshop.',
+    cim: 'Product pages without descriptions? I write them for your current webshop.',
     gomb: { felirat: 'I would like the 20-product trial' },
     garancia: 'First part: the first 5 product descriptions.',
     masodlagos: { felirat: 'I would like a free list of missing descriptions first', href: levelCim(LEVEL_HIANYLISTA) },
