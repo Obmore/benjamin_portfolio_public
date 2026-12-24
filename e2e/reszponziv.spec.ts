@@ -217,6 +217,12 @@ test.describe('the contact sheet fits the screen', () => {
               const b = document.querySelector(s)!.getBoundingClientRect()
               return a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1
             }),
+            // nor does the copy button, which shares the row with the reply time on a low screen
+            gombon: ['.kapcs h1', '.kapcs .vissza', '.kapcs-email a', '.kapcs-valasz'].filter((s) => {
+              const a = document.querySelector('.kapcs-email .masolas')!.getBoundingClientRect()
+              const b = document.querySelector(s)!.getBoundingClientRect()
+              return a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1
+            }),
             elcsuszik: sorok.map((r) => Math.max(...r) - Math.min(...r)),
           }
         })
@@ -226,6 +232,7 @@ test.describe('the contact sheet fits the screen', () => {
         expect(m.min, ut).toBeGreaterThanOrEqual(11)
         expect(m.cimSorai, `${ut}: the mail address on one line`).toBe(1)
         expect(m.valaszon, `${ut}: the reply time lies on`).toEqual([])
+        expect(m.gombon, `${ut}: the copy button lies on`).toEqual([])
         expect(Math.max(...m.elcsuszik), `${ut}: the blocks' bodies start on one line`).toBeLessThanOrEqual(1)
       }
     })

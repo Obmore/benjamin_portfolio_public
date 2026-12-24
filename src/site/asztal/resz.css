@@ -100,7 +100,9 @@
 .masolas-allapot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .masolas-allapot[data-latszik] { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 .kapcs-email a { margin-right: var(--ter-4); }
-@media (scripting: none) { .masolas { display: none; } }
+/* the width the copy button takes at the end of the back link's row on the contact sheet (below); nothing without script */
+.kapcs { --kapcs-gomb: calc(7.5 * var(--torzs-xs-meret) + var(--ter-3)); }
+@media (scripting: none) { .masolas { display: none; } .kapcs { --kapcs-gomb: 0px; } }
 /* the secondary link: the one link pattern (.hiv, muhely.css): ink, underlined in the part's colour, no arrow */
 .aj-link { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .aj .aj-garancia { margin-top: var(--ter-4); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
@@ -258,22 +260,26 @@
   .kapcs-partnerek li { gap: 0; }
   .kapcs-partnerek li > :first-child { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
   .kapcs-lepesek li { padding: var(--ter-2) 0; }
-  /* the reply time stands at the right end of the back link's row, over the address: no row of its own, and nothing else is ever there (the address may stand under the title) */
-  .kapcs { position: relative; }
-  .kapcs-valasz { position: absolute; top: calc(var(--ter-3) + 2px); right: 0; margin: 0; white-space: nowrap; }
+  /* the reply time and the copy button stand at the right end of the back link's row, over the address: no row of their own, and the button takes no width from the address, which would push it
+     under the title (2026-12-24: 1100 x 600 in English ran 7 px over on the CI runner) */
+  .kapcs { position: relative; --kapcs-sor: var(--ter-3); }
+  .kapcs-valasz { position: absolute; top: calc(var(--kapcs-sor) + 2px); right: var(--kapcs-gomb); margin: 0; white-space: nowrap; }
+  .kapcs-email a { margin-right: 0; }
+  .kapcs-email .masolas { position: absolute; top: var(--kapcs-sor); right: 0; text-align: right; }
 }
 /* a tall tablet held upright: the reply time stands there too, so the sheet keeps its spare height */
 @media (min-width: 600px) and (max-width: 999.98px) and (min-height: 1000px) {
-  .kapcs { position: relative; }
-  .kapcs-valasz { position: absolute; top: calc(var(--ter-4) + 2px); right: 0; margin: 0; white-space: nowrap; }
+  .kapcs { position: relative; --kapcs-sor: var(--ter-4); }
+  .kapcs-valasz { position: absolute; top: calc(var(--kapcs-sor) + 2px); right: var(--kapcs-gomb); margin: 0; white-space: nowrap; }
+  .kapcs-email a { margin-right: 0; }
+  .kapcs-email .masolas { position: absolute; top: var(--kapcs-sor); right: 0; text-align: right; }
 }
 /* a low, wide window (600-719 px of height, four columns): the lists close up, so a line that wraps once more still fits (1100 x 600 kept only 26 px to spare) */
 @media (min-width: 1000px) and (min-height: 600px) and (max-height: 719.98px) {
-  .kapcs { padding: var(--ter-2) 0; }
+  .kapcs { padding: var(--ter-2) 0; --kapcs-sor: var(--ter-2); }
   .kapcs-partnerek { gap: var(--ter-1); }
   .kapcs-partnerek li { padding-bottom: var(--ter-1); }
   .kapcs-lepesek li { padding: var(--ter-1) 0; }
-  .kapcs-valasz { top: calc(var(--ter-2) + 2px); }
   /* the steps have the most words: the widest column, taken from its neighbours */
   .kapcs-racs { grid-template-columns: minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 1.2fr) minmax(0, 1fr); margin-top: var(--ter-2); padding-top: var(--ter-3); }
 }

@@ -142,7 +142,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
   breaks after the @ on a screen wider than 420 px (the review of 2026-12-16 found it on two lines in a column). The copy button stands beside the address. Under it one small line says when the answer comes (`VALASZIDO`);
-  on a low screen and on an upright tablet the line stands over it, at the right end of the back link's row, so the sheet still fits.
+  on a low screen and on an upright tablet the line and the copy button stand over it, at the right end of the back link's row, so the sheet still fits.
   Four blocks in the page's order, four columns from 1000 px (equal; under 720 px of height the steps' is wider) like the columns of a parts list (two from 600 px, one on a
   phone): the first message, "Kivel beszél", "Hogyan dolgozom" (three steps with balloons), "Akikkel dolgoztam" (each name
   over one soft line on the work, a `.hiv` link where the owner gave one; a hyphenated compound never breaks at its hyphen).
