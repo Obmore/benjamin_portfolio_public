@@ -38,6 +38,11 @@ export const ASZTAL = {
     // The engineering door's line: the facelift's plainer words for a business owner, approved by the owner on 2026-12-16 (text card: "Mind mehet így").
     { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Egyedi szoftver műszaki cégeknek: digitális gépkönyv, webes rendelőlap, automatizálás.', kod: 'M-02' },
   ] as const satisfies readonly Ajto[],
+  /**
+   * One line of proof under the doors (2026-12-24; before it the home page named no work at all): the partners the contact page links, in the words approved there (src/content/reszek.ts,
+   * `partnerek`; Rollin was teamwork, so it says so). `cim` leads to the contact page. After it stands the answer time (VALASZIDO, src/content/alapadatok.ts).
+   */
+  bizonyitek: { cim: 'Akikkel dolgoztam', nevek: 'Rollin Technologies (csapatmunka), DomInterior, Lélek & Nyelv' },
   /** The parts list's head row over the doors (a drawing's parts list, "B · Rajzlap" UI, 2026-12-14; the words: the text PR of 2026-12-22 (the owner approves it by its merge)). Sentence case. */
   tetelek: { tetel: 'Tétel', megnevezes: 'Megnevezés' },
   /** The header: the home link's name, the navigation's name, the highlighted contact button. */

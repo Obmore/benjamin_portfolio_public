@@ -36,7 +36,7 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   theme's code (VILÁGOS / SÖTÉT, both in one cell so the button keeps its width); hidden without script.
 - A permanent, small motion control (WCAG 2.2.2) wherever something moves: the title block's left cell, a real toggle
   button (`aria-pressed`) with a schematic switch (closed "BE", open "SZÜNET"); on a page with nothing moving there is no
-  control. A way out of any opened part ("Vissza az asztalhoz", Esc, the browser's back button).
+  control. A way out of any opened part ("Vissza a főoldalra", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
   the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
@@ -129,7 +129,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   the focus ring (2 px dashed orange, 5 px offset) is on the link around it. Hover moves it 3 px (`--ido-gyors`);
   pressed lays a 12 % dark layer on the fill. With a label, no arrow.
 - **Secondary link** (`.hiv`): one pattern on every page: the text in ink, underlined 1 px in the part's colour (2 px on
-  hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza az asztalhoz".
+  hover), no arrow and no leader stroke before or after it. The only exception is "← Vissza a főoldalra".
 - **Offer = specification row**: 330 px | the rest under a 1.4 px ink rule: position code and audience (sans), name,
   price between two hairlines (`mono-ar`, Martian Mono 30 px), the VAT note "AAM (áfamentes)" in sans, the request tag with the mail address under it as text (the tag only opens a mail program; one click selects the whole address) and a small copy button under it ("Cím másolása", a `.hiv` text button whose label says "Kimásolva" for four seconds; not shown without script), the secondary link; the lead and
   the contents table (Poz. | Tartalmazza, the last row "Nem tartalmazza: …" in soft ink) on the right. A section heading is
@@ -370,7 +370,7 @@ scale itself exact.
   graticule stand still, and the part's sentence comes in from the right (`mondat`). The flag is set before the first frame by the shared head snippet (`src/site/jel-fej.ts`, `pagereveal`: a transition runs
   and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing forms from particles** and the overlay's drawing-in (06)
   starts when the transition has ended (`elet-futtat.ts`).
-- **The way back** goes the same way (the browser's back button, and the "Vissza az asztalhoz" link where the home page is the entry before: it takes the browser's own step back). The back/forward cache gives
+- **The way back** goes the same way (the browser's back button, and the "Vissza a főoldalra" link where the home page is the entry before: it takes the browser's own step back). The back/forward cache gives
   the desk back as it was left: after a flight the scene stands under the still and flies home from there (`haza`), else the still travels back to the object's place. Where the cache gave nothing back, the
   home page opens as a new page with the page turn.
 - **Asked for in advance** (`elokeszit`): a press, a mouse that rests on a row for 150 ms, or the keyboard's focus asks for the part page, its stylesheet and its still, so the page is there when the

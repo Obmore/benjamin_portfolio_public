@@ -1,0 +1,91 @@
+/* Minta eredménylap: önálló, noindex oldal. A betűk a gépkönyv-bemutató mappájából jönnek (ugyanaz a két család, docs/THIRD_PARTY.md), a színek a dokumentumok saját készletéből. */
+@font-face { font-family: "DM Sans"; font-weight: 400; font-display: swap; src: url("../kezikonyv/fonts/dm-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 600; font-display: swap; src: url("../kezikonyv/fonts/dm-sans-600.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("../kezikonyv/fonts/jetbrains-mono-500.woff2") format("woff2"); }
+/* a betű megérkezése előtti tartalék a két betű méreteire hangolva, hogy a csere ne mozdítsa az oldalt (lásd a gépkönyv-bemutató stíluslapját) */
+@font-face { font-family: "DM Sans Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"); size-adjust: 104.531%; ascent-override: 94.9001%; descent-override: 29.6563%; line-gap-override: 0%; }
+@font-face { font-family: "JetBrains Mono Fallback"; src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("LiberationMono"), local("Cousine"); size-adjust: 99.9837%; ascent-override: 102.0166%; descent-override: 30.0049%; line-gap-override: 0%; }
+
+:root {
+  color-scheme: light;
+  --hatter: #fafbfc; --lap: #fff; --tinta: #0f172a; --tinta-2: #4b5563; --kek: #1e3a5f; --vonal: #d7e2ef; --jelzo: #8a4b00; --jelzo-hatter: #fdf6e9;
+  --sans: "DM Sans", "DM Sans Fallback", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--hatter); color: var(--tinta); font: 400 16px/1.5 var(--sans); }
+p, ul, ol, dl, dd, h1, h2, h3 { margin: 0; }
+a { color: var(--kek); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px dashed var(--kek); outline-offset: 3px; }
+.skip { position: absolute; left: 16px; top: -80px; z-index: 5; padding: 8px 12px; background: var(--kek); color: #fff; }
+.skip:focus { top: 8px; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 32px; }
+main:focus { outline: none; }
+.kitalalt { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--jelzo); background: var(--jelzo-hatter); color: var(--jelzo); }
+
+.lap { background: var(--lap); border: 1px solid var(--vonal); }
+.felso { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding: 20px 24px; border-bottom: 1px solid var(--vonal); font-size: 14px; line-height: 20px; color: var(--tinta-2); }
+.marka { display: flex; gap: 12px; align-items: center; }
+.marka strong { color: var(--tinta); font-size: 18px; font-weight: 600; }
+.ob { display: grid; place-items: center; flex: none; width: 48px; height: 48px; background: var(--kek); color: #fff; font: 500 18px/1 var(--mono); }
+.elerheto { font: 500 12px/20px var(--mono); color: var(--kek); overflow-wrap: anywhere; }
+h1 { padding: 24px; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+.adat { display: grid; grid-template-columns: auto auto auto 1fr; border-block: 1px solid var(--vonal); }
+.adat div { padding: 10px 24px; border-right: 1px solid var(--vonal); }
+.adat div:last-child { border-right: 0; }
+dt { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--tinta-2); }
+
+section { padding: 24px 24px 0; }
+section:last-of-type { padding-bottom: 24px; }
+h2 { margin-bottom: 8px; font-size: 20px; line-height: 26px; font-weight: 600; }
+.n { margin-right: 6px; font: 500 14px/26px var(--mono); color: var(--kek); }
+h3 { margin-bottom: 4px; font-size: 16px; line-height: 24px; font-weight: 600; }
+section > p, section li, .d dd { max-width: 70ch; }
+section > * + p { margin-top: 10px; }
+.fo { font-size: 17px; line-height: 1.55; }
+.apro { font-size: 14px; line-height: 21px; color: var(--tinta-2); }
+ul, ol { padding-left: 22px; }
+li + li { margin-top: 4px; }
+.d { display: grid; gap: 10px; }
+.d div { display: grid; grid-template-columns: 150px 1fr; gap: 0 16px; }
+.d dt { line-height: 24px; }
+.ketto { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--vonal); }
+.ketto > div { padding: 12px 16px; }
+.ketto > div + div { border-left: 1px solid var(--vonal); }
+.t { width: 100%; border-collapse: collapse; border: 1px solid var(--vonal); font-size: 15px; line-height: 22px; }
+.t th, .t td { padding: 8px 12px; border-bottom: 1px solid var(--vonal); text-align: left; vertical-align: top; }
+.t th { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--tinta-2); background: var(--hatter); }
+.t tr:last-child td { border-bottom: 0; }
+.t td:first-child { font-weight: 600; }
+.sz td:first-child { font: 500 14px/22px var(--mono); color: var(--kek); }
+.lab { max-width: 860px; margin: 0 auto; padding: 0 16px 32px; font-size: 14px; line-height: 20px; color: var(--tinta-2); }
+
+/* telefonon a táblázat sorai egymás alá kerülnek, minden érték fölött az oszlop neve */
+@media (max-width: 699.98px) {
+  .felso, section, h1 { padding-left: 16px; padding-right: 16px; }
+  h1 { font-size: 25px; line-height: 31px; }
+  .adat { grid-template-columns: 1fr 1fr; }
+  .adat div { padding: 8px 16px; border-right: 0; }
+  .d div, .ketto { grid-template-columns: 1fr; }
+  .ketto > div + div { border-left: 0; border-top: 1px solid var(--vonal); }
+  .t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .t, .t tbody, .t tr, .t td { display: block; }
+  .t tr { padding: 10px 12px; border-bottom: 1px solid var(--vonal); }
+  .t tr:last-child { border-bottom: 0; }
+  .t td { padding: 0; border: 0; }
+  .t td + td { margin-top: 6px; }
+  .t td:not(:first-child)::before { content: attr(data-c); display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--tinta-2); }
+}
+
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; font-size: 12px; }
+  main { max-width: none; padding: 0; }
+  .lap { border: 0; }
+  .fo { font-size: 13px; }
+  .t, .t th, .t td, .apro { font-size: 11.5px; line-height: 16px; }
+  .t tr, .ketto, .d div { break-inside: avoid; }
+  h1 { font-size: 22px; line-height: 28px; padding: 14px 24px; }
+  h2 { font-size: 15px; line-height: 20px; margin-bottom: 4px; break-after: avoid; }
+  section { padding-top: 14px; }
+}

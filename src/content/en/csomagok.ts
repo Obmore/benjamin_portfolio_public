@@ -35,9 +35,23 @@ export const CSOMAGOK_LAB: Iker<typeof HU.CSOMAGOK_LAB> = {
   aszf: 'General Terms and Conditions (Hungarian)',
 }
 
+// The twin of the Hungarian MARAD: the same points of the terms, no more.
+export const MARAD: Iker<typeof HU.MARAD> = {
+  cim: 'What stays with you?',
+  sorok: [
+    { cim: 'Free fixes for 90 days', szoveg: 'Counted from delivery, I fix the faults that keep the solution from working as agreed. Faults caused by changes made by you or a third party, or by a change in an external service I do not operate, are not included. Your statutory warranty rights remain in addition to this.' },
+    { cim: 'The finished work', szoveg: 'You can use, run and modify the website or program without a time limit. With programs you also get a short description of how to use them.' },
+    { cim: 'The texts written for you', szoveg: 'Only you may use the product descriptions and other texts I write for you.' },
+    { cim: 'Domain, files, backup', szoveg: 'The domain is registered in your name. If the hosting ends, I hand over the files of the site and the latest backup free of charge on request, if you have no overdue debt.' },
+  ],
+  zaro: 'The rights of use become final once the fee is paid in full. The exact terms: {aszf}.',
+}
+
 // The twin of the Hungarian FELMERES_DIJ.
 const FELMERES_DIJ =
   'The first step is the paid Technical assessment: a written summary of the task, the risks, the solution I propose, and what is and is not part of the work. The assessment fee is {ar:technicalAssessment}, {afa}, paid in advance. I deliver the summary within 5 working days of receiving the fee and the materials I need. I give the price of the work after the assessment. If you order the work within 60 days of that delivery, I credit the assessment fee against its price.'
+
+const FELMERES_MINTA: HU.Blokk = { tipus: 'minta', felirat: 'Sample: the summary you get (in Hungarian, invented example)', mappa: 'muszaki-felmeres' }
 
 export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
   {
@@ -77,7 +91,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
         ],
       },
     ],
-    gomb: 'Order',
+    gomb: 'Request the order form',
   },
   {
     id: 'automatizalas',
@@ -89,6 +103,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
           'If something is done by hand the same way every week or every day, for example copying spreadsheets together, retyping data from one place to another, or sending out the same email many times, a small program can often do it. I work with Excel files, CSV exports and emails, and I write the program in Python. At the end of the work you get a short description of how to use it.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
+      FELMERES_MINTA,
     ],
     gomb: 'Request a quote',
   },
@@ -102,6 +117,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
           'As an electrical engineer and software developer, I also work with measurement and technical data. If files exported from instruments or systems are sorted and summarised by hand today, a Python program that can be run again at any time can do it. The result is a summary table or chart and a short description.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
+      FELMERES_MINTA,
     ],
     gomb: 'Request a quote',
   },
@@ -115,6 +131,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
           'If your ordering or quoting needs calculation, status tracking or an interface of its own, or you want to simplify an internal record, I build a custom web solution. Where a ready, reliable solution already exists, I build on it and do not write everything from scratch. Describe briefly how it works now. I look it over, and we talk. After the paid Technical assessment I send a written quote with the exact contents, the price and the expected duration. For a bigger job, a smaller but already usable version comes first.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
+      FELMERES_MINTA,
     ],
     gomb: 'Request a quote',
   },
@@ -146,7 +163,7 @@ export const TOVABBI_SZOLGALTATASOK: HU.Szolgaltatas[] = [
       },
     ],
     zaro: [{ tipus: 'p', szoveg: 'The domain fee is not included in any package.' }],
-    gomb: 'Request a quote',
+    gomb: 'Request hosting',
   },
 ]
 

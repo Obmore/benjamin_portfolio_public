@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { VALASZIDO, VALLALKOZO, levelCim } from '@/content/alapadatok'
 import { CRA_KARTYA } from '@/content/cra-elozures'
-import { ASZF_ELSO_RESZ, CSOMAGOK_KAPCSOLAT, CSOMAGOK_LAB, CSOMAGOK_OLDAL, TOVABBI_SZOLGALTATASOK, szolgaltatasLevel, type Blokk, type Szolgaltatas } from '@/content/csomagok'
+import { ASZF_ELSO_RESZ, CSOMAGOK_KAPCSOLAT, CSOMAGOK_LAB, CSOMAGOK_OLDAL, MARAD, TOVABBI_SZOLGALTATASOK, szolgaltatasLevel, type Blokk, type Szolgaltatas } from '@/content/csomagok'
 import { GEPRENDELET } from '@/content/jogszabalyok'
 import { isAmountKey } from '@/data/pricing'
 import { isKerdes } from '@/content/kerdes'
-import { GARANCIA_MONDAT } from '@/content/kozos'
+import { GARANCIA_MONDAT, nagybetuvel } from '@/content/kozos'
 import { EVEK, MUNKAIM_OLDAL, ROLLIN_KEP } from '@/content/munkaim'
-import { MUNKAK, SAJAT_HONLAP, TENYEK, type Munka } from '@/content/munkak'
+import { ELO_FELIRAT, MUNKAK, SAJAT_HONLAP, TENYEK, type Munka } from '@/content/munkak'
 import { RESZEK } from '@/content/reszek'
 import { BEMUTATKOZO } from '@/content/szegmensek/bemutatkozo'
 import { GEPKONYV } from '@/content/szegmensek/gepkonyv'
@@ -371,6 +371,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
 }
 
 function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
+  const { demok } = useEpites()
   return (
     <>
       {blokkok.map((b, i) => {
@@ -385,6 +386,14 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
                 {arakkal(b.szoveg).replace('{afa}', AFA)}
               </p>
             )
+          case 'minta':
+            return demok.includes(b.mappa) ? (
+              <p key={i}>
+                <a className="aj-link hiv" href={`/demos/${b.mappa}/`} data-esemeny="demo">
+                  {b.felirat}
+                </a>
+              </p>
+            ) : null
           case 'ul':
             return <Lista key={i} elemek={b.elemek} />
           case 'arSor':
@@ -463,6 +472,29 @@ function Feltetelek({ cra = false }: { cra?: boolean }) {
   )
 }
 
+/** What the client keeps (MARAD): a section of its own after the offers, each point one short fact from the terms, with the link to them. Not a reading-depth mark: the terms' foot stays the page's "vege". */
+function Marad() {
+  const [elo, utan] = MARAD.zaro.split('{aszf}') as [string, string]
+  return (
+    <section className="marad" aria-labelledby="marad-cim">
+      <ReszletCim id="marad-cim" betu="C" cim={MARAD.cim} />
+      <dl>
+        {MARAD.sorok.map((s) => (
+          <div key={s.cim}>
+            <dt>{s.cim}</dt>
+            <dd>{s.szoveg}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        {elo}
+        <a href="/aszf/">{CSOMAGOK_LAB.aszf}</a>
+        {utan}
+      </p>
+    </section>
+  )
+}
+
 /** One finished work: the picture, what it was, what I did, what the client got, the technology, the live link. */
 function MunkaLap({ m, alairas }: { m: Munka; alairas?: string }) {
   const C = MUNKAIM_OLDAL.cimkek
@@ -537,6 +569,9 @@ function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: s
   )
 }
 
+/** DomInterior's line and address as the contact page has them (approved 2026-12-16). */
+const DOMINTERIOR = RESZEK.kapcsolat.partnerek[2]
+
 export function Weboldal() {
   const R = RESZEK.weboldal
   return (
@@ -560,15 +595,25 @@ export function Weboldal() {
       <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
         <MunkaLap m={munka('lelek-es-nyelv')} />
-        <article className="munka munka-sajat" aria-labelledby="munka-sajat">
-          <div className="munka-szoveg">
+        {/* Two works without a picture side by side: DomInterior in the contact page's approved words (no picture: the client's consent to one is not on record), and this website. */}
+        <div className="munka munka-par">
+          <article className="munka-szoveg" aria-labelledby="munka-dominterior">
+            <h3 id="munka-dominterior">{DOMINTERIOR.nev}</h3>
+            <p>{nagybetuvel(DOMINTERIOR.sor)}.</p>
+            <p>
+              <a className="aj-link hiv" href={DOMINTERIOR.href} hrefLang={DOMINTERIOR.nyelv} rel="noopener">
+                {ELO_FELIRAT}
+              </a>
+            </p>
+          </article>
+          <article className="munka-szoveg" aria-labelledby="munka-sajat">
             <h3 id="munka-sajat">{SAJAT_HONLAP.cim}</h3>
             <p>{SAJAT_HONLAP.szoveg}</p>
             <p className="munka-tech">
               {MUNKAIM_OLDAL.cimkek.technika} {SAJAT_HONLAP.technika}
             </p>
-          </div>
-        </article>
+          </article>
+        </div>
       </section>
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
         <ReszletCim id="ajanlatok-cim" betu="B" cim={R.ajanlatokCim} />
@@ -578,6 +623,7 @@ export function Weboldal() {
         <SzolgaltatasLap s={szolgaltatas('uzemeltetes')} kod={poz('weboldal', 4)} />
         <Feltetelek />
       </section>
+      <Marad />
     </ReszOldal>
   )
 }
@@ -639,6 +685,7 @@ export function Mernoki() {
         )}
         <Feltetelek cra={craOldalVan(eles)} />
       </section>
+      <Marad />
     </ReszOldal>
   )
 }

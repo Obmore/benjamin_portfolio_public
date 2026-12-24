@@ -3,6 +3,7 @@ import { ASZTAL } from '../src/content/asztal'
 import { VALASZIDO, VALLALKOZO } from '../src/content/alapadatok'
 import { VALASZIDO as VALASZIDO_EN } from '../src/content/en/alapadatok'
 import { RESZEK as RESZEK_EN } from '../src/content/en/reszek'
+import { MARAD } from '../src/content/csomagok'
 import { RESZEK } from '../src/content/reszek'
 import { TERMEKLEIRAS as TERMEKLEIRAS_EN } from '../src/content/en/szegmensek/termekleiras'
 import { TERMEKLEIRAS } from '../src/content/szegmensek/termekleiras'
@@ -52,6 +53,19 @@ test.describe('the doors and the part pages', () => {
       await expect(page).toHaveURL('/')
     })
   }
+
+  test('the home page names partners the contact page has, and both part pages say what the client keeps', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.bizonyitek a')).toHaveAttribute('href', '/kapcsolat/')
+    const nevek = RESZEK.kapcsolat.partnerek.map((p) => p.nev as string)
+    for (const nev of ASZTAL.bizonyitek.nevek.split(', ')) expect(nevek).toContain(nev.replace(/ \(.*\)$/, ''))
+    await expect(page.locator('.bizonyitek')).toContainText(ASZTAL.bizonyitek.nevek)
+    for (const ut of ['/weboldal/', '/mernoki/']) {
+      await page.goto(ut)
+      await expect(page.locator('.marad dt')).toHaveText(MARAD.sorok.map((s) => s.cim))
+      await expect(page.locator('.marad a')).toHaveAttribute('href', '/aszf/')
+    }
+  })
 
   test('the contact button leads to /kapcsolat/, which offers the mail address', async ({ page }) => {
     await page.goto('/')

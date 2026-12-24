@@ -82,6 +82,6 @@ export const MUNKAK = /* @__PURE__ */ (Object.keys(MUNKAIM_SZOVEG) as (keyof typ
 
 export const SAJAT_HONLAP = {
   cim: 'This website',
-  szoveg: 'I designed and built this website myself too: its texts and prices are each written in one place, so the pages cannot drift apart.',
+  szoveg: 'I designed and built this website too.',
   technika: 'Vite, TypeScript.',
 }
