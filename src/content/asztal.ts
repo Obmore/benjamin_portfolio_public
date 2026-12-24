@@ -33,7 +33,8 @@ export const ASZTAL = {
   h1: ['Weboldalt és egyedi szoftvert készítek cégeknek, ahol a kész megoldás nem elég.'] as const,
   lead: 'Válassza ki, melyik az Öné.',
   ajtok: [
-    { id: 'weboldal', resz: 'Weboldal', cim: 'Weboldalt szeretnék', leiras: 'Bemutatkozó oldal, termékleírás, üzemeltetés. Munkák és fix árak.', kod: 'W-01' },
+    // The web door's line names the custom work too (2026-12-24): the title promises custom software, and an office or a shop has to see which door leads to it.
+    { id: 'weboldal', resz: 'Weboldal', cim: 'Weboldalt szeretnék', leiras: 'Bemutatkozó oldal, termékleírás, üzemeltetés és egyedi webes megoldás, például belső nyilvántartás.', kod: 'W-01' },
     // The engineering door's line: the facelift's plainer words for a business owner, approved by the owner on 2026-12-16 (text card: "Mind mehet így").
     { id: 'mernoki', resz: 'Mérnöki megoldások', cim: 'Műszaki feladatom van', leiras: 'Egyedi szoftver műszaki cégeknek: digitális gépkönyv, webes rendelőlap, automatizálás.', kod: 'M-02' },
   ] as const satisfies readonly Ajto[],

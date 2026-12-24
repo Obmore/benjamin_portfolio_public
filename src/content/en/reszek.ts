@@ -14,6 +14,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     tartalmazza: 'Includes',
     nemTartalmazza: 'Not included:',
   },
+  masolas: { gomb: 'Copy address', kesz: 'Copied', hiba: 'Copying failed. The address is selected: copy it by hand.' },
   weboldal: {
     meta: {
       cim: 'Websites for small businesses – Benjámin Ott',
@@ -21,7 +22,8 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     },
     kicker: 'Website',
     h1: 'Websites for small businesses.',
-    lead: 'An introduction site, product texts and hosting at fixed prices. If you need something custom, we first talk through what you need.',
+    lead: 'An introduction site, product texts and hosting at fixed prices.',
+    mas: { elo: 'If you need ', link: 'a custom web solution', utan: ', for example an interface of your own or an internal record, we first talk through what you need.' },
     rajzAlt: 'The workbench laptop; its screen shows a website being built.',
     ajanlatokCim: 'Packages and prices',
     munkakCim: 'Work',

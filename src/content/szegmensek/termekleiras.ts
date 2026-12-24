@@ -25,7 +25,13 @@ export const TERMEKLEIRAS: Szegmens = {
     garancia: 'Első rész: az első 5 termékleírás.',
     masodlagos: { felirat: 'Előbb díjmentes hiánylistát kérek', href: levelCim(LEVEL_HIANYLISTA) },
   },
-  demo: null,
+  // The before-and-after sample of the same work (public/demos/termekoldal-ellenorzo); no other page linked to it until 2026-12-24.
+  demo: {
+    mappa: 'termekoldal-ellenorzo',
+    href: '/demos/termekoldal-ellenorzo/',
+    felirat: 'Minta: termékoldal előtte és utána',
+    cim: 'Termékoldal-ellenőrző bemutató',
+  },
   belepo: {
     ...BELEPOK.webshop,
     leiras: '20 termék leírása egységes szerkezetben, magyarul, feltöltésre kész fájlban.',

@@ -24,6 +24,11 @@ export const RESZEK = {
     tartalmazza: 'Tartalmazza',
     nemTartalmazza: 'Nem tartalmazza:',
   },
+  /**
+   * The copy button beside the mail address: the request buttons only open a mail program, and a visitor who writes mail in the browser may have none set up. `kesz` replaces the label for
+   * a few seconds; `hiba` shows where the browser refuses the copy (the address is then selected).
+   */
+  masolas: { gomb: 'Cím másolása', kesz: 'Kimásolva', hiba: 'A másolás nem sikerült, a cím ki van jelölve, másolja kézzel.' },
   weboldal: {
     meta: {
       cim: 'Weboldal kisvállalkozásoknak – Ott Benjámin',
@@ -31,7 +36,9 @@ export const RESZEK = {
     },
     kicker: 'Weboldal',
     h1: 'Weboldalak kisvállalkozásoknak.',
-    lead: 'Bemutatkozó oldal, termékleírás és üzemeltetés fix áron. Ha egyedi megoldás kell, előbb megbeszéljük, mire van szüksége.',
+    lead: 'Bemutatkozó oldal, termékleírás és üzemeltetés fix áron.',
+    /** The end of the lead: the way down to the custom work (`link` leads to this page's #egyedi sheet), the third offer, screens below on a phone. */
+    mas: { elo: 'Ha ', link: 'egyedi webes megoldás', utan: ' kell, például saját kezelőfelület vagy belső nyilvántartás, előbb megbeszéljük, mire van szüksége.' },
     // 2026-12-14: the laptop's screen shows a website being built (the owner's choice of screen), no longer a finished client site. Its words: the text PR of 2026-12-22 (the owner approves it by its merge).
     rajzAlt: 'A műhelyasztal laptopja; a képernyőjén egy készülő weboldal.',
     ajanlatokCim: 'Csomagok és árak',

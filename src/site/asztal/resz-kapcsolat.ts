@@ -3,6 +3,7 @@
 // Each part page has its own copy of these lines for the same reason: an imported helper would be a chunk shared by the pages.
 import meresUrl from '../meres-futtat.ts?worker&url&kapcsolat'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&kapcsolat'
+import masolasUrl from '../masolas-futtat.ts?worker&url&kapcsolat'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -24,4 +25,14 @@ try {
   document.head.append(m)
 } catch {
   /* no motions: the page is the same without them */
+}
+
+// The copy button beside the mail address (src/site/masolas-futtat.ts). A standalone script of its own.
+try {
+  const c = document.createElement('script')
+  c.type = 'module'
+  c.src = masolasUrl
+  document.head.append(c)
+} catch {
+  /* no copy button's work: the address can still be selected */
 }

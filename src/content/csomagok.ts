@@ -204,6 +204,6 @@ export function szolgaltatasLevel(cim: string): Level {
 export const CSOMAGOK_KAPCSOLAT = {
   cim: 'Mit írjak az első üzenetbe?',
   szoveg: 'Írja le, hogyan dolgozik most, mi okoz nehézséget, és milyen eredményt szeretne.',
-  // A „Levelet írok” hivatkozás levelének tárgya: a korábban jóváhagyott tárgy (a közös kapcsolati végen a tárgy opcionális).
-  targy: 'Megrendelés',
+  // A Kapcsolat oldal levelének tárgya. 2026-12-24-ig „Megrendelés” volt: aki csak kérdezne, azt elriasztotta. Ugyanaz a szó, mint a kártyák leveleinek előtagja (szolgaltatasLevel).
+  targy: 'Érdeklődés',
 }
