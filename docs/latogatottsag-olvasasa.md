@@ -14,7 +14,7 @@ Oldalmegnyitásonként és szakaszonként egy eseményt, amikor a látogató **e
 | `/en/website/`, `/en/engineering/` | ugyanez `en/` előtaggal (`en/weboldal/munkak`); az angol mérnöki oldalon nincs `cra` |
 | `/`, `/kapcsolat/` | nincs szakasz, mert gépen egy képernyő az egész; itt az a kérdés, hogy továbblépett-e, illetve kattintott-e (`email`) |
 
-A gombok eseményei változatlanok: `fo-gomb` (egy csomag ajánlatkérő gombja), `email` (a többi levélgomb és a cím), `demo`.
+A gombok eseményei változatlanok: `fo-gomb` (egy csomag ajánlatkérő gombja), `email` (a többi levélgomb, a cím, és 2026-12-24 óta a „Cím másolása” gomb, tehát aki előbb a gombra, majd a másolásra kattint, két eseményt ad), `demo`.
 
 ## Hol olvasható le
 

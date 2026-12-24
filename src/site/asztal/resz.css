@@ -94,6 +94,13 @@
 }
 /* the address under the request tag: text, not a second link; one click selects the whole of it */
 .aj-email { margin-top: calc(-1 * var(--ter-2)); max-width: 100%; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+/* the copy button of the address (src/site/masolas-futtat.ts): the link pattern on a button; it keeps its width while its label says "Kimásolva". Without script there is none. */
+.masolas { min-height: 24px; min-width: 7.5em; padding: 0; border: 0; background: none; font: inherit; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); text-align: left; cursor: pointer; }
+.aj-gombok .masolas { margin-top: calc(-1 * var(--ter-3)); }
+.masolas-allapot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.masolas-allapot[data-latszik] { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.kapcs-email a { margin-right: var(--ter-4); }
+@media (scripting: none) { .masolas { display: none; } }
 /* the secondary link: the one link pattern (.hiv, muhely.css): ink, underlined in the part's colour, no arrow */
 .aj-link { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .aj .aj-garancia { margin-top: var(--ter-4); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }

@@ -102,7 +102,7 @@ for (const [id, page] of Object.entries(PAGES)) {
     if (!m[1].startsWith(`${EMAIL}?subject=`)) errors.push(`${label}: a mail link without a subject: ${m[0].slice(0, 80)}`)
   }
   mustNotInclude(label, html, '<form')
-  if (id === 'kapcsolat') mustInclude(label, html, 'subject=Megrendel%C3%A9s')
+  if (id === 'kapcsolat') mustInclude(label, html, 'subject=%C3%89rdekl%C5%91d%C3%A9s')
 
   // No foreign scripts: one local module script, the page's own entry; it appends the analytics as a standalone file (`?worker&url&<page>`) that no HTML tag names.
   const external = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((attrs) => /\bsrc="/.test(attrs))

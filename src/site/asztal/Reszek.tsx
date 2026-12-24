@@ -59,8 +59,28 @@ function Gomb({ href, felirat, esemeny, cimke }: { href: string; felirat: string
   )
 }
 
-/** The one address under a request button, as text: the button only opens a mail program, so where none is set up the visitor can still see and copy it (one click selects it all, resz.css). */
-const Cim = () => <span className="aj-email">{VALLALKOZO.email}</span>
+/** The copy button of the mail address (src/site/masolas-futtat.ts; not shown without script, resz.css) and the line it answers in. Its words travel in the markup, so the script has no language. */
+function CimMasolas() {
+  const M = RESZEK.masolas
+  return (
+    <>
+      <button type="button" className="masolas hiv" data-masolas={VALLALKOZO.email} data-kesz={M.kesz} data-hiba={M.hiba} data-esemeny="email">
+        {M.gomb}
+      </button>
+      <span className="masolas-allapot" role="status" />
+    </>
+  )
+}
+
+/** The one address under a request button, as text, and its copy button: the request button only opens a mail program, so where none is set up the visitor can still see and copy it (one click selects it all, resz.css). */
+const Cim = () => (
+  <>
+    <span className="aj-email" data-masolando="">
+      {VALLALKOZO.email}
+    </span>
+    <CimMasolas />
+  </>
+)
 
 /** The reading line on an offer's divider (15, mozdulat-resz.css): drawn down as the offer is read. Decoration; without scroll-driven animations the divider stays the plain hairline. */
 function OlvasoVonal() {
@@ -265,13 +285,12 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
   const ar = belepo.ar
   if (!ar || isKerdes(ar)) throw new Error(`part pages: the entry price of ${adat.id} must come from pricing.ts`)
   const T = CSOMAGOK_OLDAL.tenyek
-  // The sheet's one text link: the demo (a local one only when its folder is in this build), or the package's second link.
-  const link =
-    demo && (demo.mappa === undefined || demok.includes(demo.mappa))
-      ? { felirat: demo.mappa ? RESZEK.ajanlat.kiprobal : (hos.masodlagos?.felirat ?? demo.cim), href: demo.href, nev: demo.cim, demo: true }
-      : hos.masodlagos
-        ? { felirat: hos.masodlagos.felirat, href: hos.masodlagos.href, nev: undefined, demo: false }
-        : null
+  // The sheet's text links: the demo (a local one only when its folder is in this build), then the package's second link (an external demo takes its label from it, so there they are one link).
+  const helyi = demo?.mappa !== undefined
+  const linkek: { felirat: string; href: string; nev?: string; demo: boolean }[] = []
+  if (demo && (demo.mappa === undefined || demok.includes(demo.mappa)))
+    linkek.push({ felirat: helyi ? (demo.felirat ?? RESZEK.ajanlat.kiprobal) : (hos.masodlagos?.felirat ?? demo.cim), href: demo.href, nev: demo.cim, demo: true })
+  if (hos.masodlagos && (helyi || linkek.length === 0)) linkek.push({ ...hos.masodlagos, demo: false })
   const utana = lepcsok.filter((l) => arasLepcsok || l.ar === undefined)
   return (
     <article className="aj" id={adat.id} data-szakasz={adat.id} aria-labelledby={`${adat.id}-cim`}>
@@ -289,8 +308,9 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
         <p className="aj-gombok">
           <Gomb href={mailto(adat.kapcsolat.level)} felirat={hos.gomb.felirat} esemeny="fo-gomb" />
           <Cim />
-          {link && (
+          {linkek.map((link) => (
             <a
+              key={link.href}
               className="aj-link hiv"
               href={link.href}
               {...(link.demo ? { 'data-esemeny': 'demo' } : {})}
@@ -299,7 +319,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
             >
               {link.felirat}
             </a>
-          )}
+          ))}
         </p>
         <p className="aj-garancia">
           {GARANCIA_MONDAT} <a href={ASZF_ELSO_RESZ}>{hos.garancia}</a>
@@ -521,7 +541,21 @@ export function Weboldal() {
   const R = RESZEK.weboldal
   return (
     <ReszOldal resz="weboldal" lap={utvonal('weboldal')}>
-      <ReszHos resz="weboldal" h1={R.h1} lead={R.lead} ajanlatok={R.ajanlatokCim} rajzAlt={R.rajzAlt} />
+      <ReszHos
+        resz="weboldal"
+        h1={R.h1}
+        lead={
+          <>
+            {R.lead} {R.mas.elo}
+            <a className="hiv" href="#egyedi" data-ugras="">
+              {R.mas.link}
+            </a>
+            {R.mas.utan}
+          </>
+        }
+        ajanlatok={R.ajanlatokCim}
+        rajzAlt={R.rajzAlt}
+      />
       {/* The works come first, right under the sentence (the facelift of 2026-12-16): what was made before what it costs. */}
       <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
@@ -629,11 +663,12 @@ export function Kapcsolat() {
           <h1 id="h1">{R.h1}</h1>
           <p className="kapcs-email">
             <a href={levelCim({ targy: K.targy })} data-esemeny="email">
-              <span>
+              <span data-masolando="">
                 {VALLALKOZO.email.split('@')[0]}@<wbr />
                 {VALLALKOZO.email.split('@')[1]}
               </span>
             </a>
+            <CimMasolas />
             <span className="kapcs-valasz">
               <ErtekJel ertek={VALASZIDO} />
             </span>

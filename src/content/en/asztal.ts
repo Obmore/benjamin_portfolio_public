@@ -15,7 +15,7 @@ export const ASZTAL: Iker<typeof HU.ASZTAL> = {
   h1: ['I build websites and custom software for companies where an off-the-shelf solution is not enough.'],
   lead: 'Choose the one that is yours.',
   ajtok: [
-    { id: 'weboldal', resz: 'Website', cim: 'I need a website', leiras: 'Introduction site, product texts, hosting. Work and fixed prices.', kod: 'W-01' },
+    { id: 'weboldal', resz: 'Website', cim: 'I need a website', leiras: 'Introduction site, product texts, hosting, custom web solutions.', kod: 'W-01' },
     { id: 'mernoki', resz: 'Engineering solutions', cim: 'I have a technical task', leiras: 'Custom software for technical companies: digital machine manuals, web order forms, automation.', kod: 'M-02' },
   ],
   // "B · Rajzlap" UI (2026-12-14), the text PR of 2026-12-22 (the owner approves it by its merge): the parts list's head, the codes, the motion control's visible words.
