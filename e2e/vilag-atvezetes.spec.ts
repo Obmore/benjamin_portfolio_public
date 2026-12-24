@@ -71,11 +71,12 @@ test('the part page, its stylesheet and its still are asked for at the press, be
   page.on('request', (r) => kert.push(new URL(r.url()).pathname))
   await page.locator('a[data-resz="mernoki"]').dispatchEvent('pointerdown', { pointerType: 'touch' })
   await expect.poll(() => kert.includes('/mernoki/') && kert.some((u) => /^\/allo\/mernoki-[12]x\.webp$/.test(u)) && kert.some((u) => u.endsWith('.css'))).toBe(true)
-  // once is enough
-  const db = kert.length
+  // once is enough: only what the press asks for is counted (the home page's own idle script, epul-futtat, may load at any moment around it)
+  const lape = () => kert.filter((u) => u === '/mernoki/' || u.startsWith('/allo/') || u.endsWith('.css')).length
+  const db = lape()
   await page.locator('a[data-resz="mernoki"]').dispatchEvent('pointerdown', { pointerType: 'touch' })
   await page.waitForTimeout(300)
-  expect(kert.length).toBe(db)
+  expect(lape()).toBe(db)
 })
 
 for (const resz of ['weboldal', 'mernoki'] as const)
