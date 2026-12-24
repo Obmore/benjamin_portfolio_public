@@ -56,7 +56,7 @@ export const CSOMAGOK_LAB = {
 export const MARAD = {
   cim: 'Mi marad Önnél?',
   sorok: [
-    { cim: 'Díjmentes hibajavítás 90 napig', szoveg: 'Az átadástól számítva kijavítom azokat a hibákat, amelyek miatt a megoldás nem a megállapodás szerint működik. A későbbi módosításból vagy külső szolgáltatás változásából eredő hiba nem tartozik ide.' },
+    { cim: 'Díjmentes hibajavítás 90 napig', szoveg: 'Az átadástól számítva kijavítom azokat a hibákat, amelyek miatt a megoldás nem a megállapodás szerint működik. Az Ön vagy más módosításából, illetve a nem általam üzemeltetett külső szolgáltatás változásából eredő hiba nem tartozik ide. A törvényes szavatossági jogai ettől függetlenül megmaradnak.' },
     { cim: 'A kész munka', szoveg: 'A honlapot vagy programot időkorlát nélkül használhatja, üzemeltetheti és módosíthatja. A programokhoz rövid használati leírást is adok.' },
     { cim: 'Az Önnek írt szövegek', szoveg: 'A termékleírásokat és a többi szöveget, amelyet Önnek írok, kizárólag Ön használhatja fel.' },
     { cim: 'Domain, fájlok, mentés', szoveg: 'A domain az Ön nevére szól. Ha az üzemeltetés megszűnik, kérésére díjmentesen átadom az oldal fájljait és a legutóbbi mentést, ha nincs lejárt tartozása.' },

@@ -39,7 +39,7 @@ export const CSOMAGOK_LAB: Iker<typeof HU.CSOMAGOK_LAB> = {
 export const MARAD: Iker<typeof HU.MARAD> = {
   cim: 'What stays with you?',
   sorok: [
-    { cim: 'Free fixes for 90 days', szoveg: 'Counted from delivery, I fix the faults that keep the solution from working as agreed. Faults caused by later changes or by a change in an external service are not included.' },
+    { cim: 'Free fixes for 90 days', szoveg: 'Counted from delivery, I fix the faults that keep the solution from working as agreed. Faults caused by changes made by you or a third party, or by a change in an external service I do not operate, are not included. Your statutory warranty rights remain in addition to this.' },
     { cim: 'The finished work', szoveg: 'You can use, run and modify the website or program without a time limit. With programs you also get a short description of how to use them.' },
     { cim: 'The texts written for you', szoveg: 'Only you may use the product descriptions and other texts I write for you.' },
     { cim: 'Domain, files, backup', szoveg: 'The domain is registered in your name. If the hosting ends, I hand over the files of the site and the latest backup free of charge on request, if you have no overdue debt.' },
