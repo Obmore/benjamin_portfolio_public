@@ -1,5 +1,5 @@
 import { ASZTAL, type Ajto, type AjtoId } from '@/content/asztal'
-import { VALLALKOZO } from '@/content/alapadatok'
+import { VALASZIDO, VALLALKOZO } from '@/content/alapadatok'
 import { CRA_LINKEK } from '@/content/cra-elozures'
 import { KERET, type LablecKulcs } from '@/content/keret'
 import { NYELV } from '@/content/nyelv'
@@ -170,6 +170,16 @@ function Ajtok() {
           )
         })}
       </ul>
+      {/* One line of proof: who I have worked with (the contact page has the works' lines and links) and when the answer comes. */}
+      <p className="bizonyitek">
+        <a className="hiv" href={cel('kapcsolat').href} {...(cel('kapcsolat').hu ? { hrefLang: 'hu' as const } : {})}>
+          {ASZTAL.bizonyitek.cim}
+        </a>
+        : {ASZTAL.bizonyitek.nevek}.{' '}
+        <span className="bizonyitek-ido">
+          <ErtekJel ertek={VALASZIDO} />
+        </span>
+      </p>
     </div>
   )
 }

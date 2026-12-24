@@ -4,7 +4,7 @@ import type { Iker } from '../iker'
 // English twin of ../reszek.ts. Approved by the owner on 2026-12-14 (ANGOL_ELES open for the four part pages).
 
 export const RESZEK: Iker<typeof HU.RESZEK> = {
-  vissza: 'Back to the workbench',
+  vissza: 'Back to the home page',
   ajanlat: {
     kiprobal: 'Try it',
     utana: 'After that',

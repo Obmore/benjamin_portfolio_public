@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test'
 // Arimo), so a machine without Arial (Linux, the CI's container) does not reflow when the font comes (CI 2026-12-10: tudaslap 0.061 at 320 px; a cloud machine with Inter hid it). Every
 // layout shift of the first 3 s is summed (an emulated phone marks every shift as following input, so that flag is not read), and a failure names what moved; the bound leaves room for the
 // small rest of a font swap.
-const DEMOK = ['adatgyujto', 'kezikonyv', 'lapszabaszat', 'termekoldal-ellenorzo', 'tudaslap']
+const DEMOK = ['adatgyujto', 'kezikonyv', 'lapszabaszat', 'muszaki-felmeres', 'termekoldal-ellenorzo', 'tudaslap']
 const MERETEK = [[320, 568], [390, 844], [768, 1024], [1024, 768], [1440, 900]] as const
 
 for (const d of DEMOK) {

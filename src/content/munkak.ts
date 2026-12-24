@@ -142,9 +142,9 @@ export function technikaCimkek(szoveg: string): string[] {
     .filter(Boolean)
 }
 
-/** Ez a honlap mint saját munka (egy mondat). Forrás: README (a szöveg és az ár egy-egy helyen van megírva: src/content, src/data/pricing.ts). A korábbi „a böngészőbe kb. 2 KB-nyi szkript kerül” tagmondat kikerült: nincs mérve (spec 2.3). */
+/** Ez a honlap mint saját munka (egy mondat). A szövegek és árak egy helyen tartásáról szóló mondat 2026-12-24-én kikerült: a látogatónak belső részlet. */
 export const SAJAT_HONLAP = {
   cim: 'Ez a honlap',
-  szoveg: 'Ezt a honlapot is magam terveztem és építettem. A szövegek és az árak egy-egy helyen vannak megírva, így az oldalak nem mondhatnak egymásnak ellent.',
+  szoveg: 'Ezt a honlapot is én terveztem és építettem.',
   technika: 'Vite, TypeScript.',
 }

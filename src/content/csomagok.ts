@@ -49,6 +49,21 @@ export const CSOMAGOK_LAB = {
   aszf: 'ÁSZF',
 }
 
+/**
+ * „Mi marad Önnél?”: what the client keeps after the work, under the offers of both part pages (2026-12-24). Every sentence restates the terms and promises no more than they do: points 4 (usage notes),
+ * 6 (90 days), 7 (files and backup), 9 (domain), 10 (rights) of aszf/index.html. A change there changes this too. „{aszf}”: the link to the terms.
+ */
+export const MARAD = {
+  cim: 'Mi marad Önnél?',
+  sorok: [
+    { cim: 'Díjmentes hibajavítás 90 napig', szoveg: 'Az átadástól számítva kijavítom azokat a hibákat, amelyek miatt a megoldás nem a megállapodás szerint működik. A későbbi módosításból vagy külső szolgáltatás változásából eredő hiba nem tartozik ide.' },
+    { cim: 'A kész munka', szoveg: 'A honlapot vagy programot időkorlát nélkül használhatja, üzemeltetheti és módosíthatja. A programokhoz rövid használati leírást is adok.' },
+    { cim: 'Az Önnek írt szövegek', szoveg: 'A termékleírásokat és a többi szöveget, amelyet Önnek írok, kizárólag Ön használhatja fel.' },
+    { cim: 'Domain, fájlok, mentés', szoveg: 'A domain az Ön nevére szól. Ha az üzemeltetés megszűnik, kérésére díjmentesen átadom az oldal fájljait és a legutóbbi mentést, ha nincs lejárt tartozása.' },
+  ],
+  zaro: 'A felhasználási jogok a díj teljes megfizetésével válnak véglegessé. A pontos feltételek: {aszf}.',
+}
+
 /** Egy tartalmi blokk a szolgáltatás sorában, a jóváhagyott szöveg sorrendjében. */
 export type Blokk =
   | { tipus: 'p'; szoveg: string }
@@ -57,6 +72,8 @@ export type Blokk =
   | { tipus: 'arSor'; szoveg: string }
   /** A jóváhagyott díjmondat ott, ahol a munkának nincs előre adott ára: félkövéren. „{ar:…}” és mellette „{afa}”: a felmérés díja. */
   | { tipus: 'dij'; szoveg: string }
+  /** Egy helyi bemutató linkje a szövegben (a felmérés mintája); csak akkor áll ott, ha a mappája ebben a buildben megvan. */
+  | { tipus: 'minta'; felirat: string; mappa: string }
 
 export interface Szolgaltatas {
   /** A horgony: #szolgaltatas-<id> (a régi horgonyok megmaradnak). */
@@ -69,13 +86,16 @@ export interface Szolgaltatas {
   alsorok?: { cim: string; ar: string; blokkok: Blokk[] }[]
   /** Az alsorok után, a hivatkozás előtt. */
   zaro?: Blokk[]
-  /** A hivatkozás felirata: „Megrendelés” fix díjnál, „Kérjen ajánlatot” egyedi munkánál. */
+  /** A gomb felirata: fix díjnál azt mondja, mit kér a látogató (mint a belépő csomagok gombjai), egyedi munkánál „Kérjen ajánlatot”. A gomb levelet nyit, nem rendelést ad le. */
   gomb: string
 }
 
 // The three custom offers' first step, one text. What the visitor gets for the fee and the amount: the owner's yes of 2026-12-22; paid in advance, 5 working days, credited for 60 days: 2026-12-24 (the same terms in aszf/index.html, #muszaki-felmeres); the rest: 2026-12-21. „{afa}” is the VAT mark of the amount (VAT_LABEL, pricing.ts).
 const FELMERES_DIJ =
   'Az első lépés a fizetős Műszaki felmérés: írásos összefoglaló a feladatról, a kockázatokról, a javasolt megoldásról, és arról, mi tartozik a munkába és mi nem. A felmérés díja {ar:technicalAssessment}, {afa}, ezt előre fizeti. A díj és a szükséges anyagok megérkezése után 5 munkanapon belül átadom az összefoglalót. A munka árát a felmérés után adom meg. Ha az átadástól számított 60 napon belül megrendeli a munkát, a felmérés díját beszámítom az árába.'
+
+/** The sample of what the fee buys, on an invented example (public/demos/muszaki-felmeres). */
+const FELMERES_MINTA: Blokk = { tipus: 'minta', felirat: 'Minta: ilyen összefoglalót kap (kitalált példa)', mappa: 'muszaki-felmeres' }
 
 // Forrás: megrendeles/index.html (korábbi állapot) és e2e/fixtures/catalog-approved.json, A–F kártyák.
 // A „Mit tartalmaz:” felvezetés és a felsorolás pontjai szó szerint. Az összeg a fejsor cellájában áll (a mondat záró pontja nélkül), az üzemeltetés két sora a vesszőnél szétválasztva.
@@ -117,7 +137,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
         ],
       },
     ],
-    gomb: 'Megrendelés',
+    gomb: 'Kérem a rendelőlapot',
   },
   {
     id: 'automatizalas',
@@ -129,6 +149,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
           'Ha valamit hetente vagy naponta ugyanúgy, kézzel végeznek, például táblázatokat másolnak össze, adatokat írnak át egyik helyről a másikra, vagy ugyanazt az e-mailt küldik ki sokszor, azt gyakran egy kis program is el tudja végezni. Excel-fájlokkal, CSV-exportokkal és e-mailekkel dolgozom, a programot Pythonban írom. A munka végén rövid leírást kap arról, hogyan kell használni.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
+      FELMERES_MINTA,
     ],
     gomb: 'Kérjen ajánlatot',
   },
@@ -142,6 +163,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
           'Villamosmérnökként és szoftverfejlesztőként mérési és műszaki adatokkal is dolgozom. Ha a műszerekből vagy rendszerekből exportált fájlokat ma kézzel rendezik és összesítik, ezt egy bármikor újra lefuttatható Python-program is elvégezheti. Az eredmény egy összesítő táblázat vagy grafikon, és egy rövid leírás.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
+      FELMERES_MINTA,
     ],
     gomb: 'Kérjen ajánlatot',
   },
@@ -155,6 +177,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
           'Egyedi webes megoldást készítek, ha a rendelés vagy az ajánlatkérés számolást, állapotkövetést vagy saját kezelőfelületet igényel. Akkor is, ha egy belső nyilvántartást szeretne egyszerűbbé tenni. Ahol már létezik kész, megbízható megoldás, arra építek, és nem írok meg mindent az alapoktól. Írja le röviden, hogyan működik most. Átnézem, és egyeztetünk. A fizetős Műszaki felmérés után írásos ajánlatot küldök, benne a pontos tartalommal, az árral és a várható időtartammal. Nagyobb munkánál először egy kisebb, de már használható változat készül el.',
       },
       { tipus: 'dij', szoveg: FELMERES_DIJ },
+      FELMERES_MINTA,
     ],
     gomb: 'Kérjen ajánlatot',
   },
@@ -186,7 +209,7 @@ export const TOVABBI_SZOLGALTATASOK: Szolgaltatas[] = [
       },
     ],
     zaro: [{ tipus: 'p', szoveg: 'A domain díja egyik csomagban sincs benne.' }],
-    gomb: 'Kérjen ajánlatot',
+    gomb: 'Kérem az üzemeltetést',
   },
 ]
 

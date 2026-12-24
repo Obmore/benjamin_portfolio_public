@@ -130,6 +130,7 @@ const jelFejOldalak = [
   'demos/adatgyujto/index.html',
   'demos/kezikonyv/index.html',
   'demos/lapszabaszat/index.html',
+  'demos/muszaki-felmeres/index.html',
   'demos/tudaslap/index.html',
   'demos/termekoldal-ellenorzo/index.html',
 ]

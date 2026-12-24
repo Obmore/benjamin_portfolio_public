@@ -6,8 +6,8 @@
 // The English twin is src/content/en/reszek.ts.
 
 export const RESZEK = {
-  /** The way back to the workbench (DESIGN.md, section 2: a way out of every part). */
-  vissza: 'Vissza az asztalhoz',
+  /** The way back to the home page (DESIGN.md, section 2: a way out of every part). Until 2026-12-24 it said "asztalhoz" (the workbench): a first-time visitor does not know the workbench by that name. */
+  vissza: 'Vissza a főoldalra',
   /** The words of an offer sheet that are not the offer's own. */
   ajanlat: {
     /** The link to a demo that can be tried, when the offer has one. */
