@@ -73,9 +73,9 @@ export interface Szolgaltatas {
   gomb: string
 }
 
-// The three custom offers' first step, one text. What the visitor gets for the fee and the amount: the owner's yes of 2026-12-22; the rest: 2026-12-21. „{afa}” is the VAT mark of the amount (VAT_LABEL, pricing.ts).
+// The three custom offers' first step, one text. What the visitor gets for the fee and the amount: the owner's yes of 2026-12-22; paid in advance, 5 working days, credited for 60 days: 2026-12-24 (the same terms in aszf/index.html, #muszaki-felmeres); the rest: 2026-12-21. „{afa}” is the VAT mark of the amount (VAT_LABEL, pricing.ts).
 const FELMERES_DIJ =
-  'Az első lépés a fizetős Műszaki felmérés: írásos összefoglaló a feladatról, a kockázatokról, a javasolt megoldásról, és arról, mi tartozik a munkába és mi nem. A felmérés díja {ar:technicalAssessment}, {afa}. A munka árát a felmérés után adom meg. Ha utána megrendeli a munkát, a felmérés díját beszámítom a megrendelés árába.'
+  'Az első lépés a fizetős Műszaki felmérés: írásos összefoglaló a feladatról, a kockázatokról, a javasolt megoldásról, és arról, mi tartozik a munkába és mi nem. A felmérés díja {ar:technicalAssessment}, {afa}, ezt előre fizeti. A díj és a szükséges anyagok megérkezése után 5 munkanapon belül átadom az összefoglalót. A munka árát a felmérés után adom meg. Ha az átadástól számított 60 napon belül megrendeli a munkát, a felmérés díját beszámítom az árába.'
 
 // Forrás: megrendeles/index.html (korábbi állapot) és e2e/fixtures/catalog-approved.json, A–F kártyák.
 // A „Mit tartalmaz:” felvezetés és a felsorolás pontjai szó szerint. Az összeg a fejsor cellájában áll (a mondat záró pontja nélkül), az üzemeltetés két sora a vesszőnél szétválasztva.
