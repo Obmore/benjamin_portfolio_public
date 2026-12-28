@@ -140,10 +140,10 @@
   .ml-cimke { margin-bottom: 0; }
 }
 /* a laptop's width: the footer lists five documents, so the band's cells give up side spacing and the motto may take two lines (the maker's cell has two anyway); the band stays
-   one row at 1366 px and the sheet still fits 1366 x 657 */
+   one row at 1366 px and the sheet still fits 1366 x 657, also where hinted text renders some 4 % wider (Linux CI) */
 @media (min-width: 1100px) and (max-width: 1439.98px) and (min-height: 600px) {
-  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-left: var(--ter-4); padding-right: var(--ter-4); }
-  .ml-jelmondat { flex-basis: 130px; }
+  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-left: var(--ter-3); padding-right: var(--ter-3); }
+  .ml-jelmondat { flex-basis: 110px; }
   .ml-jelmondat p { white-space: normal; }
   .ml ul { column-gap: var(--ter-3); }
 }
