@@ -122,10 +122,10 @@ for (const par of PAROK) {
   }
 }
 
-// 5b. the pages that have no counterpart (terms, privacy notice, the Hungarian-only CRA page where it is built, 404): their language pair leads to the other language's home page and is marked
+// 5b. the pages that have no counterpart (terms, privacy notice, buyer information, the Hungarian-only CRA page where it is built, 404): their language pair leads to the other language's home page and is marked
 const fooldalPar = PAROK.find((p) => p.id === 'fooldal')
 if (angolElo('fooldal', ELES)) {
-  for (const ut of ['/aszf/', '/adatkezeles/', '/cra-elozures/']) {
+  for (const ut of ['/aszf/', '/adatkezeles/', '/vasarloi-tajekoztato/', '/cra-elozures/']) {
     const html = olvas(pageFile(ut))
     if (!html) continue
     const a = linkek(html.match(/<div class="nyelv"[\s\S]*?<\/div>/)?.[0] ?? '').filter((l) => /data-nyelv-masik/.test(l.tag))

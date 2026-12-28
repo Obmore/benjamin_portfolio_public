@@ -277,7 +277,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
           <nav aria-label={L.jogi}>
             <ul role="list">
               {L.lista.map((b) => (
-                <li key={b.kulcs}>
+                <li key={b.kulcs} {...(b.csakHu ? { 'data-csak-hu': '' } : {})}>
                   {b.kulcs === aktualis ? (
                     <span aria-current="page">{b.felirat}</span>
                   ) : (

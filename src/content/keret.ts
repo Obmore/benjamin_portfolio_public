@@ -4,7 +4,7 @@ import { VALLALKOZO } from './alapadatok'
 // The English twin (src/content/en/keret.ts) carries the English page's own links: its imprint is English, the terms and the privacy notice are Hungarian only and say so.
 
 /** The footer entry that is the page itself is plain text there (design system 5.16). */
-export type LablecKulcs = 'impresszum' | 'aszf' | 'adatkezeles'
+export type LablecKulcs = 'impresszum' | 'aszf' | 'adatkezeles' | 'vasarloi'
 
 export interface LablecBejegyzes {
   kulcs: LablecKulcs
@@ -12,6 +12,8 @@ export interface LablecBejegyzes {
   felirat: string
   /** The language of the page the link goes to, where it differs from the page's own. */
   hrefLang?: string
+  /** An entry of the Hungarian footer only: marked `data-csak-hu`, which the language check leaves out of the pair comparison. */
+  csakHu?: true
 }
 
 export const KERET = {
@@ -31,6 +33,7 @@ export const KERET = {
       { kulcs: 'impresszum', href: '/impresszum/', felirat: 'Impresszum' },
       { kulcs: 'aszf', href: '/aszf/', felirat: 'ÁSZF' },
       { kulcs: 'adatkezeles', href: '/adatkezeles/', felirat: 'Adatkezelési tájékoztató' },
+      { kulcs: 'vasarloi', href: '/vasarloi-tajekoztato/', felirat: 'Vásárlói tájékoztató', csakHu: true },
     ] as readonly LablecBejegyzes[],
     szekhely: 'Székhely',
     nyilvantartasi: 'Nyilvántartási szám',

@@ -36,7 +36,7 @@ The switch is the pair `HU | EN` in the header (`NyelvValto`): plain links, no s
 | `/` (the workbench drawing sheet: the sentence, the parts list as the two doors, the drawing) | `index.html`, `src/site/asztal/Asztal.tsx`, `rajz.ts`, `src/content/asztal.ts` | `src/site/asztal/asztal.ts` |
 | `/weboldal/`, `/mernoki/`, `/kapcsolat/` (the two parts and the contact page) | their `index.html`, `src/site/asztal/Reszek.tsx`, `src/content/reszek.ts` (offers from `belepok.ts`, `szegmensek/`, `csomagok.ts`) | `src/site/asztal/resz-<id>.ts` |
 | `/en/`, `/en/website/`, `/en/engineering/`, `/en/contact/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
-| `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
+| `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `/vasarloi-tajekoztato/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
 | `/cra-elozures/` (Hungarian only, gated in `oldalak.ts`) | `cra-elozures/index.html`, `pages/CraElozures.tsx`, `src/content/cra-elozures.ts` | `src/site/cra-elozures.ts` |
 | `/demos/*` | standalone, noindex demos under `public/demos/` with invented company names | their own |
 
@@ -86,7 +86,8 @@ docs/          see "Other" below
   (`@view-transition`) is injected inline into every built `<head>` by `vite.config.ts` (`src/site/lapcsere-fej.ts`):
   in an external stylesheet it can arrive late and Chromium then logs an `InvalidStateError`.
 - **Privacy:** the privacy notice has one source, `adatkezeles/index.html`; its reviewed article is fingerprinted in
-  `docs/privacy-content.sha256` and compared with the built page by `check:privacy`.
+  `docs/privacy-content.sha256` and compared with the built page by `check:privacy`. One exception: the data of orders placed on an online marketplace is
+  described in `vasarloi-tajekoztato/index.html` (the notice links there; its size limit has no room for it), which the fingerprint does not cover.
 
 ## Verification
 

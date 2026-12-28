@@ -33,4 +33,6 @@ export const STATIKUS_OLDALAK = [
   { utvonal: '/adatkezeles/', sablon: 'adatkezeles/index.html' },
   { utvonal: '/impresszum/', sablon: 'impresszum/index.html', hreflang: { hu: '/impresszum/', en: '/en/imprint/' } },
   { utvonal: '/aszf/', sablon: 'aszf/index.html' },
+  // For consumers who buy a downloadable product on an online marketplace; Hungarian only (no English twin).
+  { utvonal: '/vasarloi-tajekoztato/', sablon: 'vasarloi-tajekoztato/index.html' },
 ] as const
