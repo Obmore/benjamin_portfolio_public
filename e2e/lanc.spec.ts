@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 // The measurement chain on the engineering page (src/site/asztal/Lanc.tsx, src/site/lanc-futtat.ts), the demo's screen beside its offer and the site's own data sheet on the web page
 // (src/site/adatlap-futtat.ts). The arithmetic has its own test (scripts/lanc.test.mjs); this one checks what a visitor does. What it cannot judge is how it looks: that is the owner's eye.
@@ -179,6 +179,26 @@ test('the home page\'s note on the cable: a true question and answer, a new answ
   await page.locator('[data-uzenet] a').click()
   await expect(page).toHaveURL('/mernoki/#lanc')
   await expect(page.locator('#lanc-cim')).toBeInViewport()
+})
+
+test('one press on the home page damages a bit: the note finds it, keeps the last good value, and goes on by itself', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const meret of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(meret)
+    await page.goto('/')
+    const [fok, valasz, itelet] = ['[data-fok]', '[data-valasz]', '.uzenet-itelet'].map((s) => page.locator(`[data-uzenet] ${s}`)) as [Locator, Locator, Locator]
+    const [f, v] = [await fok.textContent(), await valasz.textContent()]
+    await page.locator('[data-ront]').click()
+    await expect(itelet).toHaveText('Hibás üzenet, eldobva.')
+    await expect(valasz.locator('b')).toHaveCount(1)
+    // one bit, no more
+    const bajtok = (s: string) => s.split(' ').map((h) => parseInt(h, 16))
+    const most = bajtok((await valasz.textContent())!)
+    expect(bajtok(v!).map((b, i) => (b ^ most[i]!).toString(2).replaceAll('0', '')).join('')).toBe('1')
+    await expect(fok).toHaveText(f!)
+    await expect(itelet).toHaveText('Az ellenőrző összeg egyezik.', { timeout: 6000 })
+    await expect(valasz.locator('b')).toHaveCount(0)
+  }
 })
 
 test('the home page\'s note stands still under reduced motion, and on a phone it stands under the two doors', async ({ page }) => {

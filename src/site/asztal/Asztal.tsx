@@ -327,6 +327,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
 /**
  * The note on the drawing's cable: the question and the answer that go to and fro on it, byte by byte, and the way to the measurement chain where the visitor can work it (/mernoki/, Lanc.tsx).
  * The bytes are computed (lanc-mag.ts); each time the drawing's signal reaches the plotter the next answer is written here (asztal.ts). The bytes are for the eye: a screen reader gets the caption and the link.
+ * The button damages the next answer in one bit: the check sum finds it, and the last good value stays. That is the chain in one press.
  * Placed by the drawing's own units over the empty paper between the two objects (asztal.css); on a phone it stands under the parts list, so the two doors keep their place.
  */
 function Uzenet() {
@@ -347,6 +348,12 @@ function Uzenet() {
           <code>{hexSor(KERES)}</code>
           <code data-valasz="">{hexSor(uzenet(fok))}</code>
         </p>
+        <p className="uzenet-itelet" role="status" data-hibas-szoveg={LANC.jegyzet.hibas}>
+          {LANC.jegyzet.jo}
+        </p>
+        <button type="button" data-ront="">
+          {LANC.jegyzet.ront}
+        </button>
         <p className="uzenet-ut">
           <a className="hiv" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
             {LANC.cim}
