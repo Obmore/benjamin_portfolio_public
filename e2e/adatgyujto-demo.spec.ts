@@ -47,8 +47,14 @@ test.describe('adatgyujto demo', () => {
     await expect(page.locator('#alarms li').filter({ hasText: 'CNC-1: orsóhőmérséklet' })).toHaveCount(1)
     const alarmCell = page.locator('#report tr').first().locator('td').last()
     expect(Number(await alarmCell.textContent())).toBeGreaterThanOrEqual(2)
-    // the machine restarts after the fault and the alarm is marked as cleared
-    await expect(cnc.locator('.state')).not.toContainText('Hiba', { timeout: 10_000 })
+    // a stopped machine makes nothing, and it does not start again by itself: an operator acknowledges the fault, once it has cooled down
+    await expect(cnc.locator('dd[data-k="rate"]')).toHaveText('0')
+    await page.waitForTimeout(1000) // 20 simulated minutes
+    await expect(cnc.locator('.state')).toContainText('Hiba')
+    await expect(page.locator('#fault')).toHaveText('Hiba nyugtázása: CNC-1')
+    await page.locator('#fault').click()
+    await expect(cnc.locator('.state')).not.toContainText('Hiba')
+    await expect(page.locator('#fault')).toHaveText('Hiba szimulálása: CNC-1')
     await expect(page.locator('#alarms li.cleared').filter({ hasText: 'CNC-1: hiba' })).toHaveCount(1)
   })
 
@@ -98,7 +104,12 @@ test.describe('adatgyujto demo', () => {
     await page.goto(`${DEMO}?tempo=2&kezdes=1354`)
     await page.locator('#fault').click()
     await expect(page.locator('#shift')).toHaveText('délután, 14:00–22:00', { timeout: 15_000 })
-    await expect(page.locator('#alarms li.cleared').filter({ hasText: 'CNC-1: hiba' })).toHaveCount(1, { timeout: 15_000 })
+    await expect(page.locator('#fault')).toHaveText('Hiba nyugtázása: CNC-1')
+    // too hot to acknowledge at first: the button says so, and works once the machine has cooled down
+    await expect(async () => {
+      await page.locator('#fault').click()
+      await expect(page.locator('#alarms li.cleared').filter({ hasText: 'CNC-1: hiba' })).toHaveCount(1, { timeout: 300 })
+    }).toPass({ timeout: 15_000 })
     await page.locator('#pause').click()
     const toMin = (hhmm: string) => {
       const [h, m] = hhmm.split(':').map(Number)

@@ -61,7 +61,7 @@
     m,
     status: 'run', // run | idle | fault
     reason: '',
-    left: 0, // a mostani állás vagy hiba hátralévő perce
+    left: 0, // a mostani állás hátralévő perce (a hiba nyugtázásig tart)
     overheat: 0, // a szimulált hiba hátralévő perce
     temp: m.tempBase,
     current: m.currentBase,
@@ -102,27 +102,26 @@
           s.reason = IDLE_REASONS[Math.floor(rnd() * IDLE_REASONS.length)]
           s.left = 3 + Math.floor(rnd() * 8)
         }
-      } else if (--s.left <= 0) {
-        if (s.status === 'fault') changed = clear(`${m.id}:fault`) || changed
+      } else if (s.status === 'idle' && --s.left <= 0) {
         s.status = 'run'
         s.reason = ''
       }
-      // mért jelek
-      const isRun = s.status === 'run'
-      const tempTarget = s.overheat > 0 ? m.tempLimit + 9 : m.tempBase - (isRun ? 0 : 7)
+      // hőmérséklet
+      const tempTarget = s.overheat > 0 ? m.tempLimit + 9 : m.tempBase - (s.status === 'run' ? 0 : 7)
       s.temp += (tempTarget - s.temp) * (s.overheat > 0 ? 0.35 : 0.12) + noise(0.6)
-      s.current = isRun ? m.currentBase + noise(1.1) : s.status === 'idle' ? 1.6 + noise(0.3) : 0.6 + noise(0.2)
-      s.rate = isRun ? Math.max(0, m.rate * (0.92 + rnd() * 0.12)) : 0
-      s.parts += s.rate / 60
       if (s.overheat > 0) s.overheat -= 1
-      // túlmelegedés: a gép a határ fölött 4 fokkal automatikusan leáll
+      // túlmelegedés: a gép a határ fölött 4 fokkal automatikusan leáll, és áll, amíg a kezelő nem nyugtázza (magától nem indul újra)
       if (s.status !== 'fault' && s.temp > m.tempLimit + 4) {
         s.status = 'fault'
         s.reason = 'Túlmelegedés – automatikus leállás'
-        s.left = 6
         s.overheat = 0
         changed = raise(`${m.id}:fault`, s, `${m.name}: hiba – ${s.reason}`) || changed
       }
+      // áram és ciklus: a leállás után, hogy a hiba percében már az álló gép értékei látsszanak
+      const isRun = s.status === 'run'
+      s.current = isRun ? m.currentBase + noise(1.1) : s.status === 'idle' ? 1.6 + noise(0.3) : 0.6 + noise(0.2)
+      s.rate = isRun ? Math.max(0, m.rate * (0.92 + rnd() * 0.12)) : 0
+      s.parts += s.rate / 60
       if (s.status === 'run') s.runMin += 1
       else if (s.status === 'idle') s.idleMin += 1
       else s.faultMin += 1
@@ -304,6 +303,7 @@
     renderCards()
     renderChart()
     renderReport()
+    syncFault()
     if (alarmsChanged) renderAlarms()
     if (announce.length) {
       for (const a of announce) say(a.text, a.t)
@@ -356,9 +356,27 @@
   }
 
   const selected = () => state.find((x) => x.m.id === $('chartMachine').value) || state[0]
+  // egy gomb: álló, hibás gépnél a nyugtázás, különben a hiba szimulálása
+  function syncFault() {
+    const s = selected()
+    const text = s.status === 'fault' ? `Hiba nyugtázása: ${s.m.name}` : `Hiba szimulálása: ${s.m.name}`
+    if ($('fault').textContent !== text) $('fault').textContent = text
+  }
+  // Nyugtázni csak visszahűlt gépet lehet; utána a gép újraindul, és a riasztás lezárul.
+  function acknowledge(s) {
+    if (s.temp > s.m.tempLimit - 2) {
+      say(`${s.m.name}: még nem nyugtázható, a hőmérséklet ${nf(s.temp, 1)} °C, ${s.m.tempLimit - 2} °C alá kell hűlnie.`)
+      return
+    }
+    clear(`${s.m.id}:fault`)
+    s.status = 'run'
+    s.reason = ''
+    say(`${s.m.name}: hiba nyugtázva, a gép újraindul.`)
+    render(true)
+  }
   function syncLabels() {
     const s = selected()
-    $('fault').textContent = `Hiba szimulálása: ${s.m.name}`
+    syncFault()
     $('chartSignal').querySelector('option[value="temp"]').textContent = `${s.m.tempLabel} (°C)`
   }
 
@@ -385,7 +403,8 @@
     })
     $('fault').addEventListener('click', () => {
       const s = selected()
-      if (s.status === 'fault' || s.overheat > 0) {
+      if (s.status === 'fault') return acknowledge(s)
+      if (s.overheat > 0) {
         say(`${s.m.name}: a hiba szimulálása már folyamatban van.`)
         return
       }
