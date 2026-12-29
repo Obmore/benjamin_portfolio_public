@@ -92,7 +92,7 @@ export const SAJAT_HONLAP = {
     fajlokErtek: '{db}, {kb} KB',
     fajlokTar: '{db}, from the cache',
     suti: 'Cookies',
-    mas: 'Files from another address',
+    mas: 'Files requested from another address',
     meres: 'visitor statistics',
     masNincs: 'none',
   },

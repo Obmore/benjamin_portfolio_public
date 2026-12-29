@@ -213,3 +213,20 @@ test('the home page\'s note stands still under reduced motion, and on a phone it
   await page.waitForTimeout(2500)
   await expect(valasz).toHaveText(elso!)
 })
+
+test('on a small drawing the way to the chain stands off the objects and their balloons', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [w, h, cim] of [[768, 954, '/'], [1000, 900, '/en/'], [1024, 700, '/en/'], [600, 900, '/en/']] as const) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto(cim)
+    await expect(page.locator('.uzenet button')).toBeHidden()
+    const fed = await page.locator('.uzenet a').evaluate((a) => {
+      const l = a.getBoundingClientRect()
+      return [...document.querySelectorAll('.rajz-keret > .rajz :is([data-targy], .r-ballon-kor), .hos, .ajto')].filter((e) => {
+        const r = e.getBoundingClientRect()
+        return r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top
+      }).length
+    })
+    expect(fed, `${cim} ${w}x${h}`).toBe(0)
+  }
+})

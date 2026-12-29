@@ -30,7 +30,7 @@ export const LANC = {
   itelet: {
     jo: 'Egyezik, az érték mehet tovább.',
     eldobva: 'Nem egyezik. Eldobva, az utolsó jó érték marad.',
-    nincs: 'Nincs ellenőrzés, minden üzenet átmegy.',
+    nincs: 'Nincs ellenőrzés, az érték mehet tovább.',
     hamis: 'Nincs ellenőrzés, a hibás üzenet is átment.',
     idegen: 'Nem erre a kérdésre jött válasz. Eldobva.',
   },

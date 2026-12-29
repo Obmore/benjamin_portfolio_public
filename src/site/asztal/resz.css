@@ -354,3 +354,6 @@
   .vissza span { display: inline-block; transition: translate var(--ido-alap) var(--lagy); }
   .vissza:hover span { translate: -3px 0; }
 }
+
+/* the opening drawing is a screen thing; its parts' names do not stand on paper alone */
+@media print { .rh-darabok { display: none; } }

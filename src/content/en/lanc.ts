@@ -25,7 +25,7 @@ export const LANC: Iker<typeof HU.LANC> = {
   itelet: {
     jo: 'It matches, the value goes on.',
     eldobva: 'It does not match. Dropped, the last good value stays.',
-    nincs: 'No check, every message goes through.',
+    nincs: 'No check, the value goes on.',
     hamis: 'No check, the damaged message went through too.',
     idegen: 'Not an answer to this question. Dropped.',
   },

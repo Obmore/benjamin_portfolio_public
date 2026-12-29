@@ -156,7 +156,7 @@ export const SAJAT_HONLAP = {
     /** When the browser took them from its cache there is no honest size to show. */
     fajlokTar: '{db} db, gyorsítótárból',
     suti: 'Süti',
-    mas: 'Más címről betöltött fájl',
+    mas: 'Más címről kért fájl',
     /** Beside the analytics' address, on the live site. */
     meres: 'látogatómérés',
     masNincs: 'nincs',

@@ -116,7 +116,12 @@
   .uzenet-3d, .szinpad:has(.van-3d) .uzenet-2d { visibility: hidden; }
   .szinpad:has(.van-3d) .uzenet-3d { visibility: visible; }
   .szinpad:has(.jelenet3d.repul, .rajz-keret[data-atad]) .uzenet { visibility: hidden; }
-  @container (max-width: 519.98px) or (max-height: 389.98px) { .uzenet-lap > :not(.uzenet-ut) { display: none; } }
+  /* on a small drawing only the way to the chain stays, off the objects: over the drawing's upper right corner, without the leader */
+  @container (max-width: 519.98px) or (max-height: 389.98px) {
+    .uzenet-lap > :not(.uzenet-ut), .uzenet-vezeto { display: none; }
+    .uzenet-lap { left: auto; right: calc(50cqw - 440 * var(--e)); bottom: calc(50cqh + 310 * var(--e)); }
+    .uzenet .uzenet-ut { margin: 0 !important; white-space: nowrap; }
+  }
   .tetelek { margin-top: 0; }
   .ajto a { grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: var(--ter-4); }
   .ballon { width: 32px; height: 32px; }
