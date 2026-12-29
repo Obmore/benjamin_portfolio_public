@@ -121,3 +121,5 @@ footer { border-top: 1px solid var(--line); padding: 20px 0; display: flex; just
 .owner-body li { margin: 4px 0; }
 .owner-body a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 @media (max-width: 640px) { .owner > summary { padding: 10px 16px; } .owner-body { padding: 0 16px 16px 16px; } }
+/* hosszú, szóköz nélküli megnevezés se tolja szét a lapot */
+#summaryTitle { overflow-wrap: anywhere; min-width: 0; }

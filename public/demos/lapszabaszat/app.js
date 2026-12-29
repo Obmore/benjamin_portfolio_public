@@ -34,7 +34,8 @@ function markProblems(list){
  for(const p of list){const el=fieldOf(p.hol);if(!p.rovid||el.hasAttribute('aria-invalid'))continue;el.setAttribute('aria-invalid','true');const m=document.createElement('small');m.className='err';m.textContent=p.rovid;el.after(m);}
  if(list.length)fieldOf(list[0].hol).focus();
 }
-$('order').addEventListener('input',e=>{if(e.target.hasAttribute('aria-invalid'))unmark(e.target);});
+// Javítás közben a jelzés eltűnik: az éppen írt mezőről azonnal, a többiről akkor, ha a hibája egy másik mező miatt szűnt meg (pl. nulla élhez nem kell színkód).
+$('order').addEventListener('input',e=>{const rossz=[...document.querySelectorAll('#order [aria-invalid]')];if(!rossz.length)return;const el=problems(formData(),items).map(p=>fieldOf(p.hol));for(const m of rossz)if(m===e.target||!el.includes(m))unmark(m);});
 $('rows').addEventListener('input',e=>{const key=e.target.dataset.key;if(!key)return;const r=items.find(r=>r.id===Number(e.target.closest('[data-id]').dataset.id));r[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;$('feedback').textContent='';summary();});
 $('rows').addEventListener('click',e=>{const button=e.target.closest('[data-action]');if(!button)return;const id=Number(button.closest('[data-id]').dataset.id),i=items.findIndex(r=>r.id===id);if(button.dataset.action==='copy')items.splice(i+1,0,{...items[i],id:++uid});else items.splice(i,1);render();
  // a lista újraépül: a fókusz az új tételen, törlés után a következőn (vagy az „Új tétel” gombon) marad

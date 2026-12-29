@@ -87,6 +87,16 @@ test.describe('lapszabaszat demo on a phone', () => {
     await expect(page.locator('#order .err')).toHaveCount(0)
   })
 
+  test('a mark also goes when another field makes it pointless', async ({ page }) => {
+    await page.goto(DEMO)
+    await page.locator('[data-key="thinLong"]').selectOption('1')
+    await page.locator('button[type="submit"]').click()
+    await expect(page.locator('[data-key="thinCode"]')).toHaveAttribute('aria-invalid', 'true')
+    await page.locator('[data-key="thinLong"]').selectOption('0')
+    await expect(page.locator('[data-key="thinCode"]')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('#customer')).toHaveAttribute('aria-invalid', 'true')
+  })
+
   test('the focus stays in the list after copying and deleting an item', async ({ page }) => {
     await page.goto(DEMO)
     await page.locator('[data-action="copy"]').click()
