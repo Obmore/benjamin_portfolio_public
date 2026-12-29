@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { RAJZ } from '../src/site/asztal/rajz-adat.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (nev, alap) => {
@@ -38,13 +39,14 @@ const bongeszo = await chromium.launch({
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 const fedesek = {}
+const helyek = {}
 const TEMAK = { vilagos: '', sotet: '-sotet' }
 for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['weboldal', 'mernoki']) {
   const lap = await bongeszo.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   await lap.goto(`${alap}/${resz}/`)
   await lap.evaluate(() => document.fonts.ready)
   const png = await lap.evaluate(
-    async ({ W, H, resz, url, tema }) => {
+    async ({ W, H, resz, url, tema, rajz }) => {
       // the theme's tokens: the dark set is the :root[data-tema="sotet"] rule of jel-tokens.css
       document.documentElement.setAttribute('data-tema', tema)
       document.body.innerHTML = ''
@@ -80,22 +82,6 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
           if (resz === 'weboldal') for (const c of scene.children) if (c.isLineSegments2 && c.renderOrder === -0.5) c.visible = false
           gyoker.updateMatrixWorld(true)
           const csomo = (n) => gyoker.getObjectByName(n)
-          /** The unit normal of a quad's first triangle in world space, turned towards the camera. */
-          const normal = (m) => {
-            const p = m.geometry.attributes.position
-            const a = new V3().fromBufferAttribute(p, 0).applyMatrix4(m.matrixWorld)
-            const b = new V3().fromBufferAttribute(p, 1).applyMatrix4(m.matrixWorld)
-            const c = new V3().fromBufferAttribute(p, 2).applyMatrix4(m.matrixWorld)
-            const n = b.sub(a).cross(c.sub(a)).normalize()
-            const nezet = new V3(0, 0, -1).transformDirection(kamera.matrixWorld)
-            return n.dot(nezet) > 0 ? n.negate() : n
-          }
-          const kozep = (m) => {
-            const p = m.geometry.attributes.position
-            const s = new V3()
-            for (let i = 0; i < p.count; i++) s.add(new V3().fromBufferAttribute(p, i))
-            return s.divideScalar(p.count).applyMatrix4(m.matrixWorld)
-          }
           /** The convex hull of points on the picture (monotone chain): the outline a drawn-out layer covers. */
           const burok = (pk) => {
             const p = [...pk].sort((a, b) => a.x - b.x || a.y - b.y)
@@ -112,102 +98,26 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
             }
             return also.slice(0, -1).concat(felso.slice(0, -1))
           }
-          /** The mesh's points in world space (every vertex): its box on the picture is where a balloon's leader line ends. */
-          const csucsok = (m) => {
-            const p = m.geometry.attributes.position
-            const ki = []
-            for (let i = 0; i < p.count; i++) ki.push(new V3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld))
-            return ki
-          }
-          const mozgat = (m, v) => {
-            m.position.add(m.parent.worldToLocal(m.getWorldPosition(new V3()).add(v)).sub(m.position))
-            gyoker.updateMatrixWorld(true)
-          }
-          // the layers drawn out, and the centre line's two ends and the balloons' points (world positions), each with the points of the part it marks
-          const jel = []
-          let tengely = null
-          if (resz === 'weboldal') {
-            const kep = csomo('l_kepernyo')
-            const n = normal(kep)
-            const elotte = kozep(kep)
-            const helye = csucsok(kep)
-            mozgat(kep, n.clone().multiplyScalar(0.2))
-            tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kep)]
-            jel.push([kozep(kep), csucsok(kep)], [elotte.clone(), helye])
-          } else if (resz === 'mernoki') {
-            // the plotter's sheet is lifted off the desk and turned up towards the viewer about its front edge, so that the plan reads (the concept's frame "the sheet lifted",
-            // owner pick of 2026-12-17); the centre line is the pen's axis (see below)
-            const kep = csomo('g_lap')
-            const p = kep.geometry.attributes.position
-            const uv = kep.geometry.attributes.uv
-            const sarok = (u, v) => {
-              for (let i = 0; i < p.count; i++) if (Math.abs(uv.getX(i) - u) < 1e-3 && Math.abs(uv.getY(i) - v) < 1e-3) return new V3().fromBufferAttribute(p, i).applyMatrix4(kep.matrixWorld)
-              return null
-            }
-            const bal = sarok(0, 1), jobb = sarok(1, 1), hatul = sarok(0, 0)
-            const tengelyU = jobb.clone().sub(bal).normalize()
-            const elol = bal.clone().add(jobb).multiplyScalar(0.5)
-            const M4 = kamera.matrixWorld.constructor
-            const forgat = (szog) => {
-              const T = new M4().makeTranslation(elol.x, elol.y, elol.z)
-              const R = new M4().makeRotationAxis(tengelyU, szog)
-              const Ti = new M4().makeTranslation(-elol.x, -elol.y, -elol.z)
-              return T.multiply(R).multiply(Ti)
-            }
-            // the turn that lifts the back edge (its sign depends on the quad's winding)
-            const SZOG = (55 * Math.PI) / 180
-            const proba = hatul.clone().applyMatrix4(forgat(SZOG))
-            const F = forgat(proba.y > hatul.y ? SZOG : -SZOG)
-            // then a little up off the desk and towards the viewer (on the ground, the view's direction turned back), so that the pen's top still shows over the sheet's top edge
-            const elore = new V3(0, 0, 1).transformDirection(kamera.matrixWorld).setY(0).normalize()
-            const eltol = new V3(0, 0.03, 0).addScaledVector(elore, 0.13)
-            F.premultiply(new M4().makeTranslation(eltol.x, eltol.y, eltol.z))
-            const uj = F.multiply(kep.matrixWorld.clone())
-            uj.premultiply(kep.parent.matrixWorld.clone().invert()).decompose(kep.position, kep.quaternion, kep.scale)
-            gyoker.updateMatrixWorld(true)
-            // the centre line is the pen's own axis (a line from where the sheet lay to where it is now would run behind the sheet): from the tip up past the pen's top; the
-            // piece behind the sheet is cut away below, so it shows over the sheet's edge
-            const tollTest = csomo('g_toll')
-            const tp = csucsok(tollTest)
-            const tk = tp.reduce((a, q) => a.add(q), new V3()).divideScalar(tp.length)
-            const ty0 = Math.min(...tp.map((q) => q.y))
-            const ty1 = Math.max(...tp.map((q) => q.y))
-            tengely = [new V3(tk.x, ty0, tk.z), new V3(tk.x, ty1 + 0.05, tk.z)]
-            // the first balloon marks the sheet, the second the plotter's body (the spot where the sheet lay is bare desk now, and the pen stands half behind the sheet)
-            const test = csomo('g_test')
-            jel.push([kozep(kep), csucsok(kep)], [kozep(test), csucsok(test)])
-          } else {
-            const kij = csomo('o_kijelzo')
-            const n = normal(kij)
-            const elotte = kozep(kij)
-            mozgat(kij, n.clone().multiplyScalar(0.14))
-            const csik = csomo('o_csik')
-            const csikElotte = kozep(csik)
-            mozgat(csik, new V3(0, 0.09, 0))
-            tengely = [elotte.clone().addScaledVector(n, -0.3), kozep(kij)]
-            jel.push([kozep(kij), csucsok(kij)], [csikElotte.clone().add(new V3(0, 0.09, 0)), csucsok(csik)])
-          }
-          // the frame: the visible part's box, a little loose
+          // the exploded view itself (the layer drawn out, the centre line's two ends, the points the balloons mark, the frame) is the scene's own, src/vilag/szethuzas.ts: the flight out of the
+          // home page ends in the same view
+          const { all, tengely, jel, nezet } = k.szet[resz]
+          all(1)
+          gyoker.updateMatrixWorld(true)
           const pontok = []
-          gyoker.traverse((x) => {
-            let lathato = true
-            for (let y = x; y; y = y.parent) if (!y.visible) lathato = false
-            if (!lathato || !x.isMesh || x.isLineSegments2 || x.geometry.type === 'PlaneGeometry') return
+          gyoker.getObjectByName(GRUPPOK[resz][0]).traverse((x) => {
+            if (!x.isMesh || x.isLineSegments2) return
             const p = x.geometry.attributes.position
             const lepes = Math.max(1, Math.floor(p.count / 400))
             for (let i = 0; i < p.count; i += lepes) pontok.push(new V3().fromBufferAttribute(p, i).applyMatrix4(x.matrixWorld))
           })
           for (const t of tengely) pontok.push(t)
-          const inv = kamera.matrixWorldInverse
-          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-          for (const q of pontok) {
-            const v = q.clone().applyMatrix4(inv)
-            x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y)
-          }
-          const aranyCanvas = W / H
-          const fel = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * 1.32
-          // (the module's own resize observer resets the view once after the hook: the view is set again after the start, window.__beallit)
-          window.__beallit = () => (tarolo.querySelector('.jelenet3d-ballonok')?.remove(), scene.children.forEach((c) => c.isMesh && c.geometry.type === 'SphereGeometry' && (c.visible = false)), k.nezet((x0 + x1) / 2, (y0 + y1) / 2, fel))
+          // the still's box in the units of the home page's line drawing (the same camera direction, another scale and origin: rajz-adat.ts), tied at the part's balloon anchor
+          const a0 = k.horgony(`a_ballon_${resz}`).applyMatrix4(kamera.matrixWorldInverse)
+          const [bx0, by0] = rajz.ballonok[resz]
+          const fw = nezet.fel * (W / H)
+          window.__hely = [bx0 + (nezet.cx - fw - a0.x) * rajz.skala, by0 - (nezet.cy + nezet.fel - a0.y) * rajz.skala, 2 * fw * rajz.skala, 2 * nezet.fel * rajz.skala].map((q) => Math.round(q * 10) / 10)
+          // (the module's own resize observer resets the view, and puts the drawn-out layer back, once after the hook: both are set again after the start, window.__beallit)
+          window.__beallit = () => (all(1), tarolo.querySelector('.jelenet3d-ballonok')?.remove(), scene.children.forEach((c) => c.isMesh && c.geometry.type === 'SphereGeometry' && (c.visible = false)), k.nezet(nezet.cx, nezet.cy, nezet.fel))
           window.__beallit()
           // the overlay is measured here and drawn by the page: the dash-dot centre line (in the pieces that show; it runs behind the drawn-out layer, so it is cut where that layer's outline
           // covers it and never crosses the screen's picture: the review of 2026-12-16) and two balloons with leader lines
@@ -291,10 +201,11 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
       await new Promise((r) => requestAnimationFrame(r))
       return true
     },
-    { W, H, resz, url: `/vilag/${vilagFajl}`, tema },
+    { W, H, resz, url: `/vilag/${vilagFajl}`, tema, rajz: { ballonok: RAJZ.ballonok, skala: RAJZ.skala } },
   )
   void png
   const fedes = await lap.evaluate(() => window.__fedes)
+  helyek[resz] = await lap.evaluate(() => window.__hely)
   if (tema === 'vilagos') fedesek[resz] = fedes
   else if (JSON.stringify(fedes) !== JSON.stringify(fedesek[resz])) throw new Error(`${resz}: the dark still's overlay differs from the light one's`)
   const kep = await lap.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, omitBackground: true })
@@ -348,7 +259,11 @@ export interface AlloFedes {
 }
 export const ALLO_FEDES: Record<'weboldal' | 'mernoki', AlloFedes> = {
 ${Object.entries(fedesek).map(([r, f]) => `  ${r}: ${JSON.stringify(f).replace(/"(\w+)":/g, '$1:')},\n`).join('')}}
+/** The still's box on the home page's line drawing, in the drawing's units (x, y, width, height): the same view of the same model, so the object goes from one into the other (asztal.ts). */
+export const ALLO_HELY: Record<'weboldal' | 'mernoki', readonly [number, number, number, number]> = {
+${Object.entries(helyek).map(([r, f]) => `  ${r}: ${JSON.stringify(f)},\n`).join('')}}
 `
+console.log('the stills on the line drawing (ALLO_HELY):', JSON.stringify(helyek))
 // (only for the default output folder: a run into another folder is a trial and must not touch the page's data)
 if (ki === path.join(root, 'public/allo')) {
   fs.writeFileSync(path.join(root, 'src/site/asztal/allo-adat.ts'), adat)

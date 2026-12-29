@@ -4,6 +4,7 @@
 import meresUrl from '../meres-futtat.ts?worker&url&weboldal'
 import eletUrl from '../elet-futtat.ts?worker&url&weboldal'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&weboldal'
+import masolasUrl from '../masolas-futtat.ts?worker&url&weboldal'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -16,7 +17,6 @@ try {
 } catch {
   /* no analytics: the page works the same */
 }
-
 
 // The life of the flat pictures (src/site/elet-futtat.ts, DESIGN.md section 4): the drawing's packet and dust where the SVG shows (home), the still's particle formation (a part page). A standalone script of its own.
 try {
@@ -37,3 +37,26 @@ try {
 } catch {
   /* no motions: the page is the same without them */
 }
+
+// The copy button beside the mail address (src/site/masolas-futtat.ts). A standalone script of its own.
+try {
+  const c = document.createElement('script')
+  c.type = 'module'
+  c.src = masolasUrl
+  document.head.append(c)
+} catch {
+  /* no copy button's work: the address can still be selected */
+}
+
+// The jumps under the title (Reszek.tsx: to the offers on a phone, and from the lead to the custom work): straight there with no # in the address (DESIGN.md, section 2).
+// The target (the heading, or the offer's sheet) takes the focus, so the keyboard and a screen reader go on from it.
+// A click that asks for a new tab, and a page without script, keep the plain in-page link.
+for (const ugras of document.querySelectorAll<HTMLAnchorElement>('[data-ugras]'))
+  ugras.addEventListener('click', (k) => {
+    const cel = document.getElementById(ugras.hash.slice(1))
+    if (!cel || k.ctrlKey || k.metaKey || k.shiftKey || k.altKey) return
+    k.preventDefault()
+    cel.tabIndex = -1
+    cel.focus({ preventScroll: true })
+    cel.scrollIntoView()
+  })

@@ -19,7 +19,7 @@ export const VALLALKOZO = {
   /** Impresszum: adószám. */
   adoszam: '90312599-1-40',
   email: 'ott.benjamin.ev@ottbenjamin.hu',
-  /** Csak a strukturált adat sameAs mezőjében (src/site/render.tsx); az oldalon nincs link és szöveg sem, ahogy a tapasztalat.ts is írja (Benjámin, 2026-11-04). */
+  /** Csak a strukturált adat sameAs mezőjében (src/site/render.tsx); az oldalon nincs link és szöveg sem (a Kapcsolat oldal linkje 2026-12-22-én került ki), ahogy a tapasztalat.ts is írja (Benjámin, 2026-11-04). */
   linkedin: 'https://www.linkedin.com/in/benjaminottee',
   /** Székhely az impresszum szerint. */
   szekhely: { utca: 'Kossuth utca 32.', iranyitoszam: '8944', telepules: 'Sárhida' },
@@ -41,7 +41,7 @@ export const SITE_URL = 'https://ev.ottbenjamin.hu'
 // ellenőrizve az NJT-n 2026-12-22-én).
 export const NYILVANTARTO: Ertek = 'Magyar Kereskedelmi és Iparkamara'
 
-// Benjámin döntése, 2026-11-05: telefonszám nincs az oldalon (a kapcsolat írásban; a levél láblécében ott van).
+// Benjámin döntése, 2026-11-05: telefonszám nincs az oldalon (a kapcsolat írásban).
 export const TELEFON: Ertek<{ kijelzett: string; href: string }> = null
 
 // Benjámin döntése, 2026-11-05: a levelező bot fix visszaigazolásával egyezően.

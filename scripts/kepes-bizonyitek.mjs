@@ -2,7 +2,7 @@
 // fallback), optionally the same from a "before" site, and writes a contact sheet (index.html) with "before" left of "after" and each page's console errors under its picture.
 // Not part of any check or build; the pictures go to tmp/ (ignored by git).
 //   npm run build && npx vite preview &            # the "after" site on http://localhost:4173
-//   node scripts/kepes-bizonyitek.mjs --elotte https://preview.ottbenjamin.hu / /en/
+//   node scripts/kepes-bizonyitek.mjs --elotte https://ev.ottbenjamin.hu / /en/
 //   node scripts/kepes-bizonyitek.mjs --help
 // World mode: the world is admitted on a software renderer through `window.__vilagProba = { szoftveres: true }`, as the world specs do, so the light and the frame rate are not a real GPU's; the
 // owner's look on a real GPU and a real phone stays the judge of the mood. On a page with the drawing's box (the home page) the script waits until the 3D scene has the stage

@@ -1,7 +1,8 @@
 import { ASZTAL, type Ajto, type AjtoId } from '@/content/asztal'
-import { VALLALKOZO } from '@/content/alapadatok'
+import { VALASZIDO, VALLALKOZO } from '@/content/alapadatok'
 import { CRA_LINKEK } from '@/content/cra-elozures'
 import { KERET, type LablecKulcs } from '@/content/keret'
+import { NYELV } from '@/content/nyelv'
 import { RESZEK } from '@/content/reszek'
 import { OB_UT } from '../ob-jel'
 import { NyelvValto } from '../fooldal/NyelvValto'
@@ -17,13 +18,13 @@ import { TEMA_VALTO } from '../tema-kulcs'
 
 /**
  * The laptop screen's picture: "Weboldal készül" (a website being built: its code on the left, the page on the right), the owner's choice of screen on 2026-12-14. Rendered from the
- * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől.") are drafts, not approved copy.
+ * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől."): the text PR of 2026-12-22 (the owner approves it by its merge).
  */
 export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
 
 /**
  * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
- * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it are a draft until the owner approves them.
+ * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it: the text PR of 2026-12-22 (the owner approves it by its merge).
  */
 export const LAPTERV = '/work/lapterv.webp'
 
@@ -169,6 +170,16 @@ function Ajtok() {
           )
         })}
       </ul>
+      {/* One line of proof: who I have worked with (the contact page has the works' lines and links) and when the answer comes. */}
+      <p className="bizonyitek">
+        <a className="hiv" href={cel('kapcsolat').href} {...(cel('kapcsolat').hu ? { hrefLang: 'hu' as const } : {})}>
+          {ASZTAL.bizonyitek.cim}
+        </a>
+        : {ASZTAL.bizonyitek.nevek}.{' '}
+        <span className="bizonyitek-ido">
+          <ErtekJel ertek={VALASZIDO} />
+        </span>
+      </p>
     </div>
   )
 }
@@ -249,8 +260,12 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
       <div className="ml-tabla">
         <div className="ml-cella ml-keszitette">
           <span className="ml-cimke">{F.keszitette}</span>
-          <p className="ml-nev" lang="hu">
-            {VALLALKOZO.jogiNev}
+          {/* Evtv. 16. § (4): the registration number stands beside the name. One paragraph: the privacy notice's size budget is tight. */}
+          <p className="ml-nev">
+            {/* the legal name is Hungarian in both languages: marked only where the page is not */}
+            {NYELV === 'hu' ? VALLALKOZO.jogiNev : <span lang="hu">{VALLALKOZO.jogiNev}</span>}
+            <br />
+            {L.nyilvantartasi}: {VALLALKOZO.nyilvantartasiSzam}
           </p>
         </div>
         <div className="ml-cella ml-jelmondat">
@@ -262,7 +277,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
           <nav aria-label={L.jogi}>
             <ul role="list">
               {L.lista.map((b) => (
-                <li key={b.kulcs}>
+                <li key={b.kulcs} {...(b.csakHu ? { 'data-csak-hu': '' } : {})}>
                   {b.kulcs === aktualis ? (
                     <span aria-current="page">{b.felirat}</span>
                   ) : (

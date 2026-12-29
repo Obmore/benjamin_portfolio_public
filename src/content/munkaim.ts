@@ -23,7 +23,7 @@ export const EVEK = {
   /** A rajz mellé tartozó rejtett táblázat felirata és oszlopfejei. */
   tablazat: { felirat: 'Évek', ev: 'Év', terulet: 'Terület' },
   // Az „Egyéni vállalkozóként…” mondat Benjámin jóváhagyott válasza (5. kérdés, 2026-11-19).
-  zaro: 'Egyéni vállalkozóként, egyedül dolgozom: Ön velem beszél, nincs közvetítő, és ugyanaz készíti el a munkát, akivel egyeztet.',
+  zaro: 'Egyéni vállalkozóként egyedül dolgozom. Nincs közvetítő: akivel egyeztet, az készíti el a munkát.',
 }
 
 /** A Rollin-képernyő vezérlőinek és állapotsorának szövege (S5, S6: Benjámin jóváhagyta, 2026-11-24). A lépések nevei és az állapotmondatok: src/content/rollin.ts. */

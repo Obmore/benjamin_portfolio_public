@@ -133,7 +133,7 @@ function temaSzkript(papir: TemaPapir | null, atadas = false): string {
       `<script>(function(){var r=document.documentElement;r.classList.add('js');${temaResz(papir)}` +
       `try{if(CSS.supports('selector(::-webkit-scrollbar)')){var s=function(){var d=D.createElement('div');d.style.cssText='position:absolute;width:99px;height:9px;overflow:scroll;visibility:hidden';r.appendChild(d);var w=d.offsetWidth-d.clientWidth;r.removeChild(d);w>0?r.style.setProperty('--sav',w+'px'):r.style.removeProperty('--sav');r.toggleAttribute('data-sav',w>0)},z=function(){matchMedia('(resolution:'+devicePixelRatio+'dppx)').addEventListener('change',function(){s();z()},{once:true})};s();z()}}catch(e){}` +
       (atadas
-        ? `addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v&&D.referrer.replace(/^\\w+:\\/\\/[^/]+/,'')==location.pathname.replace(/[^/]+\\/$/,'')){r.setAttribute('data-vonnan','be');v.finished.finally(function(){r.setAttribute('data-vonnan','ki')})}});`
+        ? `addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v&&D.referrer.replace(/^\\w+:\\/\\/[^/]+|\\?.*/g,'')==location.pathname.replace(/[^/]+\\/$/,'')){r.setAttribute('data-vonnan','be');v.finished.finally(function(){r.setAttribute('data-vonnan','ki')})}});`
         : '') +
       `})()</script>`
     )

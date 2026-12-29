@@ -1,7 +1,7 @@
 # Ott Benjámin – ev.ottbenjamin.hu
 
 Website of Ott Benjámin e.v. (sole proprietor, Hungary): custom websites and technical software, with fixed-price entry
-packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Goes live at <https://ev.ottbenjamin.hu> (GitHub Pages; until the go-live the old site is on <https://ottbenjamin.hu>, which then becomes the separate career site).
+packages. Hungarian and English: the English pages live under `/en/` (home, works, packages, imprint); the terms, the privacy notice and the demos stay Hungarian and say so on the English pages. Live at <https://ev.ottbenjamin.hu> (GitHub Pages); the apex <https://ottbenjamin.hu> is the separate career site. **A merge to `main` publishes the live site** (see CI).
 
 ## Stack
 
@@ -36,7 +36,7 @@ The switch is the pair `HU | EN` in the header (`NyelvValto`): plain links, no s
 | `/` (the workbench drawing sheet: the sentence, the parts list as the two doors, the drawing) | `index.html`, `src/site/asztal/Asztal.tsx`, `rajz.ts`, `src/content/asztal.ts` | `src/site/asztal/asztal.ts` |
 | `/weboldal/`, `/mernoki/`, `/kapcsolat/` (the two parts and the contact page) | their `index.html`, `src/site/asztal/Reszek.tsx`, `src/content/reszek.ts` (offers from `belepok.ts`, `szegmensek/`, `csomagok.ts`) | `src/site/asztal/resz-<id>.ts` |
 | `/en/`, `/en/website/`, `/en/engineering/`, `/en/contact/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
-| `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
+| `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `/vasarloi-tajekoztato/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
 | `/cra-elozures/` (Hungarian only, gated in `oldalak.ts`) | `cra-elozures/index.html`, `pages/CraElozures.tsx`, `src/content/cra-elozures.ts` | `src/site/cra-elozures.ts` |
 | `/demos/*` | standalone, noindex demos under `public/demos/` with invented company names | their own |
 
@@ -86,7 +86,8 @@ docs/          see "Other" below
   (`@view-transition`) is injected inline into every built `<head>` by `vite.config.ts` (`src/site/lapcsere-fej.ts`):
   in an external stylesheet it can arrive late and Chromium then logs an `InvalidStateError`.
 - **Privacy:** the privacy notice has one source, `adatkezeles/index.html`; its reviewed article is fingerprinted in
-  `docs/privacy-content.sha256` and compared with the built page by `check:privacy`.
+  `docs/privacy-content.sha256` and compared with the built page by `check:privacy`. One exception: the data of orders placed on an online marketplace is
+  described in `vasarloi-tajekoztato/index.html` (the notice links there; its size limit has no room for it), which the fingerprint does not cover.
 
 ## Verification
 
@@ -124,7 +125,8 @@ official Playwright container whose image tag must match `@playwright/test` in `
 
 - `.github/workflows/verify.yml` (pull requests to `main`, manual): `verify` (`npm run check`), `e2e (chromium 1/2)` and
   `(2/2)`, `e2e (vilag 1/1)`, `compatibility (firefox)`, `compatibility (webkit)`. Details and the reasons for the split are in the file.
-- `.github/workflows/deploy.yml` (push to `main`, manual): production build with `ELES_BUILD=1`, deployed to GitHub Pages.
+- `.github/workflows/deploy.yml` (push to `main`, manual): production build with `ELES_BUILD=1`, deployed to GitHub Pages at ev.ottbenjamin.hu. This is the live site, so a pull request is merged only on the owner's say-so (`CLAUDE.md`).
+- Preview: Cloudflare Pages builds every branch of this repository except `main` with `ELES_BUILD=1` (`noindex`) and comments the link on the pull request. Like the live build, it leaves out unapproved pages and fails on an open `[KÉRDÉS: …]`.
 - `.github/workflows/claude-review.yml`: an automatic review of non-draft pull requests when they are opened, reopened or marked ready, and of any pull request that gets the `claude-review` label; needs the secret
   `CLAUDE_CODE_OAUTH_TOKEN`.
 
@@ -136,7 +138,9 @@ official Playwright container whose image tag must match `@playwright/test` in `
 - **Analytics:** cookieless Umami Cloud (EU), configured in `ANALITIKA` in `src/content/beallitasok.ts` (`null` switches it
   off; the privacy notice must then be reverted too). `src/site/meres.ts` loads it only on `ev.ottbenjamin.hu`
   (the canonical host; the apex is the separate career site), and not when the visitor sends Do Not Track or Global Privacy Control. Any probe of the live site
-  must set `globalPrivacyControl`, or it counts as a visitor.
+  must set `globalPrivacyControl`, or it counts as a visitor. It reports page views, clicks on `data-esemeny` elements, and on the long pages (`/weboldal/`, `/mernoki/`, `/cra-elozures/`)
+  how far the visitor got: one event per `data-szakasz` section, by its name (`weboldal/munkak`). How to read the drop-off from them: `docs/latogatottsag-olvasasa.md` (Hungarian).
+  A renamed section starts a new count, and what is measured has to match the privacy notice.
 - **One brand, light "Cianotípia" palette** (the owner's pick of 2026-12-16, `DESIGN.md` section 3, plus one dark set "D3" and a theme switch in the title block, picked 2026-12-17): no palette picker on screen; `src/site/jel-fej.ts` puts `data-tema` ("vilagos" or "sotet") on `<html>` before the first paint, from the visitor's stored pick or else the system's setting (the demos keep their own theme handling). The 3D scene takes its blend from the paper's lightness, so the dark set needs no scene change. The legal pages have a light print view.
 - **Home page:** a technical drawing sheet ("B · Rajzlap", `DESIGN.md` 3a): the drawing (inline SVG, `rajz.ts`, generated from the 3D model by `scripts/modellek/rajz-epit.mjs` into `rajz-adat.ts`: hidden lines removed, `DESIGN.md` 4b; `scripts/rajz-epit.test.mjs` keeps it in step with the glb) beside one sentence of real text and the parts list (the two doors, each row with `data-resz`); the signal dot along the blue cable moves only under `prefers-reduced-motion: no-preference`, and the title block (the footer) then shows the motion control, a toggle button (`aria-pressed`). From 1100 px a row's hover or focus draws the leader line to its balloon (`src/site/asztal/vezeto.ts`; its API `vezetoReteg(...).rajzol(sor, pont)` takes a balloon's screen point, so the 3D scene can use it). The sheet fits the screen on every screen whose shorter side is at least 600 px (`e2e/reszponziv.spec.ts`). The 3D scene (`src/vilag/index.ts`, three.js, model `public/vilag/asztal.glb` made by `scripts/modellek/epit.mjs`) mounts in `.jelenet3d` over the drawing's box from 1100 px, on a hardware WebGL2 and a 4g-class line, after the page's load and idle time; it is one self-contained file under `dist/vilag/` (`vilag()` in `vite.config.ts`). Anything else keeps the drawing. Automated browsers keep the drawing unless a test sets `window.__vilagProba` (`{ szoftveres: true }` admits SwiftShader); `e2e/vilag-muhely3d.spec.ts` covers the gate, the highlight and the still scene; `e2e/vilag-repules.spec.ts` the camera flight and the quality tiers (`DESIGN.md` 4). The part pages show baked stills of the scene (`scripts/allokep.mjs` -> `public/allo/`), and every page has a still graticule background drawn by CSS alone (`.muhely::before`, `e2e/hatter.spec.ts`, `DESIGN.md` 3e).
 - **Link preview and icons:** `public/og.png` and `og-en.png` (1200 x 630) are the home page's own first screen, without the header's links: after a change of the home page's words or drawing serve a build (`npx vite preview --port 4173`) and run `CHROMIUM=<browser binary> node scripts/og-kep.mjs`, look at both pictures and commit them. `public/apple-touch-icon.png`, `public/favicon.ico` (16, 32 and 48 px; the fallback for browsers without SVG favicons, such as Safari up to 18, which requests it by itself, so the head has no tag for it) and `public/favicon.svg` use the palette's navy and orange (since 2026-12-16; the icons are rendered from the SVG at 16, 32, 48 and 180 px). The favicon is edited by hand: the two colours, the OB glyph (the path with `id="ob"`), and the signal line that ends in a node under it.
@@ -144,6 +148,6 @@ official Playwright container whose image tag must match `@playwright/test` in `
 - **Owner decisions:** no CV, no phone number, no portrait yet, no capacity statement; Hungarian and English (decided 2026-12-08), English text approved page by page.
 - **Docs:** `docs/teendo-2027-01-01-mkik.md` (the registry authority changes from NAV to MKIK on 2027-01-01),
   `docs/hardening-kezi-lista.md` (what a machine cannot check: real phone,
-  real GPU, screen reader; written in Hungarian), `docs/THIRD_PARTY.md`, `docs/privacy-content.sha256`. The planning
+  real GPU, screen reader; written in Hungarian), `docs/latogatottsag-olvasasa.md` (where the visitors leave: how to read it in Umami; Hungarian), `docs/THIRD_PARTY.md`, `docs/privacy-content.sha256`. The planning
   documents of the adventure world, and its early prototypes (`proto/kaland-m0*`, removed after the world went live), are not
   part of this repository; the prototypes stay in the git history.

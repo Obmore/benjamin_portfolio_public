@@ -54,14 +54,14 @@ if (!('depositFrom' in THRESHOLDS)) errors.push('pricing.ts: could not read THRE
 // craPrescreen is shown on /cra-elozures/ only (check-cra-elozures.mjs).
 const PAGES = {
   weboldal: {
-    places: { introSite: 1, productDescriptionsTrial: 1, hosting: 1, hostingWithEdits: 1 },
+    places: { introSite: 1, productDescriptionsTrial: 1, hosting: 1, hostingWithEdits: 1, technicalAssessment: 1 },
     ids: ['bemutatkozo', 'termekleiras', 'egyedi', 'uzemeltetes'],
     custom: 1,
     foot: true,
   },
   mernoki: {
-    // hosting twice: the manual's yearly upkeep after delivery and the order form's hosting on request; orderFormSheet twice: the board-cutting order form and the order form from the client's own sheet.
-    places: { machineManualEntry: 1, hosting: 2, orderFormSheet: 2, orderForm: 1 },
+    // hosting twice: the manual's yearly upkeep after delivery and the order form's hosting on request; orderFormSheet twice: the board-cutting order form and the order form from the client's own sheet; technicalAssessment in the text of each custom offer (one on /weboldal/, two here).
+    places: { machineManualEntry: 1, hosting: 2, orderFormSheet: 2, orderForm: 1, technicalAssessment: 2 },
     ids: ['gepkonyv', 'lapszabaszat', 'rendelolap', 'adatok', 'automatizalas'],
     custom: 2,
     foot: true,
@@ -102,7 +102,7 @@ for (const [id, page] of Object.entries(PAGES)) {
     if (!m[1].startsWith(`${EMAIL}?subject=`)) errors.push(`${label}: a mail link without a subject: ${m[0].slice(0, 80)}`)
   }
   mustNotInclude(label, html, '<form')
-  if (id === 'kapcsolat') mustInclude(label, html, 'subject=Megrendel%C3%A9s')
+  if (id === 'kapcsolat') mustInclude(label, html, 'subject=%C3%89rdekl%C5%91d%C3%A9s')
 
   // No foreign scripts: one local module script, the page's own entry; it appends the analytics as a standalone file (`?worker&url&<page>`) that no HTML tag names.
   const external = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((attrs) => /\bsrc="/.test(attrs))

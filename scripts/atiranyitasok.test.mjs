@@ -9,8 +9,10 @@ test('while the English home page is not built, the old English addresses lead t
   assert.equal(zarva.length, ATIRANYITASOK.length)
   for (const [i, a] of zarva.entries()) {
     const eredeti = ATIRANYITASOK[i]
-    if (eredeti.nyelv === 'en' && eredeti.to === '/en/') assert.equal(a.to, '/', a.from)
-    else assert.deepEqual(a, eredeti)
+    if (eredeti.nyelv === 'en') {
+      assert.equal(a.to, eredeti.to === '/en/website/' ? '/weboldal/' : '/mernoki/', a.from)
+      assert.equal(a.horgonyok['#szolgaltatas-gepkonyv'], '/mernoki/#gepkonyv')
+    } else assert.deepEqual(a, eredeti)
   }
   assert.ok(zarva.some((a) => a.nyelv === 'en'), 'the list still has the old English addresses')
 })
@@ -41,4 +43,15 @@ test('a target on the career site is written as it is: nothing of the visitor is
   assert.ok(oldal.includes(`<link rel="canonical" href="${KARRIER_HELYE}/" />`))
   assert.ok(oldal.includes(`<meta http-equiv="refresh" content="0; url=${KARRIER_HELYE}/#kapcsolat" />`))
   assert.ok(oldal.includes(`location.replace("${KARRIER_HELYE}/#kapcsolat")`))
+})
+
+test('an old anchor goes to its new place with the query, any other hash behaves as before', () => {
+  const a = ATIRANYITASOK.find((x) => x.from === '/megrendeles/')
+  const cel = (hash) => new Function('location', `return ${csereKifejezes(a.to, a.horgonyok)}`)({ search: '?a=1', hash })
+  assert.equal(cel('#szolgaltatas-bemutatkozo'), '/weboldal/?a=1#bemutatkozo')
+  assert.equal(cel('#szolgaltatas-lapszabaszat'), '/mernoki/?a=1#lapszabaszat')
+  assert.equal(cel('#kapcsolat'), '/kapcsolat/?a=1')
+  assert.equal(cel('#mas'), '/weboldal/?a=1#mas')
+  assert.equal(cel('#evek'), `${KARRIER_HELYE}/#palya`)
+  assert.equal(cel(''), '/weboldal/?a=1')
 })

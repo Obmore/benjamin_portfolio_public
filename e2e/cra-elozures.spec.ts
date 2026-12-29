@@ -53,14 +53,15 @@ test.describe('/cra-elozures/', () => {
     expect(text).toContain('nem tanúsítás, nem megfelelőségértékelés')
   })
 
-  test('the one price comes from pricing.ts, once, beside its VAT label; no payment terms on the page', async ({ page }) => {
+  test('the one price comes from pricing.ts, once, beside its VAT label; no payment terms on the page but the one sentence that there is no advance', async ({ page }) => {
     await goto(page)
     const text = (await page.locator('main').innerText()).replaceAll(NBSP, ' ')
     const amounts = [...text.matchAll(/\d[\d ]*\d? Ft\b/g)].map((m) => m[0])
     expect(amounts).toEqual([huf(AMOUNTS.craPrescreen).replaceAll(NBSP, ' ')])
     await expect(page.locator('.cra-ar')).toHaveText(huf(AMOUNTS.craPrescreen))
     expect(text.split(VAT_LABEL.hu).length - 1).toBe(1)
-    for (const nem of [/előleg/i, /fizetési (határidő|ütem)/i, /átutal/i, /kedvező/i]) expect(text).not.toMatch(nem)
+    expect(text).toContain(CRA_OLDAL.idoAr.eloleg)
+    for (const nem of [/előleg/i, /fizetési (határidő|ütem)/i, /átutal/i, /kedvező/i]) expect(text.replace(CRA_OLDAL.idoAr.eloleg, '')).not.toMatch(nem)
   })
 
   test('contact: the one business address as a plain mail link, no phone link, nothing loaded from another origin', async ({ page }) => {

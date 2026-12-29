@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { VALLALKOZO, levelCim } from '@/content/alapadatok'
-import { ASZF_ELSO_RESZ, CSOMAGOK_KAPCSOLAT, CSOMAGOK_LAB, CSOMAGOK_OLDAL, TOVABBI_SZOLGALTATASOK, szolgaltatasLevel, type Blokk, type Szolgaltatas } from '@/content/csomagok'
+import { VALASZIDO, VALLALKOZO, levelCim } from '@/content/alapadatok'
+import { CRA_KARTYA } from '@/content/cra-elozures'
+import { ASZF_ELSO_RESZ, CSOMAGOK_KAPCSOLAT, CSOMAGOK_LAB, CSOMAGOK_OLDAL, MARAD, TOVABBI_SZOLGALTATASOK, szolgaltatasLevel, type Blokk, type Szolgaltatas } from '@/content/csomagok'
 import { GEPRENDELET } from '@/content/jogszabalyok'
 import { isAmountKey } from '@/data/pricing'
 import { isKerdes } from '@/content/kerdes'
-import { GARANCIA_MONDAT } from '@/content/kozos'
+import { GARANCIA_MONDAT, nagybetuvel } from '@/content/kozos'
 import { EVEK, MUNKAIM_OLDAL, ROLLIN_KEP } from '@/content/munkaim'
-import { MUNKAK, SAJAT_HONLAP, TENYEK, type Munka } from '@/content/munkak'
+import { ELO_FELIRAT, MUNKAK, SAJAT_HONLAP, TENYEK, type Munka } from '@/content/munkak'
 import { RESZEK } from '@/content/reszek'
 import { BEMUTATKOZO } from '@/content/szegmensek/bemutatkozo'
 import { GEPKONYV } from '@/content/szegmensek/gepkonyv'
@@ -19,14 +20,15 @@ import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
 import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
 import { ALLO_FEDES } from './allo-adat'
+import { ADAT_UT, GOMB, GORBE_TOL } from './jaras-adat'
 
 // The three part pages (/weboldal/, /mernoki/, /egyedi/) and the contact page (/kapcsolat/) as sheets of the technical drawing ("B · Rajzlap", the owner-approved UI spec of
 // 2026-12-14; DESIGN.md): the header, a way back to the workbench, the part's sentence beside the close-up of its object, then each section as a detail (its balloon letter and its name) and each
 // offer as a specification row (no rounded card): position code and audience, name, price between two hairlines, the request tag and a secondary link on the left; the lead and the
-// contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels are drafts
-// (src/content/reszek.ts). Everything is static HTML; the page scripts only add the analytics, the still's particle formation and the small one-shot motions (mozdulat*.css).
+// contents table (Poz. | Tartalmazza, the last row what it does not contain) on the right. The words are the approved ones from where they live; the drawing's labels: the text PR of
+// 2026-12-22, approved by its merge (src/content/reszek.ts). Everything is static HTML; the page scripts only add the analytics, the still's particle formation and the small one-shot motions (mozdulat*.css).
 
-/** A part's code (W-01, M-02, E-03; the contact page K-00), and an offer's position code under it (W-01.1, W-01.2, …). Drafts of the "B · Rajzlap" UI. */
+/** A part's code (W-01, M-02, E-03; the contact page K-00), and an offer's position code under it (W-01.1, W-01.2, …). "B · Rajzlap" UI; approved with the text PR of 2026-12-22, by its merge. */
 const KOD = { ...(Object.fromEntries(ASZTAL.ajtok.map((a) => [a.id, a.kod])) as Record<AjtoId, string>), kapcsolat: ASZTAL.fejlec.kod }
 const poz = (resz: AjtoId, n: number) => `${KOD[resz]}.${n}`
 
@@ -54,6 +56,38 @@ function Gomb({ href, felirat, esemeny, cimke }: { href: string; felirat: string
     <a className="gomb cimke-a" href={href} data-esemeny={esemeny} {...(cimke ? { 'aria-label': cimke } : {})}>
       <span className="cimke">{felirat}</span>
     </a>
+  )
+}
+
+/** The copy button of the mail address (src/site/masolas-futtat.ts; not shown without script, resz.css) and the line it answers in. Its words travel in the markup, so the script has no language. */
+function CimMasolas() {
+  const M = RESZEK.masolas
+  return (
+    <>
+      <button type="button" className="masolas hiv" data-masolas={VALLALKOZO.email} data-kesz={M.kesz} data-hiba={M.hiba} data-esemeny="email">
+        {M.gomb}
+      </button>
+      <span className="masolas-allapot" role="status" />
+    </>
+  )
+}
+
+/** The one address under a request button, as text, and its copy button: the request button only opens a mail program, so where none is set up the visitor can still see and copy it (one click selects it all, resz.css). */
+const Cim = () => (
+  <>
+    <span className="aj-email" data-masolando="">
+      {VALLALKOZO.email}
+    </span>
+    <CimMasolas />
+  </>
+)
+
+/** The reading line on an offer's divider (15, mozdulat-resz.css): drawn down as the offer is read. Decoration; without scroll-driven animations the divider stays the plain hairline. */
+function OlvasoVonal() {
+  return (
+    <span className="aj-olvaso" aria-hidden="true">
+      <i />
+    </span>
   )
 }
 
@@ -105,12 +139,36 @@ function AlloFedes({ resz }: { resz: AjtoId }) {
           </text>
         </g>
       ))}
+      <Jaras resz={resz} />
     </svg>
   )
 }
 
+/** The marks of the still's small play (14, jaras-adat.ts), not drawn until the script plays it: the reading and the chart's line on the plan, or the pointer and the pressed button's ring on the sample page. */
+function Jaras({ resz }: { resz: AjtoId }) {
+  return (
+    <g className="rh-jaras" data-jaras={resz}>
+      {resz === 'mernoki' ? (
+        <>
+          <path className="rh-gorbe" d={`M${ADAT_UT.slice(GORBE_TOL).map(([x, y]) => `${x} ${y}`).join('L')}`} pathLength="1" />
+          <circle className="rh-adat" r="4.5" />
+        </>
+      ) : (
+        <>
+          <g transform={`translate(${GOMB.x} ${GOMB.y}) rotate(${GOMB.fok})`}>
+            <rect className="rh-nyomas" x={-GOMB.w / 2} y={-GOMB.h / 2} width={GOMB.w} height={GOMB.h} rx={GOMB.h / 2} />
+          </g>
+          <g className="rh-mutato">
+            <path d="M0 0V19L4.8 14.8L8 22L11 20.7L7.9 13.6H14.4Z" />
+          </g>
+        </>
+      )}
+    </g>
+  )
+}
+
 /** The way back and the part's sentence beside the close-up of its object. */
-function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: string; rajzAlt: string }) {
+function ReszHos({ resz, h1, lead, ajanlatok, rajzAlt }: { resz: AjtoId; h1: string; lead: ReactNode; ajanlatok: string; rajzAlt: string }) {
   return (
     <section className="rh" aria-labelledby="h1">
       <div className="rh-szoveg">
@@ -119,6 +177,13 @@ function ReszHos({ resz, h1, lead, rajzAlt }: { resz: AjtoId; h1: string; lead: 
         </a>
         <h1 id="h1">{h1}</h1>
         <p className="rh-lead">{lead}</p>
+        {/* Below the two-column opening the offers are screens away (the works come first): a way straight to them, named as their heading is. The page script scrolls there and leaves no # in the
+            address (resz-<id>.ts); without it this is a plain in-page link. */}
+        <p className="rh-ugras">
+          <a className="hiv" href="#ajanlatok-cim" data-ugras="">
+            {ajanlatok}
+          </a>
+        </p>
       </div>
       {/* The close-up is a baked still of the 3D scene with an exploded view (scripts/allokep.mjs): the same light language on every device, no WebGL needed. It is the same size on a phone.
           One still per theme (the bodies are filled with the paper): the page shows the one of its theme (muhely.css, [data-tema-kep]); the other is not displayed and, being lazy, not fetched. */}
@@ -220,17 +285,17 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
   const ar = belepo.ar
   if (!ar || isKerdes(ar)) throw new Error(`part pages: the entry price of ${adat.id} must come from pricing.ts`)
   const T = CSOMAGOK_OLDAL.tenyek
-  // The sheet's one text link: the demo (a local one only when its folder is in this build), or the package's second link.
-  const link =
-    demo && (demo.mappa === undefined || demok.includes(demo.mappa))
-      ? { felirat: demo.mappa ? RESZEK.ajanlat.kiprobal : (hos.masodlagos?.felirat ?? demo.cim), href: demo.href, nev: demo.cim, demo: true }
-      : hos.masodlagos
-        ? { felirat: hos.masodlagos.felirat, href: hos.masodlagos.href, nev: undefined, demo: false }
-        : null
+  // The sheet's text links: the demo (a local one only when its folder is in this build), then the package's second link (an external demo takes its label from it, so there they are one link).
+  const helyi = demo?.mappa !== undefined
+  const linkek: { felirat: string; href: string; nev?: string; demo: boolean }[] = []
+  if (demo && (demo.mappa === undefined || demok.includes(demo.mappa)))
+    linkek.push({ felirat: helyi ? (demo.felirat ?? RESZEK.ajanlat.kiprobal) : (hos.masodlagos?.felirat ?? demo.cim), href: demo.href, nev: demo.cim, demo: true })
+  if (hos.masodlagos && (helyi || linkek.length === 0)) linkek.push({ ...hos.masodlagos, demo: false })
   const utana = lepcsok.filter((l) => arasLepcsok || l.ar === undefined)
   return (
-    <article className="aj" id={adat.id} aria-labelledby={`${adat.id}-cim`}>
+    <article className="aj" id={adat.id} data-szakasz={adat.id} aria-labelledby={`${adat.id}-cim`}>
       <div className="aj-bal">
+        <OlvasoVonal />
         <p className="aj-kinek">
           <code aria-hidden="true">{kod}</code> {hos.kinek}
         </p>
@@ -242,8 +307,10 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
         <p className="aj-afa">{AFA}</p>
         <p className="aj-gombok">
           <Gomb href={mailto(adat.kapcsolat.level)} felirat={hos.gomb.felirat} esemeny="fo-gomb" />
-          {link && (
+          <Cim />
+          {linkek.map((link) => (
             <a
+              key={link.href}
               className="aj-link hiv"
               href={link.href}
               {...(link.demo ? { 'data-esemeny': 'demo' } : {})}
@@ -252,7 +319,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
             >
               {link.felirat}
             </a>
-          )}
+          ))}
         </p>
         <p className="aj-garancia">
           {GARANCIA_MONDAT} <a href={ASZF_ELSO_RESZ}>{hos.garancia}</a>
@@ -304,6 +371,7 @@ function Csomag({ adat, arasLepcsok, kod }: { adat: Szegmens; arasLepcsok: boole
 }
 
 function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
+  const { demok } = useEpites()
   return (
     <>
       {blokkok.map((b, i) => {
@@ -311,11 +379,21 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
           case 'p':
             return <p key={i}>{b.szoveg}</p>
           case 'dij':
+            // an amount never stands without its VAT mark (check-megrendeles.mjs counts them on the Hungarian pages; this holds the English text to it too)
+            if (b.szoveg.includes('{ar:') !== b.szoveg.includes('{afa}')) throw new Error(`An amount and its VAT mark go together: ${b.szoveg}`)
             return (
               <p className="aj-dij" key={i}>
-                {b.szoveg}
+                {arakkal(b.szoveg).replace('{afa}', AFA)}
               </p>
             )
+          case 'minta':
+            return demok.includes(b.mappa) ? (
+              <p key={i}>
+                <a className="aj-link hiv" href={`/demos/${b.mappa}/`} data-esemeny="demo">
+                  {b.felirat}
+                </a>
+              </p>
+            ) : null
           case 'ul':
             return <Lista key={i} elemek={b.elemek} />
           case 'arSor':
@@ -333,8 +411,9 @@ function Blokkok({ blokkok }: { blokkok: Blokk[] }) {
 /** A further service as one sheet: the name and the price (or "Egyedi ajánlat") on the left, its text and its nested rows on the right. `demo`: a demo of the same kind of work. */
 function SzolgaltatasLap({ s, demo, kod }: { s: Szolgaltatas; demo?: { href: string; nev: string }; kod: string }) {
   return (
-    <article className="aj" id={s.id} aria-labelledby={`${s.id}-cim`}>
+    <article className="aj" id={s.id} data-szakasz={s.id} aria-labelledby={`${s.id}-cim`}>
       <div className="aj-bal">
+        <OlvasoVonal />
         <p className="aj-kinek">
           <code aria-hidden="true">{kod}</code>
         </p>
@@ -342,6 +421,7 @@ function SzolgaltatasLap({ s, demo, kod }: { s: Szolgaltatas; demo?: { href: str
         <Ar szoveg={s.ar} />
         <p className="aj-gombok">
           <Gomb href={mailto(szolgaltatasLevel(s.cim))} felirat={s.gomb} esemeny="email" cimke={`${s.gomb} – ${s.cim}`} />
+          <Cim />
           {demo && (
             <a className="aj-link hiv" href={demo.href} data-esemeny="demo" aria-label={`${RESZEK.ajanlat.kiprobal} – ${demo.nev}`}>
               {RESZEK.ajanlat.kiprobal}
@@ -377,18 +457,41 @@ function useDemo(id: 'kezikonyv' | 'lapszabaszat' | 'adatgyujto'): { href: strin
   return t && demok.includes(id) ? { href: t.href, nev: t.nev } : undefined
 }
 
-/** The terms' foot under the offers (CSOMAGOK_LAB): the price-final paragraph and the payment paragraph with its one link to the terms. */
-function Feltetelek() {
-  const [elo, utan] = CSOMAGOK_LAB.fizetes.split('{aszf}') as [string, string]
+/** The terms' foot under the offers (CSOMAGOK_LAB): the price-final paragraph and the payment paragraph with its one link to the terms. `cra`: the page offers the CRA pre-screening, which has no advance. */
+function Feltetelek({ cra = false }: { cra?: boolean }) {
+  const [elo, utan] = CSOMAGOK_LAB.fizetes.replace('{cra}', cra ? `${CRA_KARTYA.eloleg} ` : '').split('{aszf}') as [string, string]
   return (
     <div className="feltetelek">
       <p>{CSOMAGOK_LAB.dij}</p>
-      <p>
+      <p data-szakasz="vege">
         {arakkal(elo)}
         <a href={ASZF_ELSO_RESZ}>{CSOMAGOK_LAB.aszf}</a>
         {utan}
       </p>
     </div>
+  )
+}
+
+/** What the client keeps (MARAD): a section of its own after the offers, each point one short fact from the terms, with the link to them. Not a reading-depth mark: the terms' foot stays the page's "vege". */
+function Marad() {
+  const [elo, utan] = MARAD.zaro.split('{aszf}') as [string, string]
+  return (
+    <section className="marad" aria-labelledby="marad-cim">
+      <ReszletCim id="marad-cim" betu="C" cim={MARAD.cim} />
+      <dl>
+        {MARAD.sorok.map((s) => (
+          <div key={s.cim}>
+            <dt>{s.cim}</dt>
+            <dd>{s.szoveg}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        {elo}
+        <a href="/aszf/">{CSOMAGOK_LAB.aszf}</a>
+        {utan}
+      </p>
+    </section>
   )
 }
 
@@ -453,12 +556,12 @@ const munka = (id: string): Munka => {
   return m
 }
 
-/** The page frame shared by the four pages: the header with this page marked, the content, the footer. */
+/** The page frame shared by the four pages: the header with this page marked, the content, the footer. `data-oldal` and the `data-szakasz` marks: the reading depth (src/site/meres.ts). */
 function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: string; children: ReactNode }) {
   return (
     <div className={`muhely resz resz-${resz}`} id="top" data-hatter={resz}>
       <MuhelyFejlec lap={lap} aktualis={resz} />
-      <main id="tartalom" tabIndex={-1}>
+      <main id="tartalom" tabIndex={-1} data-oldal={resz}>
         {children}
       </main>
       <MuhelyLablec lap={LAPOK[resz]} />
@@ -466,24 +569,51 @@ function ReszOldal({ resz, lap, children }: { resz: AjtoId | 'kapcsolat'; lap: s
   )
 }
 
+/** DomInterior's line and address as the contact page has them (approved 2026-12-16). */
+const DOMINTERIOR = RESZEK.kapcsolat.partnerek[2]
+
 export function Weboldal() {
   const R = RESZEK.weboldal
   return (
     <ReszOldal resz="weboldal" lap={utvonal('weboldal')}>
-      <ReszHos resz="weboldal" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
+      <ReszHos
+        resz="weboldal"
+        h1={R.h1}
+        lead={
+          <>
+            {R.lead} {R.mas.elo}
+            <a className="hiv" href="#egyedi" data-ugras="">
+              {R.mas.link}
+            </a>
+            {R.mas.utan}
+          </>
+        }
+        ajanlatok={R.ajanlatokCim}
+        rajzAlt={R.rajzAlt}
+      />
       {/* The works come first, right under the sentence (the facelift of 2026-12-16): what was made before what it costs. */}
-      <section className="munkak" aria-labelledby="munkak-cim">
+      <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
         <MunkaLap m={munka('lelek-es-nyelv')} />
-        <article className="munka munka-sajat" aria-labelledby="munka-sajat">
-          <div className="munka-szoveg">
+        {/* Two works without a picture side by side: DomInterior in the contact page's approved words (no picture: the client's consent to one is not on record), and this website. */}
+        <div className="munka munka-par">
+          <article className="munka-szoveg" aria-labelledby="munka-dominterior">
+            <h3 id="munka-dominterior">{DOMINTERIOR.nev}</h3>
+            <p>{nagybetuvel(DOMINTERIOR.sor)}.</p>
+            <p>
+              <a className="aj-link hiv" href={DOMINTERIOR.href} hrefLang={DOMINTERIOR.nyelv} rel="noopener">
+                {ELO_FELIRAT}
+              </a>
+            </p>
+          </article>
+          <article className="munka-szoveg" aria-labelledby="munka-sajat">
             <h3 id="munka-sajat">{SAJAT_HONLAP.cim}</h3>
             <p>{SAJAT_HONLAP.szoveg}</p>
             <p className="munka-tech">
               {MUNKAIM_OLDAL.cimkek.technika} {SAJAT_HONLAP.technika}
             </p>
-          </div>
-        </article>
+          </article>
+        </div>
       </section>
       <section className="ajanlatok" aria-labelledby="ajanlatok-cim">
         <ReszletCim id="ajanlatok-cim" betu="B" cim={R.ajanlatokCim} />
@@ -493,6 +623,7 @@ export function Weboldal() {
         <SzolgaltatasLap s={szolgaltatas('uzemeltetes')} kod={poz('weboldal', 4)} />
         <Feltetelek />
       </section>
+      <Marad />
     </ReszOldal>
   )
 }
@@ -503,10 +634,24 @@ export function Mernoki() {
   const adatgyujto = useDemo('adatgyujto')
   return (
     <ReszOldal resz="mernoki" lap={utvonal('mernoki')}>
-      <ReszHos resz="mernoki" h1={R.h1} lead={R.lead} rajzAlt={R.rajzAlt} />
+      <ReszHos
+        resz="mernoki"
+        h1={R.h1}
+        lead={
+          <>
+            {R.lead} {R.mas.elo}
+            <a className="hiv" href={`${utvonal('weboldal')}#egyedi`}>
+              {R.mas.link}
+            </a>
+            {R.mas.utan}
+          </>
+        }
+        ajanlatok={R.ajanlatokCim}
+        rajzAlt={R.rajzAlt}
+      />
       {/* The one engineering work with a team, first under the sentence (the facelift of 2026-12-16): Rollin was a software task (the rental software and the program that runs the docking
           stations), no longer a part of its own (2026-12-15). */}
-      <section className="munkak" aria-labelledby="munkak-cim">
+      <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
         <MunkaLap m={munka('rollin')} alairas={ROLLIN_KEP.alairas} />
       </section>
@@ -519,26 +664,28 @@ export function Mernoki() {
         <SzolgaltatasLap s={szolgaltatas('automatizalas')} kod={poz('mernoki', 5)} />
         {/* The Hungarian-only CRA pre-screening: only where this build has the page; marked data-csak-hu for the language check. */}
         {craOldalVan(eles) && (
-          <article className="aj aj-cra" id="cra" aria-labelledby="cra-cim" data-csak-hu="">
+          <article className="aj aj-cra" id="cra" data-szakasz="cra" aria-labelledby="cra-cim" data-csak-hu="">
             <div className="aj-bal">
+              <OlvasoVonal />
               <p className="aj-kinek">
                 <code aria-hidden="true">{poz('mernoki', 6)}</code>
               </p>
-              <h3 id="cra-cim">{R.craCim}</h3>
+              <h3 id="cra-cim">{CRA_KARTYA.cim}</h3>
               {/* the way in stands where every offer has its action, under the name (one frame for every row) */}
               <p className="aj-gombok">
                 <a className="aj-link hiv" href={utvonal('craElozures')}>
-                  {R.craCim}
+                  {CRA_KARTYA.gomb}
                 </a>
               </p>
             </div>
             <div className="aj-jobb">
-              <p>{R.craSzoveg}</p>
+              <p>{CRA_KARTYA.szoveg}</p>
             </div>
           </article>
         )}
-        <Feltetelek />
+        <Feltetelek cra={craOldalVan(eles)} />
       </section>
+      <Marad />
     </ReszOldal>
   )
 }
@@ -563,11 +710,15 @@ export function Kapcsolat() {
           <h1 id="h1">{R.h1}</h1>
           <p className="kapcs-email">
             <a href={levelCim({ targy: K.targy })} data-esemeny="email">
-              <span>
+              <span data-masolando="">
                 {VALLALKOZO.email.split('@')[0]}@<wbr />
                 {VALLALKOZO.email.split('@')[1]}
               </span>
             </a>
+            <CimMasolas />
+            <span className="kapcs-valasz">
+              <ErtekJel ertek={VALASZIDO} />
+            </span>
           </p>
         </div>
         {/* Four blocks, each a heading and one body (the body in a div), so that from 600 px the bodies start on one line however the headings wrap (a subgrid, resz.css). */}
@@ -576,11 +727,6 @@ export function Kapcsolat() {
             <h2>{K.cim}</h2>
             <div>
               <p className="rh-lead">{K.szoveg}</p>
-              <p>
-                <a className="aj-link hiv" href={VALLALKOZO.linkedin} rel="noopener">
-                  {R.linkedin}
-                </a>
-              </p>
             </div>
           </div>
           {/* Who the visitor talks to (the home page's name links here) and how the work goes: two blocks beside the message on a wide screen, under it on a phone (before the partners). */}

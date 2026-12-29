@@ -61,3 +61,52 @@
   .munka-kep-lap:not([data-mz]) { isolation: isolate; overflow: clip; }
   .munka-kep-lap:not([data-mz])::after { content: ""; position: absolute; inset: 0; background: var(--cian); mix-blend-mode: color; pointer-events: none; animation: mz-be var(--ido-alap) var(--lagy) 3.6s reverse both; }
 }
+
+/* ---------- 14: the still at work (src/site/mozdulat-futtat.ts, 10; the points are jaras-adat.ts): once the still and its overlay stand, a reading runs through the plan and draws the chart (engineering), or a
+   pointer comes to the sample page's button and presses it (web). The marks are not drawn at all except while the script plays them. The plan's sheet is white and the sample page dark on either theme, so the
+   pointer is the light one of the theme's two ends. ---------- */
+.rh-jaras { display: none; }
+.rh-gorbe { fill: none; stroke: var(--jel); stroke-width: var(--vonal-vastag); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.rh-adat { fill: var(--jel); }
+.rh-nyomas { fill: none; stroke: var(--jel-forro); stroke-width: var(--vonal-kozep); }
+.rh-mutato { fill: var(--lap); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
+:root[data-tema="sotet"] .rh-mutato { fill: var(--tinta); stroke: var(--papir); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .rh-jaras[data-mz="fut"] { display: inline; }
+  /* the overlay is a layer of its own, so a frame of the play does not paint the picture under it again (on the owner's 240 Hz screen: 13 and 19 skipped frames in five plays without it, 2 and 4 with it) */
+  .rh-fedes { will-change: transform; }
+}
+
+/* ---------- 15: the reading line (from 900 px, where an offer has its divider): the hairline between an offer's name and its contents is drawn down in the part's colour as the offer is scrolled past the
+   reading height (a quarter of the window from the bottom, at most 240 px), a node at its tip. The visitor's own scroll moves it, nothing runs by itself; where the browser has no
+   scroll-driven animations, and under reduced motion or in forced colours (where the line would be painted in the page's own colour), the hairline is the plain one. ---------- */
+.aj-olvaso { display: none; }
+@supports (animation-timeline: view()) {
+  @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .aj { view-timeline: --olvas block; view-timeline-inset: calc(100% - min(25%, 240px)) min(25%, 240px); }
+    .aj-bal { position: relative; }
+    /* the box over the hairline, as wide as the node: what moves in it is clipped here, so it never makes the page longer */
+    .aj-olvaso { display: block; position: absolute; inset: 0 -4px 0 auto; width: 7px; overflow: clip; pointer-events: none; }
+    .aj-olvaso::before { content: ""; position: absolute; inset: 0 auto 0 3px; width: var(--vonal-kozep); background: var(--resz); transform-origin: top; animation: mz-olvas linear both; animation-timeline: --olvas; animation-range: cover; }
+    .aj-olvaso i { position: absolute; inset: 0 0 7px; animation: mz-olvas-csomo linear both; animation-timeline: --olvas; animation-range: cover; }
+    .aj-olvaso i::before { content: ""; position: absolute; inset: 0 0 auto; height: 7px; border-radius: 50%; background: var(--resz); }
+    @keyframes mz-olvas { from { transform: scaleY(0); } }
+    @keyframes mz-olvas-csomo { from { transform: translateY(0); opacity: 0; } 2% { opacity: 1; } to { transform: translateY(100%); opacity: 1; } }
+  }
+}
+
+/* ---------- 16: the contents table is filled in (the script marks a table below the fold `var`, waiting, and then `fut`): row by row, 80 ms apart, a pen line in the part's colour passes along the row's
+   hairline and the row's number appears. The words are there all the time and the hairlines are never replaced. ---------- */
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .aj-tabla[data-mz="var"] td.aj-tabla-poz { opacity: 0; }
+  .aj-tabla[data-mz="fut"] td { position: relative; }
+  .aj-tabla[data-mz="fut"] td.aj-tabla-poz { animation: mz-be var(--ido-alap) var(--lagy) calc(var(--mz-n, 0) * 2 * var(--ido-lepes)) both; }
+  /* the line starts at the row's own left edge: the number's column is 44 px wide */
+  .aj-tabla[data-mz="fut"] td + td::after { content: ""; position: absolute; left: -44px; right: 0; bottom: calc(-1 * var(--vonal-vekony)); height: var(--vonal-kozep); background: var(--resz); pointer-events: none; animation: mz-toll var(--ido-rajzol) var(--lagy) calc(var(--mz-n, 0) * 2 * var(--ido-lepes)) both; }
+  .aj-tabla tr:nth-child(2) { --mz-n: 1; }
+  .aj-tabla tr:nth-child(3) { --mz-n: 2; }
+  .aj-tabla tr:nth-child(4) { --mz-n: 3; }
+  .aj-tabla tr:nth-child(5) { --mz-n: 4; }
+  .aj-tabla tr:nth-child(n+6) { --mz-n: 5; }
+  @keyframes mz-toll { from { clip-path: inset(0 100% 0 0); } 50% { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+}

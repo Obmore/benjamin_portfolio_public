@@ -4,16 +4,17 @@ import type { Iker } from '../iker'
 // English twin of ../reszek.ts. Approved by the owner on 2026-12-14 (ANGOL_ELES open for the four part pages).
 
 export const RESZEK: Iker<typeof HU.RESZEK> = {
-  vissza: 'Back to the workbench',
+  vissza: 'Back to the home page',
   ajanlat: {
     kiprobal: 'Try it',
     utana: 'After that',
     havi: 'Monthly',
-    // Drafts of the "B · Rajzlap" UI (2026-12-14), not yet approved.
-    poz: 'Pos.',
-    tartalmazza: 'Contains',
-    nemTartalmazza: 'Does not contain:',
+    // The contents table's words: the text PR of 2026-12-22 (the owner approves it by its merge).
+    poz: 'No.',
+    tartalmazza: 'Includes',
+    nemTartalmazza: 'Not included:',
   },
+  masolas: { gomb: 'Copy address', kesz: 'Copied', hiba: 'Copying failed. The address is selected: copy it by hand.' },
   weboldal: {
     meta: {
       cim: 'Websites for small businesses – Benjámin Ott',
@@ -21,7 +22,8 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     },
     kicker: 'Website',
     h1: 'Websites for small businesses.',
-    lead: 'An introduction site, product texts and hosting at fixed prices. If you need something custom, we first talk through what you need.',
+    lead: 'An introduction site, product texts and hosting at fixed prices.',
+    mas: { elo: 'If you need ', link: 'a custom web solution', utan: ', for example an interface of your own or an internal record, we first talk through what you need.' },
     rajzAlt: 'The workbench laptop; its screen shows a website being built.',
     ajanlatokCim: 'Packages and prices',
     munkakCim: 'Work',
@@ -34,12 +36,11 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     kicker: 'Engineering solutions',
     h1: 'Engineering solutions for technical companies.',
     lead: 'Machine manuals with a QR code, online order forms, machine data in Python and automation. As an electrical engineer I understand the task from the measurement to the web page.',
-    // Draft of 2026-12-17, the twin of the Hungarian line: not yet approved by the owner.
-    rajzAlt: 'The workbench pen plotter; its sheet carries a system plan: machine, data, screen.',
+    mas: { elo: 'Do you have a different task? I also build ', link: 'custom web solutions', utan: ', for example an interface of your own, status tracking or an internal record.' },
+    // The twin of the Hungarian line: the text PR of 2026-12-22 (the owner approves it by its merge).
+    rajzAlt: 'The workbench pen plotter; its sheet carries a system plan: machine, data, interface.',
     ajanlatokCim: 'Solutions and prices',
-    craCim: 'CRA pre-screening',
     munkakCim: 'Work',
-    craSzoveg: 'Do you make or sell a product with digital elements? A few questions show whether the Cyber Resilience Act may apply to it.',
   },
   kapcsolat: {
     meta: {
@@ -48,7 +49,6 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     },
     kicker: 'Contact',
     h1: 'Write, and we will talk it through.',
-    linkedin: 'LinkedIn',
     partnerekCim: 'I have worked with',
     // The lines are the facelift's (2026-12-16), approved by the owner on 2026-12-16 (text card: "Mind mehet így"); the names and links are the Hungarian page's.
     partnerek: [
@@ -64,8 +64,8 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     rolam: 'I am Benjámin Ott, an electrical engineer. I like it when scattered, manual work turns into a usable system that people then actually use.',
     lepesekCim: 'How I work',
     lepesek: [
-      { cim: 'Understand', szoveg: 'I look at how you work today and where things get stuck.' },
-      { cim: 'Put in order', szoveg: 'A smaller, already usable version comes first.' },
+      { cim: 'Understand', szoveg: 'I look at how you work today and where things get stuck. For custom work this is the paid Technical assessment.' },
+      { cim: 'Put in order', szoveg: 'For a bigger job, a smaller, already usable version comes first.' },
       { cim: 'Simplify', szoveg: 'I keep refining it until it runs by itself.' },
     ],
   },

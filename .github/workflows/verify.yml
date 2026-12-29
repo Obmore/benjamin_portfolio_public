@@ -63,7 +63,7 @@ jobs:
       matrix:
         shard: [1, 2]
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,7 +74,7 @@ jobs:
       - run: npm ci
       - name: Playwright version must match the container image
         env:
-          IMAGE_TAG_VERSION: 1.65.2
+          IMAGE_TAG_VERSION: 1.66.1
         run: |
           installed="$(node -p "require('@playwright/test/package.json').version")"
           if [ "$installed" != "$IMAGE_TAG_VERSION" ]; then
@@ -122,7 +122,7 @@ jobs:
       matrix:
         group: [1]
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,7 +133,7 @@ jobs:
       - run: npm ci
       - name: Playwright version must match the container image
         env:
-          IMAGE_TAG_VERSION: 1.65.2
+          IMAGE_TAG_VERSION: 1.66.1
         run: |
           installed="$(node -p "require('@playwright/test/package.json').version")"
           if [ "$installed" != "$IMAGE_TAG_VERSION" ]; then
@@ -168,7 +168,7 @@ jobs:
     # The image tag must match the @playwright/test version in package-lock.json (the guard step below fails otherwise).
     # --user 1001 follows the Playwright CI docs: Firefox complains when HOME is not owned by the user.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,7 +179,7 @@ jobs:
       - run: npm ci
       - name: Playwright version must match the container image
         env:
-          IMAGE_TAG_VERSION: 1.65.2
+          IMAGE_TAG_VERSION: 1.66.1
         run: |
           installed="$(node -p "require('@playwright/test/package.json').version")"
           if [ "$installed" != "$IMAGE_TAG_VERSION" ]; then

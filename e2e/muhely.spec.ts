@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { ASZTAL } from '../src/content/asztal'
+import { VALASZIDO, VALLALKOZO } from '../src/content/alapadatok'
+import { VALASZIDO as VALASZIDO_EN } from '../src/content/en/alapadatok'
+import { RESZEK as RESZEK_EN } from '../src/content/en/reszek'
+import { MARAD } from '../src/content/csomagok'
 import { RESZEK } from '../src/content/reszek'
+import { TERMEKLEIRAS as TERMEKLEIRAS_EN } from '../src/content/en/szegmensek/termekleiras'
+import { TERMEKLEIRAS } from '../src/content/szegmensek/termekleiras'
 import { ATIRANYITASOK, KARRIER_HELYE } from '../src/content/atiranyitasok'
 import { ALL_PATHS } from './pages'
 
@@ -48,6 +54,19 @@ test.describe('the doors and the part pages', () => {
     })
   }
 
+  test('the home page names partners the contact page has, and both part pages say what the client keeps', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.bizonyitek a')).toHaveAttribute('href', '/kapcsolat/')
+    const nevek = RESZEK.kapcsolat.partnerek.map((p) => p.nev as string)
+    for (const nev of ASZTAL.bizonyitek.nevek.split(', ')) expect(nevek).toContain(nev.replace(/ \(.*\)$/, ''))
+    await expect(page.locator('.bizonyitek')).toContainText(ASZTAL.bizonyitek.nevek)
+    for (const ut of ['/weboldal/', '/mernoki/']) {
+      await page.goto(ut)
+      await expect(page.locator('.marad dt')).toHaveText(MARAD.sorok.map((s) => s.cim))
+      await expect(page.locator('.marad a')).toHaveAttribute('href', '/aszf/')
+    }
+  })
+
   test('the contact button leads to /kapcsolat/, which offers the mail address', async ({ page }) => {
     await page.goto('/')
     await page.locator('.mf-kapcsolat').click()
@@ -56,13 +75,13 @@ test.describe('the doors and the part pages', () => {
     await expect(page.locator('.kapcs-email a')).toHaveAttribute('href', /^mailto:/)
   })
 
-  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor and the home name\'s "Kivel beszél" anchor', async ({ page }) => {
+  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor, the home name\'s "Kivel beszél" anchor and the engineering lead\'s way to the custom work', async ({ page }) => {
     for (const ut of ALL_PATHS) {
       await page.goto(ut)
       const rossz = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')]
           .map((a) => a.getAttribute('href') ?? '')
-          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h)),
+          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h) && !/^\/(?:weboldal|en\/website)\/#egyedi$/.test(h)),
       )
       expect(rossz, ut).toEqual([])
     }
@@ -110,6 +129,126 @@ test.describe('the doors and the part pages', () => {
       const gombok = page.locator('.gomb')
       expect(await gombok.count(), ut).toBeGreaterThan(0)
       for (const href of await gombok.evaluateAll((l) => l.map((a) => a.getAttribute('href') ?? ''))) expect(href, ut).toMatch(/^mailto:[^?]+\?subject=/)
+    }
+  })
+})
+
+test.describe('the way to the offers and to the address', () => {
+  const NYELVEK = { '/weboldal/': RESZEK.weboldal, '/mernoki/': RESZEK.mernoki, '/en/website/': RESZEK_EN.weboldal, '/en/engineering/': RESZEK_EN.mernoki }
+
+  for (const [ut, R] of Object.entries(NYELVEK)) {
+    test(`${ut}: on a phone the jump under the lead goes to the offers, with the focus on their heading and no # in the address; on a wide screen there is none`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(ut)
+      const ugras = page.locator('.rh-ugras [data-ugras]')
+      await expect(ugras).toHaveText(R.ajanlatokCim)
+      await expect(ugras).toBeInViewport()
+      expect((await ugras.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await ugras.click()
+      const cim = page.locator('#ajanlatok-cim')
+      await expect(cim).toBeFocused()
+      expect(await cim.evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
+      expect(await cim.evaluate((e) => e.getBoundingClientRect().top)).toBeLessThan(40)
+      expect(new URL(page.url()).hash).toBe('')
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await expect(ugras).toBeHidden()
+    })
+
+    test(`${ut}: the mail address stands as text under every request button, and one click selects the whole of it`, async ({ page }) => {
+      await page.goto(ut)
+      const cimek = page.locator('.gomb + .aj-email')
+      await expect(cimek).toHaveCount(await page.locator('.gomb').count())
+      for (const c of await cimek.all()) await expect(c).toHaveText(VALLALKOZO.email)
+      await cimek.first().click()
+      expect(await page.evaluate(() => getSelection()?.toString())).toBe(VALLALKOZO.email)
+    })
+  }
+
+  test('without script the jump is a plain in-page link', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+    const page = await context.newPage()
+    await page.goto('/weboldal/')
+    await page.locator('.rh-ugras [data-ugras]').click()
+    await expect(page.locator('#ajanlatok-cim')).toBeInViewport()
+    await context.close()
+  })
+
+  test('the engineering lead leads to the custom web work, in both languages', async ({ page }) => {
+    for (const [ut, cel, R] of [['/mernoki/', '/weboldal/#egyedi', RESZEK.mernoki], ['/en/engineering/', '/en/website/#egyedi', RESZEK_EN.mernoki]] as const) {
+      await page.goto(ut)
+      await page.getByRole('link', { name: R.mas.link, exact: true }).click()
+      await expect(page).toHaveURL(cel)
+      await expect(page.locator('#egyedi h3')).toBeInViewport()
+    }
+  })
+
+  test("the web page's lead leads down to the custom work, with no # in the address", async ({ page }) => {
+    for (const [ut, R] of [['/weboldal/', RESZEK.weboldal], ['/en/website/', RESZEK_EN.weboldal]] as const) {
+      await page.goto(ut)
+      await page.locator('.rh-lead').getByRole('link', { name: R.mas.link, exact: true }).click()
+      await expect(page.locator('#egyedi')).toBeFocused()
+      await expect(page.locator('#egyedi h3')).toBeInViewport()
+      expect(new URL(page.url()).hash, ut).toBe('')
+    }
+  })
+
+  test('the product descriptions link the before-and-after sample and keep the free list, in both languages', async ({ page }) => {
+    for (const [ut, T] of [['/weboldal/', TERMEKLEIRAS], ['/en/website/', TERMEKLEIRAS_EN]] as const) {
+      await page.goto(ut)
+      const linkek = page.locator('#termekleiras .aj-link')
+      await expect(linkek).toHaveText([T.demo!.felirat!, T.hos.masodlagos!.felirat])
+      await linkek.first().click()
+      await expect(page).toHaveURL('/demos/termekoldal-ellenorzo/')
+    }
+  })
+
+  test('the copy button puts the address on the clipboard and says so; where the browser refuses, the address is selected and the page says what to do', async ({ page }) => {
+    // a clipboard of the test's own: this file runs in Firefox and WebKit too, where a test cannot be given the right to read the real one
+    await page.addInitScript(() => {
+      const w = window as unknown as { __masolt: string[]; __tilt: boolean }
+      w.__masolt = []
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { if (w.__tilt) throw new Error('refused'); w.__masolt.push(t) } } })
+    })
+    for (const [ut, M] of [['/weboldal/', RESZEK.masolas], ['/mernoki/', RESZEK.masolas], ['/kapcsolat/', RESZEK.masolas], ['/en/contact/', RESZEK_EN.masolas]] as const) {
+      await page.goto(ut)
+      await expect(page.locator('.masolas'), ut).toHaveCount(await page.locator('[data-masolando]').count())
+      const gomb = page.locator('.masolas').first()
+      const allapot = page.locator('.masolas-allapot').first()
+      await expect(gomb).toHaveText(M.gomb)
+      await gomb.click()
+      await expect(gomb).toHaveText(M.kesz)
+      await expect(allapot).toHaveText(M.kesz)
+      expect(await page.evaluate(() => (window as unknown as { __masolt: string[] }).__masolt), ut).toEqual([VALLALKOZO.email])
+      await page.evaluate(() => void ((window as unknown as { __tilt: boolean }).__tilt = true))
+      await gomb.click()
+      await expect(allapot).toHaveText(M.hiba)
+      await expect(gomb).toHaveText(M.gomb)
+      expect(await page.evaluate(() => getSelection()?.toString()), ut).toBe(VALLALKOZO.email)
+    }
+  })
+
+  test('without script there is no copy button', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    for (const ut of ['/weboldal/', '/kapcsolat/']) {
+      await page.goto(ut)
+      await expect(page.locator('.masolas').first(), ut).toBeHidden()
+    }
+    await context.close()
+  })
+
+  test("the contact page's letter is an enquiry, not an order", async ({ page }) => {
+    for (const [ut, targy] of [['/kapcsolat/', 'Érdeklődés'], ['/en/contact/', 'Enquiry']] as const) {
+      await page.goto(ut)
+      await expect(page.locator('.kapcs-email a')).toHaveAttribute('href', `mailto:${VALLALKOZO.email}?subject=${encodeURIComponent(targy)}`)
+    }
+  })
+
+  test('the contact page says when the answer comes, under the address, and shows no LinkedIn link', async ({ page }) => {
+    for (const [ut, valasz] of [['/kapcsolat/', VALASZIDO], ['/en/contact/', VALASZIDO_EN]] as const) {
+      await page.goto(ut)
+      await expect(page.locator('.kapcs-valasz')).toHaveText(String(valasz))
+      await expect(page.locator('a[href*="linkedin"]')).toHaveCount(0)
     }
   })
 })

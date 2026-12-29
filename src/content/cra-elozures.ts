@@ -7,7 +7,7 @@
 
 const CIM = 'CRA-előszűrés hálózatra csatlakozó termékekhez'
 const BEVEZETO =
-  'Az EU kiberrezilienciai rendelete (CRA) a hálózatra vagy más eszközre kapcsolódó hardver- és szoftvertermékek gyártóira vonatkozik. A súlyos incidensek és a kihasznált sérülékenységek jelentési kötelezettsége 2026. szeptember 11. óta él, a fő követelmények 2027. december 11-től alkalmazandók.'
+  'Az EU kiberrezilienciai rendelete (CRA) a hálózatra vagy más eszközre kapcsolódó hardver- és szoftvertermékek gyártóira vonatkozik. A súlyos incidensek és az aktívan kihasznált sérülékenységek jelentési kötelezettsége 2026. szeptember 11. óta él, a fő követelmények 2027. december 11-től alkalmazandók.'
 
 export const CRA_META = {
   cim: `${CIM} – Ott Benjámin`,
@@ -31,7 +31,7 @@ export const CRA_OLDAL = {
   kap: {
     cim: 'Mit kap',
     szoveg:
-      'Egy termékre: egyoldalas előzetes besorolást (melyik kategóriába eső termékről lehet szó), hiánylistát a firmware-ben és a dokumentációban (frissítés, szoftver-alkotrészlista, sérülékenység-bejelentési pont, jelentési folyamat), a három legfontosabb teendő sorrendjét, valamint két sablont: a műszaki dokumentáció vázát és a sérülékenység-bejelentési szabályt.',
+      'Egy termékre egyoldalas előzetes besorolást kap arról, melyik kategóriába eshet. Hiánylistát is kap a firmware-ről és a dokumentációról: frissítés, szoftver-alkotrészlista, sérülékenység-bejelentési pont, jelentési folyamat. Megkapja a három legfontosabb teendő sorrendjét és két sablont is: a műszaki dokumentáció vázát és a sérülékenység-bejelentési szabályt.',
   },
   nem: {
     cim: 'Mit nem',
@@ -41,9 +41,9 @@ export const CRA_OLDAL = {
   folyamat: {
     cim: 'Folyamat',
     lepesek: [
-      'Megadják a termék alapadatait (rövid kérdőív).',
+      'Ön megadja a termék alapadatait (rövid kérdőív).',
       'Két munkanapon belül átadom az első részt: az előzetes besorolást és a teendők témáit.',
-      'Az első rész átadása után 8 munkanapig dönthetnek: ha írásban jelzik, hogy nem folytatják, nem fizetnek.',
+      'Az első rész átadása után 8 munkanapig dönthet: ha írásban jelzi, hogy nem folytatja, nem fizet.',
       'Egyébként elkészül a második rész: hiánylista, a három legfontosabb teendő sorrendje és a sablonok. Az átbeszélés egy kör írásos kérdés-válasz, hívás nélkül; a második rész átadása után egy javítási kör van.',
     ],
   },
@@ -54,11 +54,13 @@ export const CRA_OLDAL = {
     arElo: 'Ár:',
     ar: '{ar:craPrescreen}',
     arUtan: 'termékenként,',
+    // Benjámin döntése, 2026-12-09: ennél a csomagnál nincs előleg, egy számla a második rész átadása után (a szövege: 2026-12-22-i szöveg-PR; a szabály egyetlen kivétele: scripts/lib/cra-szabaly.mjs).
+    eloleg: 'Előleget nem kérek, a számlát a második rész átadása után küldöm.',
     feltetel: 'Ha az első rész átadása után 8 munkanapon belül írásban jelzi, hogy nem folytatja, nem fizet.',
   },
   minta: {
     cim: 'Minta',
-    szoveg: 'A lent álló példa egy kitalált termékre készült, nem élő megbízás: „Példa: Wi-Fi-s hőmérséklet-adatgyűjtő (kitalált termék)”.',
+    szoveg: 'A lenti példa kitalált termékre készült, nem élő megbízás.',
     // A kiemelt doboz felirata, a bevezető mondata és a táblázat felirata (caption).
     jelzes: 'kitalált termék, példa',
     bevezeto: 'A konkrét besorolás mindig a termék műszaki leírása alapján dől el, a CRA mellékletei szerint.',
@@ -84,8 +86,17 @@ export const CRA_OLDAL = {
     cim: 'Kapcsolat',
     // Az e-mail-cím az alapadatok.ts-ből jön (VALLALKOZO.email); más elérhetőség nincs az oldalon.
     frissitesElo: 'Utolsó frissítés:',
-    frissites: '2026. december 9.',
+    frissites: '2026. december 22.',
   },
+}
+
+/** A Mérnöki megoldások oldal utolsó tétele, és az oldal lábjegyzetének CRA-mondata. Itt áll, nem a reszek.ts-ben, mert csak magyarul létezik (nincs angol iker). Szöveg: 2026-12-22-i szöveg-PR. */
+export const CRA_KARTYA = {
+  cim: 'CRA-előszűrés',
+  szoveg:
+    'Saját firmware-t fejleszt hálózatra csatlakozó termékhez? Egy termékre írásban megkapja az előzetes CRA-besorolást, a hiánylistát és a három legfontosabb teendő sorrendjét. Nem tanúsítás és nem jogi tanácsadás.',
+  gomb: 'Megnézem a tartalmát és az árát',
+  eloleg: 'A CRA-előszűrésnél nincs előleg.',
 }
 
 /**

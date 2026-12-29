@@ -10,6 +10,8 @@ interface Demo {
   href: string
   cim: string
   mappa?: string
+  /** A link felirata, ha nem a közös „Kipróbálom” (RESZEK.ajanlat.kiprobal): ahol a bemutató az eredmény mintája, nem egy kipróbálható eszköz. */
+  felirat?: string
 }
 
 /**
@@ -26,10 +28,10 @@ export interface Szegmens {
     gomb: { felirat: string }
     /** A vállalás első része: a panel linkje az ÁSZF első rész pontjára. */
     garancia: string
-    /** A sor hivatkozása, ha nincs bemutatója. */
+    /** A sor hivatkozása; helyi bemutató (`mappa`) mellett második link, külső bemutatónál annak a felirata. */
     masodlagos?: Link
   }
-  /** Kipróbálható bemutató; ha van, a sor hivatkozása ez. */
+  /** Kipróbálható bemutató; ha van, a sor első hivatkozása ez. */
   demo: Demo | null
   belepo: Belepo & {
     leiras: string

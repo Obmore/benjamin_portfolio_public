@@ -1,4 +1,4 @@
-/* The legal pages (/impresszum/, /aszf/, /adatkezeles/, /en/imprint/) and 404 on the new site's base (muhely.css, the Rajzlap design system; DESIGN.md): the shared header and
+/* The legal pages (/impresszum/, /aszf/, /adatkezeles/, /vasarloi-tajekoztato/, /en/imprint/) and 404 on the new site's base (muhely.css, the Rajzlap design system; DESIGN.md): the shared header and
    footer, the page title (cim-1, 48 px like every sheet), prose at about 66 characters (torzs-l), the provider's fact rows (sans labels). One palette on screen; printed, a
    contract is black on white. Sizes and line widths only from the tokens (src/site/rendszer.css). */
 

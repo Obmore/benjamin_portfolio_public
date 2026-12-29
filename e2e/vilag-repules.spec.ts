@@ -18,7 +18,7 @@ interface VilagAblak {
 
 test.describe.configure({ timeout: 90_000 })
 
-/** `tartas`: the flight's navigation timer in ms; a test that looks at the flight itself holds the page for long (a slow runner would race the 600 ms), the timing test keeps the real 600. */
+/** `tartas`: the flight's navigation timer in ms; a test that looks at the flight itself holds the page for long (a slow runner would race the 560 ms), the timing test keeps the real one. */
 async function indit(page: Page, opt: { reduced?: boolean; tartas?: number } = {}): Promise<void> {
   await page.addInitScript((tartas) => {
     ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true, ...(tartas ? { repulesMs: tartas } : {}) }
@@ -45,7 +45,7 @@ const kattint = (page: Page, resz: Resz) =>
 const repules = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag?.repules() ?? null)
 const szint = (page: Page) => page.evaluate(() => (window as VilagAblak).__vilag?.szint() ?? 3)
 
-test('a plain click on a row flies the camera and the page opens at about 600 ms, not before', async ({ page }) => {
+test('a plain click on a row flies the camera and the page opens when the flight has ended, not before', async ({ page }) => {
   await indit(page)
   // the whole measurement happens inside the page (a slow runner makes Playwright's own round trips longer than the timer): the click, the state 100 ms later, and the moment the page is left
   const kozben = await page.locator('a[data-resz="mernoki"]').evaluate(async (el) => {
@@ -58,7 +58,7 @@ test('a plain click on a row flies the camera and the page opens at about 600 ms
   expect(kozben).toEqual({ resz: 'mernoki', url: '/' })
   await page.waitForURL('**/mernoki/', { timeout: 10_000 })
   const ms = Number((await page.evaluate(() => window.name)).replace('ms:', ''))
-  // the timer is 600 ms, so the page is left no earlier than that; later only when the runner is busy
+  // the timer is 560 ms (REPULES_MS), so the page is left no earlier than that; later only when the runner is busy
   expect(ms).toBeGreaterThanOrEqual(550)
 })
 
@@ -96,7 +96,7 @@ test('Esc cancels a flight: the camera comes home and the page stays', async ({ 
 test('a second click cancels a flight', async ({ page }) => {
   await indit(page)
   const sor = page.locator('a[data-resz="weboldal"]')
-  // both clicks as events of the page itself, 150 ms apart (a Playwright click waits for actionability and can outlast the 600 ms timer on a slow runner)
+  // both clicks as events of the page itself, 150 ms apart (a Playwright click waits for actionability and can outlast the 560 ms timer on a slow runner)
   const kozben = await sor.evaluate(async (el) => {
     const katt = () => el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
     katt()

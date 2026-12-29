@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
 
 // Links inside the legal articles must never sit on top of each other: every line box of every link
 // (getClientRects) and its bounding box (getBoundingClientRect: a link that wraps onto two lines spans both lines, so a
 // neighbouring link that starts on the second line sits inside that box) is compared with those of every other link,
 // at narrow and wide widths.
-for (const url of ['/impresszum/', '/en/imprint/']) {
+for (const url of ['/impresszum/', '/en/imprint/', '/vasarloi-tajekoztato/']) {
   for (const [width, large] of [[280, false], [320, false], [360, false], [1280, false], [280, true], [360, true]] as const) {
     test(`${url} at ${width}px${large ? ' with a 32px default font' : ''}: links do not overlap and nothing overflows`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
@@ -53,4 +54,20 @@ test('/aszf/#adatfeldolgozasi-melleklet stays aligned after the late web fonts',
   await expect.poll(async () => Math.abs(await offset())).toBeLessThanOrEqual(2)
   await page.waitForTimeout(400)
   expect(Math.abs(await offset())).toBeLessThanOrEqual(2)
+})
+
+test('the buyer information page: every Hungarian footer and the terms lead to it, on the page itself the entry is plain text, no English page lists it', async ({ page }) => {
+  const PATH = '/vasarloi-tajekoztato/'
+  for (const url of ['/', '/weboldal/', '/aszf/', '/adatkezeles/', '/impresszum/']) {
+    await page.goto(url)
+    await expect(page.locator(`footer a[href="${PATH}"]`), url).toHaveCount(1)
+  }
+  await page.goto('/en/')
+  await expect(page.locator(`a[href="${PATH}"]`)).toHaveCount(0)
+  await page.goto('/aszf/')
+  await page.locator(`article a[href="${PATH}"]`).click()
+  await expect(page).toHaveURL(new RegExp(`${PATH}$`))
+  await expect(page.locator(`footer a[href="${PATH}"]`)).toHaveCount(0)
+  await expect(page.locator('footer [aria-current="page"]')).toHaveText('Vásárlói tájékoztató')
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })

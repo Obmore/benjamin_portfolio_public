@@ -10,7 +10,7 @@ export const NEZETEK = [
 
 const SUGO = `usage: node scripts/kepes-bizonyitek.mjs [--alap URL] [--elotte URL] [--ki DIR] [--dsf 1|2] [--nezet NAME,...] [--egesz] PATH...
   --alap    the site to shoot (default http://localhost:4173, the one \`npx vite preview\` serves after \`npm run build\`)
-  --elotte  a second site shot the same way, shown on the left as "before" (e.g. https://preview.ottbenjamin.hu)
+  --elotte  a second site shot the same way, shown on the left as "before" (e.g. https://ev.ottbenjamin.hu)
   --ki      output folder (default tmp/bizonyitek)
   --dsf     device scale factor: 1 for an agent's own look (default), 2 for pictures a person sees
   --nezet   only these views: ${NEZETEK.map((n) => n.nev).join(', ')}

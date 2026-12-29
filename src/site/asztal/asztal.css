@@ -37,14 +37,22 @@
 /* the row's tag (S): the part's colour, its code and the tag's one arrow (a tag without words) */
 .cimke-kicsi { min-height: 34px; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .ajto-mernoki .cimke { background: var(--cian); color: var(--cian-tinta); }
-.ajto a:hover .ajto-cim { text-decoration: underline; text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 5px; }
-.ajto a:hover .cimke { translate: 3px 0; }
+.ajto a:is(:hover, [data-alatta]) .ajto-cim { text-decoration: underline; text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 5px; }
+.ajto a:is(:hover, [data-alatta]) .cimke { translate: 3px 0; }
 /* the focus ring goes around the whole row (the tag's clip-path would cut it) */
 .ajto a:focus-visible { outline: var(--vonal-fokusz) dashed var(--jel); outline-offset: 5px; border-radius: var(--sarok); }
+
+/* ---------- one line of proof under the doors ---------- */
+.bizonyitek { padding: var(--ter-3) 0 var(--ter-4); border-top: var(--vonal-vekony) solid var(--oldal); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 
 /* ---------- the drawing's box and over it the 3D scene's cell (.jelenet3d: shown from 1100 px; the scene fits its objects to this box) ---------- */
 .rajz-keret { position: relative; }
 .jelenet3d { display: none; }
+/* The picked object's picture at the moment of leaving for its part page, and of coming back (asztal.ts, the object hand-off): over its own place on the stage, in the part page's still's frame. The drawing goes on without it. */
+.atadas { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; pointer-events: none; view-transition-name: obj; }
+.atadas > * { display: block; width: 100% !important; height: 100% !important; visibility: visible !important; }
+.rajz-keret[data-atad="weboldal"] > .rajz [data-targy="weboldal"], .rajz-keret[data-atad="mernoki"] > .rajz [data-targy="mernoki"] { opacity: 0; }
+.rajz-keret[data-atad] :is(.r-ballon, .r-kozep, .elet-vaszon) { opacity: 0; }
 
 /* ---------- the flowing page: a phone, a low window, a 200 % zoom. The sentence, the drawing about 300 px wide at the right, the parts list; the page scrolls. ---------- */
 .szinpad { display: flex; flex-direction: column; padding: var(--ter-5) var(--szel) 0; }
@@ -105,6 +113,7 @@
   .ajto:last-child a { border-bottom: var(--vonal-vekony) solid var(--oldal); }
   .rajz-keret { grid-column: 2; grid-row: 1 / -1; width: 100%; height: 100%; margin: 0; }
   .r-meret { display: inline; }
+  .bizonyitek { padding-bottom: 0; border-top: 0; }
   .ajto-leiras { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
 }
 
@@ -120,6 +129,23 @@
   .ajto-leiras { margin-top: 0; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); }
   /* the doors' line runs on under the tag, so it keeps to one line */
   .ajto a { grid-template-areas: "b c t" "b l l"; }
+  /* the line of proof keeps to its names (one line); the answer time is on the contact page too */
+  .bizonyitek { padding-top: var(--ter-2); }
+  .bizonyitek-ido { display: none; }
+}
+/* the name's cell has two lines (the registration number): from 1100 px in the tight density the title block's cells give up their spacing, so the sheet still fits
+   (below 1100 px the band keeps it: the first cell's caption stands on the first row's line) */
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 879.98px) {
+  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-top: var(--ter-1); padding-bottom: var(--ter-1); }
+  .ml-cimke { margin-bottom: 0; }
+}
+/* a laptop's width: the footer lists five documents, so the band's cells give up side spacing and the motto may take two lines (the maker's cell has two anyway); the band stays
+   one row at 1366 px and the sheet still fits 1366 x 657, also where hinted text renders some 4 % wider (Linux CI) */
+@media (min-width: 1100px) and (max-width: 1439.98px) and (min-height: 600px) {
+  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-left: var(--ter-3); padding-right: var(--ter-3); }
+  .ml-jelmondat { flex-basis: 110px; }
+  .ml-jelmondat p { white-space: normal; }
+  .ml ul { column-gap: var(--ter-3); }
 }
 /* the sheet's frame hairline runs 12 px inside the top edge from 1100 px: a header only 56 px tall lets the 40 px tall Kapcsolat tag (and the links) cross it (found on a 1536 x 864 screen,
    2026-12-15). The header here starts below that line: 12 px of padding, 64 px in all (56 px under 700 px of height, with a 36 px tag), so the tag stands clear of the hairline. */
@@ -139,6 +165,12 @@
    720 px high, the doors ran into it, so the English h1 grows later (30 px up to 658 px of height, 48 again from 716). Found on 1200 × 630, the link preview's own size. */
 @media (min-width: 1100px) and (max-width: 1299.98px) and (min-height: 600px) and (max-height: 719.98px) {
   html[lang="en"] .muhely { --cim-1-meret: clamp(30px, (100vh - 562px) / 3.2, 48px); --cim-1-meret: clamp(30px, (100svh - 562px) / 3.2, 48px); }
+}
+/* the same screens, and from 1000 px, have no room for the line of proof */
+@media (min-width: 1000px) and (max-width: 1299.98px) and (min-height: 600px) and (max-height: 719.98px) { .bizonyitek { display: none; } }
+/* wider, the longer English sentence gives it room by growing later: 30 px up to 634 px of height, 36 at 657, 48 from 702 */
+@media (min-width: 1300px) and (min-height: 600px) and (max-height: 719.98px) {
+  html[lang="en"] .muhely { --cim-1-meret: clamp(30px, (100vh - 520px) / 3.8, 48px); --cim-1-meret: clamp(30px, (100svh - 520px) / 3.8, 48px); }
 }
 @media (min-width: 1100px) and (min-height: 600px) {
   .ml { margin: 0 12px 12px; }
@@ -201,4 +233,11 @@
   .jelenet3d-vaszon, .jelenet3d-ballonok { transition: opacity var(--ido-rajzol) var(--lagy); }
   /* a camera flight (asztal.ts, DESIGN.md section 4): the balloons go out in 200 ms, the scene is the only thing on the stage */
   .van-3d .jelenet3d.repul .jelenet3d-ballonok { opacity: 0; transition-duration: var(--ido-alap); }
+}
+/* ... and the row's leader line, whose balloon has gone, goes at once (it would cross the landing object) */
+.szinpad:has(.jelenet3d.repul) .vezeto { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-haza]::view-transition-group(obj) { animation-duration: var(--ido-atad); animation-timing-function: var(--lagy); }
+  /* after a flight the still has no pair: the scene itself stands under it and sets off for home, so the still goes quickly */
+  html[data-haza]::view-transition-old(obj):only-child { animation: atad-ki var(--ido-gyors) linear both; }
 }

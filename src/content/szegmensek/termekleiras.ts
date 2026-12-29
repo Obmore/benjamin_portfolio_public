@@ -20,12 +20,18 @@ export const TERMEKLEIRAS: Szegmens = {
   id: 'termekleiras',
   hos: {
     kinek: 'Webshopoknak',
-    cim: 'Termékoldalak leírás nélkül? Pótolom a mostani webshopjában.',
+    cim: 'Termékoldalak leírás nélkül? Pótolom a leírásokat a mostani webshopjához.',
     gomb: { felirat: 'Kérem a 20 termékes próbakört' },
     garancia: 'Első rész: az első 5 termékleírás.',
     masodlagos: { felirat: 'Előbb díjmentes hiánylistát kérek', href: levelCim(LEVEL_HIANYLISTA) },
   },
-  demo: null,
+  // The before-and-after sample of the same work (public/demos/termekoldal-ellenorzo); no other page linked to it until 2026-12-24.
+  demo: {
+    mappa: 'termekoldal-ellenorzo',
+    href: '/demos/termekoldal-ellenorzo/',
+    felirat: 'Minta: termékoldal előtte és utána',
+    cim: 'Termékoldal-ellenőrző bemutató',
+  },
   belepo: {
     ...BELEPOK.webshop,
     leiras: '20 termék leírása egységes szerkezetben, magyarul, feltöltésre kész fájlban.',
@@ -45,7 +51,7 @@ export const TERMEKLEIRAS: Szegmens = {
     { nev: 'A többi termék', szoveg: 'A próbakör után a további termékekre írásos árajánlatot küldök. Hogy folytatja-e, azt Ön dönti el.', ar: undefined },
   ],
   // A régi „Nem Önnek való, ha…” harmadik pontja, szó szerint (az első kettő a „Mit nem tartalmaz” sorral azonos).
-  csomagMondatok: ['Akadálymentességi megfelelést vagy auditot keres: ezt nem vállalom.'],
+  csomagMondatok: ['Akadálymentességi megfelelést vagy auditot nem vállalok.'],
   kapcsolat: {
     level: {
       targy: 'Termékleírás-próbakör, 20 termék',

@@ -27,7 +27,12 @@ export function kulsoCel(to: string): boolean {
 }
 
 /** The argument of location.replace for a target: its path, the visitor's query, and the hash: the target's own when it has one (an old incoming hash has no target on the new page), else the visitor's. The career site gets its address as it is: nothing of the visitor's is carried there. */
-export function csereKifejezes(to: string): string {
+export function csereKifejezes(to: string, horgonyok?: Atiranyitas['horgonyok']): string {
+  if (horgonyok) {
+    // An old anchor with a new place goes there; anything else goes to `to` as below.
+    const tabla = Object.fromEntries(Object.entries(horgonyok).map(([regi, uj]) => [regi, kulsoCel(uj) ? uj : szetvalaszt(uj)]))
+    return `(function (c) { return typeof c === 'string' ? c : c ? c[0] + location.search + c[1] : ${csereKifejezes(to)} })(${JSON.stringify(tabla).replace(/</g, '\\u003c')}[location.hash])`
+  }
   if (kulsoCel(to)) return atiranyitasSzoveg(to)
   const [ut, hash] = szetvalaszt(to)
   return `${atiranyitasSzoveg(ut)} + location.search + ${hash ? atiranyitasSzoveg(hash) : 'location.hash'}`
@@ -39,6 +44,9 @@ export function csereKifejezes(to: string): string {
  */
 export function atiranyitasVisszaesesiSzkript(lista: readonly Atiranyitas[]): string {
   const tabla = Object.fromEntries(lista.map((a) => [a.from.normalize('NFC').toLowerCase(), a.to]))
+  // The anchor tables are shared between entries, so each is written once (the 404 page has a size budget) and an entry names its table by number.
+  const tablak = [...new Set(lista.flatMap((a) => (a.horgonyok ? [a.horgonyok] : [])))]
+  const melyik = Object.fromEntries(lista.flatMap((a) => (a.horgonyok ? [[a.from.normalize('NFC').toLowerCase(), tablak.indexOf(a.horgonyok)]] : [])))
   return `<script>
       (function () {
         var p = location.pathname
@@ -46,7 +54,13 @@ export function atiranyitasVisszaesesiSzkript(lista: readonly Atiranyitas[]): st
           p = decodeURIComponent(p)
         } catch (e) {}
         var t = ${JSON.stringify(tabla).replace(/</g, '\\u003c')}[p.normalize('NFC').replace(/\\/+$/, '').toLowerCase() + '/']
-        if (t) {
+        var h = ${JSON.stringify(tablak).replace(/</g, '\\u003c')}[${JSON.stringify(melyik).replace(/</g, '\\u003c')}[p.normalize('NFC').replace(/\\/+$/, '').toLowerCase() + '/']]
+        var c = h && h[location.hash]
+        if (c && c.charAt(0) !== '/') location.replace(c)
+        else if (c) {
+          var j = c.indexOf('#')
+          location.replace((j < 0 ? c : c.slice(0, j)) + location.search + (j < 0 ? '' : c.slice(j)))
+        } else if (t) {
           var i = t.indexOf('#')
           if (t.charAt(0) !== '/') location.replace(t)
           else location.replace((i < 0 ? t : t.slice(0, i)) + location.search + (i < 0 ? location.hash : t.slice(i)))
@@ -93,7 +107,7 @@ export function atiranyitasOldal(a: Atiranyitas, ertekek: TokenErtekek, sotet: T
     <title>${atiranyitasHtml(a.cim)}</title>
     ${jelFejResz(ertekek, true, sotet)}
     <script>
-      location.replace(${csereKifejezes(a.to)})
+      location.replace(${csereKifejezes(a.to, a.horgonyok)})
     </script>
   </head>
   <body>

@@ -5,7 +5,7 @@ import { NYELVEK, nyelviFajlok, nyelviOldalak } from './nyelv-nezet.mjs'
 
 // The one place that says which local module scripts each built page carries (in document order, names without Vite's content hash).
 // A page that is not listed expects none (demos, redirect stubs): a new page or entry module is added here, in the same change that adds it.
-const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum']
+const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum', 'vasarloi-tajekoztato']
 const RESZ_OLDALAK = ['weboldal', 'mernoki', 'kapcsolat']
 export const VART_MODULOK = new Map([
   // The home page (the workbench): its entry is built as fooldal-<hash>.js (the entry's key).
@@ -26,7 +26,7 @@ export const VART_MODULOK = new Map([
 
 // Standalone modules (src/site/<name>-futtat.ts, started by a loader as a script of their own): each is bundled once, as `<name>-futtat-<hash>.js`, and never as a shared chunk named after the module.
 // A module shared by page entries would become a chunk with a script tag in every page that uses it; the pages' script lists above are fixed.
-export const ONALLO_MODULOK = ['horgony', 'meres', 'elet', 'mozdulat', 'epul']
+export const ONALLO_MODULOK = ['horgony', 'meres', 'elet', 'mozdulat', 'epul', 'masolas']
 // Chunks that only exist when a module is shared or dynamically imported across entries.
 const TILOS_CHUNKOK = [/^preload-helper(?:-|\.)/, /^rolldown-runtime(?:-|\.)/]
 

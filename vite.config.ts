@@ -386,6 +386,7 @@ function bemenetek(angol: boolean): Record<string, string> {
   be.adatkezeles = path.resolve(root, 'adatkezeles/index.html')
   be.impresszum = path.resolve(root, 'impresszum/index.html')
   be.aszf = path.resolve(root, 'aszf/index.html')
+  be.vasarloi = path.resolve(root, 'vasarloi-tajekoztato/index.html')
   // The 404 page is a page of the new system too: built from the root template, written to dist/404.html (every asset by absolute URL).
   be['404'] = path.resolve(root, '404.html')
   return be
