@@ -307,3 +307,44 @@ test.describe('the header band', () => {
     }
   }
 })
+
+// The web font comes after the text on a slow line, and the text must not break into other lines when it does (src/site/fonts.css, the fallback faces by weight and width). Before the bold
+// and wide faces had a size of their own, /weboldal/ moved by 0.136 on a phone (measured 2026-12-29); Google's limit is 0.1.
+test('a late web font does not move the page on a phone', async ({ browser }) => {
+  const ugras: string[] = []
+  for (const ut of ['/', '/weboldal/', '/mernoki/', '/kapcsolat/', '/en/website/']) {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    await ctx.addInitScript(() => {
+      const t = window as unknown as { __ugras: number }
+      t.__ugras = 0
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries() as unknown as { value: number }[]) t.__ugras += e.value
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    const page = await ctx.newPage()
+    await page.route('**/fonts/*.woff2', async (r) => {
+      await new Promise((ok) => setTimeout(ok, 800))
+      await r.continue()
+    })
+    await page.goto(ut)
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(300)
+    const cls = await page.evaluate(() => (window as unknown as { __ugras: number }).__ugras)
+    if (cls > 0.1) ugras.push(`${ut}: ${cls.toFixed(3)}`)
+    await ctx.close()
+  }
+  expect(ugras).toEqual([])
+})
+
+// At 1100-1299 px the five documents did not fit on one row, and what wrapped stood out of the title block's grid (found 2026-12-29).
+test('the home title block keeps its cells in two rows or one, the sheet number beside the documents', async ({ page }) => {
+  const hiba: string[] = []
+  for (const ut of ['/', '/en/'])
+    for (const w of [1100, 1200, 1299, 1300, 1366, 1440]) {
+      await page.setViewportSize({ width: w, height: 800 })
+      await page.goto(ut)
+      const [lapok, lap, tabla] = await page.evaluate(() => ['.ml-lapok', '.ml-lap', '.ml-tabla'].map((s) => document.querySelector(s)!.getBoundingClientRect().toJSON() as DOMRect))
+      if (Math.abs(lapok.top - lap.top) > 1 || Math.abs(lap.right - tabla.right) > 1) hiba.push(`${ut} ${w}: ${lapok.top}/${lap.top}, ${lap.right}/${tabla.right}`)
+    }
+  expect(hiba).toEqual([])
+})
