@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BORDA, HATAR, HOSSZ, KERES, bordak, crc16, fogad, gorbe, kezdet, lepes, olvas, uzenet } from '../src/site/lanc-mag.ts'
+import { BORDA, ELAVULT, HATAR, HOSSZ, KERES, bordak, crc16, fogad, gorbe, kezdet, lepes, olvas, uzenet } from '../src/site/lanc-mag.ts'
 
 // The arithmetic of the measurement chain on the engineering page (src/site/lanc-mag.ts): what it shows as real has to be real.
 
@@ -14,14 +14,51 @@ test('the CRC-16/MODBUS gives the published check value, and a frame carries its
   assert.deepEqual(uzenet(52.1).slice(0, 5), [0x01, 0x03, 0x02, 0x02, 0x09])
 })
 
-test('a frame reads back as what was sent, below zero too; any single changed bit is caught', () => {
+test('a frame reads back as what was sent, below zero too; every damage of one, two or three bits is caught, and some of four are not', () => {
   for (const fok of [-12.5, 0, 20, 52.1, 95]) assert.deepEqual([olvas(uzenet(fok)).fok, olvas(uzenet(fok)).egyezik], [fok, true])
-  for (let b = 0; b < 7; b++)
-    for (let n = 0; n < 8; n++) {
-      const u = uzenet(63.4)
-      u[b] ^= 1 << n
-      assert.equal(olvas(u).egyezik, false, `byte ${b}, bit ${n}`)
+  // the page says "every error of up to three bits": counted through, all of them. A CRC is linear, so the damage alone decides, whatever the message is; the start value is taken out with an empty frame.
+  const alap = crc16([0, 0, 0, 0, 0, 0, 0])
+  const egy = Array.from({ length: 56 }, (_, i) => crc16(Array.from({ length: 7 }, (_, b) => (b === i >> 3 ? 1 << (i & 7) : 0))) ^ alap)
+  let negy = 0
+  for (let i = 0; i < 56; i++) {
+    assert.notEqual(egy[i], 0)
+    for (let j = i + 1; j < 56; j++) {
+      assert.notEqual(egy[i] ^ egy[j], 0)
+      for (let k = j + 1; k < 56; k++) {
+        const h = egy[i] ^ egy[j] ^ egy[k]
+        assert.notEqual(h, 0, `bits ${i}, ${j}, ${k}`)
+        for (let l = k + 1; l < 56; l++) if (egy[l] === h) negy++
+      }
     }
+  }
+  assert.equal(negy, 236)
+  // and the interface's own reading agrees with it on every single bit
+  for (let i = 0; i < 56; i++) {
+    const u = uzenet(63.4)
+    u[i >> 3] ^= 1 << (i & 7)
+    assert.equal(olvas(u).egyezik, false, `bit ${i}`)
+  }
+})
+
+test('without the check sum an answer to another question is still not read: address, function and length are looked at always', () => {
+  const jo = fogad({ minta: [], uzenet: 0, eldobva: 0, hamis: 0 }, uzenet(50), true, 50)
+  for (const b of [0, 1, 2]) {
+    const u = uzenet(60)
+    u[b] ^= 0x10
+    const a = fogad(jo, u, false, 60)
+    assert.deepEqual([a.minta.at(-1).sors, a.minta.at(-1).fok, a.hamis], ['eldobva', 50, 0], `byte ${b}`)
+  }
+})
+
+test('a held value counts its age, and one good message makes it fresh', () => {
+  let a = fogad({ minta: [], uzenet: 0, eldobva: 0, hamis: 0 }, uzenet(50), true, 50)
+  const rossz = uzenet(51)
+  rossz[4] ^= 1
+  const regi = Array.from({ length: ELAVULT }, () => (a = fogad(a, rossz, true, 51)).minta.at(-1).regi)
+  assert.deepEqual(regi, [1, 2, 3])
+  // the held stretch is not drawn as a measurement
+  assert.equal((gorbe(a.minta).tartott.match(/M/g) ?? []).length, ELAVULT)
+  assert.equal(fogad(a, uzenet(51), true, 51).minta.at(-1).regi, 0)
 })
 
 test('the alarm starts above 70 and ends below 68; a value on the limit does not start it', () => {
@@ -38,7 +75,7 @@ test('a damaged message: dropped with the check (the last good value stays), a f
   const rossz = uzenet(51)
   rossz[3] ^= 0x20
   const eldob = fogad(jo, rossz, true, 51)
-  assert.deepEqual([eldob.minta.at(-1), eldob.eldobva, eldob.hamis], [{ fok: 50, riaszt: false, sors: 'eldobva' }, 1, 0])
+  assert.deepEqual([eldob.minta.at(-1), eldob.eldobva, eldob.hamis], [{ fok: 50, riaszt: false, sors: 'eldobva', regi: 1 }, 1, 0])
   const atenged = fogad(jo, rossz, false, 51)
   assert.deepEqual([atenged.minta.at(-1).sors, atenged.minta.at(-1).fok, atenged.eldobva, atenged.hamis], ['hamis', 870.2, 0, 1])
   // only the check sum is damaged: without the check the value is still what the machine sent

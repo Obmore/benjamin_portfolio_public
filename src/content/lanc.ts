@@ -8,8 +8,10 @@ export const LANC = {
   /** The home page's note on the drawing's cable (Asztal.tsx, Uzenet); its link carries `cim` and leads to the chain. */
   vezetek: 'Szimulált üzenet a vezetéken',
   cim: 'Próbálja ki: egy mérés útja',
-  lead: 'Így jut el egy motor hőmérséklete a képernyőig. A motor kitalált, a számítás valódi. Húzza el a csúszkát, vagy kattintson egy lyukra a szalagon, és nézze meg, mi ér el a felületig.',
-  gep: { cim: 'Gép', csuszka: 'Motor hőmérséklete', rajzAlt: 'Villanymotor oldalnézetben; a hűtőbordái a hőmérséklettel telnek meg.' },
+  lead: 'Ha zavar éri a vezetéket, hamis hőmérséklet kerülhet a képernyőre. Itt kipróbálhatja, hogyan szűri ki a program. A motor kitalált, a számítás valódi.',
+  /** Only where the script runs. */
+  teendo: 'Húzza el a csúszkát, vagy kattintson egy lyukra a szalagon.',
+  gep: { cim: 'Gép', most: 'A motor most', csuszka: 'Beállított hőmérséklet', rajzAlt: 'Villanymotor oldalnézetben; a hűtőbordái a hőmérséklettel telnek meg.' },
   adat: {
     cim: 'Adat',
     sugo: 'Egy oszlop egy bájt, egy lyuk egy bit.',
@@ -28,11 +30,17 @@ export const LANC = {
     eldobva: 'Nem egyezik. Eldobva, az utolsó jó érték marad.',
     nincs: 'Nincs ellenőrzés, minden üzenet átmegy.',
     hamis: 'Nincs ellenőrzés, a hibás üzenet is átment.',
+    idegen: 'Nem erre a kérdésre jött válasz. Eldobva.',
   },
   felulet: {
     cim: 'Felület',
     rendben: 'Rendben',
     riasztas: 'Riasztás',
+    nincsFriss: 'Nincs friss adat',
+    friss: 'Friss érték',
+    /** {n}: how many messages were dropped since. */
+    regi: 'Utolsó jó érték, {n} üzenet óta',
+    tengely: ['−60 üzenet', 'most'],
     hatar: 'határ',
     grafikonAlt: 'Az utolsó 60 üzenet mért értékei a riasztási határral; a riasztás ideje vonalkázott.',
     szamlalok: ['Üzenet', 'Eldobva', 'Hamis érték a képernyőn'],
@@ -40,9 +48,11 @@ export const LANC = {
   kapcsolok: { csoport: 'A próba kapcsolói', meres: 'Mérés', zavar: 'Zavar a vezetéken', ellenorzes: 'Ellenőrző összeg', be: 'BE', ki: 'KI' },
   miert: [
     { cim: 'Csak olvas', szoveg: 'A program kiolvassa a gép jeleit, de a vezérlésbe nem ír vissza.' },
-    { cim: 'Hibás üzenetből nem lesz mérés', szoveg: 'A vezetéket zavar érheti. Kapcsolja ki az ellenőrző összeget, és meglátja, mi kerülne nélküle a képernyőre.' },
+    { cim: 'A sérült üzenetet kiszűri', szoveg: 'Ennél az üzenetnél minden legfeljebb három bites hiba kiderül. Kapcsolja ki az ellenőrző összeget, és meglátja, mi kerülne nélküle a képernyőre.' },
     { cim: 'A riasztás nem villog', szoveg: '{hatar} °C fölött indul, és csak {vissza} °C alatt szűnik meg, ezért a határ körül nem kapcsolgat.' },
   ],
   alairas: 'Az üzenet Modbus RTU formátumú, az ellenőrző összegét (CRC-16) az Ön böngészője számolja.',
   tovabb: 'Ugyanez három géppel, műszakjelentéssel',
+  /** Before the link to the offer (its own name). */
+  ajanlat: 'Ajánlat ilyen adatokra:',
 }

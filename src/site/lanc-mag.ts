@@ -45,6 +45,8 @@ export interface Olvasott {
   szamolt: [number, number]
   kapott: [number, number]
   egyezik: boolean
+  /** Address, function and length are the ones asked for: a master checks these whatever the check sum says. */
+  valasz: boolean
 }
 
 export function olvas(b: readonly number[]): Olvasott {
@@ -52,7 +54,7 @@ export function olvas(b: readonly number[]): Olvasott {
   const elojeles = ((b[3]! << 8) | b[4]!) << 16 >> 16
   const szamolt: [number, number] = [crc & 0xff, crc >> 8]
   const kapott: [number, number] = [b[5]!, b[6]!]
-  return { nyers: elojeles, fok: elojeles / 10, szamolt, kapott, egyezik: szamolt[0] === kapott[0] && szamolt[1] === kapott[1] }
+  return { nyers: elojeles, fok: elojeles / 10, szamolt, kapott, egyezik: szamolt[0] === kapott[0] && szamolt[1] === kapott[1], valasz: b[0] === 0x01 && b[1] === 0x03 && b[2] === 0x02 }
 }
 
 export const hex = (n: number): string => n.toString(16).toUpperCase().padStart(2, '0')
@@ -63,8 +65,10 @@ export const bit = (bajt: number, n: number): boolean => ((bajt >> n) & 1) === 1
 export interface Minta {
   fok: number
   riaszt: boolean
-  /** `jo`: read; `eldobva`: the check failed, the last good value stays; `hamis`: accepted without a check, and it is not what the machine sent. */
+  /** `jo`: read; `eldobva`: not accepted, the last good value stays; `hamis`: accepted without a check, and it is not what the machine sent. */
   sors: 'jo' | 'eldobva' | 'hamis'
+  /** How many messages ago the shown value came: 0 is fresh. From `ELAVULT` on, the interface no longer says that all is well. */
+  regi: number
 }
 export interface Allapot {
   minta: Minta[]
@@ -73,16 +77,20 @@ export interface Allapot {
   hamis: number
 }
 
+/** After this many dropped messages in a row the shown value is no longer trusted: "no fresh data" stands in the place of the state. An old value beside "all right" would be the dangerous fault. */
+export const ELAVULT = 3
+
 /** The interface takes one message: what the check lets through becomes the value, and the alarm follows with its two limits. `valodi` is what the machine sent (the demo knows it, the program does not). */
 export function fogad(a: Allapot, bajtok: readonly number[], ellenoriz: boolean, valodi: number): Allapot {
   const o = olvas(bajtok)
   const elozo = a.minta.at(-1)
-  const elfogad = o.egyezik || !ellenoriz
+  const elfogad = o.valasz && (o.egyezik || !ellenoriz)
   const fok = elfogad ? o.fok : (elozo?.fok ?? o.fok)
+  const regi = elfogad ? 0 : (elozo?.regi ?? 0) + 1
   const sors = !elfogad ? 'eldobva' : Math.round(valodi * 10) === o.nyers ? 'jo' : 'hamis'
   const riaszt = fok > HATAR || (elozo?.riaszt === true && fok >= VISSZA)
   return {
-    minta: [...a.minta, { fok, riaszt, sors } as Minta].slice(-HOSSZ),
+    minta: [...a.minta, { fok, riaszt, sors, regi } as Minta].slice(-HOSSZ),
     uzenet: a.uzenet + 1,
     eldobva: a.eldobva + (sors === 'eldobva' ? 1 : 0),
     hamis: a.hamis + (sors === 'hamis' ? 1 : 0),
@@ -109,16 +117,18 @@ const x = (i: number): number => (i / (HOSSZ - 1)) * RAJZ.sz
 /** A value's height on the chart; a value outside the range stands at the edge. */
 export const y = (fok: number): number => Math.round((1 - (Math.min(MAX + 2, Math.max(MIN - 2, fok)) - MIN + 2) / (MAX - MIN + 4)) * RAJZ.m * 10) / 10
 
-/** The path of the readings, the hatched stretches of the alarm, and the marks of the dropped messages. */
-export function gorbe(minta: readonly Minta[]): { vonal: string; riasztas: string; eldobott: string } {
+/** The path of the readings, the path of the held value (dropped messages: nothing was measured there), the hatched stretches of the alarm, and the marks of the dropped messages. */
+export function gorbe(minta: readonly Minta[]): { vonal: string; tartott: string; riasztas: string; eldobott: string } {
   const tol = HOSSZ - minta.length
   const X = (i: number) => Math.round(x(tol + i) * 10) / 10
   let vonal = ''
+  let tartott = ''
   let riasztas = ''
   let eldobott = ''
   let kezd = -1
   minta.forEach((m, i) => {
-    vonal += i === 0 ? `M${X(i)} ${y(m.fok)}` : m.fok === minta[i - 1]!.fok ? `H${X(i)}` : `L${X(i)} ${y(m.fok)}`
+    if (m.regi > 0 && i > 0) tartott += `M${X(i - 1)} ${y(minta[i - 1]!.fok)}H${X(i)}`
+    vonal += i === 0 || m.regi > 0 ? `M${X(i)} ${y(m.fok)}` : m.fok === minta[i - 1]!.fok ? `H${X(i)}` : `L${X(i)} ${y(m.fok)}`
     if (m.sors === 'eldobva') eldobott += `M${X(i)} ${RAJZ.m}v-16`
     if (m.riaszt && kezd < 0) kezd = i
     if (kezd >= 0 && (!m.riaszt || i === minta.length - 1)) {
@@ -126,7 +136,7 @@ export function gorbe(minta: readonly Minta[]): { vonal: string; riasztas: strin
       kezd = -1
     }
   })
-  return { vonal, riasztas, eldobott }
+  return { vonal, tartott, riasztas, eldobott }
 }
 
 /** The motor's cooling ribs light up like a level gauge: one rib per 6.25 °C from 20 °C, so the eighth is full exactly at the limit. */

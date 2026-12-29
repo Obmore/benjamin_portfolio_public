@@ -59,10 +59,10 @@
 .uzenet-vezeto { display: none; }
 .uzenet p { margin: 0; }
 .uzenet-cim { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
-.uzenet-sorok { display: grid; justify-items: start; margin-top: var(--ter-1) !important; }
-.uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); line-height: 19px; color: var(--tinta-halk); white-space: nowrap; }
-.uzenet code span { color: var(--tinta); }
-.uzenet code b { margin-left: 1ch; font-weight: 500; color: var(--cian); }
+.uzenet .uzenet-fok { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); line-height: var(--mono-ar-sor); letter-spacing: -.02em; color: var(--cian); white-space: nowrap; }
+.uzenet-sorok { display: grid; justify-items: start; }
+.uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: 16px; color: var(--tinta-halk); white-space: nowrap; }
+.uzenet code[data-valasz] { color: var(--tinta); }
 .uzenet-ut { margin-top: var(--ter-1) !important; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 
 /* ---------- the flowing page: a phone, a low window, a 200 % zoom. The sentence, the drawing about 300 px wide at the right, the parts list; the page scrolls. ---------- */
@@ -98,7 +98,7 @@
   .uzenet > * { --e: min(100cqw / 920, 100cqh / 800); position: absolute; }
   .uzenet-lap { left: calc(50cqw - 34 * var(--e)); bottom: calc(50cqh + 90 * var(--e) - 26px); }
   /* the label's own paper: the desk's grid stops under the words */
-  .uzenet-cim, .uzenet-sorok, .uzenet a { background: var(--papir); }
+  .uzenet-cim, .uzenet-fok, .uzenet-sorok, .uzenet a { background: var(--papir); }
   .uzenet-sorok { padding: 0 var(--ter-2) var(--ter-1) 0; border-bottom: var(--vonal-vekony) solid var(--cian); }
   .uzenet a { pointer-events: auto; }
   .uzenet-vezeto { display: block; inset: 0; width: 100%; height: 100%; overflow: visible; }

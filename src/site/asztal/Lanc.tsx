@@ -128,7 +128,7 @@ function Kapcs({ nev, kulcs, be }: { nev: string; kulcs: string; be: boolean }) 
   )
 }
 
-export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined }) {
+export function Lanc({ fej, demo, ajanlat }: { fej: ReactNode; demo?: string | undefined; ajanlat: { id: string; cim: string } }) {
   const { a, fok } = kezdet()
   const b = uzenet(fok)
   const o = olvas(b)
@@ -138,17 +138,25 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
   const K = LANC.kapcsolok
   const szazalek = (f: number) => ({ top: `${(y(f) / RAJZ.m) * 100}%` })
   return (
-    <section className="lanc" id="lanc" aria-labelledby="lanc-cim" data-lanc="" data-szoveg={JSON.stringify({ ...LANC.itelet, rendben: F.rendben, riasztas: F.riasztas })}>
+    <section className="lanc" id="lanc" aria-labelledby="lanc-cim" data-lanc="" data-szoveg={JSON.stringify({ ...LANC.itelet, rendben: F.rendben, riasztas: F.riasztas, nincsFriss: F.nincsFriss, friss: F.friss, regi: F.regi })}>
       {fej}
-      <p className="lanc-lead">{LANC.lead}</p>
+      <p className="lanc-lead">
+        {LANC.lead} <span className="lanc-teendo">{LANC.teendo}</span>
+      </p>
       <div className="lanc-lap">
+        {/* under 1000 px the interface stands screens below the slider: this line stays at the top while the chain is on the screen (the same reading, so not for a screen reader) */}
+        <p className="lanc-ragado" aria-hidden="true">
+          <b data-most="">{`${szam(a.minta.at(-1)!.fok)} °C`}</b> <span className="lanc-allapot">{F.rendben}</span>
+        </p>
         <Allomas n={1} cim={LANC.gep.cim} nev="gep">
           <div className="lanc-motor-hely">
             <Motor fok={fok} />
           </div>
           <div className="lanc-csuszka">
+            <span className="lanc-motor-most">{LANC.gep.most}</span>
+            <b className="lanc-szam" data-gep="">{`${szam(fok)} °C`}</b>
             <label htmlFor="lanc-fok">{LANC.gep.csuszka}</label>
-            <output htmlFor="lanc-fok" className="lanc-szam" data-gep="">{`${szam(fok)} °C`}</output>
+            <output htmlFor="lanc-fok" data-cel="">{`${Math.round(fok)} °C`}</output>
             <input id="lanc-fok" type="range" min={MIN} max={MAX} step="1" defaultValue={Math.round(fok)} style={{ '--hol': `${((Math.round(fok) - MIN) / (MAX - MIN)) * 100}%` } as React.CSSProperties} />
             <p className="lanc-leptek" aria-hidden="true">
               <span>{MIN}</span>
@@ -180,11 +188,20 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
             {LANC.itelet.jo}
           </p>
         </Allomas>
+        {/* after the tape: on a phone the switches stand by what they change; from 1000 px they are the sheet's bottom row (lanc.css) */}
+        <div className="lanc-kapcsolok" role="group" aria-label={K.csoport}>
+          <Kapcs nev={K.meres} kulcs="meres" be={false} />
+          <Kapcs nev={K.zavar} kulcs="zavar" be={false} />
+          <Kapcs nev={K.ellenorzes} kulcs="ellenorzes" be />
+        </div>
         <Allomas n={3} cim={F.cim} nev="felulet">
           <div className="lanc-kijelzo" data-riaszt={a.minta.at(-1)!.riaszt ? '' : undefined}>
             <p className="lanc-most">
               <b className="lanc-szam" data-most="">{`${szam(a.minta.at(-1)!.fok)} °C`}</b>
               <span className="lanc-allapot">{F.rendben}</span>
+              <span className="lanc-kor" data-kor="">
+                {F.friss}
+              </span>
             </p>
             <div className="lanc-grafikon">
               <svg viewBox={`0 0 ${RAJZ.sz} ${RAJZ.m}`} preserveAspectRatio="none" role="img" aria-label={F.grafikonAlt}>
@@ -197,6 +214,7 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
                 <path className="lanc-racs" d={[30, 50, 90].map((f) => `M0 ${y(f)}H${RAJZ.sz}`).join('')} />
                 <path className="lanc-hatarvonal" d={`M0 ${y(HATAR)}H${RAJZ.sz}`} />
                 <path className="lanc-gorbe" d={g.vonal} />
+                <path className="lanc-tartott" d={g.tartott} />
                 <path className="lanc-eldobott" d={g.eldobott} />
               </svg>
               {[30, 50, 90].map((f) => (
@@ -208,6 +226,10 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
                 {HATAR} {F.hatar}
               </span>
             </div>
+            <p className="lanc-tengely" aria-hidden="true">
+              <span>{F.tengely[0]}</span>
+              <span>{F.tengely[1]}</span>
+            </p>
           </div>
           <dl className="lanc-szamlalok">
             {F.szamlalok.map((s, i) => (
@@ -218,11 +240,6 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
             ))}
           </dl>
         </Allomas>
-        <div className="lanc-kapcsolok" role="group" aria-label={K.csoport}>
-          <Kapcs nev={K.meres} kulcs="meres" be={false} />
-          <Kapcs nev={K.zavar} kulcs="zavar" be={false} />
-          <Kapcs nev={K.ellenorzes} kulcs="ellenorzes" be />
-        </div>
         <p className="lanc-hallhato" role="status" />
       </div>
       <dl className="lanc-miert">
@@ -240,6 +257,11 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
             {LANC.tovabb}
           </a>
         )}
+        <br />
+        {LANC.ajanlat}{' '}
+        <a className="hiv" href={`#${ajanlat.id}`} data-ugras="">
+          {ajanlat.cim}
+        </a>
       </p>
     </section>
   )

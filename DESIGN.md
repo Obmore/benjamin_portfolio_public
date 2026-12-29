@@ -331,17 +331,21 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
   measuring, noise on the wire, check sum.
 - **Everything it shows is computed, nothing is acted out**: the frame, the CRC-16 and the alarm with its two limits run in the browser by the same functions that draw the static picture at build
   time; `scripts/lanc.test.mjs` holds them to the published check value. The motor is made up, and the first paragraph says so. A new detail has to be true in the same way.
+- **An old value never says that all is well** (the review of 2026-12-29): after a dropped message the display says how old its value is ("Utolsó jó érték, 1 üzenet óta"), after three in a row
+  "Nincs friss adat" stands in the place of the state (`ELAVULT`), and the held stretch of the chart is dotted, not drawn as a measurement. The first changed hole is a new message, so a reading that was
+  taken stays taken. Address, function and length are checked with the check sum off, too, as a master does. Noise switched on starts the measuring. "Every error of up to three bits" is counted through in the test.
+- **Below 1000 px the reading stays in view** (`.lanc-ragado`): one line at the top of the screen while the chain is on it, because the display stands screens below the slider; the switches stand after the tape there.
 - The hero of it is the tape and the verdict, not a waveform: no oscilloscope (the owner's ban of 2026-12-16 and 17). The chart is a trend of readings with a limit.
 - One accent as everywhere: wrong is never another colour, but solid ink (a dropped message, the alarm) or a ring round the hole, and always a word.
 - Motion: a message every 1.2 s, only in view, in a visible tab and where motion is allowed; the "Mérés" switch stops it (WCAG 2.2.2). Under reduced motion it stands until the visitor starts it, and
   no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
 - Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
 - **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
-  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer and the value in it. When the signal that already runs on the cable
+  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. When the signal that already runs on the cable
   reaches the plotter, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene); no new motion was added, and nothing changes under reduced motion or SZÜNET. The caption says that it
   is simulated. It is placed in the drawing's own units (`--e`) and hidden where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
-- **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, other companies' servers), from its
-  Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess; without script the sheet is not there.
+- **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, files from another address, the analytics named), from its
+  Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess (files from the cache without a size: only their count); without script the sheet is not there.
 
 ## 4. The world and its fallback
 

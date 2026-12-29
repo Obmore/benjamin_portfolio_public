@@ -16,11 +16,16 @@
 .lanc-kabel > b { position: absolute; inset: 0; opacity: 0; }
 .lanc-kabel > b::before { content: ""; position: absolute; left: 0; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: var(--kor); background: var(--resz); }
 
+/* under 1000 px: the interface's reading in one line, at the top of the screen while the chain is on it, so a touch shows what it did */
+.lanc-ragado { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--ter-3); min-height: 44px; padding: 0 var(--ter-4); background: var(--papir); border-bottom: var(--vonal-kozep) solid var(--tinta); font-weight: 600; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.lanc-ragado b { font-family: var(--font-mono); font-weight: 500; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+.lanc:has(.lanc-kijelzo[data-riaszt]) .lanc-ragado { background: var(--tinta); color: var(--papir); }
+
 /* the readings: large mono figures, as wide at every value */
 .lanc-szam { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); line-height: var(--mono-ar-sor); letter-spacing: -.02em; white-space: nowrap; }
 
 /* ---------- 1, the machine ---------- */
-.lanc-motor-hely { position: relative; width: 100%; max-width: 440px; margin: 0 auto; }
+.lanc-motor-hely { position: relative; width: 100%; max-width: 270px; margin: 0 auto; }
 /* the probe's wire: from the drawing's top up to the cable in the station's head */
 .lanc-motor-hely::before { content: ""; position: absolute; left: calc(100% * 260 / 328); bottom: calc(100% - 1px); height: 100vh; width: var(--vonal-vastag); margin-left: -1px; background: var(--resz); }
 .lanc-gep { position: relative; overflow: clip; }
@@ -35,7 +40,9 @@
 .lanc-szonda { fill: none; stroke: var(--resz); stroke-width: var(--vonal-vastag); }
 .lanc-szonda-fej { fill: var(--resz); stroke: var(--lap); stroke-width: var(--vonal-vastag); }
 .lanc-csuszka { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--ter-3); margin-top: var(--ter-5); }
-.lanc-csuszka label { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); font-weight: 600; }
+.lanc-motor-most { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
+.lanc-csuszka label { margin-top: var(--ter-3); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); font-weight: 600; }
+.lanc-csuszka output { justify-self: end; margin-top: var(--ter-3); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); line-height: var(--torzs-xs-sor); }
 /* the slider: a rail filled up to the knob, a mark at the alarm's limit; the native control, only drawn anew */
 .lanc-csuszka input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--tinta), var(--tinta)) calc(11px + (100% - 22px) * .6667) 50% / var(--vonal-kozep) 22px no-repeat, linear-gradient(to right, var(--resz) var(--hol), var(--oldal) var(--hol)) 0 50% / 100% 4px no-repeat; cursor: grab; }
 .lanc-csuszka input:active { cursor: grabbing; }
@@ -73,20 +80,29 @@
 .lanc-olvaso dt { color: var(--tinta-halk); }
 .lanc-olvaso code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); white-space: nowrap; }
 /* the check's answer: let through with a blue mark, dropped as a solid ink stamp */
-.lanc-itelet { margin-top: var(--ter-4); padding: var(--ter-2) var(--ter-3); border-left: var(--vonal-vastag) solid var(--resz); font-weight: 600; }
-.lanc-itelet:is([data-itelet="eldobva"], [data-itelet="hamis"]) { border-color: var(--tinta); background: var(--tinta); color: var(--papir); }
+/* as tall as its longest line, so nothing under it moves */
+.lanc-itelet { display: grid; align-items: center; min-height: calc(2 * var(--torzs-sor) + 2 * var(--ter-2)); margin-top: var(--ter-4); padding: var(--ter-2) var(--ter-3); border-left: var(--vonal-vastag) solid var(--resz); font-weight: 600; }
+.lanc-itelet:is([data-itelet="eldobva"], [data-itelet="hamis"], [data-itelet="idegen"]) { border-color: var(--tinta); background: var(--tinta); color: var(--papir); }
 
 /* ---------- 3, the interface ---------- */
 .lanc-kijelzo { border: var(--vonal-kozep) solid var(--tinta); background: var(--papir); }
-.lanc-most { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ter-1) var(--ter-3); padding: var(--ter-3) var(--ter-4); border-bottom: var(--vonal-kozep) solid var(--tinta); }
-.lanc-allapot { font-weight: 600; }
+.lanc-most { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 var(--ter-3); padding: var(--ter-3) var(--ter-4); border-bottom: var(--vonal-kozep) solid var(--tinta); }
+.lanc-allapot { font-weight: 600; text-align: right; }
+/* how old the shown value is: the line is always there, so nothing moves */
+.lanc-kor { grid-column: 1 / -1; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.lanc-kijelzo[data-riaszt] .lanc-kor { color: inherit; }
+/* no fresh data: the old value steps back, and the state says it as a word in a frame */
+.lanc[data-elavult] .lanc-kijelzo:not([data-riaszt]) .lanc-szam { color: var(--tinta-halk); }
+.lanc[data-elavult] .lanc-most .lanc-allapot { justify-self: end; padding: var(--ter-1) var(--ter-2); border: var(--vonal-kozep) solid currentColor; }
 .lanc-kijelzo[data-riaszt] .lanc-most { background: var(--tinta); color: var(--papir); }
-.lanc-grafikon { position: relative; height: 236px; margin-right: 80px; border-right: var(--vonal-vekony) solid var(--oldal); }
+.lanc-tengely { display: flex; justify-content: space-between; margin-right: 80px; padding: 2px var(--ter-2); border-top: var(--vonal-vekony) solid var(--oldal); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); color: var(--tinta-halk); }
+.lanc-grafikon { position: relative; height: 180px; margin-right: 80px; border-right: var(--vonal-vekony) solid var(--oldal); }
 .lanc-grafikon svg { display: block; width: 100%; height: 100%; }
 .lanc-grafikon path { fill: none; vector-effect: non-scaling-stroke; }
 .lanc-racs { stroke: var(--oldal); stroke-width: var(--vonal-vekony); }
 .lanc-hatarvonal { stroke: var(--tinta); stroke-width: var(--vonal-vekony); stroke-dasharray: 6 4; }
 .lanc-gorbe { stroke: var(--resz); stroke-width: var(--vonal-vastag); stroke-linejoin: round; }
+.lanc-tartott { stroke: var(--resz); stroke-width: var(--vonal-vekony); stroke-dasharray: 2 3; }
 .lanc-eldobott { stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
 .lanc-grafikon .lanc-riasztas { fill: url(#lanc-sraff); }
 #lanc-sraff path { stroke: var(--rajz-sraff); stroke-width: var(--vonal-vekony); }
@@ -97,7 +113,7 @@
 .lanc-szamlalok dd { margin: 0; font-family: var(--font-mono); font-weight: 500; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
 
 /* ---------- the switches ---------- */
-.lanc-kapcsolok { display: flex; flex-wrap: wrap; gap: 0 var(--ter-8); padding: var(--ter-2) var(--ter-4); border-top: var(--vonal-kozep) solid var(--tinta); }
+.lanc-kapcsolok { display: flex; flex-wrap: wrap; gap: 0 var(--ter-8); background: var(--lap); padding: var(--ter-2) var(--ter-4); border-top: var(--vonal-kozep) solid var(--tinta); }
 .lanc-kapcs { display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 48px; padding: 0; border: 0; background: none; color: var(--tinta); font-family: var(--font-sans); font-weight: 600; font-size: var(--torzs-meret); line-height: var(--torzs-sor); text-align: left; cursor: pointer; }
 .lanc-kapcs .kapcsolo-karo { stroke: var(--tinta); stroke-width: var(--vonal-kozep); transform-origin: 14px 12px; transform: rotate(-32deg); }
 .lanc-kapcs[aria-pressed="true"] .kapcsolo-karo { stroke: var(--resz); stroke-width: var(--vonal-vastag); transform: none; }
@@ -106,7 +122,7 @@
 .lanc-kapcs[aria-pressed="true"] .lanc-ki, .lanc-kapcs[aria-pressed="false"] .lanc-be { display: none; }
 .lanc-kapcs:hover > span { text-decoration: underline; text-decoration-color: var(--resz); text-underline-offset: 4px; }
 .lanc-hallhato { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (scripting: none) { .lanc-kapcsolok, .lanc-csuszka input, .lanc-szamlalok { display: none; } }
+@media (scripting: none) { .lanc-ragado, .lanc-teendo, .lanc-csuszka :is(label, output, .lanc-leptek), .lanc-kapcsolok, .lanc-csuszka input, .lanc-szamlalok { display: none; } }
 
 /* ---------- why it is built so ---------- */
 .lanc-miert { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-5) var(--ter-8); margin: var(--ter-6) 0 0; }
@@ -134,12 +150,14 @@
   .lanc-kabel { margin-right: 0; }
   .lanc-szalag { margin-left: calc(-1 * var(--ter-6)); margin-right: calc(-1 * var(--ter-6)); }
   .lanc-gep .lanc-csuszka { margin-top: 0; }
-  .lanc-motor-hely { margin-block: auto; }
+  .lanc-motor-hely { max-width: 440px; margin-block: auto; }
   .lanc-itelet { margin-top: auto; }
+  .lanc-felulet { grid-row: 1; grid-column: 3; }
   .lanc-olvaso { margin-bottom: var(--ter-4); }
   .lanc-kijelzo { flex: 1; display: flex; flex-direction: column; }
   .lanc-grafikon { flex: 1; min-height: 236px; }
-  .lanc-kapcsolok { grid-column: 1 / -1; padding: var(--ter-2) var(--ter-6); }
+  .lanc-ragado { display: none; }
+  .lanc-kapcsolok { grid-row: 2; grid-column: 1 / -1; padding: var(--ter-2) var(--ter-6); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .lanc-kapcs[aria-pressed="true"] .kapcsolo-karo { transition: transform var(--ido-alap) var(--lagy); }

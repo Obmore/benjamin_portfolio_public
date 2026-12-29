@@ -153,8 +153,12 @@ export const SAJAT_HONLAP = {
     elsoSzoveg: 'Az első szöveg megjelent',
     fajlok: 'Letöltött fájlok',
     fajlokErtek: '{db} db, {kb} KB',
+    /** When the browser took them from its cache there is no honest size to show. */
+    fajlokTar: '{db} db, gyorsítótárból',
     suti: 'Süti',
-    mas: 'Más cég szervere',
+    mas: 'Más címről betöltött fájl',
+    /** Beside the analytics' address, on the live site. */
+    meres: 'látogatómérés',
     masNincs: 'nincs',
   },
 }

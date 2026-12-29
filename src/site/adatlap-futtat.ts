@@ -14,9 +14,11 @@ if (lap) {
 
   const ir = () => {
     const kb = Math.round([...fajlok.values()].reduce((a, b) => a + b, 0) / 1024)
-    mezo(1).textContent = lap.dataset.fajlok!.replace('{db}', String(fajlok.size)).replace('{kb}', String(kb))
+    // a file from the cache may come without its size (0): then the sum would be a flattering lie, so only the count stands
+    const tar = [...fajlok.values()].some((m) => m === 0)
+    mezo(1).textContent = (tar ? lap.dataset.tar! : lap.dataset.fajlok!).replace('{db}', String(fajlok.size)).replace('{kb}', String(kb))
     mezo(2).textContent = String(document.cookie.split(';').filter((s) => s.trim()).length)
-    mezo(3).textContent = [...mashol].join(', ') || lap.dataset.nincs!
+    mezo(3).textContent = [...mashol].map((h) => (h.includes('umami') ? `${h} (${lap.dataset.meres})` : h)).join(', ') || lap.dataset.nincs!
   }
 
   const hatterben = document.visibilityState !== 'visible'

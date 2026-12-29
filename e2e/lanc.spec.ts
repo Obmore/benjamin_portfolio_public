@@ -19,11 +19,12 @@ test('a changed hole is caught by the check sum, and goes through when the check
   await nyit(page)
   await page.locator(LYUK).click()
   await expect(page.locator('.lanc-itelet')).toHaveAttribute('data-itelet', 'eldobva')
-  await expect(page.locator('[data-most]')).toHaveText(/^5\d,\d °C$/) // the last good value
+  await expect(page.locator('.lanc-kijelzo [data-most]')).toHaveText(/^5\d,\d °C$/) // the last good value
   await expect(szamlalo(page, 1)).toHaveText('1')
+  await expect(page.locator('[data-kor]')).toHaveText('Utolsó jó érték, 1 üzenet óta')
   await kapcs(page, 'ellenorzes').click()
   await expect(page.locator('.lanc-itelet')).toHaveAttribute('data-itelet', 'hamis')
-  await expect(page.locator('[data-most]')).toHaveText(/^8\d\d,\d °C$/)
+  await expect(page.locator('.lanc-kijelzo [data-most]')).toHaveText(/^8\d\d,\d °C$/)
   await expect(page.locator('.lanc-kijelzo')).toHaveAttribute('data-riaszt', '')
   // the same hole again: the message is whole, the alarm ends
   await kapcs(page, 'ellenorzes').click()
@@ -32,12 +33,56 @@ test('a changed hole is caught by the check sum, and goes through when the check
   await expect(page.locator('.lanc-kijelzo')).not.toHaveAttribute('data-riaszt')
 })
 
+test('a changed hole is a new message: a good reading that was taken stays taken', async ({ page }) => {
+  await nyit(page)
+  for (const fok of ['71', '68', '67']) await page.locator('#lanc-fok').fill(fok)
+  await expect(page.locator('.lanc-kijelzo .lanc-allapot')).toHaveText('Rendben')
+  await page.locator(LYUK).click()
+  await expect(page.locator('.lanc-kijelzo [data-most]')).toHaveText('67,0 °C')
+  await expect(page.locator('.lanc-kijelzo .lanc-allapot')).toHaveText('Rendben')
+  await expect(szamlalo(page, 0)).toHaveText('4')
+})
+
+test('an answer to another question is dropped without the check sum, too', async ({ page }) => {
+  await nyit(page)
+  await kapcs(page, 'ellenorzes').click()
+  await page.locator('.lanc-lyuk[data-b="0"][data-n="4"]').click()
+  await expect(page.locator('.lanc-itelet')).toHaveText('Nem erre a kérdésre jött válasz. Eldobva.')
+  await expect(szamlalo(page, 2)).toHaveText('0')
+})
+
+test('noise starts the measuring, and after three dropped messages in a row the old value no longer says that all is well', async ({ page }) => {
+  // every random number the same: every message is damaged, and always in one bit
+  await page.addInitScript(() => (Math.random = () => 0.3))
+  await nyit(page)
+  await kapcs(page, 'zavar').click()
+  await expect(kapcs(page, 'meres')).toHaveAttribute('aria-pressed', 'true')
+  const allapot = page.locator('.lanc-kijelzo .lanc-allapot')
+  await expect(page.locator('[data-kor]')).toHaveText('Utolsó jó érték, 1 üzenet óta')
+  await expect(allapot).toHaveText('Nincs friss adat', { timeout: 8000 })
+  await kapcs(page, 'zavar').click()
+  await expect(allapot).toHaveText('Rendben', { timeout: 6000 })
+  await expect(page.locator('[data-kor]')).toHaveText('Friss érték')
+})
+
+test('on a phone the reading stays in view beside what the finger touches', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await nyit(page)
+  const sor = page.locator('.lanc-ragado')
+  for (const s of ['#lanc-fok', LYUK, '[data-kapcs="zavar"]']) {
+    await page.locator(s).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await expect(sor).toBeInViewport({ ratio: 1 })
+  }
+  await page.locator('#lanc-fok').fill('90')
+  await expect(sor).toHaveText(/90,0 °C\s*Riasztás/)
+})
+
 test('the slider sets the machine, and the alarm follows with its two limits', async ({ page }) => {
   await nyit(page)
   const csuszka = page.locator('#lanc-fok')
   for (const [fok, riaszt] of [[70, false], [71, true], [68, true], [67, false]] as const) {
     await csuszka.fill(String(fok))
-    await expect(page.locator('[data-most]')).toHaveText(`${fok},0 °C`)
+    await expect(page.locator('.lanc-kijelzo [data-most]')).toHaveText(`${fok},0 °C`)
     expect(await page.locator('.lanc-kijelzo').evaluate((e) => e.hasAttribute('data-riaszt'))).toBe(riaszt)
   }
 })
@@ -81,7 +126,7 @@ test('without script the chain is a whole picture and offers no control that doe
   const c = await browser.newContext({ javaScriptEnabled: false })
   const page = await c.newPage()
   await page.goto('/mernoki/')
-  await expect(page.locator('[data-most]')).toHaveText(/^\d+,\d °C$/)
+  await expect(page.locator('.lanc-kijelzo [data-most]')).toHaveText(/^\d+,\d °C$/)
   await expect(page.locator('.lanc-kapcsolok')).toBeHidden()
   await expect(page.locator('#lanc-fok')).toBeHidden()
   await page.goto('/weboldal/')
@@ -111,6 +156,12 @@ test('the site\'s own data sheet shows what this browser measured, and no cookie
   await expect(lap.locator('[data-ertek="1"]')).toHaveText(/^\d+ db, \d+ KB$/)
   await expect(lap.locator('[data-ertek="2"]')).toHaveText('0')
   await expect(lap.locator('[data-ertek="3"]')).toHaveText('nincs')
+  // files from the cache: the true size or none, never a small sum
+  const elso = await lap.locator('[data-ertek="1"]').textContent()
+  await page.reload()
+  await expect(lap).toHaveAttribute('data-kesz', '')
+  const masodik = (await lap.locator('[data-ertek="1"]').textContent())!
+  if (masodik !== elso) expect(masodik).toMatch(/^\d+ db, gyorsítótárból$/)
 })
 
 test('the home page\'s note on the cable: a true question and answer, a new answer when the signal arrives, and the way to the chain', async ({ page }) => {

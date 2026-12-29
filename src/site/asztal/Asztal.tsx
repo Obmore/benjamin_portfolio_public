@@ -340,11 +340,12 @@ function Uzenet() {
       </svg>
       <div className="uzenet-lap">
         <p className="uzenet-cim">{LANC.vezetek}</p>
+        <p className="uzenet-fok" aria-hidden="true" data-fok="">
+          {fok.toFixed(1).replace('.', NYELV === 'hu' ? ',' : '.')} °C
+        </p>
         <p className="uzenet-sorok" aria-hidden="true">
           <code>{hexSor(KERES)}</code>
-          <code>
-            <span data-valasz="">{hexSor(uzenet(fok))}</span> <b data-fok="">{fok.toFixed(1).replace('.', NYELV === 'hu' ? ',' : '.')} °C</b>
-          </code>
+          <code data-valasz="">{hexSor(uzenet(fok))}</code>
         </p>
         <p className="uzenet-ut">
           <a className="hiv" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>

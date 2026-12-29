@@ -90,8 +90,10 @@ export const SAJAT_HONLAP = {
     elsoSzoveg: 'First text on the screen',
     fajlok: 'Files downloaded',
     fajlokErtek: '{db}, {kb} KB',
+    fajlokTar: '{db}, from the cache',
     suti: 'Cookies',
-    mas: 'Other companies’ servers',
+    mas: 'Files from another address',
+    meres: 'visitor statistics',
     masNincs: 'none',
   },
 }

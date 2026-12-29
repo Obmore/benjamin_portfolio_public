@@ -59,14 +59,14 @@ try {
   /* the chain stays the still picture it was built as */
 }
 
-// The jump to the offers (a phone, Reszek.tsx): straight there with no # in the address (DESIGN.md, section 2). The heading takes the focus, so the keyboard and a screen reader go on from it.
+// The jumps to the offers (a phone, Reszek.tsx) and from the chain to its offer: straight there with no # in the address (DESIGN.md, section 2). The target takes the focus, so the keyboard and a screen reader go on from it.
 // A click that asks for a new tab, and a page without script, keep the plain in-page link.
-document.querySelector('[data-ugras]')?.addEventListener('click', (e) => {
-  const cel = document.getElementById('ajanlatok-cim')
-  const k = e as MouseEvent
-  if (!cel || k.ctrlKey || k.metaKey || k.shiftKey || k.altKey) return
-  e.preventDefault()
-  cel.tabIndex = -1
-  cel.focus({ preventScroll: true })
-  cel.scrollIntoView()
-})
+for (const ugras of document.querySelectorAll<HTMLAnchorElement>('[data-ugras]'))
+  ugras.addEventListener('click', (k) => {
+    const cel = document.getElementById(ugras.hash.slice(1))
+    if (!cel || k.ctrlKey || k.metaKey || k.shiftKey || k.altKey) return
+    k.preventDefault()
+    cel.tabIndex = -1
+    cel.focus({ preventScroll: true })
+    cel.scrollIntoView()
+  })

@@ -578,9 +578,9 @@ function MunkaLap({ m, alairas, telefon }: { m: Munka; alairas?: string; telefon
 
 /** The site's own data sheet: the visitor's browser measures this page (src/site/adatlap-futtat.ts fills the values and shows it). Its place is kept from the first paint, so the page does not grow; without script it is not there: nothing is measured then. */
 function Adatlap() {
-  const { sugo, elsoSzoveg, fajlok, fajlokErtek, suti, mas, masNincs } = SAJAT_HONLAP.adatlap
+  const { sugo, elsoSzoveg, fajlok, fajlokErtek, fajlokTar, suti, mas, masNincs, meres } = SAJAT_HONLAP.adatlap
   return (
-    <div className="adatlap" data-adatlap="" data-fajlok={fajlokErtek} data-nincs={masNincs}>
+    <div className="adatlap" data-adatlap="" data-fajlok={fajlokErtek} data-tar={fajlokTar} data-nincs={masNincs} data-meres={meres}>
       <p>{sugo}</p>
       <dl>
         {[elsoSzoveg, fajlok, suti, mas].map((nev, i) => (
@@ -697,7 +697,7 @@ export function Mernoki() {
         darabok={R.darabok}
       />
       {/* What the sentence above says, as a working model the visitor can take apart (2026-12-29, a draft for the owner): the proof before the works and the prices. */}
-      <Lanc fej={<ReszletCim id="lanc-cim" betu="A" cim={LANC.cim} />} demo={adatgyujto?.href} />
+      <Lanc fej={<ReszletCim id="lanc-cim" betu="A" cim={LANC.cim} />} demo={adatgyujto?.href} ajanlat={szolgaltatas('adatok')} />
       {/* The one engineering work with a team, first under the sentence (the facelift of 2026-12-16): Rollin was a software task (the rental software and the program that runs the docking
           stations), no longer a part of its own (2026-12-15). */}
       <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
