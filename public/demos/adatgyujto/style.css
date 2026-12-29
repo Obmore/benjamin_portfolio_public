@@ -48,7 +48,8 @@ html.js .machines:empty ~ * { visibility: hidden; }
 .machine.fault { border-top-color: var(--fault); }
 .machine-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .machine-type { margin: 0 0 12px; font-size: 13px; color: #5d675f; }
-.state { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.machine-head > :first-child { white-space: nowrap; }
+.state { font-size: 13px; font-weight: 700; text-align: right; }
 .state.run-s { color: var(--ok); }
 .state.idle-s { color: var(--idle); }
 .state.fault-s { color: var(--fault); }

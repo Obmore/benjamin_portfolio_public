@@ -356,10 +356,10 @@
   }
 
   const selected = () => state.find((x) => x.m.id === $('chartMachine').value) || state[0]
-  // egy gomb: álló, hibás gépnél a nyugtázás, különben a hiba szimulálása
+  // egy gomb: álló, hibás gépnél a kezelő gép melletti nyugtázását játssza el (a felület a vezérlésbe nem ír), különben a hibát
   function syncFault() {
     const s = selected()
-    const text = s.status === 'fault' ? `Hiba nyugtázása: ${s.m.name}` : `Hiba szimulálása: ${s.m.name}`
+    const text = s.status === 'fault' ? `Nyugtázás a gépnél (szimuláció): ${s.m.name}` : `Hiba szimulálása: ${s.m.name}`
     if ($('fault').textContent !== text) $('fault').textContent = text
   }
   // Nyugtázni csak visszahűlt gépet lehet; utána a gép újraindul, és a riasztás lezárul.
@@ -371,7 +371,7 @@
     clear(`${s.m.id}:fault`)
     s.status = 'run'
     s.reason = ''
-    say(`${s.m.name}: hiba nyugtázva, a gép újraindul.`)
+    say(`${s.m.name}: a kezelő a gépnél nyugtázta a hibát, a gép újraindul.`)
     render(true)
   }
   function syncLabels() {
