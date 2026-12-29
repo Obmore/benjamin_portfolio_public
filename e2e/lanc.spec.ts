@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+// The measurement chain on the engineering page (src/site/asztal/Lanc.tsx, src/site/lanc-futtat.ts), the demo's screen beside its offer and the site's own data sheet on the web page
+// (src/site/adatlap-futtat.ts). The arithmetic has its own test (scripts/lanc.test.mjs); this one checks what a visitor does. What it cannot judge is how it looks: that is the owner's eye.
+
+const nyit = async (page: Page, mozgas: 'reduce' | 'no-preference' = 'reduce') => {
+  await page.emulateMedia({ reducedMotion: mozgas })
+  await page.goto('/mernoki/')
+  await expect(page.locator('[data-lanc]')).toHaveAttribute('data-kesz', '')
+  await page.locator('.lanc-lap').scrollIntoViewIfNeeded()
+}
+const szamlalo = (page: Page, i: number) => page.locator(`[data-szamlalo="${i}"]`)
+const kapcs = (page: Page, k: string) => page.locator(`[data-kapcs="${k}"]`)
+/** A bit of the reading's high byte: changed, the value is 819.2 °C off. */
+const LYUK = '.lanc-lyuk[data-b="3"][data-n="5"]'
+
+test('a changed hole is caught by the check sum, and goes through when the check is off', async ({ page }) => {
+  await nyit(page)
+  await page.locator(LYUK).click()
+  await expect(page.locator('.lanc-itelet')).toHaveAttribute('data-itelet', 'eldobva')
+  await expect(page.locator('[data-most]')).toHaveText(/^5\d,\d °C$/) // the last good value
+  await expect(szamlalo(page, 1)).toHaveText('1')
+  await kapcs(page, 'ellenorzes').click()
+  await expect(page.locator('.lanc-itelet')).toHaveAttribute('data-itelet', 'hamis')
+  await expect(page.locator('[data-most]')).toHaveText(/^8\d\d,\d °C$/)
+  await expect(page.locator('.lanc-kijelzo')).toHaveAttribute('data-riaszt', '')
+  // the same hole again: the message is whole, the alarm ends
+  await kapcs(page, 'ellenorzes').click()
+  await page.locator(LYUK).click()
+  await expect(page.locator('.lanc-itelet')).toHaveAttribute('data-itelet', 'jo')
+  await expect(page.locator('.lanc-kijelzo')).not.toHaveAttribute('data-riaszt')
+})
+
+test('the slider sets the machine, and the alarm follows with its two limits', async ({ page }) => {
+  await nyit(page)
+  const csuszka = page.locator('#lanc-fok')
+  for (const [fok, riaszt] of [[70, false], [71, true], [68, true], [67, false]] as const) {
+    await csuszka.fill(String(fok))
+    await expect(page.locator('[data-most]')).toHaveText(`${fok},0 °C`)
+    expect(await page.locator('.lanc-kijelzo').evaluate((e) => e.hasAttribute('data-riaszt'))).toBe(riaszt)
+  }
+})
+
+test('measuring runs by itself only where motion is allowed, and its switch stops it', async ({ page }) => {
+  await nyit(page, 'no-preference')
+  await expect(kapcs(page, 'meres')).toHaveAttribute('aria-pressed', 'true')
+  await expect(szamlalo(page, 0)).not.toHaveText('0', { timeout: 6000 })
+  await kapcs(page, 'meres').click()
+  const all = await szamlalo(page, 0).textContent()
+  await page.waitForTimeout(1500)
+  await expect(szamlalo(page, 0)).toHaveText(all!)
+})
+
+test('under reduced motion it stands until the visitor starts it', async ({ page }) => {
+  await nyit(page)
+  await expect(kapcs(page, 'meres')).toHaveAttribute('aria-pressed', 'false')
+  await page.waitForTimeout(1500)
+  await expect(szamlalo(page, 0)).toHaveText('0')
+  await kapcs(page, 'meres').click()
+  await expect(szamlalo(page, 0)).not.toHaveText('0', { timeout: 6000 })
+})
+
+test('the tape is one Tab stop, and the arrows walk on it', async ({ page }) => {
+  await nyit(page)
+  await expect(page.locator('.lanc-lyuk')).toHaveCount(56)
+  await expect(page.locator('.lanc-lyuk[tabindex="0"]')).toHaveCount(1)
+  await page.locator('.lanc-lyuk').first().focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Space')
+  await expect(page.locator('.lanc-lyuk[data-b="1"][data-n="6"]')).toBeFocused()
+  await expect(page.locator('.lanc-lyuk[data-b="1"][data-n="6"]')).toHaveAttribute('data-hibas', '')
+  // the end of a row is an end
+  await page.locator('.lanc-lyuk[data-b="6"][data-n="7"]').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.lanc-lyuk[data-b="6"][data-n="7"]')).toBeFocused()
+})
+
+test('without script the chain is a whole picture and offers no control that does nothing', async ({ browser }) => {
+  const c = await browser.newContext({ javaScriptEnabled: false })
+  const page = await c.newPage()
+  await page.goto('/mernoki/')
+  await expect(page.locator('[data-most]')).toHaveText(/^\d+,\d °C$/)
+  await expect(page.locator('.lanc-kapcsolok')).toBeHidden()
+  await expect(page.locator('#lanc-fok')).toBeHidden()
+  await page.goto('/weboldal/')
+  await expect(page.locator('[data-adatlap]')).toBeHidden()
+  await c.close()
+})
+
+test('a demo\'s screen stands beside its offer and leads to the demo; the keyboard meets only the text link', async ({ page }) => {
+  await page.goto('/mernoki/')
+  const kepek = page.locator('.aj-demo a')
+  expect(await kepek.evaluateAll((e) => e.map((a) => a.getAttribute('href')))).toEqual(['/demos/kezikonyv/', '/demos/lapszabaszat/', '/demos/adatgyujto/'])
+  for (const kep of await kepek.all()) {
+    await expect(kep).toHaveAttribute('tabindex', '-1')
+    const href = await kep.getAttribute('href')
+    await expect(page.locator(`.aj-link[href="${href}"]`)).toHaveCount(1)
+    await kep.scrollIntoViewIfNeeded()
+    await expect.poll(() => kep.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  }
+})
+
+test('the site\'s own data sheet shows what this browser measured, and no cookie and no other server', async ({ page }) => {
+  await page.goto('/weboldal/')
+  const lap = page.locator('[data-adatlap]')
+  await lap.scrollIntoViewIfNeeded()
+  await expect(lap).toBeVisible()
+  await expect(lap.locator('[data-ertek="0"]')).toHaveText(/^\d+,\d\d s$/)
+  await expect(lap.locator('[data-ertek="1"]')).toHaveText(/^\d+ db, \d+ KB$/)
+  await expect(lap.locator('[data-ertek="2"]')).toHaveText('0')
+  await expect(lap.locator('[data-ertek="3"]')).toHaveText('nincs')
+})

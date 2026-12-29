@@ -84,4 +84,14 @@ export const SAJAT_HONLAP = {
   cim: 'This website',
   szoveg: 'I designed and built this website too.',
   technika: 'Vite, TypeScript.',
+  // DRAFT (2026-12-29), waiting for the owner's approval
+  adatlap: {
+    sugo: 'Your browser measured this just now, on this page:',
+    elsoSzoveg: 'First text on the screen',
+    fajlok: 'Files downloaded',
+    fajlokErtek: '{db}, {kb} KB',
+    suti: 'Cookies',
+    mas: 'Other companies’ servers',
+    masNincs: 'none',
+  },
 }

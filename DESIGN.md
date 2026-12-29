@@ -137,7 +137,14 @@ The page is a technical drawing. The approved spec and its pictures live outside
   One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
   "/ 20 termék") and a lead word small before it ("havi"); "Egyedi ajánlat" is a word, so sans `cim-3`, not mono.
   The right column's lines stay under about 68 characters. A part page shows its works first ("A · Munkák", right under
-  the opening), then the offers ("B · Csomagok és árak"): the proof before the price.
+  the opening), then the offers ("B · Csomagok és árak"): the proof before the price. On the engineering page the working measurement
+  chain stands before the works (section 3f), so there the works are B and the offers C.
+- **An offer with a demo shows it** (`DemoKep`, 2026-12-29, a draft for the owner): the demo's own screen (`public/work/demo-*`) in a third
+  column of 340 px from 1200 px, where it stays in view while the row is read; at the head of the text from 900 px; under the request on a phone.
+  The picture is a second way to the demo for the eye and the mouse only (`aria-hidden`, no Tab stop); the text link is the one link of the keyboard and the
+  screen reader. Under it always the line that the data is made up. A new picture when the demo's screen changes.
+- **The promise stands between the price and the request** ("Ha az első rész nem válik be, nem fizet."), in ink at body size (2026-12-29, a draft for the owner; before it was small and soft under the links).
+- **The still's parts list**: one line under the part page's drawing says what its balloons 1 and 2 mark. No number on a drawing without its line.
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
@@ -312,6 +319,24 @@ scale itself exact.
   time from the article's own `<h2 id>` headings (a heading without an id fails the build). From 1000 px it stands beside the
   text, sticky, the chapter being read marked with an orange line (`jogi.ts`); below that it is a folded `<details>`. The
   privacy article's headings carry ids, so its fingerprint (`docs/privacy-content.sha256`) changed with the owner's review.
+
+## 3f. The measurement chain (/mernoki/) and the site's data sheet (/weboldal/)
+
+New on 2026-12-29, a draft for the owner. The idea: do not say that the author understands the way from the machine to the screen, let the visitor work it.
+
+- **The chain** (`Lanc.tsx`, `lanc.css`, `lanc-futtat.ts`, arithmetic in `lanc-mag.ts`, words in `src/content/lanc.ts`): one sheet with the three stations of the plotter's plan, joined by the
+  cable. 1 Gép: a motor whose cooling ribs are the gauge, a slider. 2 Adat: the real seven bytes of a Modbus RTU answer as an eight-track punched tape, each hole a button; under it the fields,
+  the raw register value with its scaling, the check sum computed and received, and the verdict. 3 Felület: the value, the trend with the limit, the alarm (hatched), three counters. Three switches:
+  measuring, noise on the wire, check sum.
+- **Everything it shows is computed, nothing is acted out**: the frame, the CRC-16 and the alarm with its two limits run in the browser by the same functions that draw the static picture at build
+  time; `scripts/lanc.test.mjs` holds them to the published check value. The motor is made up, and the first paragraph says so. A new detail has to be true in the same way.
+- The hero of it is the tape and the verdict, not a waveform: no oscilloscope (the owner's ban of 2026-12-16 and 17). The chart is a trend of readings with a limit.
+- One accent as everywhere: wrong is never another colour, but solid ink (a dropped message, the alarm) or a ring round the hole, and always a word.
+- Motion: a message every 1.2 s, only in view, in a visible tab and where motion is allowed; the "Mérés" switch stops it (WCAG 2.2.2). Under reduced motion it stands until the visitor starts it, and
+  no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
+- Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
+- **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, other companies' servers), from its
+  Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess; without script the sheet is not there.
 
 ## 4. The world and its fallback
 

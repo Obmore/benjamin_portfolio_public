@@ -147,4 +147,14 @@ export const SAJAT_HONLAP = {
   cim: 'Ez a honlap',
   szoveg: 'Ezt a honlapot is én terveztem és építettem.',
   technika: 'Vite, TypeScript.',
+  /** The site's own data sheet, measured in the visitor's browser (src/site/adatlap-futtat.ts). DRAFT (2026-12-29), waiting for the owner's approval. {db}, {kb}: filled in by the script. */
+  adatlap: {
+    sugo: 'Ezt az Ön böngészője mérte most, ezen az oldalon:',
+    elsoSzoveg: 'Az első szöveg megjelent',
+    fajlok: 'Letöltött fájlok',
+    fajlokErtek: '{db} db, {kb} KB',
+    suti: 'Süti',
+    mas: 'Más cég szervere',
+    masNincs: 'nincs',
+  },
 }
