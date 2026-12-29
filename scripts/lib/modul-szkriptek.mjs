@@ -5,7 +5,7 @@ import { NYELVEK, nyelviFajlok, nyelviOldalak } from './nyelv-nezet.mjs'
 
 // The one place that says which local module scripts each built page carries (in document order, names without Vite's content hash).
 // A page that is not listed expects none (demos, redirect stubs): a new page or entry module is added here, in the same change that adds it.
-const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum']
+const JOGI_OLDALAK = ['404.html', 'adatkezeles', 'aszf', 'impresszum', 'vasarloi-tajekoztato']
 const RESZ_OLDALAK = ['weboldal', 'mernoki', 'kapcsolat']
 export const VART_MODULOK = new Map([
   // The home page (the workbench): its entry is built as fooldal-<hash>.js (the entry's key).

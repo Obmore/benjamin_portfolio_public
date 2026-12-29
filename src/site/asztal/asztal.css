@@ -139,6 +139,14 @@
   .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-top: var(--ter-1); padding-bottom: var(--ter-1); }
   .ml-cimke { margin-bottom: 0; }
 }
+/* a laptop's width: the footer lists five documents, so the band's cells give up side spacing and the motto may take two lines (the maker's cell has two anyway); the band stays
+   one row at 1366 px and the sheet still fits 1366 x 657, also where hinted text renders some 4 % wider (Linux CI) */
+@media (min-width: 1100px) and (max-width: 1439.98px) and (min-height: 600px) {
+  .ml-cella, .ml-cella:nth-child(even), .ml-tabla > .ml-cella:last-child { padding-left: var(--ter-3); padding-right: var(--ter-3); }
+  .ml-jelmondat { flex-basis: 110px; }
+  .ml-jelmondat p { white-space: normal; }
+  .ml ul { column-gap: var(--ter-3); }
+}
 /* the sheet's frame hairline runs 12 px inside the top edge from 1100 px: a header only 56 px tall lets the 40 px tall Kapcsolat tag (and the links) cross it (found on a 1536 x 864 screen,
    2026-12-15). The header here starts below that line: 12 px of padding, 64 px in all (56 px under 700 px of height, with a 36 px tag), so the tag stands clear of the hairline. */
 @media (min-width: 1100px) and (min-height: 600px) and (max-height: 699.98px) {

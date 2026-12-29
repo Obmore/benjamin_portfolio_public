@@ -125,6 +125,7 @@ const jelFejOldalak = [
   'impresszum/index.html',
   'aszf/index.html',
   'adatkezeles/index.html',
+  'vasarloi-tajekoztato/index.html',
   ...PAROK.filter((p) => angolElo(p.id, ELES_BUILD)).map((p) => `${p.en.slice(1)}index.html`),
   '404.html',
   'demos/adatgyujto/index.html',
