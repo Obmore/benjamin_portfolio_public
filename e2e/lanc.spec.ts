@@ -71,7 +71,8 @@ test('on a phone the reading stays in view beside what the finger touches', asyn
   const sor = page.locator('.lanc-ragado')
   for (const s of ['#lanc-fok', LYUK, '[data-kapcs="zavar"]']) {
     await page.locator(s).evaluate((e) => e.scrollIntoView({ block: 'center' }))
-    await expect(sor).toBeInViewport({ ratio: 1 })
+    // the whole 44 px line; a scroll that ends between two pixels may cut less than one off its edge (CI, 2026-12-29: 0.34 px)
+    await expect(sor).toBeInViewport({ ratio: 0.98 })
   }
   await page.locator('#lanc-fok').fill('90')
   await expect(sor).toHaveText(/90,0 °C\s*Riasztás/)
