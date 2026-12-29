@@ -327,3 +327,16 @@ test('the home title block keeps its cells in two rows or one, clear of the text
   }
   expect(hiba).toEqual([])
 })
+
+// "off-the-shelf" stood alone on a line of the English main sentence at every width: the rule that sets the sentence as a block caught the compound's own span too (found 2026-12-29).
+test('a compound of the main sentence stays whole and in its line', async ({ page }) => {
+  await page.goto('/en/')
+  await betukBetoltve(page)
+  const szo = page.locator('h1 .nb')
+  await expect(szo).toHaveText(['off-the-shelf'])
+  await expect(szo).toHaveCSS('display', 'inline')
+  for (const w of [360, 390, 768, 844, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width: w, height: 800 })
+    expect(await szo.evaluate((e) => e.getClientRects().length), `${w} px`).toBe(1)
+  }
+})

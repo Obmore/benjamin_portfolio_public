@@ -18,7 +18,8 @@
 .hos-elo { font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .hos-elo b { color: var(--tinta); font-weight: 600; }
 .hos h1 { margin: var(--ter-4) 0 0; }
-.hos h1 span { display: block; }
+.hos h1 > span { display: block; } /* only the sentence itself: a compound kept together inside it (.nb) stays in its line */
+.nb { white-space: nowrap; }
 .hos-lead { margin-top: var(--ter-4); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); color: var(--tinta-halk); }
 
 /* ---------- the parts list (Tetel): the doors, each row one link (balloon | title and line | the part's tag) ---------- */
