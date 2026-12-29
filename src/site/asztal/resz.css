@@ -186,6 +186,10 @@
 .munka-kep { margin: 0; }
 /* the picture loads late (lazy): until it does, its box is a raised face, not an empty frame */
 .munka-kep img { display: block; width: 100%; height: auto; border: var(--vonal-vekony) solid var(--oldal); background: var(--papir-2); }
+/* the same page on a phone, a second sheet laid over the picture's corner */
+.munka-kep { position: relative; }
+.munka-kep .munka-telefon { position: absolute; right: calc(-1 * var(--ter-3)); bottom: calc(-1 * var(--ter-6)); width: 25%; border: var(--vonal-kozep) solid var(--tinta); }
+.munka-kep:has(.munka-telefon) { margin-bottom: var(--ter-6); }
 .munka-kep figcaption { margin-top: var(--ter-2); font-size: var(--mono-meret-meret); line-height: var(--mono-meret-sor); color: var(--tinta-halk); }
 .munka-szoveg { display: grid; gap: var(--ter-3); align-content: start; font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
 .munka h3 { font-stretch: 110%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); margin: 0; }

@@ -521,7 +521,7 @@ function Marad({ betu = 'C' }: { betu?: string }) {
 }
 
 /** One finished work: the picture, what it was, what I did, what the client got, the technology, the live link. */
-function MunkaLap({ m, alairas }: { m: Munka; alairas?: string }) {
+function MunkaLap({ m, alairas, telefon }: { m: Munka; alairas?: string; telefon?: { src: string; alt: string } }) {
   const C = MUNKAIM_OLDAL.cimkek
   return (
     <article className="munka" aria-labelledby={`munka-${m.id}`}>
@@ -530,6 +530,7 @@ function MunkaLap({ m, alairas }: { m: Munka; alairas?: string }) {
         <div className="munka-kep-lap">
           <img src={`${m.kep.alap}.webp`} width={m.kep.szelesseg} height={m.kep.magassag} alt={m.kep.alt} loading="lazy" decoding="async" />
         </div>
+        {telefon && <img className="munka-telefon" src={telefon.src} width={780} height={928} alt={telefon.alt} loading="lazy" decoding="async" />}
         {alairas && <figcaption>{alairas}</figcaption>}
       </figure>
       <div className="munka-szoveg">
@@ -638,7 +639,7 @@ export function Weboldal() {
       {/* The works come first, right under the sentence (the facelift of 2026-12-16): what was made before what it costs. */}
       <section className="munkak" data-szakasz="munkak" aria-labelledby="munkak-cim">
         <ReszletCim id="munkak-cim" betu="A" cim={R.munkakCim} />
-        <MunkaLap m={munka('lelek-es-nyelv')} />
+        <MunkaLap m={munka('lelek-es-nyelv')} telefon={{ src: '/work/lelek-es-nyelv-telefon.webp', alt: R.telefonAlt }} />
         {/* Two works without a picture side by side: DomInterior in the contact page's approved words (no picture: the client's consent to one is not on record), and this website. */}
         <div className="munka munka-par">
           <article className="munka-szoveg" aria-labelledby="munka-dominterior">

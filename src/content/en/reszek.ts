@@ -29,6 +29,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     rajzAlt: 'The workbench laptop; its screen shows a website being built.',
     // DRAFT (2026-12-29), waiting for the owner's approval
     darabok: ['Sample page, a made-up bakery', 'Laptop'],
+    telefonAlt: 'The same page on a phone.',
     ajanlatokCim: 'Packages and prices',
     munkakCim: 'Work',
   },

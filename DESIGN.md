@@ -144,6 +144,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
   The picture is a second way to the demo for the eye and the mouse only (`aria-hidden`, no Tab stop); the text link is the one link of the keyboard and the
   screen reader. Under it always the line that the data is made up. A new picture when the demo's screen changes.
 - **The promise stands between the price and the request** ("Ha az első rész nem válik be, nem fizet."), in ink at body size (2026-12-29, a draft for the owner; before it was small and soft under the links).
+- **A client's page is shown on both screens** (2026-12-29, a draft for the owner): the phone's view of the same page lies over the corner of the work's picture (`.munka-telefon`).
 - **The still's parts list**: one line under the part page's drawing says what its balloons 1 and 2 mark. No number on a drawing without its line.
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.

@@ -45,6 +45,8 @@ export const RESZEK = {
     rajzAlt: 'A műhelyasztal laptopja; a képernyőjén egy készülő weboldal.',
     /** The parts list under the drawing: what its balloons 1 and 2 mark. DRAFT (2026-12-29), waiting for the owner's approval. */
     darabok: ['Mintaoldal, kitalált pékség', 'Laptop'],
+    /** The same client page as a phone shows it, over the corner of its picture. DRAFT (2026-12-29), waiting for the owner's approval. */
+    telefonAlt: 'Ugyanez az oldal telefonon.',
     ajanlatokCim: 'Csomagok és árak',
     munkakCim: 'Munkák',
   },
