@@ -75,13 +75,13 @@ test.describe('the doors and the part pages', () => {
     await expect(page.locator('.kapcs-email a')).toHaveAttribute('href', /^mailto:/)
   })
 
-  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor, the home name\'s "Kivel beszél" anchor and the engineering lead\'s way to the custom work', async ({ page }) => {
+  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor, the home name\'s "Kivel beszél" anchor, the engineering lead\'s way to the custom work and the home note\'s way to the measurement chain', async ({ page }) => {
     for (const ut of ALL_PATHS) {
       await page.goto(ut)
       const rossz = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')]
           .map((a) => a.getAttribute('href') ?? '')
-          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h) && !/^\/(?:weboldal|en\/website)\/#egyedi$/.test(h)),
+          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h) && !/^\/(?:weboldal|en\/website)\/#egyedi$/.test(h) && !/^\/(?:mernoki|en\/engineering)\/#lanc$/.test(h)),
       )
       expect(rossz, ut).toEqual([])
     }

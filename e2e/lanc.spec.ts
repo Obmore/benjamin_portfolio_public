@@ -112,3 +112,32 @@ test('the site\'s own data sheet shows what this browser measured, and no cookie
   await expect(lap.locator('[data-ertek="2"]')).toHaveText('0')
   await expect(lap.locator('[data-ertek="3"]')).toHaveText('nincs')
 })
+
+test('the home page\'s note on the cable: a true question and answer, a new answer when the signal arrives, and the way to the chain', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const valasz = page.locator('[data-uzenet] [data-valasz]')
+  await expect(page.locator('.uzenet-sorok code').first()).toHaveText('01 03 00 00 00 01 84 0A')
+  const elso = await valasz.textContent()
+  await expect(valasz).not.toHaveText(elso!, { timeout: 12_000 })
+  // the value beside the bytes is the one the bytes carry
+  const [bajtok, fok] = await page.locator('[data-uzenet]').evaluate((e) => [e.querySelector('[data-valasz]')!.textContent!, e.querySelector('[data-fok]')!.textContent!])
+  const b = bajtok.split(' ').map((h) => parseInt(h, 16))
+  expect(fok).toBe(`${((b[3]! * 256 + b[4]!) / 10).toFixed(1).replace('.', ',')} °C`)
+  await page.locator('[data-uzenet] a').click()
+  await expect(page).toHaveURL('/mernoki/#lanc')
+  await expect(page.locator('#lanc-cim')).toBeInViewport()
+})
+
+test('the home page\'s note stands still under reduced motion, and on a phone it stands under the two doors', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const valasz = page.locator('[data-uzenet] [data-valasz]')
+  const elso = await valasz.textContent()
+  const [ajto, uzenet] = await Promise.all(['.ajto-mernoki', '[data-uzenet]'].map((s) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top)))
+  expect(uzenet).toBeGreaterThan(ajto!)
+  await page.waitForTimeout(2500)
+  await expect(valasz).toHaveText(elso!)
+})

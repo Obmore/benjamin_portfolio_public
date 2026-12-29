@@ -138,7 +138,7 @@ export function Lanc({ fej, demo }: { fej: ReactNode; demo?: string | undefined 
   const K = LANC.kapcsolok
   const szazalek = (f: number) => ({ top: `${(y(f) / RAJZ.m) * 100}%` })
   return (
-    <section className="lanc" aria-labelledby="lanc-cim" data-lanc="" data-szoveg={JSON.stringify({ ...LANC.itelet, rendben: F.rendben, riasztas: F.riasztas })}>
+    <section className="lanc" id="lanc" aria-labelledby="lanc-cim" data-lanc="" data-szoveg={JSON.stringify({ ...LANC.itelet, rendben: F.rendben, riasztas: F.riasztas })}>
       {fej}
       <p className="lanc-lead">{LANC.lead}</p>
       <div className="lanc-lap">

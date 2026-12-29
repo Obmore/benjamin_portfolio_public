@@ -30,6 +30,13 @@ export function uzenet(fok: number): number[] {
   return [...torzs, crc & 0xff, crc >> 8]
 }
 
+/** The master's question before that answer: address 1, function 3, from register 0, one register, the CRC. */
+export const KERES: readonly number[] = (() => {
+  const torzs = [0x01, 0x03, 0x00, 0x00, 0x00, 0x01]
+  const crc = crc16(torzs)
+  return [...torzs, crc & 0xff, crc >> 8]
+})()
+
 export interface Olvasott {
   /** The value in the two data bytes, as a signed 16-bit number of tenths. */
   nyers: number
@@ -49,6 +56,7 @@ export function olvas(b: readonly number[]): Olvasott {
 }
 
 export const hex = (n: number): string => n.toString(16).toUpperCase().padStart(2, '0')
+export const hexSor = (b: readonly number[]): string => b.map(hex).join(' ')
 /** One bit of one byte, 7 (the highest) to 0. */
 export const bit = (bajt: number, n: number): boolean => ((bajt >> n) & 1) === 1
 

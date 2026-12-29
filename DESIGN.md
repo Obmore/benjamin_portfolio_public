@@ -39,7 +39,7 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   control. A way out of any opened part ("Vissza a főoldalra", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
-  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there), and the home note's `/mernoki/#lanc` (the measurement chain, section 3f). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
   (the works come first, so the offers are screens away), are plain in-page links that the page script answers itself: it scrolls at once, puts the focus on the
   target and leaves no `#` in the address.
 
@@ -335,6 +335,10 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 - Motion: a message every 1.2 s, only in view, in a visible tab and where motion is allowed; the "Mérés" switch stops it (WCAG 2.2.2). Under reduced motion it stands until the visitor starts it, and
   no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
 - Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
+- **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
+  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer and the value in it. When the signal that already runs on the cable
+  reaches the plotter, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene); no new motion was added, and nothing changes under reduced motion or SZÜNET. The caption says that it
+  is simulated. It is placed in the drawing's own units (`--e`) and hidden where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
 - **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, other companies' servers), from its
   Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess; without script the sheet is not there.
 

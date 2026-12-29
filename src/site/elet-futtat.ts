@@ -89,6 +89,7 @@ function telefonRetegIndit(keret: HTMLElement) {
   const telefon = matchMedia('(max-width: 767px)')
   const SZIKRA = 46
   const FUT = 1700
+  let elozoPh = 0
   const PIHEN = 1500
   let W = 0
   let H = 0
@@ -144,6 +145,9 @@ function telefonRetegIndit(keret: HTMLElement) {
     const n = utak.length
     const ciklus = n * FUT + PIHEN
     const ph = T % ciklus
+    // the packet has reached the plotter: the note on the cable writes the machine's next answer (asztal.ts)
+    if (ph >= n * FUT && elozoPh < n * FUT) document.dispatchEvent(new Event('uzenet-ert'))
+    elozoPh = ph
     for (let i = 0; i < n; i++) {
       const kezd = i * FUT
       const aktiv = ph >= kezd && ph < kezd + FUT

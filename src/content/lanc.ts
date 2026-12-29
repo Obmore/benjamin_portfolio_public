@@ -5,6 +5,8 @@
 // The English twin is src/content/en/lanc.ts.
 
 export const LANC = {
+  /** The home page's note on the drawing's cable (Asztal.tsx, Uzenet); its link carries `cim` and leads to the chain. */
+  vezetek: 'Szimulált üzenet a vezetéken',
   cim: 'Próbálja ki: egy mérés útja',
   lead: 'Így jut el egy motor hőmérséklete a képernyőig. A motor kitalált, a számítás valódi. Húzza el a csúszkát, vagy kattintson egy lyukra a szalagon, és nézze meg, mi ér el a felületig.',
   gep: { cim: 'Gép', csuszka: 'Motor hőmérséklete', rajzAlt: 'Villanymotor oldalnézetben; a hűtőbordái a hőmérséklettel telnek meg.' },

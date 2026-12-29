@@ -4,6 +4,7 @@ import type { Iker } from '../iker'
 // English twin of ../lanc.ts. DRAFT, waiting for the owner's approval with the Hungarian lines (2026-12-29).
 
 export const LANC: Iker<typeof HU.LANC> = {
+  vezetek: 'A simulated message on the wire',
   cim: 'Try it: the way of one reading',
   lead: 'This is how a motor’s temperature gets to the screen. The motor is made up, the computation is real. Move the slider, or click a hole in the tape, and see what reaches the interface.',
   gep: { cim: 'Machine', csuszka: 'Motor temperature', rajzAlt: 'An electric motor from the side; its cooling ribs fill up with the temperature.' },

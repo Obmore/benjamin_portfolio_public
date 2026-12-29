@@ -54,6 +54,17 @@
 .rajz-keret[data-atad="weboldal"] > .rajz [data-targy="weboldal"], .rajz-keret[data-atad="mernoki"] > .rajz [data-targy="mernoki"] { opacity: 0; }
 .rajz-keret[data-atad] :is(.r-ballon, .r-kozep, .elet-vaszon) { opacity: 0; }
 
+/* ---------- the note on the cable (Asztal.tsx, Uzenet): caption, question, answer, the way to the chain. On a phone under the parts list, so the two doors keep their place; from 600 x 600 px on the drawing's empty paper, see below ---------- */
+.uzenet { margin: var(--ter-2) 0 var(--ter-6); --resz: var(--cian); }
+.uzenet-vezeto { display: none; }
+.uzenet p { margin: 0; }
+.uzenet-cim { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.uzenet-sorok { display: grid; justify-items: start; margin-top: var(--ter-1) !important; }
+.uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); line-height: 19px; color: var(--tinta-halk); white-space: nowrap; }
+.uzenet code span { color: var(--tinta); }
+.uzenet code b { margin-left: 1ch; font-weight: 500; color: var(--cian); }
+.uzenet-ut { margin-top: var(--ter-1) !important; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+
 /* ---------- the flowing page: a phone, a low window, a 200 % zoom. The sentence, the drawing about 300 px wide at the right, the parts list; the page scrolls. ---------- */
 .szinpad { display: flex; flex-direction: column; padding: var(--ter-5) var(--szel) 0; }
 .rajz-keret { width: clamp(280px, 56vw, 560px); max-width: 100%; margin: var(--ter-1) 0 0 auto; }
@@ -79,6 +90,23 @@
   /* the grid stretches the box to its track (no height: 100%, which with the margins ran 12 px into the doors) */
   .rajz-keret { display: flex; justify-content: center; width: 100%; min-height: 120px; margin: var(--ter-3) 0; contain: size; }
   .rajz-keret .rajz { width: 100%; height: 100%; }
+  /* the note lies over the drawing's cell and is placed in the drawing's own units (--e: one of them; the box is the drawing's viewBox, 20 40 920 800, fitted into the cell like the drawing) */
+  .hos { grid-row: 1; }
+  .rajz-keret { grid-row: 2; grid-column: 1; }
+  .tetelek { grid-row: 3; }
+  .uzenet { grid-row: 2; grid-column: 1; position: relative; container-type: size; margin: var(--ter-3) 0; pointer-events: none; }
+  .uzenet > * { --e: min(100cqw / 920, 100cqh / 800); position: absolute; }
+  .uzenet-lap { left: calc(50cqw - 34 * var(--e)); bottom: calc(50cqh + 90 * var(--e) - 26px); }
+  /* the label's own paper: the desk's grid stops under the words */
+  .uzenet-cim, .uzenet-sorok, .uzenet a { background: var(--papir); }
+  .uzenet-sorok { padding: 0 var(--ter-2) var(--ter-1) 0; border-bottom: var(--vonal-vekony) solid var(--cian); }
+  .uzenet a { pointer-events: auto; }
+  .uzenet-vezeto { display: block; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .uzenet-vezeto path { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vekony); vector-effect: non-scaling-stroke; }
+  .uzenet-3d, .szinpad:has(.van-3d) .uzenet-2d { visibility: hidden; }
+  .szinpad:has(.van-3d) .uzenet-3d { visibility: visible; }
+  .szinpad:has(.jelenet3d.repul, .rajz-keret[data-atad]) .uzenet { visibility: hidden; }
+  @container (max-width: 519.98px) or (max-height: 389.98px) { .uzenet-lap, .uzenet-vezeto { display: none; } }
   .tetelek { margin-top: 0; }
   .ajto a { grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: var(--ter-4); }
   .ballon { width: 32px; height: 32px; }
@@ -111,7 +139,7 @@
   .tetelek { grid-column: 1; grid-row: 3; margin-top: var(--ter-8); }
   .tetelek-fej { display: grid; }
   .ajto:last-child a { border-bottom: var(--vonal-vekony) solid var(--oldal); }
-  .rajz-keret { grid-column: 2; grid-row: 1 / -1; width: 100%; height: 100%; margin: 0; }
+  .rajz-keret, .uzenet { grid-column: 2; grid-row: 1 / -1; width: 100%; height: 100%; margin: 0; }
   .r-meret { display: inline; }
   .bizonyitek { padding-bottom: 0; border-top: 0; }
   .ajto-leiras { font-size: var(--torzs-meret); line-height: var(--torzs-sor); }

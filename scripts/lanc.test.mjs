@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BORDA, HATAR, HOSSZ, bordak, crc16, fogad, gorbe, kezdet, lepes, olvas, uzenet } from '../src/site/lanc-mag.ts'
+import { BORDA, HATAR, HOSSZ, KERES, bordak, crc16, fogad, gorbe, kezdet, lepes, olvas, uzenet } from '../src/site/lanc-mag.ts'
 
 // The arithmetic of the measurement chain on the engineering page (src/site/lanc-mag.ts): what it shows as real has to be real.
 
@@ -9,6 +9,8 @@ test('the CRC-16/MODBUS gives the published check value, and a frame carries its
   assert.equal(crc16([...'123456789'].map((c) => c.charCodeAt(0))), 0x4b37)
   // a whole frame with its own check sum gives zero
   for (const fok of [20, 52.1, 70, 95]) assert.equal(crc16(uzenet(fok)), 0)
+  // "read one register from 0 of slave 1", as in every Modbus example: 84 0A
+  assert.deepEqual(KERES.slice(6), [0x84, 0x0a])
   assert.deepEqual(uzenet(52.1).slice(0, 5), [0x01, 0x03, 0x02, 0x02, 0x09])
 })
 

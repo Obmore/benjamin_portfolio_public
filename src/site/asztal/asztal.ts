@@ -4,6 +4,7 @@
 //   whose pressed state is the pause (`data-szunet="be"` on the page stops the signal, asztal.css); its visible state (switch closed "BE" / open "SZÜNET") follows aria-pressed in CSS;
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
+import { hexSor, kezdet, lepes, uzenet } from '../lanc-mag'
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import eletUrl from '../elet-futtat.ts?worker&url&asztal'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&asztal'
@@ -91,6 +92,21 @@ try {
   document.head.append(m)
 } catch {
   /* no motions: the page is the same without them */
+}
+
+// ---------- the note on the cable (Asztal.tsx, Uzenet): each time the signal reaches the plotter, the machine's next answer ----------
+// The signal's own code says when (elet-futtat.ts on the drawing, src/vilag on the 3D scene), so nothing is written while it stands: reduced motion, SZÜNET, a hidden tab.
+const uzenetHely = document.querySelector('[data-uzenet]')
+if (uzenetHely) {
+  let { fok } = kezdet()
+  let n = 0
+  const tized = document.documentElement.lang === 'hu' ? ',' : '.'
+  document.addEventListener('uzenet-ert', () => {
+    n += 1
+    fok = lepes(fok, 57 + 9 * Math.sin(n / 6), n)
+    uzenetHely.querySelector('[data-valasz]')!.textContent = hexSor(uzenet(fok))
+    uzenetHely.querySelector('[data-fok]')!.textContent = `${fok.toFixed(1).replace('.', tized)} °C`
+  })
 }
 
 // ---------- the drawing's labels: never under 11 px (DESIGN.md section 3b) ----------

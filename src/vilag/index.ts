@@ -1832,7 +1832,12 @@ void main() {`,
     if (o.sajatMero !== false && elozoRajzolt && !lepesre && !repulesAllapot) szintBe(rawDt)
     elozoRajzolt = true
     piszkos = false
-    if (mozog && o.mozoghat() && erk >= 1) t = (t + dt / 3600) % 1
+    if (mozog && o.mozoghat() && erk >= 1) {
+      const volt = t
+      t = (t + dt / 3600) % 1
+      // the packet has reached the plotter: the note on the cable writes the machine's next answer (asztal.ts)
+      if (volt < CSOMAG_HELY.mernoki && (t >= CSOMAG_HELY.mernoki || t < volt)) document.dispatchEvent(new Event('uzenet-ert'))
+    }
     if (kulonCsomag >= 0) {
       kulonCsomag += dt / KULON_MS
       if (kulonCsomag > 1.5 || !mozog) kulonCsomag = -1
