@@ -6,7 +6,8 @@ import type { Iker } from '../iker'
 export const RESZEK: Iker<typeof HU.RESZEK> = {
   vissza: 'Back to the home page',
   ajanlat: {
-    kiprobal: 'Try it',
+    // says so on the page, as the samples' links do: the demos are in Hungarian
+    kiprobal: 'Try it (in Hungarian)',
     utana: 'After that',
     havi: 'Monthly',
     // The contents table's words: the text PR of 2026-12-22 (the owner approves it by its merge).
