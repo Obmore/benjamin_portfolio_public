@@ -7,14 +7,14 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
   vissza: 'Back to the home page',
   ajanlat: {
     kiprobal: 'Try it',
-    // DRAFT (2026-12-29), waiting for the owner's approval
-    demoKep: 'Demo with made-up data, in Hungarian',
     utana: 'After that',
     havi: 'Monthly',
     // The contents table's words: the text PR of 2026-12-22 (the owner approves it by its merge).
     poz: 'No.',
     tartalmazza: 'Includes',
     nemTartalmazza: 'Not included:',
+    // DRAFT (2026-12-29), waiting for the owner's approval
+    demoKep: 'Demo with made-up data, in Hungarian',
   },
   masolas: { gomb: 'Copy address', kesz: 'Copied', hiba: 'Copying failed. The address is selected: copy it by hand.' },
   weboldal: {
