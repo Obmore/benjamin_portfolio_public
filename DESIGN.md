@@ -341,10 +341,10 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
   no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
 - Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
 - **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
-  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. **"Rontson el egy bitet"** is the chain in one press: a random bit of the reading or the check sum turns, its byte is marked, the check sum
+  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. **"Küldjön egy hibás üzenetet"** is the chain in one press: a random bit of the reading or the check sum turns, its byte is marked, the check sum
   finds it, the kept value steps back; after four seconds the next good answer comes, also where nothing moves (the press asked for it). When the signal that already runs on the cable
   reaches the plotter, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene); no new motion was added, and nothing changes under reduced motion or SZÜNET. The caption says that it
-  is simulated. It is placed in the drawing's own units (`--e`) and hidden where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
+  is simulated. It is placed in the drawing's own units (`--e`) and only its link where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
 - **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, files from another address, the analytics named), from its
   Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess (files from the cache without a size: only their count); without script the sheet is not there.
 

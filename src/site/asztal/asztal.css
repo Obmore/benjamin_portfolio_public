@@ -64,12 +64,13 @@
 .uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: 16px; color: var(--tinta-halk); white-space: nowrap; }
 .uzenet code[data-valasz] { color: var(--tinta); }
 .uzenet code b { font-weight: 500; background: var(--tinta); color: var(--papir); }
-.uzenet-itelet { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+/* two lines are kept for the longer sentence, so nothing moves; it does not widen the note */
+.uzenet-itelet { width: 0; min-width: 100%; min-height: calc(2 * var(--torzs-s-sor)); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 [data-hibas] .uzenet-itelet { font-weight: 600; color: var(--tinta); }
 /* the kept value steps back while a damaged message stands */
 [data-hibas] .uzenet-fok { color: var(--tinta-halk) !important; }
 .uzenet button { min-height: 44px; margin: var(--ter-1) 0; padding: 0 var(--ter-3); border: var(--vonal-kozep) solid var(--tinta); background: var(--papir); color: var(--tinta); font: 600 var(--torzs-s-meret)/var(--torzs-s-sor) var(--font-sans); cursor: pointer; }
-.uzenet button:hover { background: var(--tinta); color: var(--papir); }
+@media (hover: hover) { .uzenet button:hover { background: var(--tinta); color: var(--papir); } }
 @media (scripting: none) { .uzenet button { display: none; } }
 .uzenet-ut { margin-top: var(--ter-1) !important; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 
@@ -115,7 +116,7 @@
   .uzenet-3d, .szinpad:has(.van-3d) .uzenet-2d { visibility: hidden; }
   .szinpad:has(.van-3d) .uzenet-3d { visibility: visible; }
   .szinpad:has(.jelenet3d.repul, .rajz-keret[data-atad]) .uzenet { visibility: hidden; }
-  @container (max-width: 519.98px) or (max-height: 389.98px) { .uzenet-lap, .uzenet-vezeto { display: none; } }
+  @container (max-width: 519.98px) or (max-height: 389.98px) { .uzenet-lap > :not(.uzenet-ut) { display: none; } }
   .tetelek { margin-top: 0; }
   .ajto a { grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: var(--ter-4); }
   .ballon { width: 32px; height: 32px; }

@@ -356,7 +356,7 @@ function Uzenet() {
         </button>
         <p className="uzenet-ut">
           <a className="hiv" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
-            {LANC.cim}
+            {LANC.jegyzet.link}
           </a>
         </p>
       </div>

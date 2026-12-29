@@ -189,7 +189,7 @@ test('one press on the home page damages a bit: the note finds it, keeps the las
     const [fok, valasz, itelet] = ['[data-fok]', '[data-valasz]', '.uzenet-itelet'].map((s) => page.locator(`[data-uzenet] ${s}`)) as [Locator, Locator, Locator]
     const [f, v] = [await fok.textContent(), await valasz.textContent()]
     await page.locator('[data-ront]').click()
-    await expect(itelet).toHaveText('Hibás üzenet, eldobva.')
+    await expect(itelet).toHaveText('A program észrevette a hibát, az utolsó jó érték marad.')
     await expect(valasz.locator('b')).toHaveCount(1)
     // one bit, no more
     const bajtok = (s: string) => s.split(' ').map((h) => parseInt(h, 16))
