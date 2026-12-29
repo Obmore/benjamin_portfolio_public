@@ -4,10 +4,10 @@
 //   whose pressed state is the pause (`data-szunet="be"` on the page stops the signal, asztal.css); its visible state (switch closed "BE" / open "SZÜNET") follows aria-pressed in CSS;
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
-import { hex, hexSor, kezdet, lepes, olvas, uzenet } from '../lanc-mag'
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import eletUrl from '../elet-futtat.ts?worker&url&asztal'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&asztal'
+import sorUrl from '../sor-futtat.ts?worker&url&asztal'
 import epulUrl from '../epul-futtat.ts?worker&url&asztal'
 // The 3D workbench (src/vilag/index.ts): one module of its own under /vilag/ (vite.config.ts, `vilag()`), linked here by URL only, so that it is not in the first load.
 import vilagUrl from 'virtual:vilag-url'
@@ -94,46 +94,14 @@ try {
   /* no motions: the page is the same without them */
 }
 
-// ---------- the note on the cable (Asztal.tsx, Uzenet): each time the signal reaches the plotter, the machine's next answer ----------
-// The signal's own code says when (elet-futtat.ts on the drawing, src/vilag on the 3D scene), so nothing is written while it stands: reduced motion, SZÜNET, a hidden tab.
-const uzenetHely = document.querySelector('[data-uzenet]')
-if (uzenetHely) {
-  let { fok } = kezdet()
-  let n = 0
-  const tized = document.documentElement.lang === 'hu' ? ',' : '.'
-  const [valasz, itelet, ront] = ['[data-valasz]', '.uzenet-itelet', '[data-ront]'].map((k) => uzenetHely.querySelector<HTMLElement>(k)!) as [HTMLElement, HTMLElement, HTMLButtonElement]
-  const jo = itelet.textContent!
-  /** The next good answer. */
-  const kovetkezo = () => {
-    n += 1
-    fok = lepes(fok, 57 + 9 * Math.sin(n / 6), n)
-    valasz.textContent = hexSor(uzenet(fok))
-    uzenetHely.querySelector('[data-fok]')!.textContent = `${fok.toFixed(1).replace('.', tized)} °C`
-  }
-  // A damaged answer stands for four seconds whatever arrives, so it can be read; then the next good one comes, also where nothing moves (reduced motion, SZÜNET): the press asked for it.
-  let hibas = 0
-  document.addEventListener('uzenet-ert', () => {
-    if (!hibas) kovetkezo()
-  })
-  ront.addEventListener('click', () => {
-    const b = uzenet(fok)
-    // the reading or the check sum: the bytes that say something here
-    const i = 3 + Math.floor(Math.random() * 4)
-    b[i]! ^= 1 << Math.floor(Math.random() * 8)
-    if (olvas(b).egyezik) return
-    const jel = document.createElement('b')
-    jel.textContent = hex(b[i]!)
-    valasz.replaceChildren(`${hexSor(b.slice(0, i))} `, jel, i < 6 ? ` ${hexSor(b.slice(i + 1))}` : '')
-    itelet.textContent = itelet.dataset.hibasSzoveg!
-    uzenetHely.toggleAttribute('data-hibas', true)
-    clearTimeout(hibas)
-    hibas = window.setTimeout(() => {
-      hibas = 0
-      itelet.textContent = jo
-      uzenetHely.removeAttribute('data-hibas')
-      kovetkezo()
-    }, 4000)
-  })
+// The stage of the bolder home page (src/site/sor-futtat.ts): the machine, the plotter and the laptop at work. A standalone script of its own.
+try {
+  const s = document.createElement('script')
+  s.type = 'module'
+  s.src = sorUrl
+  document.head.append(s)
+} catch {
+  /* the stage stays the still picture it was built as */
 }
 
 // ---------- the drawing's labels: never under 11 px (DESIGN.md section 3b) ----------
@@ -436,6 +404,8 @@ function rajzEpul() {
 }
 
 async function vilagIndit() {
+  // (the stage in a row has no 3D scene: its drawing is what works)
+  if (document.querySelector('[data-sor]')) return
   if (!tarolo || !keret || !szeles.matches || !kapu()) return rajzEpul()
   const szam = (resz: Resz) => Number(keret.querySelector(`[data-ballon="${resz}"] text`)?.textContent ?? '0')
   const elakadt = new Promise<null>((ok) => setTimeout(() => ok(null), 20000))

@@ -1,0 +1,138 @@
+/* The bolder home page (a variant for the owner, 2026-12-29; DESIGN.md section 3g): the first screen is the sentence and the two doors over one large working drawing, the works stand under it, so the page scrolls. */
+.sor-lap { --resz: var(--cian); }
+@media (min-width: 600px) and (min-height: 600px) {
+  .muhely:has(.sor-lap) { height: auto; min-height: 100vh; min-height: 100svh; }
+  .muhely:has(.sor-lap) > main { display: block; }
+}
+.szinpad.sor-lap { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 0; padding: var(--ter-4) var(--szel) 0; }
+.szinpad.sor-lap > * { grid-column: 1; grid-row: auto; }
+.sor-lap .hos-lead { display: none; }
+.sor-lap .tetelek { margin-top: var(--ter-4); }
+.sor-lap .tetelek-fej { display: none; }
+
+/* ---------- the drawing ---------- */
+.sor { order: 3; min-width: 0; }
+.sor-szin { position: relative; margin: 0 calc(-1 * var(--szel)); }
+.sor-doboz { overflow: hidden; }
+.sor-rajz { display: block; }
+.sor-rajz path { vector-effect: non-scaling-stroke; }
+.sor-rajz pattern path { fill: var(--rajz-sraff); }
+.sor-rajz #s-iv path { fill: var(--iv-racs); }
+.sor-rajz #s-raszt path { fill: var(--kep-toll); }
+.sor[data-riaszt] #s-raszt path { fill: var(--kep); }
+.sor-talaj { opacity: .55; }
+.sor-test { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.sor-borda { fill: none; }
+.sor-borda[data-tele] { fill: var(--cian); }
+.sor-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
+.sor-kabel-egy { stroke: var(--cian); }
+.sor-kabel-ket { stroke: var(--jel); }
+.sor-csomag rect { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.sor-csomag rect[data-hibas] { fill: var(--tinta); }
+/* the paper is white and the screen is dark on both themes: the objects' own surfaces */
+.sor-lap { --iv: var(--lap); --iv-toll: var(--cian); --iv-racs: var(--oldal); --kep: var(--tinta); --kep-toll: var(--papir); }
+[data-tema="sotet"] .sor-lap { --iv: var(--tinta); --iv-toll: var(--cian-tinta); --iv-racs: var(--rajz-sraff); --kep: var(--papir-2); --kep-toll: var(--tinta); }
+.sor-iv { fill: var(--iv); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.sor-rajz .sor-gorbe { fill: none; stroke: var(--iv-toll); stroke-width: var(--vonal-vastag); stroke-linejoin: round; stroke-linecap: round; }
+.sor-hatar { fill: none; stroke: var(--iv-toll); stroke-width: var(--vonal-vekony); stroke-dasharray: 5 4; opacity: .6; }
+/* the interface is drawn in the screen's own px, so its type does not grow with the sheet a second time */
+.sor-kep { --k: 1px; }
+.sor-kijelzo { fill: var(--kep); }
+.sor-fok { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); fill: var(--kep-toll); letter-spacing: -.02em; }
+.sor-allapot, .sor-kor { font-family: var(--font-sans); font-weight: 600; font-size: var(--torzs-xs-meret); fill: var(--kep-toll); }
+.sor-kor { font-weight: 400; paint-order: stroke; stroke: var(--kep); stroke-width: var(--vonal-vastag); }
+.sor[data-riaszt] .sor-kor { stroke: var(--kep-toll); }
+.sor-kep-vonal, .sor-kep-hatar, .sor-kep-tartott { fill: none; stroke: var(--kep-toll); stroke-width: var(--vonal-kozep); }
+.sor-kep-vonal { stroke-width: var(--vonal-vastag); }
+.sor-kep-hatar { stroke-width: var(--vonal-vekony); stroke-dasharray: 5 4; opacity: .6; }
+.sor-kep-tartott { stroke-dasharray: 2 3; }
+.sor-kep-riaszt { opacity: .7; }
+/* the alarm: the display turns over, in solid ink and paper, never in another colour */
+.sor[data-riaszt] .sor-kijelzo { fill: var(--kep-toll); stroke: var(--tinta); }
+.sor[data-riaszt] :is(.sor-fok, .sor-allapot, .sor-kor) { fill: var(--kep); }
+.sor[data-riaszt] :is(.sor-kep-vonal, .sor-kep-hatar, .sor-kep-tartott) { stroke: var(--kep); }
+
+/* the message over its cable */
+.sor-uzenet { position: absolute; margin: 0; display: grid; justify-items: start; pointer-events: none; }
+.sor-uzenet span { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.sor-uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); line-height: var(--torzs-s-sor); }
+.sor-uzenet b { font-weight: 500; background: var(--tinta); color: var(--papir); }
+.sor-uzenet > * { background: var(--papir); }
+
+/* ---------- the controls ---------- */
+.sor-kezelo { display: grid; gap: var(--ter-3); padding: var(--ter-3) 0 var(--ter-5); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.sor-csuszka { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ter-3); align-items: baseline; }
+.sor-csuszka label { font-weight: 600; }
+.sor-csuszka output { font-family: var(--font-mono); font-weight: 500; }
+.sor-csuszka input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--tinta), var(--tinta)) calc(13px + (100% - 26px) * .6667) 50% / var(--vonal-kozep) 22px no-repeat, linear-gradient(var(--tinta), var(--tinta)) 0 50% / 100% var(--vonal-vastag) no-repeat; cursor: grab; touch-action: pan-y; }
+.sor-csuszka input:active { cursor: grabbing; }
+.sor-csuszka input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 34px; border: 0; border-radius: var(--sarok); background: var(--cian); }
+.sor-csuszka input::-moz-range-thumb { width: 26px; height: 34px; border: 0; border-radius: var(--sarok); background: var(--cian); }
+.sor-kezelo button { justify-self: start; min-height: 44px; padding: 0 var(--ter-4); border: var(--vonal-kozep) solid var(--tinta); border-radius: var(--sarok); background: var(--papir); color: var(--tinta); font: 600 var(--torzs-xs-meret)/var(--torzs-xs-sor) var(--font-sans); cursor: pointer; }
+@media (hover: hover) { .sor-kezelo button:hover { background: var(--tinta); color: var(--papir); } }
+.sor-itelet { margin: 0; min-height: calc(2 * var(--torzs-xs-sor)); display: grid; align-content: center; color: var(--tinta-halk); }
+.sor[data-hibas] .sor-itelet { font-weight: 600; color: var(--tinta); }
+@media (scripting: none) { .sor-csuszka, .sor-kezelo button { display: none; } }
+
+/* a link that stands alone is at least 24 px high */
+.sor-kezelo > a, .fm-ut a { display: inline-block; padding: 2px 0; }
+
+/* ---------- where the three stand ---------- */
+/* a phone: two rows in a window of 560 x 428 units; the drawing is wider than its window, the rest is cut off */
+.sor-rajz :is(.sor-motor, .sor-plotter, .sor-laptop) { transform: var(--s); }
+@media (max-width: 599.98px) {
+  .sor-doboz { aspect-ratio: 560 / 428; }
+  .sor-rajz { width: 257.143%; height: auto; }
+  .sor-rajz :is(.sor-motor, .sor-plotter, .sor-laptop) { transform: var(--t); }
+  .sor-k-sor, .sor-uzenet, .sor-kor { display: none; }
+  /* the drawing and its slider, the two doors, the way to the chain. The damaged message is on the chain's own sheet: under the doors its button would stand far from what it does */
+  .sor, .sor-kezelo { display: contents; }
+  .sor-lap .sor-szin { order: 1; margin-top: var(--ter-1); }
+  .szinpad.sor-lap { padding-top: var(--ter-3); }
+  .sor-lap .sor-csuszka { order: 2; }
+  .sor-lap .tetelek { order: 3; margin-top: 0; }
+  .sor-kezelo > button, .sor-itelet { display: none; }
+  .sor-lap .sor-kezelo > a { order: 4; justify-self: start; margin: var(--ter-3) 0; }
+  .sor-lap .ajto a { padding: var(--ter-2) 0; }
+}
+@media (min-width: 600px) {
+  .sor-doboz { height: clamp(300px, 37.85vw, max(330px, 100svh - 424 * var(--k))); }
+  @media (min-width: 1100px) and (max-height: 780px) { .sor-doboz { height: max(240px, 100svh - 372px); } .szinpad .sor-uzenet { left: 40%; top: 4%; } }
+  .sor-rajz { width: 100%; height: 100%; overflow: visible; }
+  .sor-k-tel { display: none; }
+  .sor-uzenet { left: 31%; top: 23%; }
+  .sor-kezelo { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ter-2) var(--ter-6); padding: var(--ter-2) 0; border-top: var(--vonal-kozep) solid var(--tinta); }
+  .sor-csuszka { grid-column: 1 / -1; }
+}
+/* the sentence and the doors side by side over the drawing */
+@media (min-width: 1000px) {
+  .szinpad.sor-lap { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: var(--ter-8); padding-top: var(--ter-5); }
+  .szinpad.sor-lap > .hos { grid-column: 1; align-self: center; }
+  .szinpad.sor-lap > .tetelek { grid-column: 2; margin-top: 0; }
+  .szinpad.sor-lap > .sor { grid-column: 1 / -1; }
+  .sor-lap .hos h1 { -webkit-hyphens: manual; hyphens: manual; }
+  .sor-kezelo { grid-template-columns: minmax(240px, 5fr) auto minmax(200px, 4fr) auto; }
+  .sor-csuszka { grid-column: auto; }
+  .sor-lap .ajto a { padding: var(--ter-2) 0; }
+}
+
+/* ---------- the works under the first screen ---------- */
+.fm { max-width: 1440px; margin: 0 auto; padding: var(--ter-8) var(--szel) var(--ter-8); }
+.fm h2 { margin: 0; font-stretch: 108%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); }
+.fm-munka { display: grid; gap: var(--ter-5); margin-top: var(--ter-5); padding-top: var(--ter-5); border-top: var(--vonal-kozep) solid var(--tinta); font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+.fm-munka > * { min-width: 0; }
+.fm-munka p { margin: 0; }
+.fm figure { position: relative; margin: 0; }
+.fm figure img { display: block; width: 100%; height: auto; border: var(--vonal-vekony) solid var(--oldal); }
+.fm figure .fm-telefon { position: absolute; right: calc(-1 * var(--ter-3)); bottom: calc(-1 * var(--ter-5)); width: 24%; border: var(--vonal-kozep) solid var(--tinta); }
+.fm figcaption { margin-top: var(--ter-2); font-size: var(--mono-meret-meret); line-height: var(--mono-meret-sor); color: var(--tinta-halk); }
+.fm-weboldal { padding-bottom: var(--ter-5); }
+.fm-munka h3 { margin: var(--ter-1) 0 var(--ter-5); font-stretch: 110%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.01em; }
+.fm-fajta, .fm-cimke { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
+.fm-cimke { font-weight: 600; }
+.fm-munka .fm-ut { display: flex; flex-wrap: wrap; gap: var(--ter-2) var(--ter-6); margin-top: var(--ter-5); }
+@media (min-width: 900px) {
+  .fm-munka { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--ter-12); align-items: center; }
+  .fm-mernoki figure { order: 2; }
+  .fm-mernoki { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+}

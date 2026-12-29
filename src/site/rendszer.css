@@ -5,7 +5,7 @@
    except on the home sheet of a big screen, where the sheet grows with the screen up to 1.5× (asztal.css). Under 1100 px the page title (cim-1) is 30 px: the same style
    on a phone's width. The tokens are declared on :root and again on .muhely, so a page that sets its own --k gets its sizes from it. */
 :root { --k: 1px; }
-:root, .muhely {
+:root, .muhely, .sor-kep {
   --cim-1-meret: calc(48 * var(--k)); --cim-1-sor: calc(50 * var(--k));
   --cim-2-meret: calc(25 * var(--k)); --cim-2-sor: calc(29 * var(--k));
   --cim-3-meret: calc(19 * var(--k)); --cim-3-sor: calc(24 * var(--k));

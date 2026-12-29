@@ -9,6 +9,8 @@ export const LANC = {
   vezetek: 'Szimulált üzenet a vezetéken',
   /** On the note: what the check sum says, and the button that damages the answer in one bit. */
   jegyzet: { jo: 'Az ellenőrző összeg egyezik.', hibas: 'A program észrevette a hibát, az utolsó jó érték marad.', ront: 'Küldjön egy hibás üzenetet', link: 'A teljes mérési lánc' },
+  /** The bolder home page's stage (Asztal.tsx, Sor): the slider's name and the drawing's text alternative. */
+  sor: { huzza: 'Húzza el: a motor hőmérséklete', alt: 'Villanymotor, tollas rajzgép és laptop, kábellel összekötve: a motor hőmérsékletét a rajzgép papírra rajzolja, a laptop kijelzi.' },
   cim: 'Próbálja ki: egy mérés útja',
   lead: 'Ha zavar éri a vezetéket, hamis hőmérséklet kerülhet a képernyőre. Itt kipróbálhatja, hogyan szűri ki a program. A motor kitalált, a számítás valódi.',
   /** Only where the script runs. */
