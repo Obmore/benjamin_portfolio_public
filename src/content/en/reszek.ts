@@ -32,7 +32,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
   mernoki: {
     meta: {
       cim: 'Engineering solutions for technical companies – Benjámin Ott',
-      leiras: 'Digital machine manuals with a QR code, online order forms, machine data processed in Python, automated routine tasks and a CRA pre-screening for technical companies.',
+      leiras: 'Digital machine manuals with a QR code, online order forms, machine data processed in Python and automated routine tasks for technical companies.',
     },
     kicker: 'Engineering solutions',
     h1: 'Engineering solutions for technical companies.',
