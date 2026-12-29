@@ -13,7 +13,7 @@
 
 /* the page title and its date line */
 .ph { padding: var(--ter-8) 0 0; }
-.ph-h1 { margin: 0; max-width: 20ch; hyphens: manual; }
+.ph-h1 { margin: 0; max-width: 13em; hyphens: manual; }
 .ph-datum { margin-top: var(--ter-4); font-size: var(--torzs-meret); line-height: var(--torzs-sor); color: var(--tinta-halk); }
 .ph-datum .mono { color: var(--tinta); }
 
@@ -84,5 +84,5 @@
 @media print {
   html, body.muhely-oldal { background: none; color: initial; }
   .jogi * { color: initial; }
-  .ugras, .lapkeret, header, footer, .toc { display: none; }
+  .ugras, .lapkeret, .mf, .ml, .toc { display: none; }
 }
