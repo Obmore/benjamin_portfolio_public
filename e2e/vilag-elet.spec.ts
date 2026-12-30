@@ -256,7 +256,7 @@ for (const [resz, sor] of [['mernoki', '.ajto-mernoki a'], ['weboldal', '.ajto-w
   })
 }
 
-/** The strongest red (0-255) in a box of the laptop's picture (the picture's own pixels) as it stands on the screen: the picture's empty ground stays under 60, the web part's orange is over 150. */
+/** The strongest red (0-255) in a box of the laptop's picture (the picture's own pixels) as it stands on the screen: the picture's empty ground stays under 60, the web part's orange is over 150 and the reading's blue over 120. */
 async function voros(page: Page, x0: number, y0: number, x1: number, y1: number): Promise<number> {
   const s = await page.evaluate(([a, b, c, d]) => {
     const v = (window as VilagAblak).__vilag!
@@ -277,11 +277,11 @@ async function voros(page: Page, x0: number, y0: number, x1: number, y1: number)
   }, png.toString('base64'))
 }
 
-test('the finished screen carries no speck of the lid\'s back: right of the page\'s button and under it, where the badge\'s points used to come through, the picture is empty', async ({ page }) => {
+test('the finished screen carries no speck of the lid\'s back: between the reading and its curve, where the badge\'s points used to come through, the picture is empty', async ({ page }) => {
   await indit(page, true)
-  expect(await voros(page, 900, 440, 1300, 600)).toBeLessThan(90)
-  // (the measure sees the button)
-  expect(await voros(page, 680, 470, 840, 510)).toBeGreaterThan(150)
+  expect(await voros(page, 900, 470, 1300, 600)).toBeLessThan(90)
+  // (the measure sees the reading)
+  expect(await voros(page, 660, 230, 1300, 340)).toBeGreaterThan(120)
 })
 
 test('the wireframe: nothing of it before its time, then outlines with an empty inside', async ({ page }) => {
@@ -292,10 +292,10 @@ test('the wireframe: nothing of it before its time, then outlines with an empty 
   expect(await voros(page, 612, 70, 1400, 600)).toBeLessThan(90)
   await all(1_600)
   await page.waitForTimeout(300)
-  // the title's first row and the button: their outlines, and inside them the blank ground
-  expect(await voros(page, 640, 160, 1200, 260)).toBeGreaterThan(150)
-  expect(await voros(page, 690, 185, 1150, 232)).toBeLessThan(90)
-  expect(await voros(page, 685, 475, 840, 507)).toBeLessThan(90)
+  // the reading and the chart: the reading's outline, and inside both the blank ground
+  expect(await voros(page, 640, 196, 1200, 300)).toBeGreaterThan(150)
+  expect(await voros(page, 690, 240, 1400, 350)).toBeLessThan(90)
+  expect(await voros(page, 700, 580, 1400, 850)).toBeLessThan(90)
 })
 
 test('a scene that cannot come leaves the drawing, and the drawing does the work', async ({ page }) => {
@@ -625,6 +625,26 @@ test('under reduced motion a click on the cable sends nothing', async ({ page })
   await page.mouse.click(p.x, p.y)
   await page.waitForTimeout(500)
   expect((await elet(page)).kulon).toBe(-1)
+})
+
+test('a damaged message stands on the cable of the scene: no packet runs meanwhile, the laptop\'s reading goes pale, and then the signal sets out again', async ({ page }) => {
+  await indit(page, true)
+  const kek = () => voros(page, 660, 230, 1300, 340)
+  const jel = page.locator('.uzenet-hiba')
+  await expect(jel).toBeHidden()
+  const elotte = await kek()
+  await page.locator('[data-ront]').click()
+  await expect(jel).toBeVisible()
+  // in the middle of the cable (nothing moves here, so at once), and the pale ink of a held value on the laptop (more red than the blue has)
+  const [p, k] = await page.evaluate(() => {
+    const r = document.querySelector('.uzenet-hiba')!.getBoundingClientRect()
+    const q = (window as VilagAblak).__vilag!.kabelPont(0.5)
+    return [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: q.x, y: q.y }] as const
+  })
+  expect(Math.hypot(p.x - k.x, p.y - k.y)).toBeLessThan(3)
+  await expect.poll(kek, { timeout: 3_000 }).toBeGreaterThan(elotte + 15)
+  await expect(jel).toBeHidden({ timeout: 8_000 })
+  await expect.poll(kek, { timeout: 5_000 }).toBeLessThan(elotte + 10)
 })
 
 // ---------- a calm grain (DESIGN.md section 4, the owner's note of 2026-12-22 that the motions "crackle") ----------

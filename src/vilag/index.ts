@@ -2,7 +2,7 @@
 // A real laptop model (Sketchfab, CC BY, credit in the imprint) and our own arm pen plotter with its sheet, prepared by
 // scripts/modellek/epit.mjs into public/vilag/asztal.glb, are drawn as LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind
 // them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
-// bakery page and the plotter's sheet) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
+// page and the plotter's sheet) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
 // One orthographic oblique view, like the drawing it replaces. The workbench is alive (owner's pick "A + C" of 2026-12-15, DESIGN.md sections 3c and 4): the particles sparkle, a signal
 // packet with a tail runs on the cable and each object wakes (brighter) when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
 // other objects' particles run back onto the cable (the "particle transition"). All of it stands still under reduced motion, while the page's motion control is on pause, and from tier 2.
@@ -14,6 +14,7 @@ import {
   AdditiveBlending,
   Box3,
   BufferGeometry,
+  CanvasTexture,
   CatmullRomCurve3,
   Color,
   DoubleSide,
@@ -71,6 +72,11 @@ export interface Inditas {
   mozoghat: () => boolean
   /** Is the ambient life allowed now (sparkle, wake, dust, sway)? Default: the same as `mozoghat`. The page keeps the signal standing while a leader line shows, but the rest runs on. */
   elet?: () => boolean
+  /** A damaged message stands on the cable (the page's note shows it): the signal is off, and the next one sets out from the laptop. Asked every frame. */
+  megallt?: () => boolean
+  /** What the laptop's screen shows on the home page, laid over the model's own picture and as large as it: the page draws on it and says so (`kepernyoFriss`). In a flight to the laptop's part
+   *  the model's own picture comes back (the part page's still shows that one). Without it the model's picture stands alone. */
+  kepernyo?: HTMLCanvasElement
   /** The balloon number of each part, as in the parts list. */
   ballonok: Record<Resz, number>
   /** A click on an object: the page opens that part (the page decides between the camera flight and a plain link). */
@@ -125,6 +131,8 @@ export interface Kiegeszites {
 export interface Vilag {
   /** Light one part (it gets brighter, the others fade), or none. */
   jelol: (resz: Resz | '') => void
+  /** The page has drawn on the laptop's screen (`kepernyo`), or the signal's state changed: one frame. */
+  kepernyoFriss: () => void
   /** Stop rendering and free the GPU. */
   leall: () => void
   /** Median time of the render call over the last 120 drawn frames, ms (CPU side; for tests and the PR's numbers). */
@@ -1554,7 +1562,16 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const anyag = lap?.material as MeshBasicMaterial | undefined
     if (!anyag?.map) return null
     const n = KEP.elemek.length
+    // the page's own picture over the model's (the same size, so the play's boxes are the same)
+    const elo = o.kepernyo ? new CanvasTexture(o.kepernyo) : null
+    if (elo) {
+      elo.flipY = false
+      elo.colorSpace = SRGBColorSpace
+      elo.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    }
     const u = {
+      uElo: { value: elo },
+      uEloE: { value: elo ? 1 : 0 },
       uFut: { value: false },
       /** The cover's strength, the row being typed (its top and the typed part's right edge) and the right half's ground. */
       uTakarE: { value: 0 },
@@ -1574,19 +1591,25 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       sh.fragmentShader = sh.fragmentShader
         .replace(
           'void main() {',
-          `uniform bool uFut;
+          `uniform sampler2D uElo;
+uniform float uEloE;
+uniform bool uFut;
 uniform float uTakarE, uAlap, uVazE;
 uniform vec2 uSor;
 uniform vec3 uKurzor, uVazSzin;
 uniform vec4 uElem[${n}];
 uniform float uElemE[${n}], uVaz[${n}];
+vec4 kepbol(vec2 uv, vec2 dx, vec2 dy) {
+  vec4 a = textureGrad(map, uv, dx, dy);
+  return uEloE > 0.0 ? mix(a, textureGrad(uElo, uv, dx, dy), uEloE) : a;
+}
 void main() {`,
         )
         .replace(
           '#include <map_fragment>',
           `#ifdef USE_MAP
   vec2 kepDx = dFdx(vMapUv), kepDy = dFdy(vMapUv);
-  vec4 kep = textureGrad(map, vMapUv, kepDx, kepDy);
+  vec4 kep = kepbol(vMapUv, kepDx, kepDy);
   if (uFut) {
     const vec2 meret = vec2(${f(KEP.w)}, ${f(KEP.h)});
     vec2 p = vMapUv * meret;
@@ -1597,9 +1620,9 @@ void main() {`,
       t = uTakarE * (1.0 - uAlap);
       for (int i = 0; i < ${n}; i++) if (all(greaterThan(p, uElem[i].xy)) && all(lessThan(p, uElem[i].zw))) t *= 1.0 - uElemE[i];
     }
-    kep = mix(kep, textureGrad(map, vec2(${f(ures.x + ures.w / 2)}, ${f(ures.y + ures.h / 2)}) / meret, kepDx, kepDy), t);
+    kep = mix(kep, kepbol(vec2(${f(ures.x + ures.w / 2)}, ${f(ures.y + ures.h / 2)}) / meret, kepDx, kepDy), t);
     vec2 q = p - uKurzor.xy;
-    if (uKurzor.z > 0.0 && q.x > 0.0 && q.y > 0.0 && q.x < ${f(k.w)} && q.y < ${f(k.h)}) kep = mix(kep, textureGrad(map, (q + vec2(${f(k.x)}, ${f(k.y)})) / meret, kepDx, kepDy), uKurzor.z);
+    if (uKurzor.z > 0.0 && q.x > 0.0 && q.y > 0.0 && q.x < ${f(k.w)} && q.y < ${f(k.h)}) kep = mix(kep, kepbol((q + vec2(${f(k.x)}, ${f(k.y)})) / meret, kepDx, kepDy), uKurzor.z);
     if (uVazE > 0.0) {
       // an outline a little over one screen pixel wide or 6 of the picture's, whichever is more, drawn from left to right (nothing of it before its time)
       float pix = length(vec2(dFdx(p.y), dFdy(p.y)));
@@ -1636,6 +1659,14 @@ void main() {`,
       kesz() {
         u.uFut.value = false
       },
+      friss() {
+        if (elo) elo.needsUpdate = true
+      },
+      /** How much of the page's picture shows over the model's own. */
+      elo(e: number) {
+        if (elo) u.uEloE.value = e
+      },
+      leall: () => elo?.dispose(),
     }
   })()
   /** The finished page on the laptop (the still form). */
@@ -1678,6 +1709,7 @@ void main() {`,
   const idok: number[] = []
   let elozo = performance.now()
   let t = 0.08
+  let megallt = false
   let rajzolt = 0
   let elozoRajzolt = false
   const eletHat = o.elet ?? o.mozoghat
@@ -1705,6 +1737,7 @@ void main() {`,
     epR.weboldal = epR.mernoki = erk
     if (repulesAllapot) for (const r of ['weboldal', 'mernoki'] as const) if (r !== repulesAllapot.resz) epR[r] = Math.max(0, 1 - lagyFok * 1.2)
     alkalmaz()
+    kepernyo?.elo(repulesAllapot?.resz === 'weboldal' ? 1 - Math.min(1, Math.max(0, (lagyFok - 0.15) / 0.5)) : 1)
     // the still shows the object alone: the cable, the grains that ran back onto it and the dust go before the flight ends
     const ki = repulesAllapot ? 1 - lagy(Math.min(1, Math.max(0, (lagyFok - 0.4) / 0.5))) : 1
     for (const p of pontAnyagok) if (p.resz === 'kabel') p.anyag.uniforms.uKi.value = ki
@@ -1889,7 +1922,11 @@ void main() {`,
     if (o.sajatMero !== false && elozoRajzolt && !lepesre && !repulesAllapot) szintBe(rawDt)
     elozoRajzolt = true
     piszkos = false
-    if (mozog && o.mozoghat() && erk >= 1) {
+    // a damaged message stands on the cable: no signal; the next one starts at the laptop
+    const all = o.megallt?.() === true
+    if (megallt && !all && mozog) t = 0
+    megallt = all
+    if (mozog && !all && o.mozoghat() && erk >= 1) {
       const volt = t
       t = (t + dt / 3600) % 1
       // the packet has reached the plotter: the note on the cable writes the machine's next answer (asztal.ts)
@@ -1899,11 +1936,11 @@ void main() {`,
       kulonCsomag += dt / KULON_MS
       if (kulonCsomag > 1.5 || !mozog) kulonCsomag = -1
     }
-    jelPont.visible = erk >= 0.95 && !repulesAllapot
+    jelPont.visible = erk >= 0.95 && !repulesAllapot && !all
     reszekAll()
 
     // the packet's head: the signal's place, in a flight running on to the chosen part
-    let csomag = t
+    let csomag = all ? -1 : t
     if (repulesAllapot) csomag = repulesCsomag + (CSOMAG_HELY[repulesAllapot.resz] - repulesCsomag) * Math.min(1, lagyFok * 1.5)
     if (mozog) {
       eletBe = true
@@ -1926,7 +1963,7 @@ void main() {`,
       }
       eletUniform(true, most, csomag, szint)
     }
-    kabelHely(csomag, jelPont.position)
+    kabelHely(Math.max(0, csomag), jelPont.position)
     const kezd = performance.now()
     renderer.render(scene, kamera)
     idok.push(performance.now() - kezd)
@@ -2043,6 +2080,10 @@ void main() {`,
       else kepKeres = !kepFut
       piszkos = true
     },
+    kepernyoFriss: () => {
+      kepernyo?.friss()
+      piszkos = true
+    },
     befejez: () => {
       if (tervKesz && kepKesz && tollKezd < 0 && sima === 0) return
       sima = 0
@@ -2156,6 +2197,7 @@ void main() {`,
         dugo.geometry.dispose()
         ;(dugo.material as Material).dispose()
       }
+      kepernyo?.leall()
       kitoltes.dispose()
       for (const k of Object.values(kitR)) k.dispose()
       rács.dispose()

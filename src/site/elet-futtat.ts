@@ -90,6 +90,8 @@ function telefonRetegIndit(keret: HTMLElement) {
   const SZIKRA = 46
   const FUT = 1700
   let elozoPh = 0
+  /** A damaged message stands on the cable (asztal.ts, `data-hiba` on the page): no packet runs, and the next one sets out from the laptop. */
+  let megall = false
   const PIHEN = 1500
   let W = 0
   let H = 0
@@ -97,7 +99,9 @@ function telefonRetegIndit(keret: HTMLElement) {
   let sc = 1
   let ox = 0
   let oy = 0
-  let utak: { p: SVGPathElement; hossz: number; szin: string }[] = []
+  /** Each cable: its points read once at every size (asking the path for one makes the browser lay the drawing out again, and the packet asks 46 times a frame), and its colour. */
+  const PONTOK = 240
+  let utak: { p: SVGPathElement; pontok: DOMPoint[]; szin: string }[] = []
   let szemcsek: { x: number; y: number; s: number; v: number; ph: number }[] = []
   let fut = false
   let kep = 0
@@ -121,17 +125,28 @@ function telefonRetegIndit(keret: HTMLElement) {
     sc = Math.min(W / vb.width, H / vb.height)
     ox = (W - vb.width * sc) / 2 - vb.x * sc
     oy = (H - vb.height * sc) / 2 - vb.y * sc
-    utak = [...svg!.querySelectorAll<SVGPathElement>('path.r-kabel')].map((p) => ({ p, hossz: p.getTotalLength(), szin: getComputedStyle(p).stroke }))
+    utak = [...svg!.querySelectorAll<SVGPathElement>('path.r-kabel')].map((p) => {
+      const hossz = p.getTotalLength()
+      return { p, pontok: Array.from({ length: PONTOK + 1 }, (_, i) => p.getPointAtLength((i / PONTOK) * hossz)), szin: getComputedStyle(p).stroke }
+    })
     const db = telefon.matches ? 40 : 70
     szemcsek = Array.from({ length: db }, () => ({ x: rnd() * W, y: rnd() * H, s: 0.6 + rnd() * 1.2, v: 8 + rnd() * 14, ph: rnd() * 6.28 }))
   }
   const pont = (i: number, u: number): [number, number] => {
-    const { p, hossz } = utak[i]
-    const q = p.getPointAtLength(Math.min(hossz, Math.max(0, u * hossz)))
-    return [ox + q.x * sc, oy + q.y * sc]
+    const { pontok } = utak[i]
+    const h = Math.min(1, Math.max(0, u)) * PONTOK
+    const [a, b] = [pontok[Math.floor(h)], pontok[Math.ceil(h)]]
+    const t = h % 1
+    return [ox + (a.x + (b.x - a.x) * t) * sc, oy + (a.y + (b.y - a.y) * t) * sc]
   }
 
   function rajz(most: number) {
+    const all = lap.hasAttribute('data-hiba')
+    if (megall && !all) {
+      ido0 = most
+      elozoPh = 0
+    }
+    megall = all
     const T = most - ido0
     g!.setTransform(dpr, 0, 0, dpr, 0, 0)
     g!.clearRect(0, 0, W, H)
@@ -145,6 +160,11 @@ function telefonRetegIndit(keret: HTMLElement) {
     const n = utak.length
     const ciklus = n * FUT + PIHEN
     const ph = T % ciklus
+    // (the dust goes on)
+    if (megall) {
+      g!.globalAlpha = 1
+      return
+    }
     // the packet has reached the plotter: the note on the cable writes the machine's next answer (asztal.ts)
     if (ph >= n * FUT && elozoPh < n * FUT) document.dispatchEvent(new Event('uzenet-ert'))
     elozoPh = ph

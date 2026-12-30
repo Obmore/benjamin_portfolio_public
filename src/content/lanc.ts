@@ -7,8 +7,8 @@
 export const LANC = {
   /** The home page's note on the drawing's cable (Asztal.tsx, Uzenet); its link leads to the chain. */
   vezetek: 'Szimulált üzenet a vezetéken',
-  /** On the note: what the check sum says, and the button that damages the answer in one bit. */
-  jegyzet: { jo: 'Az ellenőrző összeg egyezik.', hibas: 'A program észrevette a hibát, az utolsó jó érték marad.', ront: 'Küldjön egy hibás üzenetet', link: 'A teljes mérési lánc' },
+  /** On the note: what the check sum says, and the button that damages the answer in one bit; the two rows of bytes; on the laptop's screen the line under the reading. */
+  jegyzet: { jo: 'Az ellenőrző összeg egyezik.', hibas: 'A program észrevette a hibát, az utolsó jó érték marad.', ront: 'Küldjön egy hibás üzenetet', link: 'A teljes mérési lánc', keres: 'kérdés', valasz: 'válasz', most: 'Most mért érték', tartott: 'Az utolsó jó érték' },
   cim: 'Próbálja ki: egy mérés útja',
   lead: 'Ha zavar éri a vezetéket, hamis hőmérséklet kerülhet a képernyőre. Itt kipróbálhatja, hogyan szűri ki a program. A motor kitalált, a számítás valódi.',
   /** Only where the script runs. */

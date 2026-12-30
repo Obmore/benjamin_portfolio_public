@@ -4,7 +4,7 @@
 //   whose pressed state is the pause (`data-szunet="be"` on the page stops the signal, asztal.css); its visible state (switch closed "BE" / open "SZÜNET") follows aria-pressed in CSS;
 // - the analytics' page view on the production host (src/site/meres-futtat.ts, appended as a standalone module: no shared chunk, no head tag).
 // Why `?worker&url`: it bundles meres-futtat.ts on its own, so no chunk is shared with another page entry.
-import { hex, hexSor, kezdet, lepes, olvas, uzenet } from '../lanc-mag'
+import { fogad, hex, hexSor, kezdet, lepes, olvas, uzenet } from '../lanc-mag'
 import meresUrl from '../meres-futtat.ts?worker&url&asztal'
 import eletUrl from '../elet-futtat.ts?worker&url&asztal'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&asztal'
@@ -13,6 +13,7 @@ import epulUrl from '../epul-futtat.ts?worker&url&asztal'
 import vilagUrl from 'virtual:vilag-url'
 import { ALLO_HELY } from './allo-adat'
 import { NYUGVO_MS } from './epul'
+import { ELO, fokSzoveg, kepGorbe } from './kepernyo'
 import { ballonPont, vezetoReteg } from './vezeto'
 
 // The old home page's anchors that are pages of their own now, as the previous live site led them on. Contact and the packages: the link this page already has, in its own language;
@@ -97,6 +98,10 @@ try {
 // ---------- the note on the cable (Asztal.tsx, Uzenet): each time the signal reaches the plotter, the machine's next answer ----------
 // The signal's own code says when (elet-futtat.ts on the drawing, src/vilag on the 3D scene), so nothing is written while it stands: reduced motion, SZÜNET, a hidden tab.
 const uzenetHely = document.querySelector('[data-uzenet]')
+/** The laptop's screen as a canvas for the 3D scene, once the scene is wanted: its picture and what is written over it (kepernyo.ts), drawn again with each reading. */
+let kepVaszon = async (): Promise<HTMLCanvasElement | undefined> => undefined
+/** A damaged message stands on the cable. */
+const hibaAll = () => lap?.hasAttribute('data-hiba') === true
 /** Aims the note's leader line at the cable's middle: a place on the 3D scene's box (CSS pixels), or none: the drawing's own (set below). */
 let kabelre = (_hely?: readonly [number, number]) => {}
 /** Reads the note's and the scene's boxes again (the scene has none until it shows). */
@@ -105,7 +110,11 @@ if (uzenetHely) {
   // The leader runs from the note's last line to the middle of the cable. The page has it in the drawing's units; the note itself is as tall as its letters, and the 3D scene is framed a little
   // otherwise than the drawing, so both ends are set here. The boxes are read only when a size changes, not in a frame.
   const vsvg = uzenetHely.querySelector<SVGSVGElement>('.uzenet-vezeto')!
-  const [vonal, veg] = [vsvg.querySelector('path')!, vsvg.querySelector('circle')!]
+  const [vonal, veg, hibaJel] = [vsvg.querySelector('path')!, vsvg.querySelector('circle')!, vsvg.querySelector('.uzenet-hiba')!]
+  /** The matrix of the note's drawing on the window: its left and top edge. */
+  let [ablakX, ablakY] = [0, 0]
+  /** Until when the damaged message is on its way from the plotter over the 3D scene (it then stands at the leader's end). */
+  let uton = 0
   const rajzon = [veg.cx.baseVal.value, veg.cy.baseVal.value] as const
   let hely: readonly [number, number] | undefined
   let k = 0
@@ -116,12 +125,14 @@ if (uzenetHely) {
     vonal.setAttribute('d', `M${kezdX} ${kezdY}L${x.toFixed(1)} ${y.toFixed(1)}`)
     veg.setAttribute('cx', x.toFixed(1))
     veg.setAttribute('cy', y.toFixed(1))
+    if (!uton) hibaJel.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`)
   }
   const mer = () => {
     const m = vsvg.getScreenCTM()
     const ut = uzenetHely.querySelector('.uzenet-ut a')!.getBoundingClientRect()
     k = getComputedStyle(vsvg).display === 'none' || !m ? 0 : m.a
     if (!m || !k) return
+    ;[ablakX, ablakY] = [m.e, m.f]
     ;[kezdX, kezdY] = [(ut.left - m.e) / k, (ut.bottom - m.f) / k].map((n) => Math.round(n * 10) / 10) as [number, number]
     const t = document.querySelector('.jelenet3d')?.getBoundingClientRect()
     if (t) [elX, elY] = [(t.left - m.e) / k, (t.top - m.f) / k]
@@ -134,17 +145,103 @@ if (uzenetHely) {
     hely = h
     all()
   }
-  let { fok } = kezdet()
+  let { a: allapot, fok } = kezdet()
   let n = 0
   const tized = document.documentElement.lang === 'hu' ? ',' : '.'
   const [valasz, itelet, ront] = ['[data-valasz]', '.uzenet-itelet', '[data-ront]'].map((k) => uzenetHely.querySelector<HTMLElement>(k)!) as [HTMLElement, HTMLElement, HTMLButtonElement]
   const jo = itelet.textContent!
+  // ---- the laptop's screen: the same reading, and the last ones as a curve
+  const rajzElo = document.querySelector('svg.rajz .r-elo')
+  const [ertekSzoveg, jelSzoveg, gVonal, gTartott, gPont] = ['.r-elo-ertek', '.r-elo-jel', '.r-elo-vonal', '.r-elo-tartott', '.r-elo-pont'].map((q) => rajzElo?.querySelector(q)) as (SVGElement | null | undefined)[]
+  const [mostSzoveg, tartottSzoveg] = [jelSzoveg?.textContent ?? '', jelSzoveg?.getAttribute('data-tartott') ?? '']
+  let kepRajz: (() => void) | null = null
+  const kepernyore = () => {
+    const g = kepGorbe(allapot.minta)
+    if (ertekSzoveg) ertekSzoveg.textContent = fokSzoveg(allapot.minta.at(-1)!.fok, tized)
+    if (jelSzoveg) jelSzoveg.textContent = hibaAll() ? tartottSzoveg : mostSzoveg
+    gVonal?.setAttribute('d', g.vonal)
+    gTartott?.setAttribute('d', g.tartott)
+    gPont?.setAttribute('cx', String(g.x))
+    gPont?.setAttribute('cy', String(g.y))
+    kepRajz?.()
+    vilag?.kepernyoFriss()
+  }
+  kepVaszon = async () => {
+    const url = document.querySelector('[data-kepe="weboldal"] image')?.getAttribute('href')
+    if (!url) return
+    const alap = new Image()
+    alap.src = url
+    const { ertek, jel, kek, halk } = ELO
+    const [mono, sans] = [ertekSzoveg, jelSzoveg].map((e) => (e ? getComputedStyle(e).fontFamily : 'sans-serif'))
+    const [ertekBetu, jelBetu] = [`500 ${ertek.meret}px ${mono}`, `500 ${jel.meret}px ${sans}`]
+    try {
+      // (a fallback face of the stack that this machine does not have refuses its load: the faces that are there are ready all the same)
+      await Promise.all([alap.decode(), Promise.allSettled([document.fonts.load(ertekBetu, '0'), document.fonts.load(jelBetu, mostSzoveg + tartottSzoveg)])])
+    } catch {
+      // without its picture the scene keeps the model's own screen
+      return
+    }
+    const v = document.createElement('canvas')
+    v.width = ELO.w
+    v.height = ELO.h
+    const c = v.getContext('2d')
+    if (!c) return
+    kepRajz = () => {
+      const g = kepGorbe(allapot.minta)
+      const all = hibaAll()
+      c.drawImage(alap, 0, 0, ELO.w, ELO.h)
+      c.font = ertekBetu
+      c.letterSpacing = `${-0.02 * ertek.meret}px`
+      c.fillStyle = all ? halk : kek
+      c.fillText(fokSzoveg(allapot.minta.at(-1)!.fok, tized), ertek.x, ertek.y)
+      c.font = jelBetu
+      c.letterSpacing = '0px'
+      c.fillStyle = halk
+      c.fillText(all ? tartottSzoveg : mostSzoveg, jel.x, jel.y)
+      c.lineJoin = 'round'
+      c.lineWidth = 9
+      c.strokeStyle = kek
+      c.stroke(new Path2D(g.vonal))
+      c.strokeStyle = halk
+      c.setLineDash([12, 10])
+      c.stroke(new Path2D(g.tartott))
+      c.setLineDash([])
+      c.beginPath()
+      c.arc(g.x, g.y, 15, 0, 7)
+      c.fillStyle = kek
+      if (all) c.stroke()
+      else c.fill()
+    }
+    kepRajz()
+    return v
+  }
   /** The next good answer. */
   const kovetkezo = () => {
     n += 1
     fok = lepes(fok, 57 + 9 * Math.sin(n / 6), n)
     valasz.textContent = hexSor(uzenet(fok))
-    uzenetHely.querySelector('[data-fok]')!.textContent = `${fok.toFixed(1).replace('.', tized)} °C`
+    uzenetHely.querySelector('[data-fok]')!.textContent = fokSzoveg(fok, tized)
+    allapot = fogad(allapot, uzenet(fok), true, fok)
+    kepernyore()
+  }
+  /** Over the 3D scene the damaged message comes along the cable from the plotter (on the drawing: asztal.css, .r-hiba); where nothing moves it stands in the middle at once. */
+  const jon = () => {
+    const v = szinen()
+    if (!v || !k || !mozoghat.matches || szunetel()) return
+    const IDO = 700
+    const vege = (uton = performance.now() + IDO)
+    const lep = () => {
+      const marad = Math.max(0, vege - performance.now()) / IDO
+      if (uton !== vege) return
+      if (!marad || !hibaAll() || szinen() !== v) {
+        uton = 0
+        return all()
+      }
+      const p = v.kabelPont(0.5 + 0.5 * marad ** 2)
+      hibaJel.setAttribute('transform', `translate(${((p.x - ablakX) / k).toFixed(1)} ${((p.y - ablakY) / k).toFixed(1)})`)
+      requestAnimationFrame(lep)
+    }
+    lep()
   }
   // A damaged answer stands for four seconds whatever arrives, so it can be read; then the next good one comes, also where nothing moves (reduced motion, SZÜNET): the press asked for it.
   let hibas = 0
@@ -162,11 +259,19 @@ if (uzenetHely) {
     valasz.replaceChildren(`${hexSor(b.slice(0, i))} `, jel, i < 6 ? ` ${hexSor(b.slice(i + 1))}` : '')
     itelet.textContent = itelet.dataset.hibasSzoveg!
     uzenetHely.toggleAttribute('data-hibas', true)
+    // the drawing and the scene show it too: the message stops on the cable, the laptop keeps the last good value (a second press meanwhile damages the same answer in another place)
+    if (!hibas) {
+      allapot = fogad(allapot, b, true, fok)
+      lap?.toggleAttribute('data-hiba', true)
+      kepernyore()
+      jon()
+    }
     clearTimeout(hibas)
     hibas = window.setTimeout(() => {
       hibas = 0
       itelet.textContent = jo
       uzenetHely.removeAttribute('data-hibas')
+      lap?.removeAttribute('data-hiba')
       kovetkezo()
     }, 4000)
   })
@@ -501,13 +606,15 @@ async function vilagIndit() {
   // the pens the scene starts with (a theme change while it loads is caught once it is up, below)
   const inditoTollak = tollakOlvas()
   const indul = (async () => {
-    const modul = (await import(/* @vite-ignore */ vilagUrl)) as typeof import('../../vilag/index')
+    const [modul, kepernyo] = await Promise.all([import(/* @vite-ignore */ vilagUrl) as Promise<typeof import('../../vilag/index')>, kepVaszon()])
     return modul.inditas({
       tarolo,
       modell: '/vilag/asztal.glb',
       tollak: inditoTollak,
       ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki') },
       hova: alloHely,
+      kepernyo,
+      megallt: hibaAll,
       // The signal stands while a leader line is shown (the line is drawn on a quiet sheet); the ambient life (sparkle, wake, dust, sway) goes on, and stops with reduced motion and the pause key.
       mozoghat: () => mozoghat.matches && lap?.dataset.szunet !== 'be' && !lap?.hasAttribute('data-vezeto'),
       elet: () => mozoghat.matches && lap?.dataset.szunet !== 'be',

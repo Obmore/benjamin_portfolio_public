@@ -26,17 +26,15 @@ export const KEP = {
   jobb: { x: 602, y: 58, w: 918, h: 942 },
   ures: { x: 100, y: 640, w: 300, h: 200 },
   /** The source: the first row's top left corner, the rows' height, a character's width, the characters in each row. */
-  kod: { x: 30, y: 92, sor: 33.3, betu: 13.25, hossz: [30, 20, 20, 19, 6, 19, 25, 23, 16, 9, 28] },
+  kod: { x: 30, y: 92, sor: 33.3, betu: 13.25, hossz: [24, 28, 21, 32, 17, 8, 14, 1, 26] },
   /** The caret after the last row: the picture's own. */
-  kurzor: { x: 29, y: 464, w: 14, h: 23 },
-  /** The page's pieces in the order in which they come: over-line, two rows of the title, two rows of the text, the button. */
+  kurzor: { x: 29, y: 397, w: 14, h: 23 },
+  /** The page's pieces in the order in which they come: the title, the reading, the line under it, the chart (the last three carry what changes: kepernyo.ts, rajz.ts `data-elo`). */
   elemek: [
-    { x: 660, y: 118, w: 190, h: 26 },
-    { x: 660, y: 168, w: 524, h: 82 },
-    { x: 660, y: 250, w: 626, h: 80 },
-    { x: 660, y: 352, w: 358, h: 31 },
-    { x: 660, y: 386, w: 200, h: 28 },
-    { x: 660, y: 455, w: 201, h: 72 },
+    { x: 656, y: 104, w: 640, h: 64 },
+    { x: 650, y: 206, w: 800, h: 176 },
+    { x: 656, y: 404, w: 640, h: 66 },
+    { x: 640, y: 520, w: 820, h: 392 },
   ],
 } as const
 

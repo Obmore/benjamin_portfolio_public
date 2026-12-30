@@ -177,6 +177,10 @@ test('the home page\'s note on the cable: a true question and answer, a new answ
   const [bajtok, fok] = await page.locator('[data-uzenet]').evaluate((e) => [e.querySelector('[data-valasz]')!.textContent!, e.querySelector('[data-fok]')!.textContent!])
   const b = bajtok.split(' ').map((h) => parseInt(h, 16))
   expect(fok).toBe(`${((b[3]! * 256 + b[4]!) / 10).toFixed(1).replace('.', ',')} °C`)
+  // and the laptop on the drawing shows the same one (both read in one step, so no new answer comes between)
+  const [jegyzet, laptop] = await page.evaluate(() => ['[data-fok]', '.r-elo-ertek'].map((q) => document.querySelector(q)!.textContent))
+  expect(laptop).toBe(jegyzet)
+  await expect(page.locator('.uzenet-sorok span')).toHaveText(['kérdés', 'válasz'])
   await page.locator('[data-uzenet] a').click()
   await expect(page).toHaveURL('/mernoki/#lanc')
   await expect(page.locator('#lanc-cim')).toBeInViewport()
@@ -189,6 +193,9 @@ test('one press on the home page damages a bit: the note finds it, keeps the las
     await page.goto('/')
     const [fok, valasz, itelet] = ['[data-fok]', '[data-valasz]', '.uzenet-itelet'].map((s) => page.locator(`[data-uzenet] ${s}`)) as [Locator, Locator, Locator]
     const [f, v] = [await fok.textContent(), await valasz.textContent()]
+    const [laptop, jel, all, csomag] = ['.r-elo-ertek', '.r-elo-jel', '.r-hiba', '.r-jel'].map((s) => page.locator(`svg.rajz ${s}`)) as [Locator, Locator, Locator, Locator]
+    await expect(laptop).toHaveText(f!)
+    await expect(all).toBeHidden()
     await page.locator('[data-ront]').click()
     await expect(itelet).toHaveText('A program észrevette a hibát, az utolsó jó érték marad.')
     await expect(valasz.locator('b')).toHaveCount(1)
@@ -197,8 +204,16 @@ test('one press on the home page damages a bit: the note finds it, keeps the las
     const most = bajtok((await valasz.textContent())!)
     expect(bajtok(v!).map((b, i) => (b ^ most[i]!).toString(2).replaceAll('0', '')).join('')).toBe('1')
     await expect(fok).toHaveText(f!)
+    // the drawing says the same: the message stands crossed out on the cable, no packet runs, and the laptop keeps the last good value and says so
+    await expect(all).toBeVisible()
+    await expect(csomag).toBeHidden()
+    await expect(laptop).toHaveText(f!)
+    await expect(jel).toHaveText('Az utolsó jó érték')
     await expect(itelet).toHaveText('Az ellenőrző összeg egyezik.', { timeout: 6000 })
     await expect(valasz.locator('b')).toHaveCount(0)
+    await expect(all).toBeHidden()
+    await expect(jel).toHaveText('Most mért érték')
+    await expect(laptop).toHaveText((await fok.textContent())!)
   }
 })
 

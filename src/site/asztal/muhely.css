@@ -189,6 +189,14 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-sraff { stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); }
 .r-kijelzo { fill: var(--papir-2); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
 .r-kep { opacity: .92; }
+/* what changes on the laptop's screen (kepernyo.ts), in the picture's own pixels; while a damaged message stands (data-hiba on the page) the kept reading steps back */
+.r-elo-ertek { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); letter-spacing: -.02em; fill: var(--kijelzo-kek); }
+.r-elo-jel { font-family: var(--font-sans); font-weight: 500; font-size: var(--torzs-l-meret); fill: var(--kijelzo-halk); }
+.r-elo path { fill: none; stroke: var(--kijelzo-kek); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.r-elo .r-elo-tartott { stroke: var(--kijelzo-halk); stroke-dasharray: 2 2; }
+.r-elo-pont { fill: var(--kijelzo-kek); }
+[data-hiba] .r-elo-ertek { fill: var(--kijelzo-halk); }
+[data-hiba] .r-elo-pont { fill: none; stroke: var(--kijelzo-halk); stroke-width: var(--vonal-vekony); }
 /* the paper under a moving part of the plotter: it hides the sheet and the lines behind the part (rajz.ts, reteg) */
 .rajz .r-fedo { fill: var(--papir); stroke: none; }
 /* the wireframe that the laptop sketches before the page (src/site/epul-futtat.ts), in the picture's own pixels: each outline is one dash long (pathLength 1) */
@@ -223,6 +231,14 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-ballon-szam { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); fill: currentColor; text-anchor: middle; dominant-baseline: central; }
 /* The one moving thing: the signal dot on the cyan cable. Without motion it rests at the cable's midpoint (rajz.ts passes the point and the cable's path); asztal.css moves it. */
 .r-jel { fill: var(--jel-forro); transform: translate(var(--jel-x), var(--jel-y)); }
+
+/* A damaged message, stopped in the middle of the cable (asztal.css brings it there from the plotter where motion is allowed); no other signal runs meanwhile. */
+.r-hiba { display: none; transform: translate(var(--jel-x), var(--jel-y)); }
+[data-hiba] .r-hiba { display: inline; }
+[data-hiba] .r-jel { visibility: hidden; }
+.hiba-jel circle { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.hiba-jel path { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-vastag); stroke-linecap: round; }
+.rajz .hiba-jel { transform: scale(var(--rajz-nagy, 1)); }
 
 /* ---------- the footer (Feliratmezo): the drawing's title block. Its first cell is never empty: the motion control where something moves, else the sheet's date
    ("Kelt", from the build), in a cell of the same width so the block does not jump. Captions sans 600 and contents torzs-s, both in the soft ink. ---------- */

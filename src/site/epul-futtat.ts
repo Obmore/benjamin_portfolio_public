@@ -68,7 +68,8 @@ function reteg(svg: SVGSVGElement, resz: Resz, w: number, h: number) {
     /** Lays the covers over the picture; true when they were not there yet. */
     be: () => {
       if (g.isConnected) return false
-      kepe.append(g)
+      // under what is written on the screen (rajz.ts, .r-elo), which comes with its own pieces
+      kepe.insertBefore(g, kepe.querySelector('.r-elo'))
       return true
     },
   }
@@ -86,6 +87,7 @@ function laptop(svg: SVGSVGElement): Jatek | null {
   // the outlines: 4 of the picture's pixels to each side (a hair more than in the scene, which is larger), never under a screen pixel on a small drawing
   const vastag = () => Math.max(8, 1.1 * (KEP.w / Math.max(1, r.szeles())))
   const elemek = KEP.elemek.map((e) => r.darab(e))
+  const elo = [...svg.querySelectorAll('[data-elo]')]
   const vaz = KEP.elemek.map(({ x, y, w, h }) => uj('rect', { class: 'r-vaz', x, y, width: w, height: h, pathLength: 1 }, r.g))
   return {
     hossz: KEP_MS,
@@ -104,12 +106,16 @@ function laptop(svg: SVGSVGElement): Jatek | null {
       if (a.kurzor) kurzor.hova({ ...KEP.kurzor, ...a.kurzor })
       kurzor.ero(a.kurzor ? a.takar : 0)
       a.elemek.forEach((e, i) => elemek[i].ero(e))
+      for (const e of elo) e.setAttribute('opacity', Math.max(1 - a.takar, a.elemek[Number(e.getAttribute('data-elo'))]).toFixed(3))
       a.vaz.forEach((v, i) => {
         vaz[i].setAttribute('stroke-dashoffset', (1 - v).toFixed(3))
         vaz[i].setAttribute('opacity', (v > 0 ? a.vazEro : 0).toFixed(3))
       })
     },
-    kesz: r.ki,
+    kesz: () => {
+      r.ki()
+      for (const e of elo) e.removeAttribute('opacity')
+    },
   }
 }
 

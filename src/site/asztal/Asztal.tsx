@@ -11,7 +11,8 @@ import { cel, utvonal } from '../utvonal'
 import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { LANC } from '@/content/lanc'
 import { KERES, hexSor, kezdet, uzenet } from '../lanc-mag'
-import { NEZET, asztalRajz } from './rajz'
+import { fokSzoveg, kepGorbe } from './kepernyo'
+import { HIBA_JEL, NEZET, asztalRajz } from './rajz'
 import { RAJZ } from './rajz-adat'
 import { TEMA_VALTO } from '../tema-kulcs'
 
@@ -20,16 +21,18 @@ import { TEMA_VALTO } from '../tema-kulcs'
 // runs the motion control of the signal. The same markup is the plain fallback of the 3D scene: no WebGL, nothing hidden behind a script.
 
 /**
- * The laptop screen's picture: "Weboldal készül" (a website being built: its code on the left, the page on the right), the owner's choice of screen on 2026-12-14. Rendered from the
- * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől."): the text PR of 2026-12-22 (the owner approves it by its merge).
+ * The laptop screen's picture (scripts/modellek/kepernyo.mjs): the page that reads the plotter, its source on the left. The reading, the line under it and the curve are written over it (kepernyo.ts).
+ * It replaced the made-up bakery's page here on 2026-12-30 (the owner's pick): the two machines are joined by a cable, and the screen says why. The bakery stays on the Weboldal page.
  */
-export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
+const KEPERNYO = `/work/kepernyo-meres${NYELV === 'hu' ? '' : '-en'}.webp`
 
 /**
  * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
  * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it: the text PR of 2026-12-22 (the owner approves it by its merge).
  */
 export const LAPTERV = '/work/lapterv.webp'
+
+const TIZED = NYELV === 'hu' ? ',' : '.'
 
 /** The parts in the parts list's order. Their numbers (1, 2) are the header's, the list's and the drawing's balloons. */
 const SORREND = ['weboldal', 'mernoki'] as const satisfies readonly AjtoId[]
@@ -45,7 +48,9 @@ const LAPOK_SZAMA = Object.keys(LAPOK).length
 
 /** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
 export function rajz(cim: string): string {
-  return asztalRajz({ kep: KEPERNYO, lap: LAPTERV, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
+  const { a, fok } = kezdet()
+  const kepen = { ertek: fokSzoveg(fok, TIZED), jo: LANC.jegyzet.most, hibas: LANC.jegyzet.tartott, gorbe: kepGorbe(a.minta) }
+  return asztalRajz({ kep: KEPERNYO, kepen, lap: LAPTERV, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
 }
 
 /** A coordinate to two decimals: the products above are 61.49999999999999 and the like in floating point, which every page would carry as written. */
@@ -328,7 +333,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
 /**
  * The note on the drawing's cable: the question and the answer that go to and fro on it, byte by byte, and the way to the measurement chain where the visitor can work it (/mernoki/, Lanc.tsx).
  * The bytes are computed (lanc-mag.ts); each time the drawing's signal reaches the plotter the next answer is written here (asztal.ts). The bytes are for the eye: a screen reader gets the caption and the link.
- * The button damages the next answer in one bit: the check sum finds it, and the last good value stays. That is the chain in one press.
+ * The button damages the next answer in one bit: the check sum finds it, the message stops on the cable, and the laptop keeps the last good value. That is the chain in one press.
  * Placed by the drawing's own units over the empty paper between the two objects (asztal.css); on a phone it stands under the parts list, so the two doors keep their place.
  */
 function Uzenet() {
@@ -339,14 +344,18 @@ function Uzenet() {
       <svg className="uzenet-vezeto" viewBox={NEZET.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
         <path d={`M446 350L${RAJZ.kabelKozep.join(' ')}`} />
         <circle cx={RAJZ.kabelKozep[0]} cy={RAJZ.kabelKozep[1]} r="3" />
+        {/* over the 3D scene: the stopped message (on the drawing it is the drawing's own, rajz.ts) */}
+        <g className="uzenet-hiba" transform={`translate(${RAJZ.kabelKozep.join(' ')})`} dangerouslySetInnerHTML={{ __html: HIBA_JEL }} />
       </svg>
       <div className="uzenet-lap">
         <p className="uzenet-cim">{LANC.vezetek}</p>
         <p className="uzenet-fok" aria-hidden="true" data-fok="">
-          {fok.toFixed(1).replace('.', NYELV === 'hu' ? ',' : '.')} °C
+          {fokSzoveg(fok, TIZED)}
         </p>
         <p className="uzenet-sorok" aria-hidden="true">
+          <span>{LANC.jegyzet.keres}</span>
           <code>{hexSor(KERES)}</code>
+          <span>{LANC.jegyzet.valasz}</span>
           <code data-valasz="">{hexSor(uzenet(fok))}</code>
         </p>
         <p className="uzenet-itelet" role="status" data-hibas-szoveg={LANC.jegyzet.hibas}>
