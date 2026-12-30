@@ -78,8 +78,8 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
           for (const n of ['laptop', 'gep']) gyoker.getObjectByName(n).visible = GRUPPOK[resz].includes(n)
           for (const c of scene.children) if (c !== gyoker && c.isPoints) c.visible = false
           for (const c of scene.children) if (c.isMesh && c.geometry.type === 'SphereGeometry') c.visible = false
-          // the ground drawing (footprint and hatched shadow, drawn at renderOrder -0.5 straight into the scene) belongs to the machine only: none on the laptop's still
-          if (resz === 'weboldal') for (const c of scene.children) if (c.isLineSegments2 && c.renderOrder === -0.5) c.visible = false
+          // the cable stays on the home page; the ground drawing (footprint, hatched shadow; straight in the scene, by name) goes with its own object
+          for (const c of scene.children) if (c.name === 'kabel' || (c.name.startsWith('talp-') && c.name !== `talp-${resz}`)) c.visible = false
           gyoker.updateMatrixWorld(true)
           const csomo = (n) => gyoker.getObjectByName(n)
           /** The convex hull of points on the picture (monotone chain): the outline a drawn-out layer covers. */

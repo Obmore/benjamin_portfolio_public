@@ -609,8 +609,8 @@ test('a click on the cable sends one more packet along it; a click beside it doe
   await indit(page)
   await expect.poll(async () => (await elet(page)).aktiv, { timeout: 20_000 }).toBe(true)
   const p = await page.evaluate(() => (window as VilagAblak).__vilag!.kabelPont(0.5))
-  // 40 px beside the cable: nothing
-  await page.mouse.click(p.x, p.y - 40)
+  // 40 px beside the cable (it runs steeply there): nothing
+  await page.mouse.click(p.x - 40, p.y)
   await page.waitForTimeout(300)
   expect((await elet(page)).kulon).toBe(-1)
   await page.mouse.click(p.x, p.y)

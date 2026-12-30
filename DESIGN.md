@@ -113,9 +113,10 @@ The page is a technical drawing. The approved spec and its pictures live outside
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
   from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the orange and blue
-  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
+  halves of the cable 2 px with a filled plug at each end, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
   the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
-  böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
+  böngészőig." under the desk (its ends stand at the laptop's left and the plotter's right edge; over the 3D scene `asztal.ts` sets them to the scene's own two edges). On a phone the drawing is as wide as the
+  column and its outlines and edges are one pen finer. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
   plotter's sheet its picture (`public/work/lapterv.webp`) on the sheet quad. The plotter's arm and, on it, the pen are layers of their own
   over the sheet, filled with the paper, so that they can move (section 3c, 13; section 4b). No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
@@ -208,7 +209,8 @@ scale itself exact.
 - **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
   row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
   the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
-  2.6 px dot at the start. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
+  2.6 px dot at the start. The plotter's balloon stands behind the machine as seen from the list, so its line goes on under the plotter and comes up to the balloon from the right (`celja`
+  in `asztal.ts`, 2026-12-30): no line runs over a machine or the cable. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
   focusable. A fast row change does not queue: the old line goes at once.
 - **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
   break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or
@@ -371,8 +373,11 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
   right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
   the outline carries the form instead of an even grain; fewer crease edges (55°), tighter particles, few
   sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the plotter a footprint
-  outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
-  The cable runs from the laptop's side across the desk to the plotter's base; it turns from orange to blue half way and the signal packet wakes the plotter at its end.
+  outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has a shorter shadow
+  and no footprint line (its own outline is that). Since 2026-12-30 the laptop is drawn the same way (its lit faces keep 20 %), and both have their silhouette as lines: until then the laptop's base had no outline, only an even grain.
+- **The cable is a cable (2026-12-30, the owner: "A kábelek furák szerintem picit" and "ezt kellene hosszan finomítani").** One shape for the scene and the drawing (`src/vilag/kabel.ts`): it leaves the
+  laptop's side with a plug, comes down onto the desk, lies there in a loose bend and goes into the plotter's USB socket. Its body is a line 2.6 px wide; its particles show only at the arrival and where the packet passes.
+  An end rises with the machine that is picked up. The note's leader ends on its middle, in both pictures. It is a refinement of the scene the owner chose: the two machines, the layout and the words stay. It turns from orange to blue half way and the signal packet wakes the plotter at its end.
 - **A calm grain (the owner's note of 2026-12-22: the laptop's and the plotter's motions "crackle", the phone's drawing is good).** Three rules for anything that moves in the scene.
   (1) No particle moves by itself on a surface: a wake and a light change brightness, not places. (2) No particle is drawn under 2.8 device pixels (`PONT_MIN`): a smaller one goes wide and
   fainter with the same ink, else it blinks as it crosses the pixels. (3) A part that travels does it as a line drawing: while the plotter's arm is on its way its grain fades to 20 %

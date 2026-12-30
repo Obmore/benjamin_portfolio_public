@@ -14,7 +14,7 @@
 //
 // Part names (the scene code relies on them): laptop > l_test, l_kepernyo; gep (the plotter's group keeps the old name) > g_test, g_szan, g_toll, g_lap;
 // anchors: a_kabel_* (the cable's path), a_ballon_* (the two balloons).
-//   a_kabel_laptop -> a_kabel_arany_vege | a_kabel_cian_eleje (the cable turns from the web part's gold to the engineering part's cyan half way) -> a_kabel_gep.
+//   a_kabel_laptop -> a_kabel_arany_vege | a_kabel_cian_eleje (the cable turns from the web part's gold to the engineering part's cyan half way) -> a_kabel_gep. Since 2026-12-30 the cable's own shape is in src/vilag/kabel.ts, which uses only the two ends.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

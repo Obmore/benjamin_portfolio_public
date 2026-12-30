@@ -21,8 +21,22 @@ test.describe('the leader line', () => {
     expect(await reteg.locator('a, button, [tabindex]').count()).toBe(0)
     await expect(page.locator('.muhely')).toHaveAttribute('data-vezeto', 'mernoki')
     expect(await page.locator('.r-jel').evaluate((e) => getComputedStyle(e).animationPlayState)).toBe('paused')
-    // settled: three points, starting 8 px right of the tag and ending on the balloon circle
-    await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBe(3)
+    // settled: a few points, starting 8 px right of the tag and ending on the balloon circle; it goes round the plotter (from below and the right), never over it or its cable
+    await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBeLessThanOrEqual(5)
+    const atmegy = await page.evaluate(() => {
+      const v = document.querySelector<SVGPolylineElement>('.vezeto-vonal')!
+      const r = v.ownerSVGElement!.getBoundingClientRect()
+      const p = v.getAttribute('points')!.split(' ').map((q) => q.split(',').map(Number))
+      const doboz = (e: Element) => e.getBoundingClientRect()
+      const targyak = [...document.querySelectorAll('.rajz :is([data-targy="mernoki"] :is(.r-kontur, .r-kijelzo), .r-kabel, .r-meret)')].map(doboz)
+      targyak.push(...[...document.querySelectorAll('footer.ml')].map(doboz))
+      for (let i = 1; i < p.length; i++) for (let k = 0; k <= 200; k++) {
+        const [x, y] = [0, 1].map((a) => p[i - 1]![a]! + ((p[i]![a]! - p[i - 1]![a]!) * k) / 200)
+        if (targyak.some((t) => x! + r.left > t.left && x! + r.left < t.right && y! + r.top > t.top && y! + r.top < t.bottom)) return true
+      }
+      return false
+    })
+    expect(atmegy).toBe(false)
     const [tag, kor, sv] = await Promise.all([
       sor.locator('.cimke').boundingBox(),
       page.locator('.rajz [data-ballon="mernoki"] .r-ballon-kor').boundingBox(),
@@ -32,7 +46,7 @@ test.describe('the leader line', () => {
     expect(Math.abs(pts[0][0] + sv!.x - (tag!.x + tag!.width + 8))).toBeLessThan(1.5)
     const cx = kor!.x + kor!.width / 2 - sv!.x
     const cy = kor!.y + kor!.height / 2 - sv!.y
-    expect(Math.abs(Math.hypot(pts[2][0] - cx, pts[2][1] - cy) - kor!.width / 2)).toBeLessThan(1.5)
+    expect(Math.abs(Math.hypot(pts.at(-1)![0] - cx, pts.at(-1)![1] - cy) - kor!.width / 2)).toBeLessThan(1.5)
     await expect(reteg).toHaveCSS('color', 'rgb(29, 70, 184)')
     await page.mouse.move(5, 5)
     await expect(reteg).toBeHidden()
@@ -46,8 +60,8 @@ test.describe('the leader line', () => {
     expect(zajos!.split(' ').length).toBeGreaterThan(10)
     await page.locator('a[data-resz="mernoki"]').hover()
     await expect(page.locator('.muhely')).toHaveAttribute('data-vezeto', 'mernoki')
-    // the new line replaces the old one at once and settles straight: a start, the 40 px stub and the balloon's edge
-    await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBe(3)
+    // the new line replaces the old one at once and settles straight: its start, its bends round the plotter and the balloon's edge
+    await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBeLessThanOrEqual(5)
   })
 
   test('it still ends on the balloon after the window is resized, where the balloon has changed its size too', async ({ page }) => {

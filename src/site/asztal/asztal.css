@@ -79,6 +79,8 @@
 .szinpad { display: flex; flex-direction: column; padding: var(--ter-5) var(--szel) 0; }
 .rajz-keret { width: clamp(280px, 56vw, 560px); max-width: 100%; margin: var(--ter-1) 0 0 auto; }
 .r-meret { display: none; }
+/* on a phone the drawing takes the column's whole width; the empty paper over and under the two machines runs under the sentence and the list, so the doors keep their place; the desk's grid ends at the list */
+@media (max-width: 500px) { .rajz-keret { width: 100%; margin: calc(-1 * var(--ter-8)) 0 calc(-1 * var(--ter-6)); clip-path: inset(-100px -100vw calc(var(--ter-6) - var(--ter-2))); } .tetelek { position: relative; } }
 .tetelek { margin-top: var(--ter-2); }
 .tetelek-fej { display: none; }
 .ajto a { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: var(--ter-3); padding: var(--ter-3) 0; }
@@ -114,8 +116,7 @@
   .uzenet :is(a, button) { pointer-events: auto; }
   .uzenet-vezeto { display: block; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .uzenet-vezeto path { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vekony); vector-effect: non-scaling-stroke; }
-  .uzenet-3d, .szinpad:has(.van-3d) .uzenet-2d { visibility: hidden; }
-  .szinpad:has(.van-3d) .uzenet-3d { visibility: visible; }
+  .uzenet-vezeto circle { fill: var(--cian); }
   .szinpad:has(.jelenet3d.repul, .rajz-keret[data-atad]) .uzenet { visibility: hidden; }
   /* on a small drawing only the way to the chain stays, off the objects: over the drawing's upper right corner, without the leader */
   @container (max-width: 519.98px) or (max-height: 389.98px) {

@@ -15,6 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { csatlakozok, dugoSarkok, kabelIv } from '../../src/vilag/kabel.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -69,8 +70,11 @@ const doc = await io.read(glb)
 /** @type {{ nev: string, resz: 'weboldal'|'mernoki', kep: boolean, p: Float64Array, i: Uint32Array, uv: Float32Array|null }[]} (laptop parts l_*, plotter parts g_*) */
 const dok = []
 const horgony = {}
+/** The machines' turn on the desk (radians, about y). */
+const fordul = {}
 for (const node of doc.getRoot().listNodes()) {
   const M = node.getWorldMatrix()
+  if (/^(laptop|gep)$/.test(node.getName())) fordul[node.getName()] = 2 * Math.atan2(node.getRotation()[1], node.getRotation()[3])
   if (/^a_/.test(node.getName())) horgony[node.getName()] = [M[12], M[13], M[14]]
   const mesh = node.getMesh()
   if (!mesh) continue
@@ -218,9 +222,22 @@ const latszik = (u, v, z, bias = ZBIAS) => {
 // ---------------------------------------------------------------- feature edges
 const kulcs = (x, y, z) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`
 const cosCrease = Math.cos((CREASE * Math.PI) / 180)
-/** Walk a segment a -> b (world) in small steps; returns runs of visible 3D points. */
-function lathato(a, b, lepes = 0.5, bias = ZBIAS) {
+/** Walk a segment a -> b (world) in small steps; returns runs of visible 3D points. `elso`: for a silhouette, the third corner of its face turned to the viewer. The surface falls away steeply
+ *  beside such an edge, so its own depth there says little; the edge also shows where nothing nearer stands just outside it. */
+function lathato(a, b, lepes = 0.5, bias = ZBIAS, elso = null) {
   const pa = vetit(a), pb = vetit(b)
+  let ki = null
+  if (elso) {
+    const pc = vetit(elso)
+    const [ex, ey] = [pb[0] - pa[0], pb[1] - pa[1]]
+    const l = Math.hypot(ex, ey) || 1
+    const old = Math.sign(ex * (pc[1] - pa[1]) - ey * (pc[0] - pa[0])) || 1
+    ki = [(old * ey * 1.6) / l / SS, (-old * ex * 1.6) / l / SS]
+  }
+  const kivul = (u, v, z) => {
+    const x = Math.floor(px(u + ki[0])), y = Math.floor(px(v + ki[1]))
+    return x < 0 || y < 0 || x >= W || y >= H || z <= puffer.mely[y * W + x] + (puffer.fajta[y * W + x] === 1 ? 0.0006 : 0.002)
+  }
   const hossz = Math.hypot(pb[0] - pa[0], pb[1] - pa[1])
   const db = Math.max(1, Math.ceil((hossz * SS) / lepes))
   const futam = []
@@ -230,7 +247,7 @@ function lathato(a, b, lepes = 0.5, bias = ZBIAS) {
     const u = pa[0] + (pb[0] - pa[0]) * t
     const v = pa[1] + (pb[1] - pa[1]) * t
     const z = pa[2] + (pb[2] - pa[2]) * t
-    if (latszik(u, v, z, bias)) {
+    if (latszik(u, v, z, bias) || (ki && kivul(u, v, z))) {
       if (!akt) futam.push((akt = []))
       akt.push([u, v])
     } else akt = null
@@ -258,8 +275,9 @@ function vonalai(reszek) {
         if (ka === kb) continue
         const kk = ka < kb ? `${d.nev}|${ka}|${kb}` : `${d.nev}|${kb}|${ka}`
         let r = elek.get(kk)
-        if (!r) elek.set(kk, (r = { a, b, n: [], resz: d.resz, kep: d.kep, nev: d.nev }))
+        if (!r) elek.set(kk, (r = { a, b, n: [], h: [], resz: d.resz, kep: d.kep, nev: d.nev }))
         r.n.push(n)
+        r.h.push(P3[(e + 2) % 3])
       }
     }
     void db
@@ -270,14 +288,18 @@ function vonalai(reszek) {
     if (r.kep) continue
     const mind = r.n
     let tip = null
+    let elso = null
     if (mind.length === 1) tip = 'kontur' // open boundary
     else {
       const f0 = dot(mind[0], elore) > 0, f1b = dot(mind[1], elore) > 0
-      if (f0 !== f1b) tip = 'kontur' // silhouette
+      if (f0 !== f1b) {
+        tip = 'kontur' // silhouette
+        elso = f0 ? r.h[1] : r.h[0]
+      }
       else if (dot(mind[0], mind[1]) < cosCrease) tip = 'el'
     }
     if (!tip) continue
-    for (const run of lathato(r.a, r.b, 0.5, tip === 'kontur' ? 0.004 : ZBIAS)) {
+    for (const run of lathato(r.a, r.b, 0.5, tip === 'kontur' ? 0.004 : ZBIAS, elso)) {
       if (run.length < 2) continue
       futamok.push({ resz: r.resz, tip, pts: [run[0], run[run.length - 1]] })
     }
@@ -368,9 +390,10 @@ function rdp(pts, tol) {
   const [a, b] = [pts[0], pts[pts.length - 1]]
   let dm = 0, im = 0
   const dx = b[0] - a[0], dy = b[1] - a[1]
-  const l = Math.hypot(dx, dy) || 1
+  const l = Math.hypot(dx, dy)
   for (let i = 1; i < pts.length - 1; i++) {
-    const d = Math.abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / l
+    // (a chain that comes back to its start has no chord: the farthest point from the start splits it)
+    const d = l < 0.2 ? Math.hypot(pts[i][0] - a[0], pts[i][1] - a[1]) : Math.abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / l
     if (d > dm) { dm = d; im = i }
   }
   if (dm <= tol) return [a, b]
@@ -408,36 +431,41 @@ const alloVonal = utak(vonalai(allo))
 const alloSraff = hajlasai()
 
 // ---------------------------------------------------------------- cable and anchors
-const kabelPont = (nev, y) => {
-  const h = horgony[nev]
-  return [h[0], y, h[2]]
-}
+// the cable's shape is the scene's own (src/vilag/kabel.ts); here it is seen from the drawing's side: the visible runs of its two halves, and its two plugs as filled shapes
+const [csatL, csatG] = csatlakozok(horgony.a_kabel_laptop, fordul.laptop, horgony.a_kabel_gep, fordul.gep)
 const kabelUt = []
 {
-  const a = kabelPont('a_kabel_laptop', 0.006)
-  const b = kabelPont('a_kabel_arany_vege', 0.006)
-  const c = kabelPont('a_kabel_cian_eleje', 0.006)
-  const d = kabelPont('a_kabel_gep', 0.006)
-  const felezo = (p, q) => [(p[0] + q[0]) / 2, 0.004, (p[2] + q[2]) / 2]
-  // two cables that meet half way: the gold one from the laptop, the cyan one on to the plotter; each as a sagging polyline of the visible parts
-  for (const [szin, p, q] of [['arany', a, b], ['cian', c, d]]) {
+  const iv = kabelIv(csatL, csatG)
+  const fele = (iv.length - 1) / 2
+  for (const [szin, pontok] of [['arany', iv.slice(0, fele + 1)], ['cian', iv.slice(fele)]]) {
     const futam = []
-    const N = 40
     let akt = null
-    for (let s = 0; s <= N; s++) {
-      const t = s / N
-      const m = felezo(p, q)
-      // a quadratic through the ends and a point on the desk
-      const pt = [0, 1, 2].map((k) => (1 - t) * (1 - t) * p[k] + 2 * (1 - t) * t * m[k] + t * t * q[k])
-      const v = vetit(pt)
+    for (const p of pontok) {
+      const v = vetit(p)
       if (latszik(v[0], v[1], v[2])) {
         if (!akt) futam.push((akt = []))
         akt.push([v[0], v[1]])
       } else akt = null
     }
-    for (const r of futam) if (r.length > 2) kabelUt.push({ szin, pts: rdp(r, 0.4) })
+    // one path per half: the longest visible run (its first or last points may lie behind the machine's own edge)
+    futam.sort((p, q) => q.length - p.length)
+    kabelUt.push({ szin, pts: rdp(futam[0], 0.12) })
   }
 }
+/** The outline of some points on the drawing (convex hull, monotone chain). */
+function burok(pk) {
+  const r = [...pk].sort((p, q) => p[0] - q[0] || p[1] - q[1])
+  const fel = (lista) => {
+    const h = []
+    for (const p of lista) {
+      while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop()
+      h.push(p)
+    }
+    return h.slice(0, -1)
+  }
+  return [...fel(r), ...fel(r.reverse())]
+}
+const dugok = [['arany', dugoSarkok(csatL, 'laptop')], ['cian', dugoSarkok(csatG, 'gep')]].map(([szin, pk]) => ({ szin, d: utAdat(burok(pk.map((p) => vetit(p).slice(0, 2)))) + 'z' }))
 const ballonok = {}
 for (const r of ['weboldal', 'mernoki']) {
   const v = vetit(horgony[`a_ballon_${r}`])
@@ -562,6 +590,8 @@ const adat = {
   ...retegek,
   tollEmel: kerek(vetit([0, 0, 0])[1] - vetit([0, TOLL_EMEL, 0])[1]),
   kabel: kabelUt.map((k) => ({ szin: k.szin, d: utAdat(k.pts), kozep: k.pts[Math.floor(k.pts.length / 2)].map(kerek) })),
+  dugok,
+  kabelKozep: kabelUt[0].pts.at(-1).map(kerek),
   skala: Math.round(skala * 10) / 10,
 }
 const meret = Buffer.byteLength(JSON.stringify([adat.alatet, adat.sraff, adat.weboldal, adat.mernoki, adat.szan, adat.toll, adat.kabel]))
@@ -595,6 +625,10 @@ export interface RajzAdat {
   /** How far the pen comes down onto the sheet. */
   tollEmel: number
   kabel: readonly { szin: 'arany' | 'cian'; d: string; kozep: readonly [number, number] }[]
+  /** The cable's two plugs, closed shapes. */
+  dugok: readonly { szin: 'arany' | 'cian'; d: string }[]
+  /** Where the two halves meet: the note's leader line ends there. */
+  kabelKozep: readonly [number, number]
   skala: number
 }
 export const RAJZ: RajzAdat = ${JSON.stringify(adat)} as RajzAdat
@@ -609,6 +643,7 @@ if (svgOut) {
   s += `<path class="sraff" d="${adat.sraff.join('')}"/>`
   for (const r of ['weboldal', 'mernoki']) for (const [tip, lista] of Object.entries(adat[r])) s += `<path class="${tip}" d="${lista.join('')}"/>`
   for (const k of adat.kabel) s += `<path class="${k.szin}" d="${k.d}"/>`
+  for (const k of adat.dugok) s += `<path style="fill:${k.szin === 'arany' ? '#b93c0f' : '#1d46b8'}" d="${k.d}"/>`
   for (const n of ['szan', 'toll']) s += `<path style="fill:#eef1ef" d="${adat[n].sziluett}"/><path class="sraff" d="${adat[n].sraff.join('')}"/>${Object.entries(adat[n].vonal).map(([t, l]) => `<path class="${t}" d="${l.join('')}"/>`).join('')}<path style="stroke:#b93c0f" d="${adat[n].takar}"/>`
   for (const [r, p] of Object.entries(ballonok)) s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${r === 'weboldal' ? '#b93c0f' : '#1d46b8'}"/>`
   for (const [n, m] of Object.entries(kepernyok)) s += `<polygon points="${[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `${m[0] * u + m[2] * v + m[4]},${m[1] * u + m[3] * v + m[5]}`).join(' ')}" fill="none" stroke="${n.startsWith('l') ? '#b93c0f' : '#1d46b8'}" stroke-width="1"/>`

@@ -12,6 +12,7 @@ import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { LANC } from '@/content/lanc'
 import { KERES, hexSor, kezdet, uzenet } from '../lanc-mag'
 import { NEZET, asztalRajz } from './rajz'
+import { RAJZ } from './rajz-adat'
 import { TEMA_VALTO } from '../tema-kulcs'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
@@ -336,8 +337,8 @@ function Uzenet() {
   return (
     <div className="uzenet" data-uzenet="">
       <svg className="uzenet-vezeto" viewBox={NEZET.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-        <path className="uzenet-2d" d="M426 527L446 350" />
-        <path className="uzenet-3d" d="M428 478L446 350" />
+        <path d={`M446 350L${RAJZ.kabelKozep.join(' ')}`} />
+        <circle cx={RAJZ.kabelKozep[0]} cy={RAJZ.kabelKozep[1]} r="3" />
       </svg>
       <div className="uzenet-lap">
         <p className="uzenet-cim">{LANC.vezetek}</p>
