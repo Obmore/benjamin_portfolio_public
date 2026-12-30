@@ -24,7 +24,7 @@ export async function betukBetoltve(page: Page): Promise<void> {
 export async function szelesBetuk(page: Page): Promise<void> {
   await page.evaluate(() => {
     const lap = new CSSStyleSheet()
-    lap.replaceSync('.sor-kezelo *, .ajto p, .ajto span { letter-spacing: .055em }')
+    lap.replaceSync('.sor-kezelo *, .sor-feliratok *, .ajto p, .ajto span { letter-spacing: .055em }')
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, lap]
   })
 }

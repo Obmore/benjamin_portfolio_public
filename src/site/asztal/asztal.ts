@@ -76,7 +76,7 @@ try {
   /* no motions: the page is the same without them */
 }
 
-// The home page's drawing (src/site/sor-futtat.ts): the machine, the plotter and the laptop at work. A standalone script of its own.
+// The home page's drawing (src/site/sor-futtat.ts): the machine, the unit and the laptop at work. A standalone script of its own.
 try {
   const s = document.createElement('script')
   s.type = 'module'

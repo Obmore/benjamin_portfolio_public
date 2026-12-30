@@ -2,18 +2,18 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { betukBetoltve, szelesBetuk } from './support/betuk'
 
-// The home page's drawing at work (src/site/asztal/sor.ts, src/site/sor-futtat.ts): what the visitor does reaches the machine, the pen and the laptop. How it looks is the owner's eye.
+// The home page's drawing at work (src/site/asztal/sor.ts, src/site/sor-futtat.ts): what the visitor does reaches the machine, the unit and the laptop. How it looks is the owner's eye.
 
 const nyit = async (page: Page, mozgas: 'reduce' | 'no-preference' = 'reduce') => {
   await page.emulateMedia({ reducedMotion: mozgas })
   await page.goto('/')
   await expect(page.locator('[data-sor]')).toHaveAttribute('data-kesz', '')
 }
-const allas = (page: Page) => page.locator('[data-sor]').evaluate((e) => ({ fok: e.querySelector('[data-fok]')!.textContent!, bordak: e.querySelectorAll('.sor-borda[data-tele]').length, kar: e.querySelector('[data-kar]')!.getAttribute('transform')! }))
+const allas = (page: Page) => page.locator('[data-sor]').evaluate((e) => ({ fok: e.querySelector('[data-fok]')!.textContent!, bordak: e.querySelectorAll('.sor-borda[data-tele]').length }))
 const bajtok = (s: string) => s.split(' ').map((h) => parseInt(h, 16))
 
 for (const mozgas of ['reduce', 'no-preference'] as const)
-  test(`the pulled temperature reaches the ribs, the pen and the laptop (${mozgas})`, async ({ page }) => {
+  test(`the pulled temperature reaches the ribs and the laptop (${mozgas})`, async ({ page }) => {
     await nyit(page, mozgas)
     const elotte = await allas(page)
     await page.locator('#sor-fok').fill('84')
@@ -23,7 +23,6 @@ for (const mozgas of ['reduce', 'no-preference'] as const)
     await expect(page.locator('[data-sor]')).toHaveAttribute('data-riaszt', '')
     const utana = await allas(page)
     expect(utana.bordak).toBeGreaterThan(elotte.bordak)
-    await expect.poll(async () => (await allas(page)).kar).not.toBe(elotte.kar)
   })
 
 test('a damaged message is found, the last good value stays, and the next good one clears it', async ({ page }) => {
@@ -43,6 +42,63 @@ test('a damaged message is found, the last good value stays, and the next good o
     await expect(itelet).toHaveText('Az ellenőrző összeg egyezik.', { timeout: 6000 })
   }
 })
+
+test('a good message goes over both cables, a damaged one stops at the unit', async ({ page }) => {
+  await nyit(page, 'no-preference')
+  // where the message's first byte is, by the stage's own units: before the unit, or past it
+  const hol = () =>
+    page.evaluate(() => {
+      const k = document.querySelector('.sor-csomag rect')!
+      if (getComputedStyle(k).visibility !== 'visible') return ''
+      const [x, a, b] = [k, ...document.querySelectorAll('.sor-egyseg .sor-ob, .sor-laptop .sor-kijelzo')].map((e) => { const r = e!.getBoundingClientRect(); return r.left + r.width / 2 })
+      return x! < a! ? 'egy' : x! < b! ? 'ket' : 'tul'
+    })
+  await expect.poll(hol, { timeout: 8000, intervals: [40] }).toBe('egy')
+  await expect.poll(hol, { timeout: 4000, intervals: [40] }).toBe('ket')
+  await page.locator('[data-ront]').click()
+  await expect(page.locator('[data-sor]')).toHaveAttribute('data-hibas', '')
+  const utak = new Set<string>()
+  for (let i = 0; i < 20; i++) {
+    utak.add(await hol())
+    await page.waitForTimeout(60)
+  }
+  expect([...utak]).toEqual([''])
+  // nor does a byte stay on the way
+  expect(await page.locator('.sor-csomag rect').evaluateAll((l) => l.filter((e) => getComputedStyle(e).visibility === 'visible').length)).toBe(0)
+})
+
+// The three captions read as one sentence over the drawing; the letters a tenth wider, as some systems draw them.
+for (const [ut, w, h] of [['/', 320, 568], ['/en/', 320, 568], ['/', 390, 664], ['/en/', 390, 844], ['/', 600, 900], ['/en/', 600, 900], ['/en/', 768, 1024], ['/', 1000, 700], ['/en/', 1100, 600], ['/en/', 1366, 650], ['/', 1440, 900], ['/', 1920, 1080]] as const)
+  test(`every caption of the drawing stands clear of the objects, the cables and the other words: ${ut} ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto(ut)
+    await betukBetoltve(page)
+    for (const betu of ['plain', 'wide']) {
+      if (betu === 'wide') await szelesBetuk(page)
+      const baj = await page.evaluate(() => {
+        const szavak = [...document.querySelectorAll<HTMLElement>('.sor-lepesek span, .sor-uzenet')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible')
+        const doboz = szavak.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() })
+        const szin = document.querySelector('.sor-szin')!.getBoundingClientRect()
+        const ki: string[] = []
+        szavak.forEach((e, i) => {
+          const b = doboz[i]!
+          const nev = e.textContent!.trim()
+          if (b.left < 4 || b.right > innerWidth - 4 || b.top < szin.top || b.bottom > szin.bottom + 1) ki.push(`${nev}: outside`)
+          doboz.forEach((c, j) => { if (j > i && b.left < c.right && c.left < b.right && b.top < c.bottom && c.top < b.bottom) ki.push(`${nev}: over a word`) })
+          // the word's own area, probed every 4 px against the outlines and the cables that show
+          for (const t of document.querySelectorAll<SVGPathElement>('.sor-motor > .sor-test, .sor-egyseg > .sor-test, .sor-laptop > .sor-test, .sor-kabel')) {
+            if (!t.getClientRects().length) continue
+            const m = t.getScreenCTM()!.inverse()
+            let er = false
+            for (let x = b.left; x <= b.right && !er; x += 4) for (let y = b.top + 3; y <= b.bottom - 3 && !er; y += 4) { const p = new DOMPoint(x, y).matrixTransform(m); er = t.isPointInFill(p) }
+            if (er) ki.push(`${nev}: over ${t.parentElement!.getAttribute('class')} ${t.getAttribute('class')}`)
+          }
+        })
+        return ki
+      })
+      expect(baj, `${betu} letters`).toEqual([])
+    }
+  })
 
 test('left alone it measures by itself; under reduced motion it stands still', async ({ page }) => {
   await nyit(page, 'no-preference')

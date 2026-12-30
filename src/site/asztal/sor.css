@@ -17,26 +17,29 @@
 .sor-rajz { display: block; }
 .sor-rajz path { vector-effect: non-scaling-stroke; }
 .sor-rajz pattern path { fill: var(--rajz-sraff); }
-.sor-rajz #s-iv path { fill: var(--iv-racs); }
 .sor-rajz #s-raszt path { fill: var(--kep-toll); }
 .sor[data-riaszt] #s-raszt path { fill: var(--kep); }
 .sor-talaj { opacity: .55; }
 .sor-test { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
 .sor-borda { fill: none; }
 .sor-borda[data-tele] { fill: var(--cian); }
-.sor-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
-.sor-kabel-egy { stroke: var(--cian); }
-.sor-kabel-ket { stroke: var(--jel); }
+.sor-kabel { stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.sor-kabel-egy { fill: var(--cian); }
+.sor-kabel-ket { fill: var(--jel); }
+.sor-ut { fill: none; }
+.sor-dugo { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.sor-ob { fill: var(--tinta); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.sor-ob-szo { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); fill: var(--papir); }
+/* a damaged message stops here: the mark turns over, as the display does at an alarm */
+.sor[data-hibas] .sor-ob { fill: var(--papir); }
+.sor[data-hibas] .sor-ob-szo { fill: var(--tinta); }
 .sor-csomag rect { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
 .sor-csomag rect[data-hibas] { fill: var(--tinta); }
 /* the paper is white and the screen is dark on both themes: the objects' own surfaces */
 .sor-lap { --iv: var(--lap); --iv-toll: var(--cian); --iv-racs: var(--oldal); --kep: var(--tinta); --kep-toll: var(--papir); }
 [data-tema="sotet"] .sor-lap { --iv: var(--tinta); --iv-toll: var(--cian-tinta); --iv-racs: var(--rajz-sraff); --kep: var(--papir-2); --kep-toll: var(--tinta); }
-.sor-iv { fill: var(--iv); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
-.sor-rajz .sor-gorbe { fill: none; stroke: var(--iv-toll); stroke-width: var(--vonal-vastag); stroke-linejoin: round; stroke-linecap: round; }
-.sor-hatar { fill: none; stroke: var(--iv-toll); stroke-width: var(--vonal-vekony); stroke-dasharray: 5 4; opacity: .6; }
 /* the interface is drawn in the screen's own px, so its type does not grow with the sheet a second time */
-.sor-kep { --k: 1px; }
+.sor-kep, .sor-ob-jel { --k: 1px; }
 .sor-kijelzo { fill: var(--kep); }
 .sor-fok { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); fill: var(--kep-toll); letter-spacing: -.02em; }
 .sor-allapot, .sor-kor { font-family: var(--font-sans); font-weight: 600; font-size: var(--torzs-xs-meret); fill: var(--kep-toll); }
@@ -63,12 +66,22 @@
 .sor[data-riaszt] :is(.sor-fok, .sor-allapot, .sor-kor) { fill: var(--kep); }
 .sor[data-riaszt] :is(.sor-kep-vonal, .sor-kep-hatar, .sor-kep-tartott) { stroke: var(--kep); }
 
+/* the words over the drawing: `--e` is one unit of the stage in px, so a word keeps its place by its object and its own size at every scale */
+.sor-feliratok { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+.sor-lepesek { margin: 0; font-weight: 600; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.sor-lepesek span, .sor-uzenet { --e: min(100cqw / 1440, 100cqh / 545); position: absolute; left: calc(50cqw + (var(--x) - 720) * var(--e)); top: calc(50cqh + (var(--y) - 312.5) * var(--e)); white-space: nowrap; }
+.sor-lepesek span:nth-child(1) { --x: 210; --y: 540; top: min(calc(50cqh + (var(--y) - 312.5) * var(--e)), 100cqh - 20 * var(--k)); }
+.sor-lepesek span:nth-child(2) { --x: 606; --y: 508; }
+.sor-lepesek span:nth-child(3) { --x: 1010; --y: 508; }
 /* the message over its cable */
-.sor-uzenet { position: absolute; margin: 0; display: grid; justify-items: start; pointer-events: none; }
+.sor-uzenet { --x: 606; --y: 215; margin: 0; display: grid; justify-items: start; pointer-events: none; }
 .sor-uzenet span { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 .sor-uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); line-height: var(--torzs-s-sor); }
 .sor-uzenet b { font-weight: 500; background: var(--tinta); color: var(--papir); }
 .sor-uzenet > * { background: var(--papir); }
+/* on a small drawing the message stands between the machine and the laptop; where it has no room there either, the verdict under the drawing tells the same */
+@container (max-width: 860px) or (max-height: 325px) { .sor-uzenet { --x: 545; } }
+@container (max-width: 660px) or (max-height: 250px) { .sor-uzenet { visibility: hidden; } }
 
 /* ---------- the controls ---------- */
 .sor-kezelo { display: grid; gap: var(--ter-3); padding: var(--ter-3) 0 var(--ter-5); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
@@ -106,14 +119,19 @@
 
 /* ---------- where the three stand ---------- */
 /* a phone: two rows in a window of 560 x 428 units; the drawing is wider than its window, the rest is cut off */
-.sor-rajz :is(.sor-motor, .sor-plotter, .sor-laptop) { transform: var(--s); }
+.sor-rajz :is(.sor-motor, .sor-egyseg, .sor-laptop) { transform: var(--s); }
 @media (max-width: 599.98px) {
   /* on a low phone the drawing gives way, so that the first door is whole on the first screen (439 px: the header, four or five lines of the sentence, the slider and that door) */
   .sor-szin { --mag: min(76.43vw, max(225px, 100svh - 439px)); }
   .sor-doboz { height: var(--mag); }
   .sor-rajz { width: calc(var(--mag) * 1440 / 428); height: auto; margin-left: calc((100vw - var(--mag) * 560 / 428) / 2); overflow: visible; }
-  .sor-rajz :is(.sor-motor, .sor-plotter, .sor-laptop) { transform: var(--t); }
+  .sor-rajz :is(.sor-motor, .sor-egyseg, .sor-laptop) { transform: var(--t); }
   .sor-k-sor, .sor-uzenet { display: none; }
+  .sor-lepesek span { --e: calc(100cqh / 428); left: calc(50cqw + (var(--x) - 280) * var(--e)); top: calc((var(--y) - 40) * var(--e)); }
+  .sor-lepesek span:nth-child(odd) { width: min-content; white-space: normal; }
+  .sor-lepesek span:nth-child(1) { --x: 10; --y: 262; top: calc((var(--y) - 40) * var(--e)); left: min(calc(50cqw + (var(--x) - 280) * var(--e)), var(--szel)); }
+  .sor-lepesek span:nth-child(2) { --x: 180; --y: 428; }
+  .sor-lepesek span:nth-child(3) { --x: 400; --y: 292; }
   /* the drawing and its slider, the two doors, the way to the chain. The damaged message is on the chain's own sheet: under the doors its button would stand far from what it does */
   .sor, .sor-kezelo { display: contents; }
   .sor-lap .sor-szin { order: 1; margin-top: var(--ter-1); }
@@ -128,10 +146,8 @@
 }
 @media (min-width: 600px) {
   .sor-doboz { height: clamp(300px, 37.85vw, max(330px, 100svh - 424 * var(--k))); }
-  @media (min-width: 1100px) and (max-height: 780px) { .szinpad .sor-uzenet { left: 40%; top: 4%; } }
   .sor-rajz { width: 100%; height: 100%; overflow: visible; }
   .sor-k-tel { display: none; }
-  .sor-uzenet { left: 31%; top: 23%; }
   .sor-kezelo { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ter-2) var(--ter-6); padding: var(--ter-2) 0; border-top: var(--vonal-kozep) solid var(--tinta); }
   .sor-csuszka { grid-column: 1 / -1; }
   .sor-csuszka label { white-space: nowrap; }
