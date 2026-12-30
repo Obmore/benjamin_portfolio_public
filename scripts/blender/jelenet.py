@@ -8,7 +8,7 @@ Needs Blender's Python module: python -m venv bpyenv && bpyenv/bin/pip install b
       --elrendezes rajz --glb asztal.glb
 
 --ki <png> renders a Cycles still instead (concept pictures); --kinezet marka adds Freestyle lines.
-The laptop screen picture is public/work/kepernyo-weboldal-keszul.webp converted to PNG.
+The laptop screen picture is scripts/modellek/forras/kepek/kep-weboldal.webp converted to PNG.
 """
 import argparse
 import math

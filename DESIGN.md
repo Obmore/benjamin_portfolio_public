@@ -345,8 +345,16 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 - **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
   the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. **"Küldjön egy hibás üzenetet"** is the chain in one press: a random bit of the reading or the check sum turns, its byte is marked, the check sum
   finds it, the kept value steps back; after four seconds the next good answer comes, also where nothing moves (the press asked for it). When the signal that already runs on the cable
-  reaches the plotter, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene); no new motion was added, and nothing changes under reduced motion or SZÜNET. The caption says that it
-  is simulated. It is placed in the drawing's own units (`--e`) and only its link, over the drawing's upper right corner, where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
+  is back at the laptop, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene), and nothing changes by itself under reduced motion or SZÜNET. The caption says that it
+  is simulated. The two rows of bytes are named: "kérdés" and "válasz" (2026-12-30).
+  It is placed in the drawing's own units (`--e`) and only its caption (the number on the laptop is simulated there too) and its link, over the drawing's upper right corner, where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
+- **The drawing tells the same as the note** (the owner's pick of 2026-12-30). The laptop on the home page shows the plotter's measurement in three large pieces and no more: what it is ("A rajzgép
+  motorja", the chain's made-up motor), the note's own value, and the last 36 readings as one thin curve (a trend of readings, no waveform); beside them four rows of source as texture. No small
+  word on it: a line that cannot be read on the drawing is left out. The picture under it is `kepernyo.mjs` `meres`, without words, one for both languages; what changes is
+  `src/site/asztal/kepernyo.ts`, written over it as SVG on the drawing and on a canvas over the model's own picture in the scene. The signal goes both ways: the question out, the answer back, and the
+  note and the laptop change when it is back. A damaged message is on the drawing too: while it stands (`data-hiba` on the page, four seconds) a crossed-out ring in ink stands in the middle of the
+  cable, no packet runs, and the laptop says "Az utolsó jó érték" over the value in the quiet ink. The one new motion: the ring comes from the plotter to the middle in 0.7 s, and only on the visitor's
+  press; under reduced motion and SZÜNET it stands there at once.
 - **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, files requested from another address, the analytics named: asked for, not loaded, since a blocker may stop it), from its
   Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess (files from the cache without a size: only their count); without script the sheet is not there.
 
@@ -426,8 +434,9 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
-- Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
-  texts (an invented bakery) are drafts.
+- Originality comes from the real work. The laptop's screen shows the page you get with its source beside it: on the home page the plotter's measurement (2026-12-30, section 3f, the note on
+  the cable), on the Weboldal page a website being built, whose sample texts (an invented bakery) are drafts. The bakery is the model's own picture, so a flight to the Weboldal page turns the
+  measurement back into it on the way, and lands on the still.
 - **4b. The line drawing from the model** (`scripts/modellek/rajz-epit.mjs` -> `src/site/asztal/rajz-adat.ts`, committed;
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
   camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BORDA, ELAVULT, HATAR, HOSSZ, KERES, bordak, crc16, fogad, gorbe, kezdet, lepes, olvas, uzenet } from '../src/site/lanc-mag.ts'
+import { ELO, GORBE_HOSSZ, fokSzoveg, kepGorbe } from '../src/site/asztal/kepernyo.ts'
 
 // The arithmetic of the measurement chain on the engineering page (src/site/lanc-mag.ts): what it shows as real has to be real.
 
@@ -94,4 +95,27 @@ test('the first picture: a full chart with one alarm that has ended; the reading
   assert.ok(Math.abs(f - 80) < 1.5)
   // the rib gauge: empty at 20 °C, eight ribs exactly at the limit, never over its own count
   assert.deepEqual([bordak(20), bordak(HATAR - 0.1), bordak(HATAR), bordak(400)], [0, 7, 8, BORDA])
+})
+
+test('the laptop on the home page draws the readings it got: the curve ends at the last one inside its box, and a damaged message leaves a gap in it with the held value', () => {
+  let { a, fok } = kezdet()
+  const { x, y, w, h } = ELO.gorbe
+  const g = kepGorbe(a.minta)
+  assert.equal(g.tartott, '')
+  assert.equal(g.vonal.match(/M/g).length, 1)
+  assert.equal(g.vonal.match(/[ML]/g).length, Math.min(GORBE_HOSSZ, a.minta.length))
+  assert.equal(g.x, x + w)
+  assert.ok(g.vonal.endsWith(`L${g.x} ${g.y}`))
+  for (const [, , py] of g.vonal.matchAll(/[ML](\d+) (\d+)/g)) assert.ok(+py >= y && +py <= y + h, py)
+  // a hotter motor stands higher
+  assert.ok(kepGorbe(fogad(a, uzenet(fok + 10), true, fok + 10).minta).y < g.y)
+  // a damaged message
+  const rossz = uzenet(fok)
+  rossz[3] ^= 4
+  const t = kepGorbe(fogad(a, rossz, true, fok).minta)
+  assert.match(t.tartott, /^M\d+ \d+H\d+$/)
+  assert.equal(t.y, g.y)
+  assert.equal(t.vonal.match(/M/g).length, 2)
+  assert.equal(fokSzoveg(51.84, ','), '51,8 °C')
+  assert.equal(fokSzoveg(52, '.'), '52.0 °C')
 })

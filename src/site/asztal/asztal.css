@@ -61,12 +61,14 @@
 .uzenet p { margin: 0; }
 .uzenet-cim { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 .uzenet .uzenet-fok { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); line-height: var(--mono-ar-sor); letter-spacing: -.02em; color: var(--cian); white-space: nowrap; }
-.uzenet-sorok { display: grid; justify-items: start; }
+.uzenet-sorok { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: start; column-gap: var(--ter-2); }
+.uzenet-sorok span { font-size: var(--torzs-s-meret); line-height: 16px; color: var(--tinta-halk); }
 .uzenet code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: 16px; color: var(--tinta-halk); white-space: nowrap; }
 .uzenet code[data-valasz] { color: var(--tinta); }
 .uzenet code b { font-weight: 500; background: var(--tinta); color: var(--papir); }
+/* (.uzenet-sorok: both columns have one line height. Not `align-items: baseline`: Firefox then lays the whole sheet out wrong, words cut and the page wider than the window) */
 /* two lines are kept for the longer sentence, so nothing moves; it does not widen the note */
-.uzenet-itelet { width: 0; min-width: 100%; min-height: calc(2 * var(--torzs-s-sor)); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.uzenet-itelet { width: 0; min-width: 100%; min-height: calc(2 * var(--torzs-s-sor)); box-sizing: content-box; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 [data-hibas] .uzenet-itelet { font-weight: 600; color: var(--tinta); }
 /* the kept value steps back while a damaged message stands */
 [data-hibas] .uzenet-fok { color: var(--tinta-halk) !important; }
@@ -115,15 +117,19 @@
   .uzenet button { min-height: 28px; margin-top: var(--ter-2); }
   .uzenet :is(a, button) { pointer-events: auto; }
   .uzenet-vezeto { display: block; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .uzenet-vezeto path { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vekony); vector-effect: non-scaling-stroke; }
-  .uzenet-vezeto circle { fill: var(--cian); }
+  .uzenet-hiba, [data-hiba] .uzenet-vezeto > circle { display: none; }
+  [data-hiba] .szinpad:has(.van-3d) .uzenet-hiba { display: inline; }
+  .uzenet-vezeto > path { fill: none; stroke: var(--cian); stroke-width: var(--vonal-vekony); vector-effect: non-scaling-stroke; }
+  .uzenet-vezeto > circle { fill: var(--cian); }
   .szinpad:has(.jelenet3d.repul, .rajz-keret[data-atad]) .uzenet { visibility: hidden; }
-  /* on a small drawing only the way to the chain stays, off the objects: over the drawing's upper right corner, without the leader */
+  /* on a small drawing only the caption (the measurement is simulated) and the way to the chain stay, off the objects: over the drawing's upper right corner, without the leader */
   @container (max-width: 519.98px) or (max-height: 389.98px) {
-    .uzenet-lap > :not(.uzenet-ut), .uzenet-vezeto { display: none; }
+    .uzenet-lap > :not(.uzenet-cim, .uzenet-ut), .uzenet-vezeto { display: none; }
     .uzenet-lap { left: auto; right: calc(50cqw - 440 * var(--e)); bottom: calc(50cqh + 310 * var(--e)); }
     .uzenet .uzenet-ut { margin: 0 !important; white-space: nowrap; }
   }
+  /* so low that the caption would reach the sentence above: the number on the laptop is a few pixels tall there */
+  @container (max-height: 199.98px) { .uzenet .uzenet-cim { display: none; } }
   .tetelek { margin-top: 0; }
   .ajto a { grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: var(--ter-4); }
   .ballon { width: 32px; height: 32px; }
@@ -280,15 +286,21 @@
 
 /* ---------- motion: only where the visitor allows it. The one moving thing is the signal dot along the probe cable (its path is the cable's own, from rajz.ts). ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .szinpad .r-jel { transform: none; offset-path: var(--jel-ut); offset-rotate: 0deg; animation: r-fut 3.6s cubic-bezier(.45, 0, .55, 1) infinite; }
+  .szinpad .r-jel { transform: none; offset-path: var(--jel-ut); offset-rotate: 0deg; animation: r-fut 5.6s infinite; }
   .muhely[data-szunet="be"] .r-jel { animation-play-state: paused; }
   /* one motion at a time: the signal stands while a leader line is shown */
   .muhely[data-vezeto] .r-jel { animation-play-state: paused; }
+  /* the damaged answer comes from the plotter to the middle of the cable, once per press */
+  [data-hiba]:not([data-szunet="be"]) .r-hiba { transform: none; offset-path: var(--jel-ut); offset-rotate: 0deg; offset-distance: 0%; animation: r-hiba 700ms cubic-bezier(.2, .6, .3, 1) both; }
+  @keyframes r-hiba { from { offset-distance: 100%; } }
+  /* the question goes out to the plotter, the answer comes back to the laptop */
   @keyframes r-fut {
-    0% { offset-distance: 0%; opacity: 0; }
-    8% { opacity: 1; }
-    70% { offset-distance: 100%; opacity: 1; }
-    76%, 100% { offset-distance: 100%; opacity: 0; }
+    0% { offset-distance: 0%; opacity: 0; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    4% { opacity: 1; }
+    40% { offset-distance: 100%; animation-timing-function: linear; }
+    46% { offset-distance: 100%; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    86% { offset-distance: 0%; opacity: 1; }
+    92%, 100% { offset-distance: 0%; opacity: 0; }
   }
 }
 

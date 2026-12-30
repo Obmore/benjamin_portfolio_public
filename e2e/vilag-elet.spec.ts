@@ -256,7 +256,7 @@ for (const [resz, sor] of [['mernoki', '.ajto-mernoki a'], ['weboldal', '.ajto-w
   })
 }
 
-/** The strongest red (0-255) in a box of the laptop's picture (the picture's own pixels) as it stands on the screen: the picture's empty ground stays under 60, the web part's orange is over 150. */
+/** The strongest red (0-255) in a box of the laptop's picture (the picture's own pixels) as it stands on the screen: the picture's empty ground stays under 60, the web part's orange is over 150 and the reading's blue over 120. */
 async function voros(page: Page, x0: number, y0: number, x1: number, y1: number): Promise<number> {
   const s = await page.evaluate(([a, b, c, d]) => {
     const v = (window as VilagAblak).__vilag!
@@ -277,11 +277,11 @@ async function voros(page: Page, x0: number, y0: number, x1: number, y1: number)
   }, png.toString('base64'))
 }
 
-test('the finished screen carries no speck of the lid\'s back: right of the page\'s button and under it, where the badge\'s points used to come through, the picture is empty', async ({ page }) => {
+test('the finished screen carries no speck of the lid\'s back: between the reading and its curve, where the badge\'s points used to come through, the picture is empty', async ({ page }) => {
   await indit(page, true)
-  expect(await voros(page, 900, 440, 1300, 600)).toBeLessThan(90)
-  // (the measure sees the button)
-  expect(await voros(page, 680, 470, 840, 510)).toBeGreaterThan(150)
+  expect(await voros(page, 900, 486, 1300, 640)).toBeLessThan(90)
+  // (the measure sees the reading)
+  expect(await voros(page, 530, 310, 1300, 440)).toBeGreaterThan(120)
 })
 
 test('the wireframe: nothing of it before its time, then outlines with an empty inside', async ({ page }) => {
@@ -289,13 +289,13 @@ test('the wireframe: nothing of it before its time, then outlines with an empty 
   const all = (ms: number) => page.evaluate((t) => (window as VilagAblak).__vilag!.all('weboldal', t), ms)
   await all(400)
   await page.waitForTimeout(300)
-  expect(await voros(page, 612, 70, 1400, 600)).toBeLessThan(90)
+  expect(await voros(page, 482, 70, 1400, 600)).toBeLessThan(90)
   await all(1_600)
   await page.waitForTimeout(300)
-  // the title's first row and the button: their outlines, and inside them the blank ground
-  expect(await voros(page, 640, 160, 1200, 260)).toBeGreaterThan(150)
-  expect(await voros(page, 690, 185, 1150, 232)).toBeLessThan(90)
-  expect(await voros(page, 685, 475, 840, 507)).toBeLessThan(90)
+  // the reading and the chart: the reading's outline, and inside both the blank ground
+  expect(await voros(page, 496, 270, 1200, 370)).toBeGreaterThan(150)
+  expect(await voros(page, 550, 320, 1400, 440)).toBeLessThan(90)
+  expect(await voros(page, 550, 590, 1400, 880)).toBeLessThan(90)
 })
 
 test('a scene that cannot come leaves the drawing, and the drawing does the work', async ({ page }) => {
@@ -627,6 +627,26 @@ test('under reduced motion a click on the cable sends nothing', async ({ page })
   expect((await elet(page)).kulon).toBe(-1)
 })
 
+test('a damaged message stands on the cable of the scene: no packet runs meanwhile, the laptop\'s reading goes pale, and then the signal sets out again', async ({ page }) => {
+  await indit(page, true)
+  const kek = () => voros(page, 530, 310, 1300, 440)
+  const jel = page.locator('.uzenet-hiba')
+  await expect(jel).toBeHidden()
+  const elotte = await kek()
+  await page.locator('[data-ront]').click()
+  await expect(jel).toBeVisible()
+  // in the middle of the cable (nothing moves here, so at once), and the pale ink of a held value on the laptop (more red than the blue has)
+  const [p, k] = await page.evaluate(() => {
+    const r = document.querySelector('.uzenet-hiba')!.getBoundingClientRect()
+    const q = (window as VilagAblak).__vilag!.kabelPont(0.5)
+    return [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: q.x, y: q.y }] as const
+  })
+  expect(Math.hypot(p.x - k.x, p.y - k.y)).toBeLessThan(3)
+  await expect.poll(kek, { timeout: 3_000 }).toBeGreaterThan(elotte + 15)
+  await expect(jel).toBeHidden({ timeout: 8_000 })
+  await expect.poll(kek, { timeout: 5_000 }).toBeLessThan(elotte + 10)
+})
+
 // ---------- a calm grain (DESIGN.md section 4, the owner's note of 2026-12-22 that the motions "crackle") ----------
 /** Two pictures of the stage some time apart: the share of the pixels (per mille) in the box that changed strongly. */
 async function ugrasok(page: Page, doboz: { x: number; y: number; width: number; height: number }, ms: number): Promise<number> {
@@ -667,6 +687,8 @@ test('while the scene is on the stage the page answers the mouse at once: no tra
 
 test('the grain of a lit object stands still: its points do not jump about on the surface', async ({ page }) => {
   await indit(page)
+  // the first play is let pass at once: it is not what is measured, and on a slow runner (2026-12-30) waiting for it took 32 of the test's 90 seconds
+  await page.evaluate(() => (['weboldal', 'mernoki'] as const).forEach((r) => (window as VilagAblak).__vilag!.all(r, null)))
   await expect.poll(async () => (await kep(page)).kesz, { timeout: 60_000 }).toBe(true)
   await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))
   await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).jel, { timeout: 20_000 }).toBe(1)

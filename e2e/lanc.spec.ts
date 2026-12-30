@@ -177,6 +177,10 @@ test('the home page\'s note on the cable: a true question and answer, a new answ
   const [bajtok, fok] = await page.locator('[data-uzenet]').evaluate((e) => [e.querySelector('[data-valasz]')!.textContent!, e.querySelector('[data-fok]')!.textContent!])
   const b = bajtok.split(' ').map((h) => parseInt(h, 16))
   expect(fok).toBe(`${((b[3]! * 256 + b[4]!) / 10).toFixed(1).replace('.', ',')} °C`)
+  // and the laptop on the drawing shows the same one (both read in one step, so no new answer comes between)
+  const [jegyzet, laptop] = await page.evaluate(() => ['[data-fok]', '.r-elo-ertek'].map((q) => document.querySelector(q)!.textContent))
+  expect(laptop).toBe(jegyzet)
+  await expect(page.locator('.uzenet-sorok span')).toHaveText(['kérdés', 'válasz'])
   await page.locator('[data-uzenet] a').click()
   await expect(page).toHaveURL('/mernoki/#lanc')
   await expect(page.locator('#lanc-cim')).toBeInViewport()
@@ -189,6 +193,9 @@ test('one press on the home page damages a bit: the note finds it, keeps the las
     await page.goto('/')
     const [fok, valasz, itelet] = ['[data-fok]', '[data-valasz]', '.uzenet-itelet'].map((s) => page.locator(`[data-uzenet] ${s}`)) as [Locator, Locator, Locator]
     const [f, v] = [await fok.textContent(), await valasz.textContent()]
+    const [laptop, jel, all, csomag] = ['.r-elo-ertek', '.r-elo-jel', '.r-hiba', '.r-jel'].map((s) => page.locator(`svg.rajz ${s}`)) as [Locator, Locator, Locator, Locator]
+    await expect(laptop).toHaveText(f!)
+    await expect(all).toBeHidden()
     await page.locator('[data-ront]').click()
     await expect(itelet).toHaveText('A program észrevette a hibát, az utolsó jó érték marad.')
     await expect(valasz.locator('b')).toHaveCount(1)
@@ -197,8 +204,16 @@ test('one press on the home page damages a bit: the note finds it, keeps the las
     const most = bajtok((await valasz.textContent())!)
     expect(bajtok(v!).map((b, i) => (b ^ most[i]!).toString(2).replaceAll('0', '')).join('')).toBe('1')
     await expect(fok).toHaveText(f!)
+    // the drawing says the same: the message stands crossed out on the cable, no packet runs, and the laptop keeps the last good value and says so
+    await expect(all).toBeVisible()
+    await expect(csomag).toBeHidden()
+    await expect(laptop).toHaveText(f!)
+    await expect(jel).toHaveText('Az utolsó jó érték')
     await expect(itelet).toHaveText('Az ellenőrző összeg egyezik.', { timeout: 6000 })
     await expect(valasz.locator('b')).toHaveCount(0)
+    await expect(all).toBeHidden()
+    await expect(jel).toHaveText('A rajzgép motorja')
+    await expect(laptop).toHaveText((await fok.textContent())!)
   }
 })
 
@@ -214,19 +229,25 @@ test('the home page\'s note stands still under reduced motion, and on a phone it
   await expect(valasz).toHaveText(elso!)
 })
 
-test('on a small drawing the way to the chain stands off the objects and their balloons', async ({ page }) => {
+test('on a small drawing the caption and the way to the chain stand off the objects and their balloons', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [w, h, cim] of [[768, 954, '/'], [1000, 900, '/en/'], [1024, 700, '/en/'], [600, 900, '/en/']] as const) {
+  for (const [w, h, cim] of [[768, 954, '/'], [1000, 900, '/en/'], [1024, 700, '/en/'], [600, 960, '/en/'], [600, 900, '/en/']] as const) {
     await page.setViewportSize({ width: w, height: h })
     await page.goto(cim)
     await expect(page.locator('.uzenet button')).toBeHidden()
-    const fed = await page.locator('.uzenet a').evaluate((a) => {
-      const l = a.getBoundingClientRect()
-      return [...document.querySelectorAll('.rajz-keret > .rajz :is([data-targy], .r-ballon-kor), .hos, .ajto')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top
-      }).length
-    })
-    expect(fed, `${cim} ${w}x${h}`).toBe(0)
+    // the laptop shows a number here too, so the caption that calls it simulated stays with the link
+    // (only where the drawing's box is under 200 px tall is there no room for it under the sentence)
+    const alacsony = h === 900 && w === 600
+    await expect(page.locator('.uzenet-cim')).toBeVisible({ visible: !alacsony })
+    for (const mi of alacsony ? ['.uzenet a'] : ['.uzenet-cim', '.uzenet a']) {
+      const fed = await page.locator(mi).evaluate((a) => {
+        const l = a.getBoundingClientRect()
+        const range = document.createRange()
+        const szavak = [...document.querySelectorAll('.hos > *')].flatMap((e) => (range.selectNodeContents(e), [...range.getClientRects()]))
+        const targyak = [...document.querySelectorAll('.rajz-keret > .rajz :is([data-targy], .r-ballon-kor), .ajto')].map((e) => e.getBoundingClientRect())
+        return [...szavak, ...targyak].filter((r) => r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top).length
+      })
+      expect(fed, `${mi} ${cim} ${w}x${h}`).toBe(0)
+    }
   }
 })

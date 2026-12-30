@@ -25,17 +25,19 @@ async function figyel(page: Page): Promise<void> {
   })
 }
 const fedett = (page: Page) => page.evaluate(() => (window as Ablak).__fedett!)
+/** What the laptop shows changes with every reading (lanc.spec.ts looks at it); its pieces must only be bare again, with nothing of the play left on them. */
+const ELO = /(<g class="r-elo")([^]*?)(<\/g><\/g>)/
+const eloNelkul = (html: string) => html.replace(ELO, (_, a, b, c) => a + (/opacity/.test(b) ? ' opacity' : '') + c)
 /** The two objects and their balloons, all that the work touches, as markup (the dimension line has a script of its own). */
-const rajzHtml = (page: Page) => page.locator('svg.rajz').evaluate((e) => [...e.querySelectorAll('[data-targy], [data-ballon]')].map((x) => x.outerHTML).join(''))
+const rajzHtml = async (page: Page) => eloNelkul(await page.locator('svg.rajz').evaluate((e) => [...e.querySelectorAll('[data-targy], [data-ballon]')].map((x) => x.outerHTML).join('')))
 /** The same now against `eredeti`: '' when they are the same, else the first place where they part (the whole is 25 KiB, too long for a report). */
-const elteres = (page: Page, eredeti: string) =>
-  page.locator('svg.rajz').evaluate((e, regi) => {
-    const uj = [...e.querySelectorAll('[data-targy], [data-ballon]')].map((x) => x.outerHTML).join('')
-    if (uj === regi) return ''
-    let i = 0
-    while (uj[i] === regi[i]) i++
-    return `${regi.slice(Math.max(0, i - 60), i + 60)} => ${uj.slice(Math.max(0, i - 60), i + 60)}`
-  }, eredeti)
+const elteres = async (page: Page, eredeti: string) => {
+  const [regi, uj] = [eloNelkul(eredeti), await rajzHtml(page)]
+  if (uj === regi) return ''
+  let i = 0
+  while (uj[i] === regi[i]) i++
+  return `${regi.slice(Math.max(0, i - 60), i + 60)} => ${uj.slice(Math.max(0, i - 60), i + 60)}`
+}
 const kesz = (page: Page) => page.waitForFunction(() => !!(window as Ablak).__epul, undefined, { timeout: 15_000 })
 const all = (page: Page, resz: Resz, ms: number | null) => page.evaluate(([r, t]) => (window as Ablak).__epul!.all(r, t), [resz, ms] as const)
 
