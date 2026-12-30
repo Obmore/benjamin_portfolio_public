@@ -4,5 +4,10 @@
 
 @font-face { font-family: "Archivo"; font-style: normal; font-weight: 400 800; font-stretch: 68% 112%; font-display: swap; src: url("/fonts/archivo-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191-2193, U+2197, U+2212, U+2215, U+2713; }
 @font-face { font-family: "Archivo"; font-style: normal; font-weight: 400 800; font-stretch: 68% 112%; font-display: swap; src: url("/fonts/archivo-latin-ext.woff2") format("woff2"); unicode-range: U+0150-0151, U+0170-0171; }
-@font-face { font-family: "Archivo Fallback"; src: local("Arial"); size-adjust: 100.8699%; ascent-override: 87.0428%; descent-override: 20.8189%; line-gap-override: 0%; }
-:root { --font-sans: "Archivo", "Archivo Fallback", ui-sans-serif, system-ui, sans-serif; }
+@font-face { font-family: "Archivo Fallback"; font-weight: 400 500; font-stretch: 68% 112%; src: local("Arial"), local("Liberation Sans"); size-adjust: 98.3%; ascent-override: 89.3%; descent-override: 21.4%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo Fallback"; font-weight: 600 800; font-stretch: 68% 100%; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 96%; ascent-override: 91.5%; descent-override: 21.9%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo Fallback"; font-weight: 600 800; font-stretch: 101% 112%; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 107.8%; ascent-override: 81.4%; descent-override: 19.5%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo Android"; font-weight: 400 500; font-stretch: 68% 112%; src: local("Roboto"), local("Roboto-Regular"); size-adjust: 98.6%; ascent-override: 89%; descent-override: 21.3%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo Android"; font-weight: 600 800; font-stretch: 68% 100%; src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"); size-adjust: 101.3%; ascent-override: 86.7%; descent-override: 20.7%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo Android"; font-weight: 600 800; font-stretch: 101% 112%; src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"); size-adjust: 114%; ascent-override: 77%; descent-override: 18.4%; line-gap-override: 0%; }
+:root { --font-sans: "Archivo", "Archivo Fallback", "Archivo Android", ui-sans-serif, system-ui, sans-serif; }

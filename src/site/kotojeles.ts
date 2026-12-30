@@ -17,11 +17,12 @@ const KOTOJELES = /[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu
 const URES = new Set(['br', 'hr', 'img', 'input', 'wbr', 'meta', 'link', 'source', 'col', 'area', 'base', 'embed', 'param', 'track'])
 const KIHAGYOTT = new Set(['svg', 'script', 'style'])
 const GOMB_OSZTALY = new RegExp(OSZTALY('(?:gomb|btn)'))
+const CIMKE_OSZTALY = new RegExp(OSZTALY('cimke'))
 
 interface Elem {
   nb: boolean // inside a `.nb` span: already wrapped
   kihagy: boolean // inside svg, script or style: text there must stay as it is
-  gomb: boolean // the element itself is a button or a `.gomb` link (an inline-flex box)
+  gomb: boolean // the element itself is a button, a `.gomb` link or the cable tag in it (an inline-flex box)
 }
 
 function atalakit(bent: string, kulso: boolean): string {
@@ -53,7 +54,7 @@ function atalakit(bent: string, kulso: boolean): string {
         verem.push({
           nb: fent.nb || /class="nb"/.test(resz),
           kihagy: fent.kihagy || KIHAGYOTT.has(nev),
-          gomb: nev === 'button' || (nev === 'a' && GOMB_OSZTALY.test(resz)),
+          gomb: nev === 'button' || (nev === 'a' && GOMB_OSZTALY.test(resz)) || (nev === 'span' && CIMKE_OSZTALY.test(resz)),
         })
       }
       continue

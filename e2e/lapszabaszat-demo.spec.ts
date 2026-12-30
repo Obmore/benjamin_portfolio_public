@@ -69,3 +69,47 @@ test.describe('lapszabaszat demo sample button', () => {
     await expect(page.locator('.item')).toHaveCount(2)
   })
 })
+
+test.describe('lapszabaszat demo on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('a missing field is marked, explained under itself and takes the focus; typing in it clears the mark', async ({ page }) => {
+    await page.goto(DEMO)
+    await page.locator('button[type="submit"]').click()
+    await expect(page.locator('#customer')).toBeFocused()
+    await expect(page.locator('#feedback')).toContainText('Hiányzik: név.')
+    // name, contact, billing address, material, length, width
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(6)
+    await expect(page.locator('#order .err')).toHaveCount(6)
+    await page.locator('#customer').fill('Kiss Béla')
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(5)
+    await page.locator('#sample').evaluate((g: HTMLElement) => { window.confirm = () => true; g.click() })
+    await expect(page.locator('#order .err')).toHaveCount(0)
+  })
+
+  test('a mark also goes when another field makes it pointless', async ({ page }) => {
+    await page.goto(DEMO)
+    await page.locator('[data-key="thinLong"]').selectOption('1')
+    await page.locator('button[type="submit"]').click()
+    await expect(page.locator('[data-key="thinCode"]')).toHaveAttribute('aria-invalid', 'true')
+    await page.locator('[data-key="thinLong"]').selectOption('0')
+    await expect(page.locator('[data-key="thinCode"]')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('#customer')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  test('the focus stays in the list after copying and deleting an item', async ({ page }) => {
+    await page.goto(DEMO)
+    await page.locator('[data-action="copy"]').click()
+    await expect(page.locator('[data-action="copy"]').nth(1)).toBeFocused()
+    await page.locator('[data-action="delete"]').nth(1).click()
+    await expect(page.locator('[data-action="delete"]')).toBeFocused()
+    await page.locator('[data-action="delete"]').click()
+    await expect(page.locator('#add')).toBeFocused()
+  })
+
+  test('every field is at least 16 px, so iOS does not zoom the page in on focus', async ({ page }) => {
+    await page.goto(DEMO)
+    const kicsi = await page.locator('input:not([type="checkbox"]), select').evaluateAll((l) => l.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length)
+    expect(kicsi).toBe(0)
+  })
+})

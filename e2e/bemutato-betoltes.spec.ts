@@ -43,3 +43,21 @@ for (const d of DEMOK) {
     expect(ugras, `${d}: summed layout shift above 0.05`).toEqual([])
   })
 }
+
+// The strip (src/site/visszasav.ts) and the demo under it stand on one left edge: the strip had a 1280 px grid of its own, 20 to 160 px off the demos' columns.
+test('the return strip starts on the demo\'s own left edge', async ({ page }) => {
+  const TARTALOM: Record<string, string> = { 'muszaki-felmeres': 'main > *' }
+  const elter: string[] = []
+  for (const w of [390, 1024, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 })
+    for (const d of DEMOK) {
+      await page.goto(`/demos/${d}/`)
+      const [sav, lap] = await page.evaluate((s) => {
+        const jel = document.querySelector('#ob-sav')!.shadowRoot!.querySelector('.m')!
+        return [jel.getBoundingClientRect().left, document.querySelector(s)!.getBoundingClientRect().left]
+      }, TARTALOM[d] ?? 'h1')
+      if (Math.abs(sav - lap) > 1) elter.push(`${d} ${w}: ${sav} / ${lap}`)
+    }
+  }
+  expect(elter).toEqual([])
+})

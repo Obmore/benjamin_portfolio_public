@@ -47,9 +47,25 @@ test.describe('adatgyujto demo', () => {
     await expect(page.locator('#alarms li').filter({ hasText: 'CNC-1: orsóhőmérséklet' })).toHaveCount(1)
     const alarmCell = page.locator('#report tr').first().locator('td').last()
     expect(Number(await alarmCell.textContent())).toBeGreaterThanOrEqual(2)
-    // the machine restarts after the fault and the alarm is marked as cleared
-    await expect(cnc.locator('.state')).not.toContainText('Hiba', { timeout: 10_000 })
+    // a stopped machine makes nothing, and it does not start again by itself: an operator acknowledges the fault, once it has cooled down
+    await expect(cnc.locator('dd[data-k="rate"]')).toHaveText('0')
+    await page.waitForTimeout(1000) // 20 simulated minutes
+    await expect(cnc.locator('.state')).toContainText('Hiba')
+    await expect(page.locator('#fault')).toHaveText('Nyugtázás a gépnél (szimuláció): CNC-1')
+    await page.locator('#fault').click()
+    await expect(cnc.locator('.state')).not.toContainText('Hiba')
+    // the page only reads: the message says that the operator acknowledged it at the machine
+    await expect(page.locator('#status')).toContainText('CNC-1: a kezelő a gépnél nyugtázta a hibát')
+    await expect(page.locator('#fault')).toHaveText('Hiba szimulálása: CNC-1')
     await expect(page.locator('#alarms li.cleared').filter({ hasText: 'CNC-1: hiba' })).toHaveCount(1)
+  })
+
+  test('a stopped machine with its long reason still fits a 320 px wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(`${DEMO}?tempo=20`)
+    await page.locator('#fault').click()
+    await expect(page.locator('#fault')).toHaveText('Nyugtázás a gépnél (szimuláció): CNC-1', { timeout: 10_000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
 
   test('pause stops the simulated clock and a fault waits for resume with feedback', async ({ page }) => {
@@ -98,7 +114,12 @@ test.describe('adatgyujto demo', () => {
     await page.goto(`${DEMO}?tempo=2&kezdes=1354`)
     await page.locator('#fault').click()
     await expect(page.locator('#shift')).toHaveText('délután, 14:00–22:00', { timeout: 15_000 })
-    await expect(page.locator('#alarms li.cleared').filter({ hasText: 'CNC-1: hiba' })).toHaveCount(1, { timeout: 15_000 })
+    await expect(page.locator('#fault')).toHaveText('Nyugtázás a gépnél (szimuláció): CNC-1')
+    // too hot to acknowledge at first: the button says so, and works once the machine has cooled down
+    await expect(async () => {
+      await page.locator('#fault').click()
+      await expect(page.locator('#alarms li.cleared').filter({ hasText: 'CNC-1: hiba' })).toHaveCount(1, { timeout: 300 })
+    }).toPass({ timeout: 15_000 })
     await page.locator('#pause').click()
     const toMin = (hhmm: string) => {
       const [h, m] = hhmm.split(':').map(Number)

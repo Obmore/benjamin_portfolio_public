@@ -46,7 +46,7 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
 ## 3. Brand: "Cianotípia", light and dark
 
 One brand, **two sets of the same 15 tokens** in `src/site/fooldal/jel-tokens.css`: the light set is the `:root` rule (`color-scheme: light`), the default and what a page without script
-shows; the dark set "D3" is the `:root[data-tema="sotet"]` rule (`color-scheme: dark`). The owner picked the light set on 2026-12-16 from four candidates (it replaced the night palette
+shows; the dark set "D3" is the `:root[data-tema="sotet"]` rule (`color-scheme: dark`), for screens only: a page is always printed in the light set. The owner picked the light set on 2026-12-16 from four candidates (it replaced the night palette
 "Éjszakai műhely" of 2026-12-15; he did not like the dark ground with gold and cyan objects) and decided a **theme switch: this light set as the default plus one dark set**; on 2026-12-17
 he picked the dark set "D3" from three candidates ("Cianotípia" at night: night-blue paper, the same orange and blue roles, only the lightness turns). The meaning of each colour is the
 same in both sets. The role names `--jel` and `--cian` are the old names (gold, cyan); the roles did not change, the colours did: `--jel` is orange, `--cian` blue.
