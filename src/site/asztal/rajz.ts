@@ -104,6 +104,8 @@ export function asztalRajz({
     s += `<path class="r-kabel r-kabel-cian" d="${cian.d}"/>`
     s += `<circle class="r-jel" r="4.5" style="--jel-ut: path('${cian.d}'); --jel-x: ${cian.kozep[0]}px; --jel-y: ${cian.kozep[1]}px"/>`
   }
+  // the plugs at the two ends: the cable goes into the machines, it does not stop beside them
+  for (const k of RAJZ.dugok) s += `<path class="r-dugo r-dugo-${k.szin}" d="${k.d}"/>`
   // the plotter's arm and, on it, the pen: over the sheet, the axis and the cable, each a layer that can move (src/site/epul-futtat.ts)
   s += `<g data-targy="mernoki">${reteg(RAJZ.szan, 'kar', reteg(RAJZ.toll, 'toll'))}</g>`
   // the balloons: 1 the laptop, 2 the plotter
@@ -116,6 +118,6 @@ export function asztalRajz({
   const x0 = 40
   const x1 = 905
   const kx = (x0 + x1) / 2
-  s += `<g class="r-meret"><line class="r-meret-vege" x1="${x0}" y1="${y - 26}" x2="${x0}" y2="${y + 8}"/><line class="r-meret-vege" x1="${x1}" y1="${y - 64}" x2="${x1}" y2="${y + 8}"/><line class="r-meret-bal" x1="${x0}" y1="${y}" x2="${kx - 136}" y2="${y}"/><line class="r-meret-jobb" x1="${kx + 136}" y1="${y}" x2="${x1}" y2="${y}"/><path class="r-meret-nyil r-meret-vege" d="M${x0},${y} l12,-3.5 v7 z M${x1},${y} l-12,-3.5 v7 z"/><text class="r-meret-szoveg" style="transform-origin:${kx}px ${y}px" x="${kx}" y="${y + 4}">${attr(jelmondat)}</text></g>`
+  s += `<g class="r-meret"><line class="r-meret-vege" x1="${x0}" y1="${y - 26}" x2="${x0}" y2="${y + 8}"/><line class="r-meret-vege" x1="${x1}" y1="${y - 26}" x2="${x1}" y2="${y + 8}"/><line class="r-meret-bal" x1="${x0}" y1="${y}" x2="${kx - 136}" y2="${y}"/><line class="r-meret-jobb" x1="${kx + 136}" y1="${y}" x2="${x1}" y2="${y}"/><path class="r-meret-nyil r-meret-vege" d="M${x0},${y} l12,-3.5 v7 z M${x1},${y} l-12,-3.5 v7 z"/><text class="r-meret-szoveg" style="transform-origin:${kx}px ${y}px" x="${kx}" y="${y + 4}">${attr(jelmondat)}</text></g>`
   return s + '</svg>'
 }

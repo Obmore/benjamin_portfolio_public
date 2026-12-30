@@ -196,17 +196,24 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-kabel-arany { stroke: var(--jel); }
 .r-kabel-cian { stroke: var(--cian); }
+.r-dugo { stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.r-dugo-arany { fill: var(--jel); stroke: var(--jel); }
+.r-dugo-cian { fill: var(--cian); stroke: var(--cian); }
 .r-alatet path { fill: none; stroke: var(--oldal); stroke-width: var(--vonal-hajszal); opacity: .7; }
 .r-kozep line { fill: none; stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); stroke-dasharray: 18 4 2 4; }
 .r-meret line { stroke: var(--tinta-halk); stroke-width: var(--vonal-vekony); }
 .r-meret-nyil { fill: var(--tinta-halk); }
 /* The labels of the drawing scale with it, and on a small drawing they fell under 11 px (4 px on a phone): asztal.ts measures the drawing and enlarges the balloon's head (--rajz-nagy) and
    the slogan (--rajz-felirat) about their own centres (a transform-origin in the drawing's units, on the elements: WebKit can take a `fill-box` centre before the text has its box, and
-   the enlarged slogan then slid 200 px to the side). The phone's drawing is always 280 px wide, so there the size stands here already, before the script. In a low, narrow window the drawing
+   the enlarged slogan then slid 200 px to the side). On a phone the size stands here already, before the script. In a low, narrow window the drawing
    shrinks so far that a readable balloon would cover it: there (data-aprora) the balloons and the slogan go, and the parts list below carries the numbers. */
 .r-meret-szoveg { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); fill: var(--tinta-halk); text-anchor: middle; transform: scale(var(--rajz-felirat, 1)); }
 .rajz .r-ballon-fej { transform: scale(var(--rajz-nagy, 1)); }
-@media (max-width: 500px) { .rajz { --rajz-nagy: 2.78; } }
+@media (max-width: 500px) { .rajz { --rajz-nagy: 2.24; } }
+@media (max-width: 389px) { .rajz { --rajz-nagy: 2.56; } }
+@media (max-width: 345px) { .rajz { --rajz-nagy: 2.78; } }
+/* on a phone the drawing is a third of its own size: one pen finer, so that the keys and the plotter's small parts do not run together */
+@media (max-width: 500px) { .rajz .r-kontur { stroke-width: var(--vonal-vekony); } .rajz .r-el { stroke-width: var(--vonal-hajszal); } }
 .rajz[data-aprora] :is(.r-ballon, .r-meret) { visibility: hidden; }
 .r-ballon-weboldal { color: var(--jel); }
 .r-ballon-mernoki { color: var(--cian); }

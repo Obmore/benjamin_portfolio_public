@@ -97,7 +97,43 @@ try {
 // ---------- the note on the cable (Asztal.tsx, Uzenet): each time the signal reaches the plotter, the machine's next answer ----------
 // The signal's own code says when (elet-futtat.ts on the drawing, src/vilag on the 3D scene), so nothing is written while it stands: reduced motion, SZÜNET, a hidden tab.
 const uzenetHely = document.querySelector('[data-uzenet]')
+/** Aims the note's leader line at the cable's middle: a place on the 3D scene's box (CSS pixels), or none: the drawing's own (set below). */
+let kabelre = (_hely?: readonly [number, number]) => {}
+/** Reads the note's and the scene's boxes again (the scene has none until it shows). */
+let kabelMer = () => {}
 if (uzenetHely) {
+  // The leader runs from the note's last line to the middle of the cable. The page has it in the drawing's units; the note itself is as tall as its letters, and the 3D scene is framed a little
+  // otherwise than the drawing, so both ends are set here. The boxes are read only when a size changes, not in a frame.
+  const vsvg = uzenetHely.querySelector<SVGSVGElement>('.uzenet-vezeto')!
+  const [vonal, veg] = [vsvg.querySelector('path')!, vsvg.querySelector('circle')!]
+  const rajzon = [veg.cx.baseVal.value, veg.cy.baseVal.value] as const
+  let hely: readonly [number, number] | undefined
+  let k = 0
+  let [kezdX, kezdY, elX, elY] = [446, 350, 0, 0]
+  const all = () => {
+    if (!k) return
+    const [x, y] = hely ? [elX + hely[0] / k, elY + hely[1] / k] : rajzon
+    vonal.setAttribute('d', `M${kezdX} ${kezdY}L${x.toFixed(1)} ${y.toFixed(1)}`)
+    veg.setAttribute('cx', x.toFixed(1))
+    veg.setAttribute('cy', y.toFixed(1))
+  }
+  const mer = () => {
+    const m = vsvg.getScreenCTM()
+    const ut = uzenetHely.querySelector('.uzenet-ut a')!.getBoundingClientRect()
+    k = getComputedStyle(vsvg).display === 'none' || !m ? 0 : m.a
+    if (!m || !k) return
+    ;[kezdX, kezdY] = [(ut.left - m.e) / k, (ut.bottom - m.f) / k].map((n) => Math.round(n * 10) / 10) as [number, number]
+    const t = document.querySelector('.jelenet3d')?.getBoundingClientRect()
+    if (t) [elX, elY] = [(t.left - m.e) / k, (t.top - m.f) / k]
+    all()
+  }
+  kabelMer = mer
+  new ResizeObserver(mer).observe(uzenetHely)
+  void document.fonts.ready.then(mer)
+  kabelre = (h) => {
+    hely = h
+    all()
+  }
   let { fok } = kezdet()
   let n = 0
   const tized = document.documentElement.lang === 'hu' ? ',' : '.'
@@ -143,12 +179,35 @@ const MIN_BETU = 11
 const MAX_NAGYITAS = 3
 /** Aims a shown leader line again (set below, where the leader is made): the balloons change size after the window's own resize event. */
 let vezetoIgazit = () => {}
+/** Sets the dimension line's two ends (window CSS pixels, x), or puts them back to the drawing's own. */
+let meretVegei = (_szeleken?: readonly [number, number]) => {}
 const rajz = document.querySelector<SVGSVGElement>('svg.rajz')
 if (rajz) {
   const szam = rajz.querySelector('.r-ballon-szam')
   const felirat = rajz.querySelector<SVGTextElement>('.r-meret-szoveg')
   const [bal, jobb] = ['.r-meret-bal', '.r-meret-jobb'].map((k) => rajz.querySelector(k))
   const [bal0, jobb0] = [Number(bal?.getAttribute('x2')), Number(jobb?.getAttribute('x1'))]
+  // The dimension line measures from the laptop to the plotter. The 3D scene fits its box otherwise than the drawing, so there the line's ends are set to the scene's own two machines at rest.
+  const [vegBal, vegJobb] = rajz.querySelectorAll('line.r-meret-vege')
+  const nyil = rajz.querySelector('.r-meret-nyil')
+  const [x00, x10] = [Number(vegBal?.getAttribute('x1')), Number(vegJobb?.getAttribute('x1'))]
+  let vegek: [number, number] = [x00, x10]
+  meretVegei = (szeleken) => {
+    const m = rajz.getScreenCTM()
+    vegek = szeleken && m ? [(szeleken[0] - m.e) / m.a, (szeleken[1] - m.e) / m.a] : [x00, x10]
+    const [a, b] = vegek.map((n) => n.toFixed(1))
+    for (const n of ['x1', 'x2']) {
+      vegBal?.setAttribute(n, a!)
+      vegJobb?.setAttribute(n, b!)
+    }
+    bal?.setAttribute('x1', a!)
+    jobb?.setAttribute('x2', b!)
+    nyil?.setAttribute('d', nyil.getAttribute('d')!.replace(/M[-\d.]+,([\d.]+)(.*)M[-\d.]+,/, `M${a},$1$2M${b},`))
+    const kozep = (vegek[0] + vegek[1]) / 2
+    felirat?.setAttribute('x', kozep.toFixed(1))
+    if (felirat) felirat.style.transformOrigin = `${kozep.toFixed(1)}px ${vegBal?.getAttribute('y2') ? Number(vegBal.getAttribute('y2')) - 8 : 820}px`
+    betuk()
+  }
   const betuk = () => {
     const { width, height } = rajz.viewBox.baseVal
     const k = Math.min(rajz.clientWidth / width, rajz.clientHeight / height)
@@ -160,7 +219,7 @@ if (rajz) {
     const n = nagyit(felirat)
     rajz.style.setProperty('--rajz-felirat', n.toFixed(3))
     // half of the slogan's gap: as drawn, or wider where the enlarged words need it (a hidden slogan measures 0 and leaves the lines as they are)
-    const kozep = (bal0 + jobb0) / 2
+    const kozep = (vegek[0] + vegek[1]) / 2
     const fel = Math.max((jobb0 - bal0) / 2, ((felirat?.getComputedTextLength() ?? 0) / 2) * n + 16)
     bal?.setAttribute('x2', String(kozep - fel))
     jobb?.setAttribute('x1', String(kozep + fel))
@@ -454,6 +513,7 @@ async function vilagIndit() {
       elet: () => mozoghat.matches && lap?.dataset.szunet !== 'be',
       valaszt: katt,
       ballonMozdult: () => vezetoIgazit(),
+      kabelKozep: (x, y) => kabelre([x, y]),
       alatta: sorFeny,
       sajatMero: !(window as Window & { __vilagProba?: Proba }).__vilagProba?.keziMero,
       szintValt: (szint) => {
@@ -461,6 +521,8 @@ async function vilagIndit() {
           // the scene is lost or too slow even as a still: the SVG drawing takes over, the links work as before
           keret.classList.remove('van-3d')
           vilag = null
+          kabelre()
+          meretVegei()
           void indul.then((v) => v.leall()).catch(() => undefined)
           ;(window as unknown as { __vilag?: unknown }).__vilag = undefined
         }
@@ -476,8 +538,19 @@ async function vilagIndit() {
   // (the page's own handle: gone with the scene, `szintValt`)
   vilag = v
   keret.classList.add('van-3d')
+  kabelMer()
   // a leader line shown while the scene arrives, or while the scene's box changes size, is aimed at the scene's balloon (this observer is younger than the scene's own, so it runs after it)
-  new ResizeObserver(() => vezetoIgazit()).observe(tarolo)
+  // (at the resting view: the first call and the ones after a change of size, never under the sway)
+  const meretre = () => {
+    if (!vilag) return
+    const el = tarolo.getBoundingClientRect().left
+    meretVegei([el + vilag.nyugvoSzel[0], el + vilag.nyugvoSzel[1]])
+  }
+  meretre()
+  new ResizeObserver(() => {
+    vezetoIgazit()
+    meretre()
+  }).observe(tarolo)
   // the theme switch (the head snippet sends `jel-tema` after a change, src/site/jel-fej.ts): the scene takes the new pens in place. A change while the scene was still loading is
   // caught too: the pens are compared once now with the ones it started with.
   let utolsoTollak = JSON.stringify(inditoTollak)
@@ -585,14 +658,41 @@ if (szinpad && keret && lap) {
     if (!k || k.getBoundingClientRect().width === 0) return le()
     aktiv = a
     lap.dataset.vezeto = resz
-    vezeto.rajzol(a, ballonPont(k))
+    vezeto.rajzol(a, celja(a, resz, k))
+  }
+  /** The leader's end, and for the plotter its way round: its balloon stands behind it as seen from the list, so the straight line ran over the cable and the machine. It goes on level with the
+   *  tag, under the plotter and clear of the dimension line's words, and comes up to the balloon from the right; where the balloon stands over the machine (a small 3D scene), level with it. */
+  const celja = (a: Element, resz: string, k: Element) => {
+    const p = ballonPont(k)
+    const cimke = a.querySelector('.cimke')?.getBoundingClientRect()
+    if (resz !== 'mernoki' || !cimke) return p
+    let felso = Infinity, also = -Infinity, jobb = -Infinity
+    if (vilag && tarolo && keret?.classList.contains('van-3d')) {
+      const el = tarolo.getBoundingClientRect(), d = vilag.reszDoboz('mernoki')
+      ;[felso, also, jobb] = [el.top + d.y0, el.top + d.y1, el.left + d.x1]
+    } else {
+      // its lines only: the group's own box also counts the hidden part of the sheet's picture, far under the machine
+      for (const g of document.querySelectorAll('.rajz [data-targy="mernoki"] :is(.r-kontur, .r-kijelzo)')) {
+        const r = g.getBoundingClientRect()
+        ;[felso, also, jobb] = [Math.min(felso, r.top), Math.max(also, r.bottom), Math.max(jobb, r.right)]
+      }
+    }
+    const sor = cimke.top + cimke.height / 2
+    let y = Math.max(sor, also + 14)
+    const meret = document.querySelector('.rajz .r-meret')?.getBoundingClientRect()
+    if (meret?.height && y > meret.top - 10 && y < meret.bottom + 10) y = meret.top - 12 >= also + 8 ? meret.top - 12 : meret.bottom + 12
+    const x = Math.min(Math.max(p.x, jobb) + 64, lap.getBoundingClientRect().right - 20)
+    const at = y === sor ? [{ x, y }] : [{ x: cimke.right + 48 + Math.abs(y - sor), y }, { x, y }]
+    // straight up to the balloon only where that passes right of the machine
+    if (p.x < jobb && y + ((p.y - y) * (x - jobb)) / (x - p.x) > felso) at.push({ x, y: p.y })
+    return { ...p, at }
   }
   const ujra = () => {
     if (!aktiv) return
     const resz = aktiv.dataset.resz ?? ''
     const k = szeles.matches ? kor(resz) : null
     if (!k) return le()
-    vezeto.frissit(ballonPont(k))
+    vezeto.frissit(celja(aktiv, resz, k))
   }
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-resz]')) {
     a.addEventListener('pointerenter', (e) => {
