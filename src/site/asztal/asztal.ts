@@ -661,26 +661,31 @@ if (szinpad && keret && lap) {
     vezeto.rajzol(a, celja(a, resz, k))
   }
   /** The leader's end, and for the plotter its way round: its balloon stands behind it as seen from the list, so the straight line ran over the cable and the machine. It goes on level with the
-   *  tag, under the plotter, and comes up to the balloon from the right. */
+   *  tag, under the plotter and clear of the dimension line's words, and comes up to the balloon from the right; where the balloon stands over the machine (a small 3D scene), level with it. */
   const celja = (a: Element, resz: string, k: Element) => {
     const p = ballonPont(k)
     const cimke = a.querySelector('.cimke')?.getBoundingClientRect()
     if (resz !== 'mernoki' || !cimke) return p
-    let also = -Infinity, jobb = -Infinity
+    let felso = Infinity, also = -Infinity, jobb = -Infinity
     if (vilag && tarolo && keret?.classList.contains('van-3d')) {
       const el = tarolo.getBoundingClientRect(), d = vilag.reszDoboz('mernoki')
-      ;[also, jobb] = [el.top + d.y1, el.left + d.x1]
+      ;[felso, also, jobb] = [el.top + d.y0, el.top + d.y1, el.left + d.x1]
     } else {
       // its lines only: the group's own box also counts the hidden part of the sheet's picture, far under the machine
       for (const g of document.querySelectorAll('.rajz [data-targy="mernoki"] :is(.r-kontur, .r-kijelzo)')) {
         const r = g.getBoundingClientRect()
-        ;[also, jobb] = [Math.max(also, r.bottom), Math.max(jobb, r.right)]
+        ;[felso, also, jobb] = [Math.min(felso, r.top), Math.max(also, r.bottom), Math.max(jobb, r.right)]
       }
     }
     const sor = cimke.top + cimke.height / 2
-    const y = Math.max(sor, also + 14)
+    let y = Math.max(sor, also + 14)
+    const meret = document.querySelector('.rajz .r-meret')?.getBoundingClientRect()
+    if (meret?.height && y > meret.top - 10 && y < meret.bottom + 10) y = meret.top - 12 >= also + 8 ? meret.top - 12 : meret.bottom + 12
     const x = Math.min(Math.max(p.x, jobb) + 64, lap.getBoundingClientRect().right - 20)
-    return { ...p, at: y > sor ? [{ x: cimke.right + 48 + (y - sor), y }, { x, y }] : [{ x, y }] }
+    const at = y === sor ? [{ x, y }] : [{ x: cimke.right + 48 + Math.abs(y - sor), y }, { x, y }]
+    // straight up to the balloon only where that passes right of the machine
+    if (p.x < jobb && y + ((p.y - y) * (x - jobb)) / (x - p.x) > felso) at.push({ x, y: p.y })
+    return { ...p, at }
   }
   const ujra = () => {
     if (!aktiv) return

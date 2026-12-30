@@ -340,3 +340,19 @@ test('a compound of the main sentence stays whole and in its line', async ({ pag
     expect(await szo.evaluate((e) => e.getClientRects().length), `${w} px`).toBe(1)
   }
 })
+
+test('on a phone the drawing under the sentence does not cover it: the words can be selected and the list pressed', async ({ page }) => {
+  for (const width of [320, 390, 500]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const fedi = await page.evaluate(() =>
+      ['.hos-lead', '.ajto a'].filter((s) => {
+        const e = document.querySelector(s)!
+        e.scrollIntoView({ block: 'center' })
+        const r = e.getBoundingClientRect()
+        return [0.1, 0.5, 0.9].some((k) => !e.contains(document.elementFromPoint(r.left + 20, r.top + r.height * k)))
+      }),
+    )
+    expect(fedi, `${width} px`).toEqual([])
+  }
+})

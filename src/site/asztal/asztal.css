@@ -80,7 +80,7 @@
 .rajz-keret { width: clamp(280px, 56vw, 560px); max-width: 100%; margin: var(--ter-1) 0 0 auto; }
 .r-meret { display: none; }
 /* on a phone the drawing takes the column's whole width; the empty paper over and under the two machines runs under the sentence and the list, so the doors keep their place; the desk's grid ends at the list */
-@media (max-width: 500px) { .rajz-keret { width: 100%; margin: calc(-1 * var(--ter-8)) 0 calc(-1 * var(--ter-6)); clip-path: inset(-100px -100vw calc(var(--ter-6) - var(--ter-2))); } .tetelek { position: relative; } }
+@media (max-width: 500px) { .rajz-keret { width: 100%; margin: calc(-1 * var(--ter-8)) 0 calc(-1 * var(--ter-6)); clip-path: inset(-100px -100vw calc(var(--ter-6) - var(--ter-2))); } :is(.hos, .tetelek) { position: relative; z-index: 1; } }
 .tetelek { margin-top: var(--ter-2); }
 .tetelek-fej { display: none; }
 .ajto a { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: var(--ter-3); padding: var(--ter-3) 0; }

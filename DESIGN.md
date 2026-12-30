@@ -210,7 +210,7 @@ scale itself exact.
   row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
   the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
   2.6 px dot at the start. The plotter's balloon stands behind the machine as seen from the list, so its line goes on under the plotter and comes up to the balloon from the right (`celja`
-  in `asztal.ts`, 2026-12-30): no line runs over a machine or the cable. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
+  in `asztal.ts`, 2026-12-30): no line runs over a machine, the cable or the dimension line's words; where the balloon stands over the machine (a narrow 3D scene) it arrives level from the right. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
   focusable. A fast row change does not queue: the old line goes at once.
 - **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
   break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or

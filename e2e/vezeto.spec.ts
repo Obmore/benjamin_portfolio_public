@@ -53,6 +53,27 @@ test.describe('the leader line', () => {
     await expect(page.locator('.muhely')).not.toHaveAttribute('data-vezeto', /.*/)
   })
 
+  test('it keeps clear of the machine and of the words under the drawing in a narrow window too', async ({ page }) => {
+    for (const [width, height] of [[1100, 760], [1200, 800], [1280, 720]] as const) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await page.locator('a[data-resz="mernoki"]').focus()
+      await expect.poll(async () => (await pontok(page))?.split(' ').length, { timeout: 2000 }).toBeLessThanOrEqual(6)
+      const baj = await page.evaluate(() => {
+        const v = document.querySelector<SVGPolylineElement>('.vezeto-vonal')!
+        const r = v.ownerSVGElement!.getBoundingClientRect()
+        const p = v.getAttribute('points')!.split(' ').map((q) => q.split(',').map(Number))
+        const hol = [...document.querySelectorAll('.rajz :is([data-targy="mernoki"] .r-kontur, .r-meret-szoveg)')].map((e) => e.getBoundingClientRect())
+        for (let i = 1; i < p.length; i++) for (let k = 0; k <= 200; k++) {
+          const [x, y] = [0, 1].map((a) => p[i - 1]![a]! + ((p[i]![a]! - p[i - 1]![a]!) * k) / 200)
+          if (hol.some((t) => x! + r.left > t.left && x! + r.left < t.right && y! + r.top > t.top && y! + r.top < t.bottom)) return `${x} ${y}`
+        }
+        return ''
+      })
+      expect(baj, `${width} x ${height}`).toBe('')
+    }
+  })
+
   test('the first draw is a noisy trace that settles straight; a fast row change does not queue', async ({ page }) => {
     await page.goto('/')
     await page.locator('a[data-resz="weboldal"]').hover()
