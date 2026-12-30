@@ -50,8 +50,12 @@ function indit(sor: HTMLElement) {
     racs.setAttribute('transform', `translate(0 ${papir % 70})`)
     ivGorbe.setAttribute('d', ivUt(pontok, papir))
   }
+  // the line's last point goes with the pen; it stays where it was left once the pen is 5 px further, or lifted or set down (so the path that is written in every frame keeps under 200 points)
   const pont = () => {
-    pontok.push({ x: tollX, t: papir, ...(tollFel > 0 ? { fel: true } : {}) })
+    const [e, u] = [pontok.at(-2), pontok.at(-1)]
+    const p: IvPont = { x: tollX, t: papir, ...(tollFel > 0 ? { fel: true } : {}) }
+    if (e && u && !e.fel === !p.fel && !u.fel === !p.fel && Math.abs(p.x - e.x) < 5 && p.t - e.t < 5) pontok[pontok.length - 1] = p
+    else pontok.push(p)
     if (pontok.length > 900 || papir - pontok[0]!.t > IV.h) pontok = pontok.filter((p) => papir - p.t < IV.h - IV.py + 40)
   }
 
@@ -76,7 +80,8 @@ function indit(sor: HTMLElement) {
     if (o.egyezik) tollCel = ivX(o.fok)
     else tollFel = 900
   }
-  const el = () => mozoghat.matches && lap.dataset.szunet !== 'be'
+  let mer = true // the drawing's own switch
+  const el = () => mozoghat.matches && mer && lap.dataset.szunet !== 'be'
   const kuld = (ronts = false) => {
     n += 1
     const jo = uzenet(fok)
@@ -107,25 +112,39 @@ function indit(sor: HTMLElement) {
   // ---------- the motion ----------
   let latszik = false
   let kep = 0
+  let paros = false
   let elozo = 0
   let kovetkezo = 0
   const UT1 = 900, UT2 = 1000, UTEM = 2600
   const fut = () => el() && latszik && document.visibilityState === 'visible'
-  const palya = (nev: string) => [...sor.querySelectorAll<SVGPathElement>(`[data-kabel="${nev}"]`)].find((p) => getComputedStyle(p).display !== 'none')!
+  // the points of the cable that shows: measured once a message, not in every frame
+  let kabel: { ut: object; h: number; q: DOMPoint[] } | null = null
   const csomagRajz = (t: number) => {
-    const p = palya(ut!.ket ? 'ket' : 'egy')
-    const h = p.getTotalLength()
+    if (kabel?.ut !== ut) {
+      const p = [...sor.querySelectorAll<SVGPathElement>(`[data-kabel="${ut!.ket ? 'ket' : 'egy'}"]`)].find((p) => getComputedStyle(p).display !== 'none')!
+      const h = p.getTotalLength()
+      kabel = { ut: ut!, h, q: Array.from({ length: 97 }, (_, i) => p.getPointAtLength((h * i) / 96)) }
+    }
+    const { h, q } = kabel!
     kockak.forEach((k, i) => {
       const s = t * (h + 90) - i * 14
-      const q = p.getPointAtLength(Math.max(0, Math.min(h, s)))
-      k.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`)
-      k.setAttribute('visibility', s > 0 && s < h ? 'visible' : 'hidden')
+      const lathato = s > 0 && s < h
+      if (lathato) {
+        const u = (s / h) * 96
+        const [a, b, r] = [q[Math.floor(u)]!, q[Math.floor(u) + 1]!, u % 1]
+        k.setAttribute('transform', `translate(${(a.x + (b.x - a.x) * r).toFixed(1)} ${(a.y + (b.y - a.y) * r).toFixed(1)})`)
+      }
+      mutat(k, lathato)
     })
+  }
+  const mutat = (e: Element, igen: boolean) => {
+    const v = igen ? 'visible' : 'hidden'
+    if (e.getAttribute('visibility') !== v) e.setAttribute('visibility', v)
   }
   const kepkocka = (most: number) => {
     kep = 0
     if (!fut()) {
-      csomag.setAttribute('visibility', 'hidden')
+      mutat(csomag, false)
       if (ut) {
         if (!ut.ket) megjott(ut.b)
         ut = null
@@ -142,7 +161,9 @@ function indit(sor: HTMLElement) {
     tollX += (tollCel - tollX) * (1 - Math.exp(-dt / (huzza ? 45 : 170)))
     if (tollFel > 0) tollFel -= dt
     pont()
-    iv()
+    // the paper runs slowly: while nobody pulls the slider, every second frame is enough for it
+    paros = !paros
+    if (huzza || paros) iv()
     if (ut) {
       const t = (most - ut.t0) / (ut.ket ? UT2 : UT1)
       if (t < 1) csomagRajz(t)
@@ -154,7 +175,7 @@ function indit(sor: HTMLElement) {
         ut = { ...ut, ket: true, t0: most }
       }
     }
-    csomag.setAttribute('visibility', ut ? 'visible' : 'hidden')
+    mutat(csomag, !!ut)
     if (!ut && most > kovetkezo) {
       kovetkezo = most + UTEM
       fok = lepes(fok, Number(csuszka.value), n)
@@ -195,7 +216,33 @@ function indit(sor: HTMLElement) {
     inditas()
   }, { threshold: 0.2 }).observe($('.sor-rajz'))
   for (const [c, e] of [[document, 'visibilitychange'], [mozoghat, 'change']] as const) c.addEventListener(e, inditas)
-  new MutationObserver(inditas).observe(lap, { attributes: true, attributeFilter: ['data-szunet'] })
+  // the switch beside the slider stops the drawing alone; it shows the page's pause key too, and switched on it lets that go
+  const meres = $<HTMLButtonElement>('[data-meres]')
+  const allit = () => {
+    meres.ariaPressed = String(mer && lap.dataset.szunet !== 'be')
+    inditas()
+  }
+  meres.addEventListener('click', () => {
+    mer = meres.ariaPressed !== 'true'
+    if (mer && lap.dataset.szunet === 'be') document.querySelector<HTMLButtonElement>('button[data-szunet]')!.click()
+    allit()
+  })
+  new MutationObserver(allit).observe(lap, { attributes: true, attributeFilter: ['data-szunet'] })
+  // on a phone the drawing and its slider stand over the doors, and the link to the chain under them (sor.css, `order`): the keyboard and a screen reader go the same way
+  const telefon = matchMedia('(max-width: 599.98px)')
+  const [ajtok, lanc] = [document.querySelector('.tetelek')!, $('.sor-lanc')]
+  const kezelo = lanc.parentElement!
+  const sorrend = () => {
+    if (telefon.matches) {
+      ajtok.before(sor)
+      ajtok.after(lanc)
+    } else {
+      ajtok.after(sor)
+      kezelo.append(lanc)
+    }
+  }
+  telefon.addEventListener('change', sorrend)
+  if (telefon.matches) sorrend()
   csuszka.value = String(Math.round(fok))
   sor.dataset.kesz = ''
 }

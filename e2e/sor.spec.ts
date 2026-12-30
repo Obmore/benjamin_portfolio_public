@@ -58,7 +58,7 @@ test('the link leads to the chain, and both finished works stand under the first
   await nyit(page)
   await expect(page.locator('.fm-munka')).toHaveCount(2)
   expect(await page.locator('.fm').evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThan(500)
-  await page.locator('.sor-kezelo > a').click()
+  await page.locator('.sor-lanc').click()
   await expect(page).toHaveURL('/mernoki/#lanc')
 })
 
@@ -69,6 +69,7 @@ test('without a script the drawing is whole, and the controls that need one are 
   await expect(page.locator('.sor-rajz')).toBeVisible()
   await expect(page.locator('#sor-fok')).toBeHidden()
   await expect(page.locator('[data-ront]')).toBeHidden()
+  await expect(page.locator('[data-meres]')).toBeHidden()
   await context.close()
 })
 
@@ -77,4 +78,126 @@ for (const [w, h] of [[1280, 631], [1366, 650], [1440, 789], [1440, 900], [1920,
     await page.setViewportSize({ width: w, height: h })
     await nyit(page)
     for (const s of ['#sor-fok', '.ajto-weboldal', '.ajto-mernoki']) expect(await page.locator(s).evaluate((e) => e.getBoundingClientRect().bottom), s).toBeLessThanOrEqual(h)
+  })
+
+// A low phone (an iPhone with its browser's bars): the drawing gives way, and the first door is whole on the first screen; the second one starts under it.
+for (const [ut, w, h] of [['/', 390, 664], ['/en/', 390, 664], ['/', 375, 667], ['/en/', 375, 667], ['/', 393, 660]] as const)
+  test(`the slider and the first door stand on the first screen of a low phone: ${ut} ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h })
+    for (const mozgas of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion: mozgas })
+      await page.goto(ut)
+      for (const s of ['#sor-fok', '.ajto-weboldal']) expect(await page.locator(s).evaluate((e) => e.getBoundingClientRect().bottom), s).toBeLessThanOrEqual(h)
+    }
+  })
+
+// The words on the laptop are drawn in the display's own units, so their size on the screen is the drawing's scale times theirs (DESIGN.md 3b: nothing under 11 px). The longest state is measured too.
+for (const [w, h] of [[320, 568], [390, 664], [390, 844], [600, 900], [768, 1024], [864, 700], [900, 700], [1000, 700], [1100, 600], [1280, 631], [1366, 650], [1366, 768], [1440, 860], [1440, 900], [1920, 1080], [2560, 1440]] as const)
+  test(`every word on the laptop is at least 11 px, inside the display and over no other at ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h })
+    for (const ut of ['/', '/en/']) {
+      await page.goto(ut)
+      const m = await page.evaluate(() => {
+        const T = JSON.parse(document.querySelector<HTMLElement>('[data-sor]')!.dataset.sor!) as Record<string, string>
+        const szo = document.querySelector('.sor-allapot')!
+        const kor = document.querySelector('[data-kor]')!
+        const ki: { szo: string; px: number; kilog: boolean; fed: boolean }[] = []
+        for (const [allapot, kora] of [[T.rendben, T.friss], [T.riasztas, T.friss], [T.riasztas, T.regi!.replace('{n}', '2')], [T.nincsFriss, T.regi!.replace('{n}', '12')]] as const) {
+          szo.textContent = allapot!
+          kor.textContent = kora!
+          const feliratok = [...document.querySelectorAll<SVGTextElement>('.sor-kep text')].filter((t) => getComputedStyle(t).visibility === 'visible' && t.getClientRects().length)
+          const alap = document.querySelector<SVGPathElement>('.sor-kijelzo')!
+          const vissza = alap.getScreenCTM()!.inverse()
+          // each word's box in the display's own units
+          const dobozok = feliratok.map((t) => {
+            const b = t.getBBox()
+            const m = vissza.multiply(t.getScreenCTM()!)
+            const [p, q] = [new DOMPoint(b.x, b.y).matrixTransform(m), new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m)]
+            return { x0: p.x, y0: p.y, x1: q.x, y1: q.y }
+          })
+          feliratok.forEach((t, i) => {
+            const c = t.getScreenCTM()!
+            const d = dobozok[i]!
+            ki.push({
+              szo: t.textContent!,
+              px: parseFloat(getComputedStyle(t).fontSize) * Math.sqrt(Math.abs(c.a * c.d - c.b * c.c)),
+              kilog: d.x0 < 0 || d.x1 > 1000 || d.y1 > 625,
+              // two words on one line; the lines' own boxes may touch (ascenders and descenders)
+              fed: dobozok.some((e, j) => j !== i && Math.min(e.x1, d.x1) - Math.max(e.x0, d.x0) > 0 && Math.min(e.y1, d.y1) - Math.max(e.y0, d.y0) > 0.45 * Math.min(e.y1 - e.y0, d.y1 - d.y0)),
+            })
+          })
+        }
+        return ki
+      })
+      expect(m.length).toBeGreaterThanOrEqual(8)
+      expect(m.filter((x) => x.px < 11 || x.kilog || x.fed), ut).toEqual([])
+    }
+  })
+
+test('the switch beside the slider stops the drawing and starts it again, and goes with the page\'s own pause key', async ({ page }) => {
+  await nyit(page, 'no-preference')
+  const [meres, uzenet, oldal] = [page.locator('[data-meres]'), page.locator('[data-bajtok]'), page.locator('footer button[data-szunet]')]
+  const all = async () => {
+    const most = (await uzenet.textContent())!
+    await page.waitForTimeout(3200)
+    await expect(uzenet).toHaveText(most)
+  }
+  await expect(meres).toHaveAttribute('aria-pressed', 'true')
+  await meres.click()
+  await expect(meres).toHaveAttribute('aria-pressed', 'false')
+  await all()
+  // stopped by the visitor, it still answers him
+  await page.locator('#sor-fok').fill('84')
+  await expect(page.locator('.sor-allapot')).toHaveText('Riasztás')
+  await meres.click()
+  const elso = (await uzenet.textContent())!
+  await expect(uzenet).not.toHaveText(elso, { timeout: 8000 })
+  // the page's pause key shows on it, and switched on it lets that go
+  await oldal.evaluate((e: HTMLElement) => e.click())
+  await expect(meres).toHaveAttribute('aria-pressed', 'false')
+  await meres.click()
+  await expect(meres).toHaveAttribute('aria-pressed', 'true')
+  await expect(oldal).toHaveAttribute('aria-pressed', 'false')
+  await nyit(page)
+  await expect(meres).toBeHidden()
+})
+
+test('on a phone the keyboard goes down the page: the slider, the doors, the link to the chain; turned wide, the doors come first', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await nyit(page)
+  const sorrend = () =>
+    page.evaluate(() => {
+      const l = ['#sor-fok', '.ajto-weboldal a', '.ajto-mernoki a', '.sor-lanc'].map((s) => ({ s, e: document.querySelector(s)! }))
+      const lapon = [...l].sort((a, b) => (a.e.compareDocumentPosition(b.e) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)).map((x) => x.s)
+      const szemre = [...l].sort((a, b) => a.e.getBoundingClientRect().top - b.e.getBoundingClientRect().top).map((x) => x.s)
+      return { lapon, szemre }
+    })
+  const tel = await sorrend()
+  expect(tel.lapon).toEqual(['#sor-fok', '.ajto-weboldal a', '.ajto-mernoki a', '.sor-lanc'])
+  expect(tel.lapon).toEqual(tel.szemre)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect.poll(async () => (await sorrend()).lapon).toEqual(['.ajto-weboldal a', '.ajto-mernoki a', '#sor-fok', '.sor-lanc'])
+})
+
+for (const [ut, w] of ['/', '/en/'].flatMap((u) => [320, 375, 600, 1000, 1100, 1280, 1360, 1440].map((w) => [u, w] as const)))
+  test(`the slider's name, its value and the switch stand clear of each other: ${ut} ${w}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 800 })
+    await page.goto(ut)
+    for (const mozgas of ['no-preference', 'reduce'] as const) {
+      await page.emulateMedia({ reducedMotion: mozgas })
+      const fed = await page.evaluate(() => {
+        // the words themselves, not their boxes: a name that does not break may run out of its cell
+        const d = ['label', 'output', 'input', '.sor-kapcs']
+          .map((s) => {
+            const r = document.createRange()
+            const e = document.querySelector(`.sor-csuszka ${s}`)!
+            if (s === 'input') r.selectNode(e)
+            else r.selectNodeContents(e)
+            return { s, b: r.getBoundingClientRect() }
+          })
+          .filter((x) => x.b.width)
+        return d.flatMap((x, i) => d.slice(i + 1).filter((y) => x.b.left < y.b.right + 4 && y.b.left < x.b.right + 4 && x.b.top < y.b.bottom - 1 && y.b.top < x.b.bottom - 1).map((y) => `${x.s} ${y.s}`))
+      })
+      expect(fed, mozgas).toEqual([])
+    }
   })

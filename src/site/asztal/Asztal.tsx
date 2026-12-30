@@ -332,6 +332,18 @@ function Sor() {
           <label htmlFor="sor-fok">{LANC.sor.huzza}</label>
           <output htmlFor="sor-fok">{`${Math.round(fok)} °C`}</output>
           <input id="sor-fok" type="range" min={MIN} max={MAX} step={1} defaultValue={Math.round(fok)} />
+          {/* the drawing moves by itself, so its own stop stands beside it (WCAG 2.2.2); the title block's switch is at the end of the page */}
+          <button type="button" className="sor-kapcs" aria-pressed="true" data-meres="">
+            <svg className="kapcsolo" width="46" height="18" viewBox="0 0 46 18" aria-hidden="true" focusable="false">
+              <line className="kapcsolo-vezetek" x1="0" y1="12" x2="11.6" y2="12" />
+              <circle className="kapcsolo-pont" cx="14" cy="12" r="2.4" />
+              <line className="kapcsolo-karo" x1="16.4" y1="12" x2="30.6" y2="12" />
+              <circle className="kapcsolo-pont" cx="33" cy="12" r="2.4" />
+              <line className="kapcsolo-vezetek" x1="35.4" y1="12" x2="46" y2="12" />
+            </svg>
+            <span>{LANC.kapcsolok.meres}</span>
+            <code aria-hidden="true" data-be={LANC.kapcsolok.be} data-ki={LANC.kapcsolok.ki} />
+          </button>
         </div>
         <button type="button" data-ront="">
           {LANC.jegyzet.ront}
@@ -339,7 +351,7 @@ function Sor() {
         <p className="sor-itelet" role="status">
           {LANC.jegyzet.jo}
         </p>
-        <a className="hiv" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
+        <a className="hiv sor-lanc" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
           {LANC.jegyzet.link}
         </a>
       </div>

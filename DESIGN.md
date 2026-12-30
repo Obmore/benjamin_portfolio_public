@@ -173,10 +173,8 @@ scale itself exact.
   1100 px; on a low two-column home sheet, 600-879 px high, it steps between the two with the height: 30 px at 600,
   36 at 631, 42 at 657, 48 from 682; the longer English sentence, 1100-1300 px wide and under 720 px high: 30 px up to 658, 48 from 716), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
   `mono-ar` 30/34 (prices), `mono-ballon` 13/13, `mono-meret` 12/14, `mono-kod` 11/14. Nothing under 11 px; body text
-  never under 13 px. A font size is a token or `inherit`, nothing else. The home drawing's own labels (the balloons'
-  numbers, the slogan) shrink with the SVG, so `asztal.ts` enlarges them where they would fall under 11 px on the screen
-  (`--rajz-nagy`, `--rajz-felirat`, muhely.css), and hides them where that would take more than three times their size (a low,
-  narrow window; the parts list has the numbers).
+  never under 13 px. A font size is a token or `inherit`, nothing else. The words on the home drawing's laptop are set in the
+  display's own units and shrink with the drawing, so sor.css steps them up where the drawing is smaller (container queries), and leaves the value's age out where it has no room (`e2e/sor.spec.ts` measures them on 16 screens).
 - **Lines: the ISO 128 √2 series** `--vonal-hajszal` 0.7, `--vonal-vekony` 1, `--vonal-kozep` 1.4, `--vonal-vastag` 2,
   and `--vonal-fokusz` 2 px (dashed). The ring was 1.5 px in the design system, but Chromium snaps an outline to whole
   device pixels, so a 1x screen drew 1 px.
@@ -300,8 +298,10 @@ finished works under it. Files: `src/site/asztal/sor.ts` (the drawing), `sor.css
 - **What moves means something.** The visitor drags the temperature: the machine's ribs fill, the pen draws it on the running paper, the laptop shows it. Left alone, a message of seven bytes (small squares)
   goes over the blue cable to the plotter and over the orange one to the laptop. A damaged message lifts the pen, and the laptop keeps its last good value and says how old it is. Same arithmetic as the chain (3f).
 - **The alarm is a turned-over display**, not another colour. The paper is white and the screen is dark on both themes.
+- **Its own stop** ("Mérés", the chain's word) stands on the slider's line, because the title block's switch is at the end of the page (WCAG 2.2.2). It stops the drawing alone, shows the page's pause key too, and is not there under
+  reduced motion. The slider and the damaged message work with it off.
 - **Reduced motion, SZÜNET, no script:** the drawing is whole at build time; every touch still works, in one step; without a script the controls are not shown.
-- **Layouts:** a row from 600 px, two rows on a phone (the view is orthographic, so an object may stand anywhere without a new drawing). The slider and both doors stand on the first screen (`e2e/sor.spec.ts`); a phone
+- **Layouts:** a row from 600 px, two rows on a phone (the view is orthographic, so an object may stand anywhere without a new drawing). The slider and both doors stand on the first screen (`e2e/sor.spec.ts`); on a low phone (under about 730 px) the drawing gives way so that the first door is whole on it; a phone
   leaves out the damaged message's button. The drawing carries no balloon: it is one chain, not the two doors. The slider is 44 px high and leaves the vertical swipe to the page.
 - **Earlier decisions it replaced:** the home page always fits one screen (2026-12-14); the 3D workbench on the home from 1100 px, its flight and its hand-off to the part pages; the laptop's screen with a
   made-up small company's page; the plotter drawing the system plan; the works on the part pages only. The pen's curve is a trend of readings with a limit on the machine's paper, never a sweeping trace: the

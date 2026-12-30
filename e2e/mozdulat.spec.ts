@@ -305,7 +305,7 @@ test.describe('08 the link\'s underline', () => {
 })
 
 test.describe('09 the motion control\'s switch', () => {
-  const kar = (page: Page) => page.locator('.kapcsolo-karo').evaluate((e) => getComputedStyle(e).transform)
+  const kar = (page: Page) => page.locator('.szunet .kapcsolo-karo').evaluate((e) => getComputedStyle(e).transform)
 
   test('the lever lies closed and turns up about its left contact when the page is paused; the label\'s code fades in after a press', async ({ page }) => {
     await mozog(page)
@@ -328,7 +328,7 @@ test.describe('09 the motion control\'s switch', () => {
     // the release: the lever turns back in 200 ms
     await gomb.click()
     await expect(gomb).toHaveAttribute('aria-pressed', 'false')
-    expect(await page.locator('.kapcsolo-karo').evaluate((e) => getComputedStyle(e).transitionDuration)).toContain('0.2s')
+    expect(await page.locator('.szunet .kapcsolo-karo').evaluate((e) => getComputedStyle(e).transitionDuration)).toContain('0.2s')
     await expect.poll(() => kar(page)).toBe('none')
   })
 
@@ -365,7 +365,7 @@ test.describe('09 the motion control\'s switch', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     // (the pause key is not drawn where there is no motion to pause, so the lever is read in the DOM)
-    expect(await page.locator('.kapcsolo-karo').evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0s')
+    expect(await page.locator('.szunet .kapcsolo-karo').evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0s')
   })
 })
 
