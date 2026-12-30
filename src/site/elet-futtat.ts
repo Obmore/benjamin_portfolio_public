@@ -88,7 +88,8 @@ function telefonRetegIndit(keret: HTMLElement) {
   let toll = getComputedStyle(document.documentElement).getPropertyValue('--rajz-cimke').trim()
   const telefon = matchMedia('(max-width: 767px)')
   const SZIKRA = 46
-  const FUT = 1700
+  /** One cable's length, ms. The question runs out over the cables to the plotter, the answer comes back over them to the laptop. */
+  const FUT = 1000
   let elozoPh = 0
   /** A damaged message stands on the cable (asztal.ts, `data-hiba` on the page): no packet runs, and the next one sets out from the laptop. */
   let megall = false
@@ -157,7 +158,9 @@ function telefonRetegIndit(keret: HTMLElement) {
       const y = (((s.y - (T / 1000) * s.v) % H) + H) % H
       g!.fillRect(s.x + Math.sin(T / 1500 + s.ph) * 4, y, s.s, s.s)
     }
-    const n = utak.length
+    const utja = [...utak.keys()]
+    const menet = [...utja.map((i) => ({ i, vissza: false })), ...utja.reverse().map((i) => ({ i, vissza: true }))]
+    const n = menet.length
     const ciklus = n * FUT + PIHEN
     const ph = T % ciklus
     // (the dust goes on)
@@ -165,11 +168,12 @@ function telefonRetegIndit(keret: HTMLElement) {
       g!.globalAlpha = 1
       return
     }
-    // the packet has reached the plotter: the note on the cable writes the machine's next answer (asztal.ts)
+    // the answer has come back to the laptop: the note on the cable and the laptop show it (asztal.ts)
     if (ph >= n * FUT && elozoPh < n * FUT) document.dispatchEvent(new Event('uzenet-ert'))
     elozoPh = ph
-    for (let i = 0; i < n; i++) {
-      const kezd = i * FUT
+    menet.forEach(({ i, vissza }, m) => {
+      const hely = (u: number) => pont(i, vissza ? 1 - u : u)
+      const kezd = m * FUT
       const aktiv = ph >= kezd && ph < kezd + FUT
       const u = Math.min(1, Math.max(0, (ph - kezd) / FUT))
       g!.fillStyle = utak[i].szin
@@ -179,13 +183,13 @@ function telefonRetegIndit(keret: HTMLElement) {
           const d = k / SZIKRA
           const uu = u - d * 0.24
           if (uu < 0) continue
-          const [x, y] = pont(i, uu)
+          const [x, y] = hely(uu)
           const jx = Math.sin(k * 12.9 + T / 90) * 0.5 * (1 + d * 5)
           const jy = Math.cos(k * 7.7 + T / 110) * 0.5 * (1 + d * 5)
           g!.globalAlpha = (1 - d) * 0.95
           g!.fillRect(x + jx - 1, y + jy - 1, 2.2 - d * 1.2, 2.2 - d * 1.2)
         }
-        const [hx, hy] = pont(i, u)
+        const [hx, hy] = hely(u)
         g!.globalAlpha = 1
         g!.beginPath()
         g!.arc(hx, hy, 3.6, 0, Math.PI * 2)
@@ -197,7 +201,7 @@ function telefonRetegIndit(keret: HTMLElement) {
       for (const [uu, t1] of [[1, kezd + FUT], [0, kezd]] as const) {
         const a = (((ph - t1) % ciklus) + ciklus) % ciklus
         if (a < 700) {
-          const [x, y] = pont(i, uu)
+          const [x, y] = hely(uu)
           const e = a / 700
           g!.globalAlpha = (1 - e) * 0.9
           g!.beginPath()
@@ -205,7 +209,7 @@ function telefonRetegIndit(keret: HTMLElement) {
           g!.stroke()
         }
       }
-    }
+    })
     g!.globalAlpha = 1
   }
 

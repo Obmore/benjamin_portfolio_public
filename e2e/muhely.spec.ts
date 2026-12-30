@@ -459,3 +459,22 @@ test.describe('narrow phones', () => {
     })
   }
 })
+
+// 2026-12-30: baseline alignment in the note's two rows of bytes made Firefox lay the home sheet out wrong at these sizes: words cut at their ends, numbers missing from the drawing, and the page wider
+// than the window (by 137, 92 and 43 px). This spec runs in Firefox and WebKit too (playwright.compat.config.ts).
+test('the home sheet stays inside a wide window in every engine, with the note and the balloons\' numbers on the drawing', async ({ page }) => {
+  for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const ut of ['/', '/en/']) {
+      await page.goto(ut)
+      await page.evaluate(() => document.fonts.ready)
+      await expect(page.locator('svg.rajz .r-ballon-szam')).toHaveCount(2)
+      const r = await page.evaluate(() => {
+        const jegyzet = document.querySelector('.uzenet-lap')!.getBoundingClientRect()
+        const szinpad = document.querySelector('.szinpad')!.getBoundingClientRect()
+        return { tul: document.documentElement.scrollWidth - document.documentElement.clientWidth, bent: jegyzet.left > szinpad.left && jegyzet.right < szinpad.right && jegyzet.width > 0 }
+      })
+      expect(r, `${ut} ${width}x${height}`).toEqual({ tul: 0, bent: true })
+    }
+  }
+})

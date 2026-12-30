@@ -321,6 +321,8 @@ const REPULES_LETESZ = 0.45
 const REPULES_HALVANY = 0.75
 /** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the plotter at the cable's end; an object wakes (brighter) as it passes. */
 const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.95 }
+/** One way of the signal along the cable, ms: the question out, then the answer back. */
+const JEL_MS = 2600
 /** The camera sways with the mouse: the most it turns to either side and up/down (radians), and the time it takes to follow (ms). */
 const KILENG_X = 0.075
 const KILENG_Y = 0.04
@@ -460,10 +462,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const pontAnyag = (szinje: Resz, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uSima how far the grain of a moving part has faded, uCom/uP the
-      // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head), uKi how much of it is left on a flight's end.
-      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 }, uKi: { value: 1 }, uEmel: { value: new Vector2() }, uKab: { value: resz === 'kabel' ? 1 : 0 } },
+      // cable's packet (uP: the packet's head on the cable 0..1, uVissza: it is on its way back, `ut`: the point's own place on it; a tail runs behind the head), uKi how much of it is left on a flight's end.
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uVissza: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 }, uKi: { value: 1 }, uEmel: { value: new Vector2() }, uKab: { value: resz === 'kabel' ? 1 : 0 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; uniform vec2 uEmel; uniform float uKab; varying float vA; varying float vTinta;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uVissza; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; uniform vec2 uEmel; uniform float uKab; varying float vA; varying float vTinta;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl * (1.0 - 0.8 * uEgy)) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
@@ -474,7 +476,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
           p.y += uEmel.x * (1.0 - smoothstep(0.06, 0.26, ut)) + uEmel.y * (1.0 - smoothstep(0.07, 0.27, 1.0 - ut));
           vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
           float b = 0.0;
-          if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; float d2 = uP2 - ut; if (uP2 >= 0.0 && d2 >= 0.0) b = max(b, exp(-d2 * 14.0) * step(d2, 0.45)); vA *= 1.0 + 3.2 * b; }
+          if (uCom > 0.5) { float d = uVissza > 0.5 ? ut - uP : uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; float d2 = uP2 - ut; if (uP2 >= 0.0 && d2 >= 0.0) b = max(b, exp(-d2 * 14.0) * step(d2, 0.45)); vA *= 1.0 + 3.2 * b; }
           // the cable's own body is a line (kabelResz): its particles show while they run out at the arrival and where the packet passes
           if (uKab > 0.5) vA *= max(1.0 - e, min(1.0, b * 1.6));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -1220,7 +1222,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     // (a flight home from the other part is cut short: a new one starts at the desk)
     if (repulesAllapot && repulesAllapot.resz !== resz) visszaall(true)
     if (!repulesAllapot) {
-      repulesCsomag = t
+      repulesCsomag = jelHely()
       repulesKil = [kilX, kilY]
     }
     repulesAllapot = { resz, fok: repulesAllapot ? visszaIdo(lagyFok) : 0, irany: 1 }
@@ -1689,6 +1691,7 @@ void main() {`,
       if (p.resz === 'kabel') {
         u.uCom.value = be ? 1 : 0
         u.uP.value = csomag
+        u.uVissza.value = vissza() && !repulesAllapot ? 1 : 0
         u.uP2.value = be ? kulonCsomag : -1
       }
     }
@@ -1708,7 +1711,10 @@ void main() {`,
   // ---- the loop
   const idok: number[] = []
   let elozo = performance.now()
+  /** The signal's round: 0 to 1 the question runs from the laptop to the plotter, 1 to 2 the answer comes back. */
   let t = 0.08
+  const vissza = () => t > 1
+  const jelHely = () => (vissza() ? 2 - t : t)
   let megallt = false
   let rajzolt = 0
   let elozoRajzolt = false
@@ -1910,7 +1916,7 @@ void main() {`,
       eletBe = false
       kilX = kilY = 0
       kameraKileng()
-      eletUniform(false, most, t, szint)
+      eletUniform(false, most, jelHely(), szint)
       ballonHely()
       valtozott = true
     }
@@ -1928,9 +1934,9 @@ void main() {`,
     megallt = all
     if (mozog && !all && o.mozoghat() && erk >= 1) {
       const volt = t
-      t = (t + dt / 3600) % 1
-      // the packet has reached the plotter: the note on the cable writes the machine's next answer (asztal.ts)
-      if (volt < CSOMAG_HELY.mernoki && (t >= CSOMAG_HELY.mernoki || t < volt)) document.dispatchEvent(new Event('uzenet-ert'))
+      t = (t + dt / JEL_MS) % 2
+      // the answer has come back to the laptop: the note on the cable and the laptop show it (asztal.ts)
+      if (volt < 2 - CSOMAG_HELY.weboldal && (t >= 2 - CSOMAG_HELY.weboldal || t < volt)) document.dispatchEvent(new Event('uzenet-ert'))
     }
     if (kulonCsomag >= 0) {
       kulonCsomag += dt / KULON_MS
@@ -1940,7 +1946,7 @@ void main() {`,
     reszekAll()
 
     // the packet's head: the signal's place, in a flight running on to the chosen part
-    let csomag = all ? -1 : t
+    let csomag = all ? -1 : jelHely()
     if (repulesAllapot) csomag = repulesCsomag + (CSOMAG_HELY[repulesAllapot.resz] - repulesCsomag) * Math.min(1, lagyFok * 1.5)
     if (mozog) {
       eletBe = true
@@ -2020,7 +2026,7 @@ void main() {`,
     emelNyugszik()
     kiemelt = ''
     for (const r of ['weboldal', 'mernoki'] as const) if (!landolt) mostani[r] = cel[r] = FENY.alap
-    eletUniform(false, 0, t, szint)
+    eletUniform(false, 0, jelHely(), szint)
     // the still's view, the object alone, in the still's own box
     const c = hova(resz)
     const cel0 = reszNezet(resz)

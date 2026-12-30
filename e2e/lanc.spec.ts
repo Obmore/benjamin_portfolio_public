@@ -212,7 +212,7 @@ test('one press on the home page damages a bit: the note finds it, keeps the las
     await expect(itelet).toHaveText('Az ellenőrző összeg egyezik.', { timeout: 6000 })
     await expect(valasz.locator('b')).toHaveCount(0)
     await expect(all).toBeHidden()
-    await expect(jel).toHaveText('Most mért érték')
+    await expect(jel).toHaveText('A rajzgép motorja')
     await expect(laptop).toHaveText((await fok.textContent())!)
   }
 })
@@ -229,19 +229,25 @@ test('the home page\'s note stands still under reduced motion, and on a phone it
   await expect(valasz).toHaveText(elso!)
 })
 
-test('on a small drawing the way to the chain stands off the objects and their balloons', async ({ page }) => {
+test('on a small drawing the caption and the way to the chain stand off the objects and their balloons', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [w, h, cim] of [[768, 954, '/'], [1000, 900, '/en/'], [1024, 700, '/en/'], [600, 900, '/en/']] as const) {
+  for (const [w, h, cim] of [[768, 954, '/'], [1000, 900, '/en/'], [1024, 700, '/en/'], [600, 960, '/en/'], [600, 900, '/en/']] as const) {
     await page.setViewportSize({ width: w, height: h })
     await page.goto(cim)
     await expect(page.locator('.uzenet button')).toBeHidden()
-    const fed = await page.locator('.uzenet a').evaluate((a) => {
-      const l = a.getBoundingClientRect()
-      return [...document.querySelectorAll('.rajz-keret > .rajz :is([data-targy], .r-ballon-kor), .hos, .ajto')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top
-      }).length
-    })
-    expect(fed, `${cim} ${w}x${h}`).toBe(0)
+    // the laptop shows a number here too, so the caption that calls it simulated stays with the link
+    // (only where the drawing's box is under 200 px tall is there no room for it under the sentence)
+    const alacsony = h === 900 && w === 600
+    await expect(page.locator('.uzenet-cim')).toBeVisible({ visible: !alacsony })
+    for (const mi of alacsony ? ['.uzenet a'] : ['.uzenet-cim', '.uzenet a']) {
+      const fed = await page.locator(mi).evaluate((a) => {
+        const l = a.getBoundingClientRect()
+        const range = document.createRange()
+        const szavak = [...document.querySelectorAll('.hos > *')].flatMap((e) => (range.selectNodeContents(e), [...range.getClientRects()]))
+        const targyak = [...document.querySelectorAll('.rajz-keret > .rajz :is([data-targy], .r-ballon-kor), .ajto')].map((e) => e.getBoundingClientRect())
+        return [...szavak, ...targyak].filter((r) => r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top).length
+      })
+      expect(fed, `${mi} ${cim} ${w}x${h}`).toBe(0)
+    }
   }
 })

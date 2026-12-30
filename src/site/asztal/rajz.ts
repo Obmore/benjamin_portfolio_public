@@ -30,13 +30,13 @@ export interface Elo {
   hibas: string
   gorbe: Gorbe
 }
-/** What changes on the laptop's screen (kepernyo.ts), in the picture's own pixels: the reading, the line under it, the curve. `data-elo`: the piece's place in the play's order (epul.ts, KEP.elemek).
+/** What changes on the laptop's screen (kepernyo.ts), in the picture's own pixels: the line over the reading, the reading, the curve. `data-elo`: the piece's place in the play's order (epul.ts, KEP.elemek).
  *  The letters take the type tokens with a --k of the screen's own (src/site/rendszer.css): the screen is a sheet of its own size. */
 const elo = ({ ertek, jo, hibas, gorbe: g }: Elo) =>
   `<g class="r-elo" style="--kijelzo-kek:${ELO.kek};--kijelzo-halk:${ELO.halk}" transform="scale(${1 / ELO.w} ${1 / ELO.h})">` +
   `<text class="r-elo-ertek" data-elo="1" x="${ELO.ertek.x}" y="${ELO.ertek.y}" style="--k:${ELO.ertek.meret / 30}px">${ertek}</text>` +
-  `<text class="r-elo-jel" data-elo="2" x="${ELO.jel.x}" y="${ELO.jel.y}" style="--k:${(ELO.jel.meret / 17).toFixed(3)}px" data-tartott="${attr(hibas)}">${jo}</text>` +
-  `<g data-elo="3"><path class="r-elo-vonal" d="${g.vonal}"/><path class="r-elo-tartott" d="${g.tartott}"/><circle class="r-elo-pont" cx="${g.x}" cy="${g.y}" r="15"/></g></g>`
+  `<text class="r-elo-jel" data-elo="0" x="${ELO.jel.x}" y="${ELO.jel.y}" style="--k:${(ELO.jel.meret / 17).toFixed(3)}px" data-tartott="${attr(hibas)}">${jo}</text>` +
+  `<g data-elo="2"><path class="r-elo-vonal" d="${g.vonal}"/><path class="r-elo-tartott" d="${g.tartott}"/><circle class="r-elo-pont" cx="${g.x}" cy="${g.y}" r="15"/></g></g>`
 
 /** One path per pen: the part's edges as classes (outline, edge, detail). */
 function vonalak(csoport: Readonly<Record<string, readonly string[]>>): string {

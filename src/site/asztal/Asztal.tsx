@@ -21,10 +21,10 @@ import { TEMA_VALTO } from '../tema-kulcs'
 // runs the motion control of the signal. The same markup is the plain fallback of the 3D scene: no WebGL, nothing hidden behind a script.
 
 /**
- * The laptop screen's picture (scripts/modellek/kepernyo.mjs): the page that reads the plotter, its source on the left. The reading, the line under it and the curve are written over it (kepernyo.ts).
+ * The laptop screen's picture (scripts/modellek/kepernyo.mjs): the page that reads the plotter, a few lines of its source on the left. What is measured, the reading and the curve are written over it (kepernyo.ts).
  * It replaced the made-up bakery's page here on 2026-12-30 (the owner's pick): the two machines are joined by a cable, and the screen says why. The bakery stays on the Weboldal page.
  */
-const KEPERNYO = `/work/kepernyo-meres${NYELV === 'hu' ? '' : '-en'}.webp`
+const KEPERNYO = '/work/kepernyo-meres.webp'
 
 /**
  * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02

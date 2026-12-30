@@ -279,9 +279,9 @@ async function voros(page: Page, x0: number, y0: number, x1: number, y1: number)
 
 test('the finished screen carries no speck of the lid\'s back: between the reading and its curve, where the badge\'s points used to come through, the picture is empty', async ({ page }) => {
   await indit(page, true)
-  expect(await voros(page, 900, 470, 1300, 600)).toBeLessThan(90)
+  expect(await voros(page, 900, 486, 1300, 640)).toBeLessThan(90)
   // (the measure sees the reading)
-  expect(await voros(page, 660, 230, 1300, 340)).toBeGreaterThan(120)
+  expect(await voros(page, 530, 310, 1300, 440)).toBeGreaterThan(120)
 })
 
 test('the wireframe: nothing of it before its time, then outlines with an empty inside', async ({ page }) => {
@@ -289,13 +289,13 @@ test('the wireframe: nothing of it before its time, then outlines with an empty 
   const all = (ms: number) => page.evaluate((t) => (window as VilagAblak).__vilag!.all('weboldal', t), ms)
   await all(400)
   await page.waitForTimeout(300)
-  expect(await voros(page, 612, 70, 1400, 600)).toBeLessThan(90)
+  expect(await voros(page, 482, 70, 1400, 600)).toBeLessThan(90)
   await all(1_600)
   await page.waitForTimeout(300)
   // the reading and the chart: the reading's outline, and inside both the blank ground
-  expect(await voros(page, 640, 196, 1200, 300)).toBeGreaterThan(150)
-  expect(await voros(page, 690, 240, 1400, 350)).toBeLessThan(90)
-  expect(await voros(page, 700, 580, 1400, 850)).toBeLessThan(90)
+  expect(await voros(page, 496, 270, 1200, 370)).toBeGreaterThan(150)
+  expect(await voros(page, 550, 320, 1400, 440)).toBeLessThan(90)
+  expect(await voros(page, 550, 590, 1400, 880)).toBeLessThan(90)
 })
 
 test('a scene that cannot come leaves the drawing, and the drawing does the work', async ({ page }) => {
@@ -629,7 +629,7 @@ test('under reduced motion a click on the cable sends nothing', async ({ page })
 
 test('a damaged message stands on the cable of the scene: no packet runs meanwhile, the laptop\'s reading goes pale, and then the signal sets out again', async ({ page }) => {
   await indit(page, true)
-  const kek = () => voros(page, 660, 230, 1300, 340)
+  const kek = () => voros(page, 530, 310, 1300, 440)
   const jel = page.locator('.uzenet-hiba')
   await expect(jel).toBeHidden()
   const elotte = await kek()

@@ -1,8 +1,8 @@
 // Makes the laptop's screen pictures, 1520 x 1000 each:
 //   pekseg    scripts/modellek/forras/kepek/kep-weboldal.webp   on the laptop's screen quad inside public/vilag/asztal.glb (scripts/modellek/epit.mjs): the Weboldal page's still, and the scene
 //                                                               when it flies there
-//   meres     public/work/kepernyo-meres.webp                   the home page's laptop, in the line drawing (Asztal.tsx) and over the model's picture in the 3D scene
-//   meres-en  public/work/kepernyo-meres-en.webp                the same on the English page
+//   meres     public/work/kepernyo-meres.webp                   the home page's laptop, in the line drawing (Asztal.tsx) and over the model's picture in the 3D scene; no word on it, so one for
+//                                                               both languages
 //
 //   CHROMIUM=<browser binary> node scripts/modellek/kepernyo.mjs [name ...]      (all of them without a name)
 //
@@ -36,8 +36,8 @@ const nev = (sz) => `<span class="t">${sz}</span>`
 const kek = (sz) => `<span class="a">${sz}</span>`
 const vil = (sz) => `<span class="i">${sz}</span>`
 /** The window: its address, the source on the left (at most 11 rows; the caret stands under the last one), the page on the right. */
-const ablak = ({ cim, kod, oldal }) => {
-  const sorok = kod.map(([osztaly, szoveg], i) => `<div class="sor ${osztaly}" style="top:${92 + i * 33.3}px">${szoveg}</div>`).join('')
+const ablak = ({ cim = '', kod, oldal, valaszto = 599, sor = { y: 92, m: 33.3, betu: 19 } }) => {
+  const sorok = kod.map(([osztaly, szoveg], i) => `<div class="sor ${osztaly}" style="top:${sor.y + i * sor.m}px;font-size:${sor.betu}px;line-height:${sor.m}px">${szoveg}</div>`).join('')
   return `<!doctype html><meta charset="utf-8"><style>${css}</style>
 <div style="width:1520px;height:1000px;position:relative;background:var(--ho)">
   <div style="position:absolute;left:0;top:0;width:1520px;height:56px;background:var(--sav);border-bottom:1px solid var(--vonal)">
@@ -47,9 +47,9 @@ const ablak = ({ cim, kod, oldal }) => {
     <div style="position:absolute;left:115px;top:11px;width:1383px;height:33px;border-radius:9px;background:var(--ho)"></div>
     <div class="mono" style="position:absolute;left:131px;top:17px;font-size:15.4px;line-height:22px;color:var(--halk)">${cim}</div>
   </div>
-  <div style="position:absolute;left:599px;top:56px;width:1px;height:944px;background:var(--vonal)"></div>
+  <div style="position:absolute;left:${valaszto}px;top:56px;width:1px;height:944px;background:var(--vonal)"></div>
   ${sorok}
-  <div style="position:absolute;left:30px;top:${Math.round(98.7 + kod.length * 33.3)}px;width:11px;height:21px;background:var(--narancs)"></div>
+  <div style="position:absolute;left:30px;top:${Math.round(sor.y + 0.2 * sor.m + kod.length * sor.m)}px;width:${Math.round(sor.betu * 0.58)}px;height:${Math.round(sor.betu * 1.1)}px;background:var(--narancs)"></div>
   ${oldal}
 </div>`
 }
@@ -77,31 +77,24 @@ const pekseg = ablak({
   <div style="position:absolute;left:664px;top:458px;width:193px;height:66px;border-radius:33px;background:var(--narancs);color:var(--gomb-tinta);font-weight:700;font-size:22px;line-height:66px;text-align:center">Rendelés →</div>`,
 })
 
-// ---- the plotter's reading: the home page. The source is the page's real way: read the answer, check its CRC (the CRC of a whole good message is 0), show the value or keep the last one. The reading
-// itself, the line under it and the curve are not on the picture (src/site/asztal/kepernyo.ts, ELO). The rows of the two languages are equally long: epul.ts knows one length for each.
+// ---- the plotter's reading: the home page. The source is the page's real way in four rows: read the answer, check its CRC (the CRC of a whole good message is 0), show the value or keep the last one.
+// Every word and number that says something is written over the picture, large (src/site/asztal/kepernyo.ts, ELO).
 const { gorbe } = ELO
-const meres = ({ cim, elso, utolso, nevek }) =>
-  ablak({
-    cim,
-    kod: [
-      ['k', `// ${elso}`],
-      ['', `${nev('const')} b = ${nev('await')} port.${kek('read')}(${vil('7')})`],
-      ['', `${nev('if')} (${kek('crc16')}(b) === ${vil('0')}) {`],
-      ['', `  temp = (b[${vil('3')}] &lt;&lt; ${vil('8')} | b[${vil('4')}]) / ${vil('10')}`],
-      ['', `  chart.${kek('add')}(temp)`],
-      ['', `} ${nev('else')} {`],
-      ['', `  chart.${kek('hold')}()`],
-      ['', '}'],
-      ['k', `// ${utolso}`],
-    ],
-    oldal: `<div style="position:absolute;left:660px;top:104px;font-weight:600;font-size:50px;line-height:60px;color:var(--halk);white-space:nowrap">${nevek}</div>
-  ${[0, 1, 2].map((i) => `<div style="position:absolute;left:${gorbe.x}px;top:${gorbe.y + (i * gorbe.h) / 2}px;width:${gorbe.w}px;height:${i === 2 ? 4 : 2}px;background:var(--${i === 2 ? 'komment' : 'vonal'})"></div>`).join('')}`,
-  })
+const meres = ablak({
+  valaszto: 469,
+  sor: { y: 100, m: 54, betu: 30 },
+  kod: [
+    ['', `b = ${nev('await')} ${kek('read')}(${vil('7')})`],
+    ['', `${nev('if')} (${kek('crc16')}(b) === ${vil('0')})`],
+    ['', `  chart.${kek('add')}(b)`],
+    ['', `${nev('else')} chart.${kek('hold')}()`],
+  ],
+  oldal: [0, 1, 2].map((i) => `<div style="position:absolute;left:${gorbe.x}px;top:${gorbe.y + (i * gorbe.h) / 2}px;width:${gorbe.w}px;height:${i === 2 ? 6 : 3}px;background:var(--${i === 2 ? 'komment' : 'vonal'})"></div>`).join(''),
+})
 
 const KEPEK = {
   pekseg: [pekseg, 'scripts/modellek/forras/kepek/kep-weboldal.webp'],
-  meres: [meres({ cim: 'ev.ottbenjamin.hu/mernoki/', elso: 'a jeltől a böngészőig', utolso: 'minta: a motor kitalált', nevek: 'A motor hőmérséklete' }), 'public/work/kepernyo-meres.webp'],
-  'meres-en': [meres({ cim: 'ev.ottbenjamin.hu/en/engineering/', elso: 'signal to the browser', utolso: 'sample, simulated motor', nevek: 'Motor temperature' }), 'public/work/kepernyo-meres-en.webp'],
+  meres: [meres, 'public/work/kepernyo-meres.webp'],
 }
 const kert = process.argv.slice(2)
 

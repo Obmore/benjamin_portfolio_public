@@ -22,19 +22,18 @@ export const KEP = {
   w: 1520,
   h: 1000,
   /** The window's body in two halves (the source on the left, the page on the right), and a patch of its blank ground. */
-  bal: { x: 0, y: 58, w: 598, h: 942 },
-  jobb: { x: 602, y: 58, w: 918, h: 942 },
+  bal: { x: 0, y: 58, w: 468, h: 942 },
+  jobb: { x: 472, y: 58, w: 1048, h: 942 },
   ures: { x: 100, y: 640, w: 300, h: 200 },
   /** The source: the first row's top left corner, the rows' height, a character's width, the characters in each row. */
-  kod: { x: 30, y: 92, sor: 33.3, betu: 13.25, hossz: [24, 28, 21, 32, 17, 8, 14, 1, 26] },
+  kod: { x: 30, y: 100, sor: 54, betu: 20.92, hossz: [17, 19, 14, 17] },
   /** The caret after the last row: the picture's own. */
-  kurzor: { x: 29, y: 397, w: 14, h: 23 },
-  /** The page's pieces in the order in which they come: the title, the reading, the line under it, the chart (the last three carry what changes: kepernyo.ts, rajz.ts `data-elo`). */
+  kurzor: { x: 29, y: 326, w: 19, h: 36 },
+  /** The page's pieces in the order in which they come: what is measured, the reading, the chart (all three carry what changes: kepernyo.ts, rajz.ts `data-elo`). */
   elemek: [
-    { x: 656, y: 104, w: 640, h: 64 },
-    { x: 650, y: 206, w: 800, h: 176 },
-    { x: 656, y: 404, w: 640, h: 66 },
-    { x: 640, y: 520, w: 820, h: 392 },
+    { x: 506, y: 98, w: 960, h: 134 },
+    { x: 506, y: 280, w: 960, h: 200 },
+    { x: 500, y: 540, w: 966, h: 392 },
   ],
 } as const
 
@@ -67,7 +66,7 @@ export function kepAllapot(ms: number): KepAllapot {
   const kesz = ms >= KOD_VEG
   // whole rows show to the end of the half; the typed one to the end of its last character
   const x = kesz ? KEP.bal.w : kod.x + betu * kod.betu + (betu ? 2 : 0)
-  const kurzor = kesz ? { x: KEP.kurzor.x, y: KEP.kurzor.y } : { x: kod.x + betu * kod.betu + 1, y: kod.y + sor * kod.sor + 5 }
+  const kurzor = kesz ? { x: KEP.kurzor.x, y: KEP.kurzor.y } : { x: kod.x + betu * kod.betu + 1, y: kod.y + sor * kod.sor + 10 }
   return {
     takar: szakasz(ms, 0, 120),
     sor,
