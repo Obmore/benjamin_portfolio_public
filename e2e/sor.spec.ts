@@ -44,6 +44,42 @@ test('a damaged message is found, the last good value stays, and the next good o
   }
 })
 
+// The three captions read as one sentence over the drawing; the letters a tenth wider, as some systems draw them.
+for (const [ut, w, h] of [['/', 1000, 700], ['/en/', 1000, 700], ['/', 1366, 768], ['/en/', 1366, 768], ['/', 1440, 900], ['/en/', 1920, 1080], ['/', 2560, 1440]] as const)
+  test(`every caption of the drawing stands clear of the objects, the cables and the other words: ${ut} ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto(ut)
+    await betukBetoltve(page)
+    // the arm slides with the temperature: at both ends of its way
+    for (const [betu, fok] of [['plain', '30'], ['plain', '95'], ['wide', '30'], ['wide', '95']] as const) {
+      if (betu === 'wide') await szelesBetuk(page)
+      await page.locator('#sor-fok').evaluate((e: HTMLInputElement, v) => { e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')) }, fok)
+      const baj = await page.evaluate(() => {
+        const szavak = [...document.querySelectorAll<HTMLElement>('.sor-lepesek span, .sor-uzenet')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible')
+        if (szavak.length !== 4) return [`${szavak.length} words`]
+        const doboz = szavak.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() })
+        const szin = document.querySelector('.sor-szin')!.getBoundingClientRect()
+        const ki: string[] = []
+        szavak.forEach((e, i) => {
+          const b = doboz[i]!
+          const nev = e.textContent!.trim()
+          if (b.left < 4 || b.right > innerWidth - 4 || b.top < szin.top || b.bottom > szin.bottom + 1) ki.push(`${nev}: outside`)
+          doboz.forEach((c, j) => { if (j > i && b.left < c.right && c.left < b.right && b.top < c.bottom && c.top < b.bottom) ki.push(`${nev}: over a word`) })
+          // the word's own area, probed every 4 px against the outlines and the cables that show
+          for (const t of document.querySelectorAll<SVGPathElement>('.sor-rajz .sor-test, .sor-iv, .sor-kabel, .sor-dugo')) {
+            if (!t.getClientRects().length) continue
+            const m = t.getScreenCTM()!.inverse()
+            let er = false
+            for (let x = b.left; x <= b.right && !er; x += 4) for (let y = b.top + 3; y <= b.bottom - 3 && !er; y += 4) { const p = new DOMPoint(x, y).matrixTransform(m); er = t.isPointInFill(p) }
+            if (er) ki.push(`${nev}: over ${t.parentElement!.getAttribute('class')} ${t.getAttribute('class')}`)
+          }
+        })
+        return ki
+      })
+      expect(baj, `${betu} letters, ${fok} °C`).toEqual([])
+    }
+  })
+
 test('left alone it measures by itself; under reduced motion it stands still', async ({ page }) => {
   await nyit(page, 'no-preference')
   const uzenet = page.locator('[data-bajtok]')

@@ -111,7 +111,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **The drawing** (`sor.ts`, data in `sor-adat.ts`; section 3g): **taken from the 3D model**, not drawn by hand, hidden lines removed
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px, edges 1 px, details and hatching 0.7 px; the faces turned from the fixed drawing light are hatched at 45°, a faint grid on
-  the desk, the blue and orange cables 2 px. The plotter's arm and, on it, the pen are layers of their own over the sheet, filled with the paper, so that they can move. No glow.
+  the desk, the cables are outlined shapes filled with blue and orange. The plotter's arm and, on it, the pen are layers of their own over the sheet, filled with the paper, so that they can move. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws its hairline and fills its balloon (section 3c, 04).
@@ -291,10 +291,12 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 
 ## 3g. The home page (the owner's pick of 2026-12-30, "Bátrabb főoldal")
 
-The first screen is one large working drawing: an electric motor, the pen plotter and the laptop in a row, joined by two cables. The sentence and the two doors stand over it, the controls and the two
+The first screen is one large working drawing: an electric motor, the pen plotter and the laptop in a row, joined by two cables. The owner asked on 2026-12-30 what joins the three and said that the cables looked odd; a new scene with another object in the middle was "too much change", so this one stayed and was refined: The sentence and the two doors stand over it, the controls and the two
 finished works under it. Files: `src/site/asztal/sor.ts` (the drawing), `sor.css`, `src/site/sor-futtat.ts` (at work), `src/site/sor-mag.ts` (arithmetic, tested by `scripts/sor.test.mjs`),
 `src/site/asztal/sor-adat.ts` (generated: `node scripts/modellek/rajz-epit.mjs`; the motor's shape is `scripts/modellek/motor.mjs`).
 
+- **A cable is an object:** an outlined shape filled with its colour. The blue one leaves the sensor on the motor and plugs into the plotter's foot, the orange one leaves the foot and plugs into the laptop's side (on a phone it goes round the sheet and in under the laptop). It leaves and arrives straight, and lies on the ground between.
+- **One sentence over the three**, a part by each: "A motor hőmérsékletét a rajzgép felrajzolja, a laptop megmutatja." It keeps its own size, stands clear of everything (`e2e/sor.spec.ts`), and is not shown on a phone or a small drawing, which have no room for it.
 - **What moves means something.** The visitor drags the temperature: the machine's ribs fill, the pen draws it on the running paper, the laptop shows it. Left alone, a message of seven bytes (small squares)
   goes over the blue cable to the plotter and over the orange one to the laptop. A damaged message lifts the pen, and the laptop keeps its last good value and says how old it is. Same arithmetic as the chain (3f).
 - **The alarm is a turned-over display**, not another colour. The paper is white and the screen is dark on both themes.

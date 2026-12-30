@@ -322,6 +322,12 @@ function Sor() {
     <div className="sor" data-sor={JSON.stringify(T)}>
       <div className="sor-szin">
         <div className="sor-doboz" dangerouslySetInnerHTML={{ __html: sorRajz({ cim: LANC.sor.alt, minta: a.minta, fok, szavak: { rendben: F.rendben, friss: F.friss, hatar: F.hatar } }).replace(/(\d)\.(\d) °C/, NYELV === 'hu' ? '$1,$2 °C' : '$1.$2 °C') }} />
+        {/* one sentence over the three objects: it says what joins them. The drawing's own text alternative tells the same, so a screen reader does not hear it twice */}
+        <p className="sor-lepesek" aria-hidden="true">
+          {LANC.sor.lepesek.map((l) => (
+            <span key={l}>{l} </span>
+          ))}
+        </p>
         <p className="sor-uzenet" aria-hidden="true">
           <span>{LANC.vezetek}</span>
           <code data-bajtok="">{hexSor(uzenet(fok))}</code>

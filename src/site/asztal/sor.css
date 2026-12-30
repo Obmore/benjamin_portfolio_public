@@ -24,9 +24,11 @@
 .sor-test { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
 .sor-borda { fill: none; }
 .sor-borda[data-tele] { fill: var(--cian); }
-.sor-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
-.sor-kabel-egy { stroke: var(--cian); }
-.sor-kabel-ket { stroke: var(--jel); }
+.sor-kabel { stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.sor-kabel-egy { fill: var(--cian); }
+.sor-kabel-ket { fill: var(--jel); }
+.sor-ut { fill: none; }
+.sor-dugo { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
 .sor-csomag rect { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
 .sor-csomag rect[data-hibas] { fill: var(--tinta); }
 /* the paper is white and the screen is dark on both themes: the objects' own surfaces */
@@ -63,6 +65,13 @@
 .sor[data-riaszt] :is(.sor-fok, .sor-allapot, .sor-kor) { fill: var(--kep); }
 .sor[data-riaszt] :is(.sor-kep-vonal, .sor-kep-hatar, .sor-kep-tartott) { stroke: var(--kep); }
 
+/* The sentence over the three objects. `--e` is one unit of the stage in px, so a word keeps its place by its object and its own size at every scale; a small drawing has no room for it */
+.sor-lepesek { position: absolute; inset: 0; margin: 0; container-type: size; pointer-events: none; font-weight: 600; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.sor-lepesek span { --e: min(100cqw / 1440, 100cqh / 545); position: absolute; left: calc(50cqw + (var(--x) - 720) * var(--e)); top: calc(50cqh + (var(--y) - 312.5) * var(--e)); white-space: nowrap; visibility: hidden; }
+.sor-lepesek span:nth-child(1) { --x: 26; --y: 528; }
+.sor-lepesek span:nth-child(2) { --x: 556; --y: 270; }
+.sor-lepesek span:nth-child(3) { --x: 1010; --y: 514; }
+@container (min-width: 770px) and (min-height: 290px) { .sor-lepesek span { visibility: visible; } }
 /* the message over its cable */
 .sor-uzenet { position: absolute; margin: 0; display: grid; justify-items: start; pointer-events: none; }
 .sor-uzenet span { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
@@ -113,7 +122,7 @@
   .sor-doboz { height: var(--mag); }
   .sor-rajz { width: calc(var(--mag) * 1440 / 428); height: auto; margin-left: calc((100vw - var(--mag) * 560 / 428) / 2); overflow: visible; }
   .sor-rajz :is(.sor-motor, .sor-plotter, .sor-laptop) { transform: var(--t); }
-  .sor-k-sor, .sor-uzenet { display: none; }
+  .sor-k-sor, .sor-uzenet, .sor-lepesek { display: none; }
   /* the drawing and its slider, the two doors, the way to the chain. The damaged message is on the chain's own sheet: under the doors its button would stand far from what it does */
   .sor, .sor-kezelo { display: contents; }
   .sor-lap .sor-szin { order: 1; margin-top: var(--ter-1); }

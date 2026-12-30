@@ -6,7 +6,7 @@ import type { Iker } from '../iker'
 export const LANC: Iker<typeof HU.LANC> = {
   vezetek: 'A simulated message on the wire',
   jegyzet: { jo: 'The checksum matches.', hibas: 'The program caught the error, the last good value stays.', ront: 'Send a damaged message', link: 'The whole measurement chain' },
-  sor: { huzza: 'Drag it: the motor’s temperature', alt: 'An electric motor, a pen plotter and a laptop joined by a cable: the plotter draws the motor’s temperature on paper, the laptop shows it.' },
+  sor: { huzza: 'Drag it: the motor’s temperature', alt: 'An electric motor, a pen plotter and a laptop joined by a cable: the plotter draws the motor’s temperature on paper, the laptop shows it.', lepesek: ['The temperature:', 'the plotter draws it,', 'the laptop shows it.'] },
   cim: 'Try it: follow one reading',
   lead: 'Noise on a wire can put a false temperature on the screen. Here you can try how the program filters it out. The motor is made up, the computation is real.',
   teendo: 'Move the slider, or click a hole in the tape.',
