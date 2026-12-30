@@ -6,7 +6,8 @@ import type { Iker } from '../iker'
 export const RESZEK: Iker<typeof HU.RESZEK> = {
   vissza: 'Back to the home page',
   ajanlat: {
-    kiprobal: 'Try it',
+    // says so on the page, as the samples' links do: the demos are in Hungarian
+    kiprobal: 'Try it (in Hungarian)',
     utana: 'After that',
     havi: 'Monthly',
     // The contents table's words: the text PR of 2026-12-22 (the owner approves it by its merge).
@@ -36,7 +37,7 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
   mernoki: {
     meta: {
       cim: 'Engineering solutions for technical companies – Benjámin Ott',
-      leiras: 'Digital machine manuals with a QR code, online order forms, machine data processed in Python, automated routine tasks and a CRA pre-screening for technical companies.',
+      leiras: 'Digital machine manuals with a QR code, online order forms, machine data processed in Python and automated routine tasks for technical companies.',
     },
     kicker: 'Engineering solutions',
     h1: 'Engineering solutions for technical companies.',

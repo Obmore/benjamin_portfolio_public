@@ -307,3 +307,36 @@ test.describe('the header band', () => {
     }
   }
 })
+
+// At 1100-1339 px the five documents did not fit on one row, and what wrapped stood out of the title block's grid (found 2026-12-29). The English page has three: there one row is enough, and a
+// second one runs into the line of proof above it.
+test('the home title block keeps its cells in two rows or one, clear of the text above it, the sheet number beside the documents', async ({ page }) => {
+  const hiba: string[] = []
+  for (const ut of ['/', '/en/']) {
+    await page.goto(ut)
+    await betukBetoltve(page)
+    for (const w of [1100, 1200, 1280, 1339, 1340, 1366, 1440, 1600])
+      for (const h of [600, 719, 720, 800, 900]) {
+        await page.setViewportSize({ width: w, height: h })
+        const [lapok, lap, tabla, ajtok, biz] = await page.evaluate(() =>
+          ['.ml-lapok', '.ml-lap', '.ml-tabla', '.ajtok', '.bizonyitek'].map((s) => document.querySelector(s)!.getBoundingClientRect().toJSON() as DOMRect),
+        )
+        if (Math.abs(lapok.top - lap.top) > 1 || Math.abs(lap.right - tabla.right) > 1) hiba.push(`${ut} ${w}x${h}: ${lapok.top}/${lap.top}, ${lap.right}/${tabla.right}`)
+        if (Math.max(ajtok.bottom, biz.bottom) > tabla.top) hiba.push(`${ut} ${w}x${h}: the text (${Math.max(ajtok.bottom, biz.bottom)}) runs into the title block (${tabla.top})`)
+      }
+  }
+  expect(hiba).toEqual([])
+})
+
+// "off-the-shelf" stood alone on a line of the English main sentence at every width: the rule that sets the sentence as a block caught the compound's own span too (found 2026-12-29).
+test('a compound of the main sentence stays whole and in its line', async ({ page }) => {
+  await page.goto('/en/')
+  await betukBetoltve(page)
+  const szo = page.locator('h1 .nb')
+  await expect(szo).toHaveText(['off-the-shelf'])
+  await expect(szo).toHaveCSS('display', 'inline')
+  for (const w of [360, 390, 768, 844, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width: w, height: 800 })
+    expect(await szo.evaluate((e) => e.getClientRects().length), `${w} px`).toBe(1)
+  }
+})

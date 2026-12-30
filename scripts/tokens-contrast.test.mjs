@@ -31,8 +31,8 @@ test('the type tokens: Archivo and Martian Mono, no other family in the stacks',
 
 const jelCss = fs.readFileSync(path.join(root, 'src/site/fooldal/jel-tokens.css'), 'utf8')
 const rules = jelCss.replace(/\/\*[\s\S]*?\*\//g, '').trim()
-// the two rules, in this order: the light set (the base) and the dark set
-const RULE = /^:root\{([^{}]*)\}\s*:root\[data-tema="sotet"\]\{([^{}]*)\}$/.exec(rules)
+// the two rules, in this order: the light set (the base) and the dark set, which is for screens only (light ink on white paper would print as pale grey)
+const RULE = /^:root\{([^{}]*)\}\s*@media not print\{:root\[data-tema="sotet"\]\{([^{}]*)\}\}$/.exec(rules)
 
 // The design system's two sets: exactly these fifteen values each. Light: the owner's 2026-12-16 pick, "Cianotípia" (--jel and --oldal a hair darker than picked, see the token file's
 // header). Dark: the owner's 2026-12-17 pick "D3", "Cianotípia" at night, as picked.
@@ -54,7 +54,7 @@ function tokenIn(set, name) {
 }
 
 test('two sets: the light :root rule and the dark :root[data-tema="sotet"] rule, each with exactly the fifteen tokens and its colour scheme', () => {
-  assert.ok(RULE, 'the file is the :root rule and then the :root[data-tema="sotet"] rule (comments aside), nothing else')
+  assert.ok(RULE, 'the file is the :root rule and then the :root[data-tema="sotet"] rule under @media not print (comments aside), nothing else')
   for (const [set, paletta] of Object.entries(KESZLETEK)) {
     const declared = [...TORZS[set].matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1])
     assert.deepEqual(declared.sort(), Object.keys(paletta).sort(), set)
