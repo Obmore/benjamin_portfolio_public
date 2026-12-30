@@ -5,7 +5,7 @@
    except on the home sheet of a big screen, where the sheet grows with the screen up to 1.5× (asztal.css). Under 1100 px the page title (cim-1) is 30 px: the same style
    on a phone's width. The tokens are declared on :root and again on .muhely, so a page that sets its own --k gets its sizes from it. */
 :root { --k: 1px; }
-:root, .muhely {
+:root, .muhely, .sor-kep {
   --cim-1-meret: calc(48 * var(--k)); --cim-1-sor: calc(50 * var(--k));
   --cim-2-meret: calc(25 * var(--k)); --cim-2-sor: calc(29 * var(--k));
   --cim-3-meret: calc(19 * var(--k)); --cim-3-sor: calc(24 * var(--k));
@@ -33,7 +33,7 @@
   --sarok: 0; --kor: 50%;
   /* time: 120 ms short, 200 ms UI, 600 ms first drawing, 700 ms a slow large move, 440 ms the object hand-off (DESIGN.md section 4; the camera flight has its own time in the scene); one UI curve and one for slow moves. The one-shot motions of the sheets (mozdulat*.css) add
      three steps: 40 ms between two neighbours (the price drum), 300 ms for a drum, 400 ms for a pen line. */
-  --ido-gyors: 120ms; --ido-alap: 200ms; --ido-rajzol: 600ms; --ido-kamera: 700ms; --ido-atad: 440ms;
+  --ido-gyors: 120ms; --ido-alap: 200ms; --ido-rajzol: 600ms; --ido-kamera: 700ms;
   --ido-lepes: 40ms; --ido-dob: 300ms; --ido-vonal: 400ms; --ido-elohiv: 1500ms;
   --lagy: cubic-bezier(0.2, 0, 0, 1); --kamera-lagy: cubic-bezier(0.65, 0, 0.35, 1);
 }

@@ -6,15 +6,14 @@ How the site should look and move, and how a coding agent proves that it does. R
 **Status.** On 2026-12-16 the owner chose the **light palette "Cianotípia"** (blueprint ink on cool paper) in place of the night palette, and a theme switch with one dark set; on 2026-12-17 he picked the dark set **"D3"** (night-blue paper, the same orange and blue); section 3 has both. The owner approved this direction on 2026-12-14 ("Műhelyasztal", one brand) and the UI direction
 **"B · Rajzlap"** the same day (the page is a technical drawing sheet; section 3a). On 2026-12-15 he approved the
 Rajzlap design-system plan; its first part (PR A) is in the code: one palette in two sets, light and dark (section 3), one type, line, spacing and
-time scale enforced by `npm run check:skala` (section 3b), the leader line with the Jelvonal motion (section 3c), a home
-sheet that fits the screen and a whole-site responsive sweep (section 3d). The 3D scene of section 4 is in the code
-(`src/vilag/index.ts`, model `public/vilag/asztal.glb`): from 1100 px, on a hardware WebGL2 and a 4g-class line, it
-replaces the drawing's objects in `.jelenet3d`, with the SVG drawing as its fallback. The camera flight, the quality tiers
-and the part pages' baked stills (the plan's PR B) are in it too (section 4).
+time scale enforced by `npm run check:skala` (section 3b), the small motions (section 3c), a home
+sheet that fits the screen and a whole-site responsive sweep (section 3d). **On 2026-12-30 he picked the "Bátrabb főoldal"**: the home page's
+first screen is one large working drawing, the works stand under it and the page scrolls (section 3g). The 3D workbench that stood on the home page from
+2026-12-14 left with that pick (section 4 says what stayed of it).
 
 ## 1. The idea in one sentence
 
-A workbench in the 3D world with objects a stranger recognises at once: a **laptop** (Weboldal, for small
+A technical drawing with objects a stranger recognises at once: an electric **motor**, a **laptop** (Weboldal, for small
 businesses) and an **arm pen plotter** that draws a small software system plan, machine to data to screen, on a sheet (Mérnöki megoldások,
 for technical companies; the owner's pick "Karos tollplotter" of 2026-12-17, after the handheld oscilloscope with the test board, which "looked cheap",
 and a machine with a QR data plate, which "did not convince" either, were turned down: a concrete object that says engineering work done in software,
@@ -25,9 +24,10 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
 
 ## 2. First screen contract
 
-- One sentence of real HTML text is readable at once, before the world loads, on every device.
+- One sentence of real HTML text is readable at once, before any script runs, on every device.
+- The drawing and its slider are on it at every size (section 3g; `e2e/sor.spec.ts`, `e2e/reszponziv.spec.ts`).
 - Two equal doors by the visitor's situation ("Weboldalt szeretnék", "Műszaki feladatom van"), as the two rows of
-  the drawing's parts list. A visitor who reads only the first screen can name which
+  a parts list. A visitor who reads only the first screen can name which
   door is theirs.
 - The header holds at most: the OB mark, two part links (sentence case, a small mono number before each), one
   Kapcsolat tag (orange, code K-00), HU · EN. No side rail, no theme picker, no motion picker (the theme switch is in the title block, section 3).
@@ -39,7 +39,7 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   control. A way out of any opened part ("Vissza a főoldalra", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
-  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there), and the home note's `/mernoki/#lanc` (the measurement chain, section 3f). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there), and the home drawing's `/mernoki/#lanc` (the measurement chain, section 3f). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
   (the works come first, so the offers are screens away), are plain in-page links that the page script answers itself: it scrolls at once, puts the focus on the
   target and leaves no `#` in the address.
 
@@ -55,8 +55,8 @@ same in both sets. The role names `--jel` and `--cian` are the old names (gold, 
 stored pick (`jel-tema` in localStorage, written only by a press of the switch), else the system's light or dark setting (the owner's word of 2026-12-17; light where the
 system has none); it sets the browser chrome (the `theme-color` meta: the theme's paper; the
 `color-scheme` meta) and owns the switch on every page: a click on `[data-tema-valto]` flips the theme, stores it and sets the button's `aria-pressed` (pressed: dark); another tab's
-change and a return from the back/forward cache apply the stored pick again. Each change sends the `jel-tema` window event: the 3D scene takes the new pens in place
-(`tollakFrissit`, no new model and no new arrival) and switches its particle blend with the paper; the drawing's 2D life reads its pens again. Following the system is
+change and a return from the back/forward cache apply the stored pick again. Each change sends the `jel-tema` window event: a part page takes the still of its theme.
+Following the system is
 `TEMA_RENDSZER` in `src/site/tema-kulcs.ts` (on): a pick equal to the system's theme is not stored (a press back removes the key), and a change of the system's setting applies
 while nothing is stored. A page without script shows the light set whatever the system (no theme attribute, no switch). The privacy notice names the stored key.
 **Pictures and the themes.** A screen in the scene is the object's own surface on either theme (the laptop's display a dark navy display, the plotter's sheet white paper); the favicon set
@@ -108,19 +108,13 @@ The page is a technical drawing. The approved spec and its pictures live outside
 
 - **Frame** (from 1100 px): a 1 px page-edge line 12 px inside the window, zone numbers 1–8 above it, letters A–D beside it;
   decoration only (`aria-hidden`, no pointer events), gone on a phone.
-- **The drawing** (`rajz.ts`, data in `rajz-adat.ts`): since PR C it is **taken from the 3D model**, not drawn by hand. The same laptop
-  and plotter as `public/vilag/asztal.glb`, seen from the scene's own camera direction, hidden lines removed
+- **The drawing** (`sor.ts`, data in `sor-adat.ts`; section 3g): **taken from the 3D model**, not drawn by hand, hidden lines removed
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
-  pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
-  from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the orange and blue
-  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
-  the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
-  böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
-  plotter's sheet its picture (`public/work/lapterv.webp`) on the sheet quad. The plotter's arm and, on it, the pen are layers of their own
-  over the sheet, filled with the paper, so that they can move (section 3c, 13; section 4b). No glow.
+  pens: outlines 1.4 px, edges 1 px, details and hatching 0.7 px; the faces turned from the fixed drawing light are hatched at 45°, a faint grid on
+  the desk, the cables are outlined shapes filled with blue and orange. The plotter's arm and, on it, the pen are layers of their own over the sheet, filled with the paper, so that they can move. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
-  `data-resz`; its hover or keyboard focus draws the leader line to its balloon (section 3c).
+  `data-resz`; its hover or keyboard focus draws its hairline and fills its balloon (section 3c, 04).
 - **Cable-marker tag** (`.cimke`): 40 px high (`cimke-s` 34, `cimke-l` 48; 44 px on a touch screen), a pointed end with
   a punched hole (a mask, a real hole on any background), an optional mono code behind a 1 px divider, no radius.
   **It never wraps**: where it does not fit, the code goes first, then the size steps down (the request tag is S under
@@ -179,71 +173,43 @@ scale itself exact.
   1100 px; on a low two-column home sheet, 600-879 px high, it steps between the two with the height: 30 px at 600,
   36 at 631, 42 at 657, 48 from 682; the longer English sentence, 1100-1300 px wide and under 720 px high: 30 px up to 658, 48 from 716), `cim-2` 25/29, `cim-3` 19/24, `torzs-l` 17/25, `torzs` 15/21, `torzs-xs` 14/20, `torzs-s` 13/18,
   `mono-ar` 30/34 (prices), `mono-ballon` 13/13, `mono-meret` 12/14, `mono-kod` 11/14. Nothing under 11 px; body text
-  never under 13 px. A font size is a token or `inherit`, nothing else. The home drawing's own labels (the balloons'
-  numbers, the slogan) shrink with the SVG, so `asztal.ts` enlarges them where they would fall under 11 px on the screen
-  (`--rajz-nagy`, `--rajz-felirat`, muhely.css), and hides them where that would take more than three times their size (a low,
-  narrow window; the parts list has the numbers).
+  never under 13 px. A font size is a token or `inherit`, nothing else. The words on the home drawing's laptop are set in the
+  display's own units and shrink with the drawing, so sor.css steps them up where the drawing is smaller (container queries), and leaves the value's age out where it has no room (`e2e/sor.spec.ts` measures them on 16 screens).
 - **Lines: the ISO 128 √2 series** `--vonal-hajszal` 0.7, `--vonal-vekony` 1, `--vonal-kozep` 1.4, `--vonal-vastag` 2,
   and `--vonal-fokusz` 2 px (dashed). The ring was 1.5 px in the design system, but Chromium snaps an outline to whole
   device pixels, so a 1x screen drew 1 px.
 - **Spacing: 4 px steps**, `--ter-1` … `--ter-8`, `--ter-12`, `--ter-18`.
 - **Time**: `--ido-gyors` 120 ms (hover), `--ido-alap` 200 ms, `--ido-rajzol` 600 ms (a first draw), `--ido-kamera`
-  700 ms, `--ido-atad` 440 ms (the object hand-off, section 4); curves `--lagy` for the UI, `--kamera-lagy` for slow large moves (the flight has a curve of its own, section 4). The small one-shot motions (section 3c) add
+  700 ms; curves `--lagy` for the UI, `--kamera-lagy` for slow large moves. The small one-shot motions (section 3c) add
   `--ido-lepes` 40 ms (one step of a sequence), `--ido-dob` 300 ms (one drum) and `--ido-vonal` 400 ms (a pen line).
 - **The sheet's unit** `--k` (1 px): type and spacing are `calc(N * var(--k))`, so the home sheet grows as one piece on
   a big screen (section 3d). Lines never scale.
 
 ## 3c. Motion
 
-- **The workbench is alive** (owner's pick "A + C" of 2026-12-15, after "too little animation" against the old world):
-  the 3D scene's particles sparkle, a signal packet with a tail of sparks runs along the cable, each object wakes
-  (brighter; its points stand still) when the packet passes, a few dust specks rise, and the camera sways a few degrees with the
-  mouse (`src/vilag/index.ts`). The drawing (phone, tablet, no WebGL) gets the same life from a small 2D canvas over the
-  SVG (`src/site/elet-futtat.ts`): the packet, a hairline ring where it reaches an object, dust. The signal's dot stands
-  while a leader line shows; the rest goes on. Still where the visitor wants it still: reduced motion, SZÜNET, a hidden
-  tab, Save-Data, tier 2 and up (tier 1 keeps the sparkle and the packet and drops the dust and the sway); a still is
-  exactly the form it was before this life was added. Banned still: blur, glow, light under text, particles drawn onto a
-  screen picture (the dust drifts in the air in front of the scene and may cross a screen as it crosses any object).
-- Elsewhere a line is drawn once and stays ("plotter"); nothing pulses or loops apart from the signal and this life.
-- **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
-  row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
-  the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
-  2.6 px dot at the start. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
-  focusable. A fast row change does not queue: the old line goes at once.
-- **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
-  break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or
-  SZÜNET it is straight at once.
+- **The home page's drawing works** (section 3g): the one thing on the site that keeps moving, and every movement in it is a message or a reading.
+- Elsewhere a line is drawn once and stays ("plotter"); nothing pulses or loops.
 - **The ten small motions** (owner's pick "Mind a 10" of 2026-12-16; `src/site/mozdulat-futtat.ts`,
   `src/site/asztal/mozdulat.css` for what the pages share, `mozdulat-fooldal.css` and `mozdulat-resz.css` for the home
-  page and the part and contact pages; the plotter's dip is in the 3D scene). Each runs once, 100-600 ms, and starts from
+  page and the part and contact pages). Each runs once, 100-600 ms, and starts from
   the end state, so a script that never runs costs only the effect: 01 an amount rolls once like a meter drum when it
   comes into view (the old world's idea of 2026-12-07; the text is the same all the time); 02 the top rule of an offer or
   a work row, and the ring of a section's balloon, are drawn when they first come into view (rows below the fold only);
-  03 on the home sheet the dimension line stretches from its caption (from 1 %, never from `scaleX(0)`: a line with
-  `non-scaling-stroke` at a scale just above 0 stops Chrome's drawing for seconds) and the sheet number's digit rolls; 04 a parts row's
+  03 the sheet number's digit rolls; 04 a parts row's
   hairline is drawn and its balloon fills with the part's colour on hover or focus; 05 from 1100 px, with a mouse, the
   frame's zone number and letter under the pointer turn orange; 06 on a part page the still's centre line and its two
   numbered balloons are drawn once the still has formed (the overlay is part of the page, `allo-adat.ts`, made by
   `scripts/allokep.mjs` with the still); 07 on Kapcsolat the three steps' rings and lines come together; 08 a mouse hover
   thickens the secondary link's underline 1 to 2 px in 120 ms (a native underline cannot be drawn from one side); 09 the
-  title block's switch lever turns on the release (and the theme switch's lever turns over in 200 ms on a change); 10 the plotter: a hover on it
-  or its row dips the pen once onto the paper (200 ms; its draw of the sheet's last arrow gave way to 13 on 2026-12-21). On slow frames a pen
-  motion moves on at most a third per frame, so it is seen, slower, instead of starting and ending between two frames.
-- **The plotter refined, and the hidden small motions** (the owner's ask of 2026-12-17, "a 'kijelölt' eszköz jobban kiemelkedik", "a teljes kar
-  mozduljon a tollal együtt", "rejts el apró animációkat, háttérben is"; his pick "Mind (1-12)"). The plotter: the whole arm slides through the saddle with
-  the pen as on a real plotter (`g_szan` is the arm with the pen carriage; an end stop on its left end); a lit object is picked up while it is lit and
-  set down when the light goes (1.4 cm in 220 ms, back in 180 ms, four corner marks drawn on the desk round its footprint in the part's colour; under
-  reduced motion no lift, the marks at once); when the other object is picked, the object that leaves goes as one (its particles, outline, footprint
-  and screen in one window of the flight, not each particle at its own delay). Hidden, each once and small: after 25 s with no input (counted from the
-  last pen motion too) the plotter homes once a visit (the arm runs to its left end, the pen taps, the arm comes back: 1.7 s; it never starts while lit
-  or in a flight, and a light or a flight that comes during it sends the arm straight back in 300 ms, the pen lifted); a click on the bare paper (not on a word, a link, a control, the drawing or the scene) marks the nearest crossing of the graticule with a
-  cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); a click on the cable sends one more packet along it (1.4 s; the objects
-  wake as it passes); the home sheet's dimension line stretches again when the mouse comes onto it (once a visit); the sheet number's digit rolls on
+  title block's switch lever turns on the release (and the theme switch's lever turns over in 200 ms on a change). (10, the plotter's dip,
+  and the dimension line's stretch in 03 left with the 3D workbench on 2026-12-30.)
+- **The hidden small motions** (the owner's ask of 2026-12-17, "rejts el apró animációkat, háttérben is"; those of the plotter and the cable left with the 3D workbench). Each once and
+  small: a click on the bare paper (not on a word, a link, a control or a drawing) marks the nearest crossing of the graticule with a
+  cross and a ring in the focus colour (drawn in 200 ms, gone after 1.2 s); the sheet number's digit rolls on
   every page that has the sheet's motions (home, the parts, Kapcsolat; the legal pages have none of them); on the home page only, after 40 s with no input, once a page and from 1100 px, a faint dash-dot construction line is drawn across the sheet on a graticule row
-  and fades (600 + 1600 + 600 ms; the other pages lost it on 2026-12-22, the owner's yes: it crossed the text while someone read); a keyboard focus on a parts row marks the frame's zone of its object (05 for the keyboard); on a part page the
+  and fades (600 + 1600 + 600 ms; the other pages lost it on 2026-12-22, the owner's yes: it crossed the text while someone read); on a part page the
   title block's four corner marks are drawn once when it first comes wholly into view (only if it starts below the fold); a text selection takes the
-  part's colour (orange, blue on the engineering part). The same rules as the ten; the scene's state for tests is `__vilag.emeles`, `kalibral`,
-  `kabelPont` and `elet().kulon` (`e2e/vilag-elet.spec.ts`), the page's in `e2e/mozdulat.spec.ts` (10).
+  part's colour (orange, blue on the engineering part). The same rules as the ten (`e2e/mozdulat.spec.ts`, 10).
 - **The switch's circle and the blueprint** (owner's pick of 2026-12-21, from the moving sample "EV-oldal: animációs javaslatok"; numbers 11
   and 12 in the files). 11: a press of the theme switch opens the new theme's paper in a circle from the switch (700 ms, `--ido-kamera`, a
   same-document view transition; `mozdulat-futtat.ts` 8, `mozdulat.css`); on a legal page, in a browser without view transitions, under reduced
@@ -252,25 +218,8 @@ scale itself exact.
   view, from left to right behind a thin line (`--ido-elohiv`, 1.5 s: longer than the rule for the ten, approved at that pace on the
   sample; `mozdulat-futtat.ts` 9, `mozdulat-resz.css`). Without the script the layer fades by itself at 3.6 s; with Save-Data it stands
   until the script takes it off (CSS cannot ask for it), with no wipe; in forced colours there is none.
-- **The workbench at work** (owner's pick of 2026-12-21, the sample's "Laptop és plotter"; number 13 in the files). Once, when the scene has arrived or
-  most of the drawing is in view, both objects do their work at the same time, in about 3 s: the laptop types its page's source, sketches the page as a
-  wireframe in `--jel-forro` and turns it into the finished page; the plotter's arm carries the pen over the sheet and the plan appears under it (the
-  frame, the machine and the title block are printed on the sheet beforehand), then the pen lifts and goes back to its rest. The 3D scene and the
-  line drawing (phone, tablet, no WebGL) play the same, from one timing file (`src/site/asztal/epul.ts`: pure functions from the time to a state;
-  the players are `src/vilag/index.ts` and `src/site/epul-futtat.ts`, which loads after the page and only where the scene is not coming, or did not
-  come: a failed or stalled download). A scene lost later (T3) leaves the drawing as a still.
-  **Nothing is drawn anew**: the two pictures are the finished ones, covered with their own blank ground and uncovered in order, so the end is the
-  still picture itself; a script that never runs, a pause or a page left half way costs only the effect. In the scene the cover is part of the picture's
-  own material, so it fades in a flight as one layer. One half plays again when a mouse rests on its row for 150 ms or the keyboard's focus comes to it
-  (not on a touch, not in a loop); the play over the finished picture first takes it off in 0.1-0.2 s. A flight out (a pick) does not cut the
-  chosen half: it runs the rest in 220 ms, or starts with the flight, so the part page is handed a finished object; the other half runs on. A page left
-  without a flight (Enter on a row) finishes both at once, before the browser takes its picture of the old page (`pageswap`). Under
-  reduced motion, SZÜNET, Save-Data and from T2 both are finished at once and the pen rests lifted at the last arrow's end (the model's own pose).
-  Like 11 and 12 it is longer than the rule for the ten. If a picture changes (`kepernyo.mjs`, `lapterv.mjs`), its boxes in `epul.ts` change with it:
-  `e2e/epul.spec.ts` compares them with the pictures. For tests and pictures `__vilag.all(part, ms)` and `__epul.all(part, ms)` hold a half at a time.
-- **The part pages come alive** (the owner's ask of 2026-12-22, a few more motions "so that the page is a little livelier"; numbers 14 to 16 in the files; the home page got none, its scene already
-  moves). 14, the still at work: once the still and its overlay stand (06) and it is in view, a small play of 2.2 s runs over it once. On the engineering page a reading (an orange dot, the home page's
-  signal) leaves the machine on the plan, waits in the data store and draws the screen's chart: machine, data, screen, as the page's sentence says it. On the web page a pointer comes to the sample
+- **The part pages come alive** (the owner's ask of 2026-12-22, a few more motions "so that the page is a little livelier"; numbers 14 to 16 in the files; the home page got none, its drawing already
+  moves). 14, the still at work: once the still and its overlay stand (06) and it is in view, a small play of 2.2 s runs over it once. On the engineering page a reading (an orange dot) leaves the machine on the plan, waits in the data store and draws the screen's chart: machine, data, screen, as the page's sentence says it. On the web page a pointer comes to the sample
   page's button and presses it. A mouse resting on the still for 150 ms plays it again. The marks lie over the picture (`Jaras` in `Reszek.tsx`, points in `jaras-adat.ts`, measured on the
   pictures: a re-bake asks for a new measure, and `e2e/mozdulat.spec.ts` compares them with the pictures) and are not drawn while nothing plays. 15, the reading line: from 900 px an offer's
   divider is drawn down in the part's colour as the offer is scrolled past the reading height (a quarter of the window from the bottom, at most 240 px), a node at its tip, so a visitor sees where
@@ -283,24 +232,21 @@ scale itself exact.
   stroke-dashoffset and a narrow clip-path move; a transition is declared on the state it arrives in, never on the
   resting state, so nothing is left running after the pause press (`e2e/hardening-a11y.spec.ts` counts); no word is
   added or changed; no loop, no sound, no light that follows the pointer.
-- Reduced motion or SZÜNET: everything is immediate, the 3D a still.
+- Reduced motion or SZÜNET: everything is immediate.
 
 ## 3d. Responsive
 
-- **The home sheet always fits the screen** (the owner's ask of 2026-12-14): on every screen whose shorter side is at
-  least 600 px the whole sheet, header to title block, shows on the first load without a scrollbar, the 3D cell as well
-  as the drawing. The page is a grid one screen tall (`100svh`); the drawing's cell gives way first, the text last;
-  two columns from 1000 px; a dense step under 880 px of height (tighter gaps, and the h1 steps down with the height on
-  the two-column sheet, section 3b); from 1440 × 880 the sheet grows with `--k` up to
-  1.5 times the reference sheet (1440 × 860).
+- **The home page's first screen** (the owner's pick of 2026-12-30, in place of "the home sheet always fits the screen" of 2026-12-14): on every screen whose shorter side is at least 600 px
+  the sentence, the two doors and the drawing with its slider stand on it; the works stand under it, so the page scrolls. From 1000 px the sentence and the doors stand side by side and the drawing takes
+  what they leave of the screen, however many lines the sentence has in either language; from 1440 × 880 the sheet grows with `--k` up to 1.5 times the reference sheet (1440 × 860). The contact
+  sheet still fits the screen whole.
 - Text never goes under its style: where the sheet does not fit even so (a phone, a 200 % zoom, a low window) the page
   scrolls in the flowing layout. Nothing is clipped: no `overflow: hidden` on the sheet (WCAG 1.4.4, 1.4.10).
 - Every page, in 12 views (320 × 640, 360, 390, a landscape phone 844 × 390, 200 % zoom as 720 × 450 at scale 2, 768,
   1024, 1280, 1366 × 657, 1440, 1920, 2560): no sideways scroll, every control at least 24 × 24 px (a link inside a
   sentence is exempt), primary tags 44 px tall on a touch screen, text at least 11 px, tags on one line inside the
-  screen; a landscape phone's header at most 56 px. `e2e/reszponziv.spec.ts` checks all of it, and the home fit on 15
-  screens: no scrollbar, and nothing of the stage runs into the title block or under the drawing (a fixed-height grid
-  does not grow the page when its content is too tall, so the scroll height alone does not show it).
+  screen; a landscape phone's header at most 56 px. `e2e/reszponziv.spec.ts` checks all of it, and the home page's first screen on 18
+  screens in both languages: nothing lies over anything else, and the sentence, the doors and the slider are on it.
 
 ## 3e. The background and the legal pages' contents list
 
@@ -310,7 +256,7 @@ scale itself exact.
   of its crossings and the idle home page draws one construction line along a row, both gone after: 3c), not printed (`e2e/hatter.spec.ts`).
 - **Why no beam** (the owner's pick, 2026-12-16, "Mind a 9, sugár ki"): the "B · Szkóp" beam of 2026-12-15 (a phosphor
   trace sweeping each page's own signal every 4.2 s) was the loudest form of the signal motif he had turned down that day,
-  a second moving thing beside the home page's 3D life, and its cut-out round the text left dark boxes and broken signal
+  a second moving thing beside the home page's own, and its cut-out round the text left dark boxes and broken signal
   fragments in the grid. Do not bring a beam, a signal trace or a scope panel back (the 404 lost its "CH1 · NINCS JEL"
   panel with it).
 - **The motion switch** ("Mozgás BE/SZÜNET", the title block's pause control) is only where something keeps moving: the
@@ -340,109 +286,57 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 - Motion: a message every 1.2 s, only in view, in a visible tab and where motion is allowed; the "Mérés" switch stops it (WCAG 2.2.2). Under reduced motion it stands until the visitor starts it, and
   no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
 - Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
-- **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
-  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. **"Küldjön egy hibás üzenetet"** is the chain in one press: a random bit of the reading or the check sum turns, its byte is marked, the check sum
-  finds it, the kept value steps back; after four seconds the next good answer comes, also where nothing moves (the press asked for it). When the signal that already runs on the cable
-  reaches the plotter, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene); no new motion was added, and nothing changes under reduced motion or SZÜNET. The caption says that it
-  is simulated. It is placed in the drawing's own units (`--e`) and only its link, over the drawing's upper right corner, where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
 - **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, files requested from another address, the analytics named: asked for, not loaded, since a blocker may stop it), from its
   Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess (files from the cache without a size: only their count); without script the sheet is not there.
 
-## 4. The world and its fallback
+## 3g. The home page (the owner's pick of 2026-12-30, "Bátrabb főoldal")
 
-- The world is the home page, not a background. Text and doors frame it; they never cover it with old page UI.
-- The life of the scene is section 3c's; no mini-games on the main path, no scroll-jacking (the scroll is the browser's own).
-  The dust is sharp specks in the label colour, no blur.
-- Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
-  (a bottom sheet on a phone). Guided, not free roaming.
-- **The 3D look ("professional models in light particles", chosen 2026-12-15).** One downloaded CC BY model (the laptop;
-  credit in the imprint and `public/third-party-notices.txt`) plus our own arm pen plotter (`scripts/modellek/plotter.mjs` with the solid helpers of
-  `alak.mjs`, built from rounded profiles, boxes and cylinders: a base with the Y motor, a saddle with wheels and the X motor, the arm, the pen carriage with
-  its servo and clamp, the pen, and the sheet; four meshes, `g_test` the base and the saddle (still), `g_szan` the arm with the pen carriage (it slides
-  through the saddle as the pen moves), `g_toll` the pen, `g_lap` the sheet), put together by
-  `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. `epit.mjs -` takes the laptop from the committed glb, so the build runs
-  without the download; the sheet's picture is made by `scripts/modellek/lapterv.mjs` (the words on it are drafts). Each body is filled with the page paper colour (it hides
-  what is behind it), its surface is drawn as particles (seeded, so every visit shows the same picture) in the
-  part's colour (orange web, blue engineering), plus thin edge lines; the blend follows the paper (on a dark paper they add their light, on a light paper they are plain ink with the
-  brightness as their strength). Screens are real pictures with our own
-  content, never particles; the laptop's screen is a dark navy display and the plotter's sheet is white paper in the light ink (an object's own surface, the same on any theme), made by `scripts/modellek/kepernyo.mjs` and `lapterv.mjs`. The ground is a shader grid that fades out in the shader (no CSS mask). One signal cable
-  runs through the objects; its particles carry the signal.
-- **The engineering object is drawn like a pen drawing (2026-12-15, "the multimeter looks cheap"; the plotter since 2026-12-17)**: light from the
-  right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
-  the outline carries the form instead of an even grain; fewer crease edges (55°), tighter particles, few
-  sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the plotter a footprint
-  outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
-  The cable runs from the laptop's side across the desk to the plotter's base; it turns from orange to blue half way and the signal packet wakes the plotter at its end.
-- **A calm grain (the owner's note of 2026-12-22: the laptop's and the plotter's motions "crackle", the phone's drawing is good).** Three rules for anything that moves in the scene.
-  (1) No particle moves by itself on a surface: a wake and a light change brightness, not places. (2) No particle is drawn under 2.8 device pixels (`PONT_MIN`): a smaller one goes wide and
-  fainter with the same ink, else it blinks as it crosses the pixels. (3) A part that travels does it as a line drawing: while the plotter's arm is on its way its grain fades to 20 %
-  (`SZEMCSE_MOZGO`, 180 ms) and its outline carries it; the arm and the pen have their silhouette as lines for this (`sziluett`). The scene shows only after its first frame has been drawn unseen
-  (`bemelegit`), so the arrival does not start with a stopped page, and it never draws more than about 100 frames a second (`KERET_MIN`): at 240 the page stopped for a quarter of a second under
-  the mouse. The stop comes when a small transition runs beside the scene, so while the scene is on the stage (`.van-3d`) the home page's hover and focus answers (04, 05, 08 of 3c) show their end state
-  at once; where the drawing shows instead they keep their 120 ms. A new hover effect on the home page follows the same rule.
-- **The layout of the stage (owner's pick "A · Átlós, gép elöl", 2026-12-16).** The two objects stand on a diagonal, the engineering object (the plotter since 2026-12-17) in front and to the right at 1.3 times the
-  laptop's size (`ASZTAL` in `scripts/modellek/epit.mjs`: laptop at (-0.30, 0, -0.14), plotter at (0.10, 0, 0.34)); it is the bigger of the two and whole on the stage. **The fit** (`meret()` in
-  `src/vilag/index.ts`) frames the union of the resting pose and the four extremes of the mouse sway, with a 1.2 margin (`ALAP_RAHAGYAS`), so no object is cut by the stage's edge wherever
-  the mouse goes (the sway used to push the machine of 2026-12-16 off the stage). Measured at 1235x680, 1516x683 and 1920x1080: at least 45 px of room at the extremes (about 70 px at rest at 1516);
-  `e2e/vilag-elter.spec.ts` keeps 30 px (`__vilag.reszDoboz`). (The machine's band of light of 2026-12-16 left with the machine: the plotter's own motion is its pen.)
-- Highlight: the chosen object gets brighter and thicker edges (its particles stand still: the jitter of 2026-12-15 was taken out on 2026-12-22, below), the others fade; with motion allowed it is
-  also picked up off the desk while it is lit, its corner marks on the desk (3c);
-  the arrival is 700 ms (the particles run out of the cable). Reduced motion and the pause control show the finished still state.
-- Banned inside the scene: blurred blobs, glow on text or UI, a tinted floor light, particles over screens.
-- **The flight** (`src/vilag/index.ts` `repul`, `src/site/asztal/asztal.ts`; redrawn 2026-12-22 on the owner's wish): a plain click on a door row (or on the object) flies the camera in 560 ms
-  (`REPULES_MS`, one curve, time-based, not frame-based) **to the view of the part page's still**: the object ends in the place, the size and the exploded view that the still has on the coming page, so
-  the way to the part is one motion and not a flight, a stop and then a second move. On the way it comes apart (from 0.22 of the flight, `src/vilag/szethuzas.ts`, the one source of the exploded view for
-  the flight and for the baked still), it gives back its highlight, the desk's grid narrows to the still's own patch, the balloons and the row's leader line go and **the other object's particles run back onto the cable**
-  (its body, outline and screen go with them), which then goes too. The page opens by a `setTimeout` of the same 560 ms, independent of frames. Only a plain click flies (no modifier, not Enter, not a
-  middle click: those are a plain link), only with motion allowed, no SZÜNET and tier below T2; Esc or a later click cancels; the second click of a double click (`e.detail` 2 or more) does not, so a visitor who double-clicks a door still arrives. The still's place is computed on the home page (`alloHely`) and compared
-  with the real page by `e2e/vilag-atvezetes.spec.ts`: **a change of the part page's head has to change `ALLO` too.** In a window lower than about 630 px the stage
-  does not reach over that place: the flight ends at the stage's nearest edge (30 px off at 1280x600, more in a lower one) and the transition carries the object the rest.
-- **The object hand-off** (owner's wish 2026-12-16: the topic's object must not vanish when it is picked): where the browser has cross-document view transitions (Chrome and Edge 126, Safari 18.2; Firefox
-  leaves without the effect) and motion is allowed, `asztal.ts` lays the picked object alone, as a picture in the still's own frame, over its place on the stage at the moment of leaving (`pageswap`;
-  `.atadas`, named `obj`; from the 3D scene a canvas, from the drawing its own lines), only for a part's address. The part page's still (`.rh-rajz`) carries the same name while `html[data-vonnan="be"]`.
-  After a flight the two lie on each other and nothing moves, the picture only changes (120 ms whole, then 200 ms); after Enter, on tier 2, and from the drawing (a phone, a weak GPU) the object travels from
-  its place to the still's in 440 ms (`--ido-atad`). Both pictures have the same proportions, so nothing is stretched. The sheet does not turn: the two pages change in place in 200 ms, the frame and the
-  graticule stand still, and the part's sentence comes in from the right (`mondat`). The flag is set before the first frame by the shared head snippet (`src/site/jel-fej.ts`, `pagereveal`: a transition runs
-  and the visitor came from the page's parent, the home page) and is "ki" once the transition has ended. The still shows at once, **nothing forms from particles** and the overlay's drawing-in (06)
-  starts when the transition has ended (`elet-futtat.ts`).
-- **The way back** goes the same way (the browser's back button, and the "Vissza a főoldalra" link where the home page is the entry before: it takes the browser's own step back). The back/forward cache gives
-  the desk back as it was left: after a flight the scene stands under the still and flies home from there (`haza`), else the still travels back to the object's place. Where the cache gave nothing back, the
-  home page opens as a new page with the page turn.
-- **Asked for in advance** (`elokeszit`): a press, a mouse that rests on a row for 150 ms, or the keyboard's focus asks for the part page, its stylesheet and its still, so the page is there when the
-  flight ends. Once per part, not with Save-Data. 
-- **What answers the pointer** (2026-12-22, from the usability review): the laptop, the plotter and their numbered balloons open their part, in the 3D scene and on the drawing (a phone too). Each answers
-  on its whole outline, the gaps between the plotter's arm and its sheet too (`talalat` in `src/vilag/index.ts`; the drawing: `asztal.ts`). While the mouse is over an object its row lights
-  (`data-alatta`): the end state at once, no transition and no leader line, so nothing new moves.
-- Every other way in keeps the old effect: **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
+The first screen is one large working drawing: an electric motor, the pen plotter and the laptop in a row, joined by two cables. The owner asked on 2026-12-30 what joins the three and said that the cables looked odd; a new scene with another object in the middle was "too much change", so this one stayed and was refined: The sentence and the two doors stand over it, the controls and the two
+finished works under it. Files: `src/site/asztal/sor.ts` (the drawing), `sor.css`, `src/site/sor-futtat.ts` (at work), `src/site/sor-mag.ts` (arithmetic, tested by `scripts/sor.test.mjs`),
+`src/site/asztal/sor-adat.ts` (generated: `node scripts/modellek/rajz-epit.mjs`; the motor's shape is `scripts/modellek/motor.mjs`).
+
+- **A cable is an object:** an outlined shape filled with its colour. The blue one leaves the sensor on the motor and plugs into the plotter's foot, the orange one leaves the foot and plugs into the laptop's side (on a phone it goes round the sheet and in under the laptop). It leaves and arrives straight, and lies on the ground between.
+- **One sentence over the three**, a part by each: "A motor hőmérsékletét a rajzgép felrajzolja, a laptop megmutatja." It keeps its own size, stands clear of everything (`e2e/sor.spec.ts`), and is not shown on a phone or a small drawing, which have no room for it.
+- **What moves means something.** The visitor drags the temperature: the machine's ribs fill, the pen draws it on the running paper, the laptop shows it. Left alone, a message of seven bytes (small squares)
+  goes over the blue cable to the plotter and over the orange one to the laptop. A damaged message lifts the pen, and the laptop keeps its last good value and says how old it is. Same arithmetic as the chain (3f).
+- **The alarm is a turned-over display**, not another colour. The paper is white and the screen is dark on both themes.
+- **Its own stop** ("Mérés", the chain's word) stands on the slider's line, because the title block's switch is at the end of the page (WCAG 2.2.2). It stops the drawing alone, shows the page's pause key too, and is not there under
+  reduced motion. The slider and the damaged message work with it off.
+- **Reduced motion, SZÜNET, no script:** the drawing is whole at build time; every touch still works, in one step; without a script the controls are not shown.
+- **Layouts:** a row from 600 px, two rows on a phone (the view is orthographic, so an object may stand anywhere without a new drawing). The slider and both doors stand on the first screen (`e2e/sor.spec.ts`); on a low phone (under about 730 px) the drawing gives way so that the first door is whole on it; a phone
+  leaves out the damaged message's button. The drawing carries no balloon: it is one chain, not the two doors. The slider is 44 px high and leaves the vertical swipe to the page.
+- **Earlier decisions it replaced:** the home page always fits one screen (2026-12-14); the 3D workbench on the home from 1100 px, its flight and its hand-off to the part pages; the laptop's screen with a
+  made-up small company's page; the plotter drawing the system plan; the works on the part pages only. The pen's curve is a trend of readings with a limit on the machine's paper, never a sweeping trace: the
+  signal motif turned down on 2026-12-16 stays out.
+
+## 4. The model, the part pages' stills and the way between the pages
+
+From 2026-12-14 to 2026-12-30 the home page had a live 3D workbench (three.js) with a camera flight into the part pages; its rules are in this file's history (`git log -- DESIGN.md`). No page loads it
+any more. What stayed of it:
+
+- **The model** (`scripts/modellek/asztal.glb`, made by `scripts/modellek/epit.mjs`): one downloaded CC BY model (the laptop; credit in the imprint and `public/third-party-notices.txt`) and our own arm pen plotter
+  (`plotter.mjs` with the solid helpers of `alak.mjs`). `epit.mjs -` takes the laptop from the committed glb. Its screen's and sheet's pictures come from `kepernyo.mjs` and `lapterv.mjs`; the words on them are drafts.
+- **The scene** (`scripts/modellek/jelenet/`): only `scripts/allokep.mjs` uses it, to bake the part pages' stills.
+- **The way to a part and back** (`elokeszit` in `src/site/asztal/asztal.ts`): a press, a mouse that rests on a row for 150 ms, or the keyboard's focus asks for the part page, its stylesheet and its still, once per part, not with
+  Save-Data. The pages change in place in 200 ms (`lapcsere.css`). "Vissza a főoldalra" takes the browser's own step back where the home page is the entry before (`e2e/ut-vissza.spec.ts`).
+- On arrival **the still forms out of particles** (`src/site/elet-futtat.ts`: a cloud comes in along a signal line from the left and settles into the still's own pixels
   in about 1.7 s, then the picture shows; the page's text is there from the first paint; resz.css keeps the still hidden for 2.4 s at
-  most, so a script that never runs costs only the effect): a direct address, a reload, a browser without the transition. With reduced motion or Save-Data the still is simply there. With SZÜNET on the home page there is no flight and
-  the object does not travel: the pages only change.
+  most, so a script that never runs costs only the effect). From the home page, and with reduced motion or Save-Data, the still is simply there.
   A page that is not a part takes the page turn only.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
-- Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
-  texts (an invented bakery) are drafts.
-- **4b. The line drawing from the model** (`scripts/modellek/rajz-epit.mjs` -> `src/site/asztal/rajz-adat.ts`, committed;
+- **4b. The line drawing from the model** (`scripts/modellek/rajz-epit.mjs` -> `src/site/asztal/sor-adat.ts`, committed;
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
   camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
   (0.8, 2, 0.5)), chains and thins the runs (Ramer-Douglas-Peucker) and writes path data with one decimal. A crease chain
   whose extent is under 14 drawing units gets the finest pen. The plotter's arm (with the pen carriage) and its pen are rasterised apart, as two layers
   over the still rest: each has its silhouette (the paper under it), its own lines and hatching, and a cut-out of what stands before it (the saddle, the
-  clamp) that stays in place while the layer moves. The cut-out holds for the arm's whole way (`UT_U`, the ends of the draw in `epul.ts`);
+  clamp) that stays in place while the layer moves. The cut-out holds for the arm's whole way (`UT_U`);
   `tollEmel` is the pen's lift. Budget: 70 KiB of path data (the script fails above it); now about
   21 KiB, the home HTML 12.9 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
   commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
   `--svg /tmp/preview.svg`.
-- **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no
-  flight; T3 the scene is gone and the SVG stays. The meter reads the gaps between the scene's own drawn frames in 90-frame windows (the first 30 skipped); a
-  window is bad when its median exceeds max(1.6 x the fastest quartile, clamped to 8-34 ms, 40 ms); two bad windows in a
-  row step down one tier, only at rest, never up. A software rasteriser is T2 at once; a lost WebGL context is T3.
-- **The fallback is not the old page.** It is the same line drawing as SVG, built from the same geometry, with the same
-  words and the same work (section 3c, 13), no WebGL. It shows for weak GPUs and software renderers, Save-Data and slow networks (below 4g),
-  a stalled world download (20 s), screens below 1100 px, no script, screen readers and search engines. Under reduced
-  motion the 3D scene stays, as a still (no signal, no fade).
-
 ## 5. Banned (each of these was tried here or is a known AI look)
 
 - The old page's UI inside the world: cards in a grid, glass panels with labels, numbered stops, a side rail.
@@ -480,12 +374,12 @@ our tokens; no template and no video background goes in.
 1. **Concept before code.** A picture or a clickable prototype next to the references, approved by the owner. Code is
    written only for an approved concept; the approved concept is part of the task's definition of done.
 2. **See what you build.** After each visible step, take screenshots where the visitor sees them:
-   `node scripts/kepes-bizonyitek.mjs` (desktop 1440 in world mode and as fallback, phone 390 with touch, before and
+   `node scripts/kepes-bizonyitek.mjs` (desktop 1440 and phone 390 with touch, with motion and under reduced motion, before and
    after). Look at them yourself before you call the step done; send the owner the short image feedback.
 3. **Independent visual review.** A different agent (not the author) compares the before/after pictures against the
    approved concept and this file and returns only a defect list. A model judge agrees with people far less often than
    people agree with each other, so its "no findings" is not an approval.
-4. **The owner's eye decides** taste: the concept, "too much or not", the world's mood on a real GPU and a real phone.
+4. **The owner's eye decides** taste: the concept, "too much or not", the drawing's feel on a real screen and a real phone.
 
 ## 8. Visual review rubric (any one below its bar sends the work back)
 
@@ -494,6 +388,6 @@ our tokens; no template and no video background goes in.
 2. Matches the approved concept and the references (side by side with the concept picture).
 3. No old UI in the world (section 5).
 4. Motion: one moving thing at a time; under reduced motion only the reduced form; the pause control works.
-5. The fallback works and carries the same words.
+5. Without a script and under reduced motion the page is whole and carries the same words.
 6. First visitor, 5 seconds: shown the first screen for 5 seconds, 5–8 people who do not know the site each name what is
    offered and to whom, and all of them name the same door for their own situation.

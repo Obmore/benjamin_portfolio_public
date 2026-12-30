@@ -1,6 +1,5 @@
-// Makes the laptop's screen picture (the home page's web object, scripts/modellek/epit.mjs):
-//   scripts/modellek/forras/kepek/kep-weboldal.webp   1520 x 1000, goes onto the laptop's screen quad inside public/vilag/asztal.glb
-//   public/work/kepernyo-weboldal-keszul.webp         1520 x 1000, the same picture in the line drawing (the phone and no-3D picture, src/site/asztal/Asztal.tsx)
+// Makes the laptop's screen picture in the part pages' stills (scripts/modellek/epit.mjs, scripts/allokep.mjs):
+//   scripts/modellek/forras/kepek/kep-weboldal.webp   1520 x 1000, goes onto the laptop's screen quad inside scripts/modellek/asztal.glb
 //
 //   CHROMIUM=<browser binary> node scripts/modellek/kepernyo.mjs
 //
@@ -83,7 +82,7 @@ const webp = await lap.evaluate(async ({ b64 }) => {
 }, { b64: png.toString('base64') })
 await bongeszo.close()
 
-for (const ut of ['scripts/modellek/forras/kepek/kep-weboldal.webp', 'public/work/kepernyo-weboldal-keszul.webp']) {
+for (const ut of ['scripts/modellek/forras/kepek/kep-weboldal.webp']) {
   fs.writeFileSync(path.join(root, ut), Buffer.from(webp, 'base64'))
   console.log(`${ut}: ${(fs.statSync(path.join(root, ut)).size / 1024).toFixed(1)} KiB`)
 }

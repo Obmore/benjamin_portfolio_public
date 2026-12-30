@@ -1,11 +1,11 @@
 // The plan and the contact sheet of scripts/kepes-bizonyitek.mjs, kept apart from the browser so that scripts/kepes-bizonyitek.test.mjs can check them.
 
-// The four views every visible change is shown in (DESIGN.md, section 7): the desktop in world mode and as the fallback, the phone with touch and as the fallback.
+// The four views every visible change is shown in (DESIGN.md, section 7): the desktop and the phone with touch, each with motion and under reduced motion.
 export const NEZETEK = [
-  { nev: 'asztali-vilag', szelesseg: 1440, magassag: 900, mozgas: 'no-preference', erintes: false, vilag: true },
-  { nev: 'asztali-tartalek', szelesseg: 1440, magassag: 900, mozgas: 'reduce', erintes: false, vilag: false },
-  { nev: 'telefon', szelesseg: 390, magassag: 844, mozgas: 'no-preference', erintes: true, vilag: false },
-  { nev: 'telefon-tartalek', szelesseg: 390, magassag: 844, mozgas: 'reduce', erintes: true, vilag: false },
+  { nev: 'asztali', szelesseg: 1440, magassag: 900, mozgas: 'no-preference', erintes: false },
+  { nev: 'asztali-tartalek', szelesseg: 1440, magassag: 900, mozgas: 'reduce', erintes: false },
+  { nev: 'telefon', szelesseg: 390, magassag: 844, mozgas: 'no-preference', erintes: true },
+  { nev: 'telefon-tartalek', szelesseg: 390, magassag: 844, mozgas: 'reduce', erintes: true },
 ]
 
 const SUGO = `usage: node scripts/kepes-bizonyitek.mjs [--alap URL] [--elotte URL] [--ki DIR] [--dsf 1|2] [--nezet NAME,...] [--egesz] PATH...

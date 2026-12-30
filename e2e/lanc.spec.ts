@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 // The measurement chain on the engineering page (src/site/asztal/Lanc.tsx, src/site/lanc-futtat.ts), the demo's screen beside its offer and the site's own data sheet on the web page
 // (src/site/adatlap-futtat.ts). The arithmetic has its own test (scripts/lanc.test.mjs); this one checks what a visitor does. What it cannot judge is how it looks: that is the owner's eye.
@@ -163,70 +163,4 @@ test('the site\'s own data sheet shows what this browser measured, and no cookie
   await expect(lap).toHaveAttribute('data-kesz', '')
   const masodik = (await lap.locator('[data-ertek="1"]').textContent())!
   if (masodik !== elso) expect(masodik).toMatch(/^\d+ db, gyorsítótárból$/)
-})
-
-test('the home page\'s note on the cable: a true question and answer, a new answer when the signal arrives, and the way to the chain', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
-  const valasz = page.locator('[data-uzenet] [data-valasz]')
-  await expect(page.locator('.uzenet-sorok code').first()).toHaveText('01 03 00 00 00 01 84 0A')
-  const elso = await valasz.textContent()
-  await expect(valasz).not.toHaveText(elso!, { timeout: 12_000 })
-  // the value beside the bytes is the one the bytes carry
-  const [bajtok, fok] = await page.locator('[data-uzenet]').evaluate((e) => [e.querySelector('[data-valasz]')!.textContent!, e.querySelector('[data-fok]')!.textContent!])
-  const b = bajtok.split(' ').map((h) => parseInt(h, 16))
-  expect(fok).toBe(`${((b[3]! * 256 + b[4]!) / 10).toFixed(1).replace('.', ',')} °C`)
-  await page.locator('[data-uzenet] a').click()
-  await expect(page).toHaveURL('/mernoki/#lanc')
-  await expect(page.locator('#lanc-cim')).toBeInViewport()
-})
-
-test('one press on the home page damages a bit: the note finds it, keeps the last good value, and goes on by itself', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const meret of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-    await page.setViewportSize(meret)
-    await page.goto('/')
-    const [fok, valasz, itelet] = ['[data-fok]', '[data-valasz]', '.uzenet-itelet'].map((s) => page.locator(`[data-uzenet] ${s}`)) as [Locator, Locator, Locator]
-    const [f, v] = [await fok.textContent(), await valasz.textContent()]
-    await page.locator('[data-ront]').click()
-    await expect(itelet).toHaveText('A program észrevette a hibát, az utolsó jó érték marad.')
-    await expect(valasz.locator('b')).toHaveCount(1)
-    // one bit, no more
-    const bajtok = (s: string) => s.split(' ').map((h) => parseInt(h, 16))
-    const most = bajtok((await valasz.textContent())!)
-    expect(bajtok(v!).map((b, i) => (b ^ most[i]!).toString(2).replaceAll('0', '')).join('')).toBe('1')
-    await expect(fok).toHaveText(f!)
-    await expect(itelet).toHaveText('Az ellenőrző összeg egyezik.', { timeout: 6000 })
-    await expect(valasz.locator('b')).toHaveCount(0)
-  }
-})
-
-test('the home page\'s note stands still under reduced motion, and on a phone it stands under the two doors', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
-  const valasz = page.locator('[data-uzenet] [data-valasz]')
-  const elso = await valasz.textContent()
-  const [ajto, uzenet] = await Promise.all(['.ajto-mernoki', '[data-uzenet]'].map((s) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top)))
-  expect(uzenet).toBeGreaterThan(ajto!)
-  await page.waitForTimeout(2500)
-  await expect(valasz).toHaveText(elso!)
-})
-
-test('on a small drawing the way to the chain stands off the objects and their balloons', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [w, h, cim] of [[768, 954, '/'], [1000, 900, '/en/'], [1024, 700, '/en/'], [600, 900, '/en/']] as const) {
-    await page.setViewportSize({ width: w, height: h })
-    await page.goto(cim)
-    await expect(page.locator('.uzenet button')).toBeHidden()
-    const fed = await page.locator('.uzenet a').evaluate((a) => {
-      const l = a.getBoundingClientRect()
-      return [...document.querySelectorAll('.rajz-keret > .rajz :is([data-targy], .r-ballon-kor), .hos, .ajto')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top
-      }).length
-    })
-    expect(fed, `${cim} ${w}x${h}`).toBe(0)
-  }
 })

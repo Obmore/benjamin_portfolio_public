@@ -187,7 +187,7 @@ function ReszHos({ resz, h1, lead, ajanlatok, rajzAlt, darabok }: { resz: AjtoId
           </a>
         </p>
       </div>
-      {/* The close-up is a baked still of the 3D scene with an exploded view (scripts/allokep.mjs): the same light language on every device, no WebGL needed. It is the same size on a phone.
+      {/* The close-up is a baked still of a 3D scene with an exploded view (scripts/allokep.mjs): the same light language on every device, no WebGL needed. It is the same size on a phone.
           One still per theme (the bodies are filled with the paper): the page shows the one of its theme (muhely.css, [data-tema-kep]); the other is not displayed and, being lazy, not fetched. */}
       <div className="rh-rajz">
         {TEMA_KEPEK.map(([tema, utotag]) => (

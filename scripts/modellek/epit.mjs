@@ -1,4 +1,4 @@
-// Builds public/vilag/asztal.glb (the home page's 3D workbench): a laptop and a pen plotter on the desk, a cable between them.
+// Builds scripts/modellek/asztal.glb, the model behind the home page's drawing (rajz-epit.mjs) and the part pages' stills (scripts/allokep.mjs): a laptop and a pen plotter, a cable between them.
 //
 //   node scripts/modellek/epit.mjs [<dir with laptop_notebook.glb> | -] [out.glb]
 //
@@ -6,7 +6,7 @@
 //   - With the directory given, the laptop is prepared from that download (the changes CC BY asks us to state: the credit line says "remade for the web"):
 //     every node transform baked, all textures and materials dropped (the scene draws the objects as light, DESIGN.md section 4), the display quad cut out and replaced by our
 //     own screen plane (scripts/modellek/forras/kepek/kep-weboldal.webp), the lid opened a little further.
-//   - With `-` (or no directory, or no such file in it) the laptop is taken as it already stands in the committed model, public/vilag/asztal.glb (so the build also runs where the
+//   - With `-` (or no directory, or no such file in it) the laptop is taken as it already stands in the committed model, scripts/modellek/asztal.glb (so the build also runs where the
 //     download is not at hand; the plotter is ours and needs no download).
 // The engineering object is our own arm pen plotter (scripts/modellek/plotter.mjs) with its sheet picture (scripts/modellek/lapterv.mjs); the sheet is the engineering part's "screen".
 // The owner's pick of 2026-12-17, after the downloaded oscilloscope with our test board (2026-12-16: "the multimeter looks cheap", so the scope's credit left the imprint) and our
@@ -25,7 +25,7 @@ import { plotter } from './plotter.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bemenet = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null
-const alapGlb = path.join(here, '../../public/vilag/asztal.glb') // the committed model: the laptop's source when the download is not at hand
+const alapGlb = path.join(here, 'asztal.glb') // the committed model: the laptop's source when the download is not at hand
 const kimenet = process.argv[3] ?? alapGlb
 
 const rad = (d) => (d * Math.PI) / 180

@@ -10,25 +10,15 @@ import { MAGYAR_NAV } from '@/content/en/nyelvek'
 import { cel, utvonal } from '../utvonal'
 import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { LANC } from '@/content/lanc'
-import { KERES, hexSor, kezdet, uzenet } from '../lanc-mag'
-import { NEZET, asztalRajz } from './rajz'
+import { MUNKAK } from '@/content/munkak'
+import { MUNKAIM_OLDAL, ROLLIN_KEP } from '@/content/munkaim'
+import { MAX, MIN, hexSor, kezdet, uzenet } from '../lanc-mag'
+import { sorRajz } from './sor'
 import { TEMA_VALTO } from '../tema-kulcs'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
-// the parts list (the two doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
-// runs the motion control of the signal. The same markup is the plain fallback of the 3D scene: no WebGL, nothing hidden behind a script.
-
-/**
- * The laptop screen's picture: "Weboldal készül" (a website being built: its code on the left, the page on the right), the owner's choice of screen on 2026-12-14. Rendered from the
- * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől."): the text PR of 2026-12-22 (the owner approves it by its merge).
- */
-export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
-
-/**
- * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
- * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it: the text PR of 2026-12-22 (the owner approves it by its merge).
- */
-export const LAPTERV = '/work/lapterv.webp'
+// the parts list (the two doors) beside the drawing, and the title block as the footer. Everything is static HTML built here: the drawing is a finished picture without a script, and the page scripts
+// (src/site/asztal/asztal.ts, src/site/sor-futtat.ts) only make it work.
 
 /** The parts in the parts list's order. Their numbers (1, 2) are the header's, the list's and the drawing's balloons. */
 const SORREND = ['weboldal', 'mernoki'] as const satisfies readonly AjtoId[]
@@ -41,11 +31,6 @@ const KELT = new Date().toISOString().slice(0, 7)
 /** The four workbench sheets and their numbers in the title block ("Lap 1 / 5"); the legal pages carry no sheet number. */
 export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, kapcsolat: 4 } as const
 const LAPOK_SZAMA = Object.keys(LAPOK).length
-
-/** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
-export function rajz(cim: string): string {
-  return asztalRajz({ kep: KEPERNYO, lap: LAPTERV, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
-}
 
 /** A coordinate to two decimals: the products above are 61.49999999999999 and the like in floating point, which every page would carry as written. */
 const kerek = (v: number) => Math.round(v * 100) / 100
@@ -141,7 +126,7 @@ function hivatkozas(id: Parameters<typeof cel>[0]): { href: string; hrefLang?: '
 
 /**
  * The doors as the drawing's parts list: a row per part (54 px balloon | title and line | the part's tag with its code).
- * The balloons carry the drawing's numbers; each row says its part (`data-resz`) for the 3D scene.
+ * The balloons carry the header's numbers; each row says its part (`data-resz`) for the page script.
  */
 function Ajtok() {
   return (
@@ -228,7 +213,7 @@ function TemaValto() {
 /**
  * The footer as the drawing's title block: the motion control (only where something moves) and the theme switch (every page), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
  * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the four workbench pages); `mozgas`: whether something on the page keeps moving
- * (only the home page: its 3D scene or its drawing's life; the background is still on every page and a part page's still forms in under 2.5 s), and so whether it has the control.
+ * (only the home page: its working drawing; the background is still on every page and a part page's still forms in under 2.5 s), and so whether it has the control.
  * The control is a real toggle button (`aria-pressed`: paused), hidden until the page script has seen that motion is allowed (src/site/asztal/asztal.ts).
  */
 export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: LablecKulcs | 'cra'; lap?: number; mozgas?: boolean } = {}) {
@@ -325,42 +310,95 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
 }
 
 /**
- * The note on the drawing's cable: the question and the answer that go to and fro on it, byte by byte, and the way to the measurement chain where the visitor can work it (/mernoki/, Lanc.tsx).
- * The bytes are computed (lanc-mag.ts); each time the drawing's signal reaches the plotter the next answer is written here (asztal.ts). The bytes are for the eye: a screen reader gets the caption and the link.
- * The button damages the next answer in one bit: the check sum finds it, and the last good value stays. That is the chain in one press.
- * Placed by the drawing's own units over the empty paper between the two objects (asztal.css); on a phone it stands under the parts list, so the two doors keep their place.
+ * The home page's stage (sor.ts, sor-futtat.ts; the owner's pick of 2026-12-30): the drawing is the first screen, and it works. Under it the controls in one row, as on the chain's sheet.
+ * The bytes are for the eye; a screen reader has the slider, the button and the verdict.
  */
-function Uzenet() {
-  const { fok } = kezdet()
+function Sor() {
+  const { a, fok } = kezdet()
   const hova = cel('mernoki', '#lanc')
+  const F = LANC.felulet
+  const T = { ...LANC.jegyzet, rendben: F.rendben, riasztas: F.riasztas, nincsFriss: F.nincsFriss, friss: F.friss, regi: F.regi }
   return (
-    <div className="uzenet" data-uzenet="">
-      <svg className="uzenet-vezeto" viewBox={NEZET.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-        <path className="uzenet-2d" d="M426 527L446 350" />
-        <path className="uzenet-3d" d="M428 478L446 350" />
-      </svg>
-      <div className="uzenet-lap">
-        <p className="uzenet-cim">{LANC.vezetek}</p>
-        <p className="uzenet-fok" aria-hidden="true" data-fok="">
-          {fok.toFixed(1).replace('.', NYELV === 'hu' ? ',' : '.')} °C
+    <div className="sor" data-sor={JSON.stringify(T)}>
+      <div className="sor-szin">
+        <div className="sor-doboz" dangerouslySetInnerHTML={{ __html: sorRajz({ cim: LANC.sor.alt, minta: a.minta, fok, szavak: { rendben: F.rendben, friss: F.friss, hatar: F.hatar } }).replace(/(\d)\.(\d) °C/, NYELV === 'hu' ? '$1,$2 °C' : '$1.$2 °C') }} />
+        {/* one sentence over the three objects: it says what joins them. The drawing's own text alternative tells the same, so a screen reader does not hear it twice */}
+        <p className="sor-lepesek" aria-hidden="true">
+          {LANC.sor.lepesek.map((l) => (
+            <span key={l}>{l} </span>
+          ))}
         </p>
-        <p className="uzenet-sorok" aria-hidden="true">
-          <code>{hexSor(KERES)}</code>
-          <code data-valasz="">{hexSor(uzenet(fok))}</code>
+        <p className="sor-uzenet" aria-hidden="true">
+          <span>{LANC.vezetek}</span>
+          <code data-bajtok="">{hexSor(uzenet(fok))}</code>
         </p>
-        <p className="uzenet-itelet" role="status" data-hibas-szoveg={LANC.jegyzet.hibas}>
-          {LANC.jegyzet.jo}
-        </p>
+      </div>
+      <div className="sor-kezelo">
+        <div className="sor-csuszka">
+          <label htmlFor="sor-fok">{LANC.sor.huzza}</label>
+          <output htmlFor="sor-fok">{`${Math.round(fok)} °C`}</output>
+          <input id="sor-fok" type="range" min={MIN} max={MAX} step={1} defaultValue={Math.round(fok)} />
+          {/* the drawing moves by itself, so its own stop stands beside it (WCAG 2.2.2); the title block's switch is at the end of the page */}
+          <button type="button" className="sor-kapcs" aria-pressed="true" data-meres="">
+            <svg className="kapcsolo" width="46" height="18" viewBox="0 0 46 18" aria-hidden="true" focusable="false">
+              <line className="kapcsolo-vezetek" x1="0" y1="12" x2="11.6" y2="12" />
+              <circle className="kapcsolo-pont" cx="14" cy="12" r="2.4" />
+              <line className="kapcsolo-karo" x1="16.4" y1="12" x2="30.6" y2="12" />
+              <circle className="kapcsolo-pont" cx="33" cy="12" r="2.4" />
+              <line className="kapcsolo-vezetek" x1="35.4" y1="12" x2="46" y2="12" />
+            </svg>
+            <span>{LANC.kapcsolok.meres}</span>
+            <code aria-hidden="true" data-be={LANC.kapcsolok.be} data-ki={LANC.kapcsolok.ki} />
+          </button>
+        </div>
         <button type="button" data-ront="">
           {LANC.jegyzet.ront}
         </button>
-        <p className="uzenet-ut">
-          <a className="hiv" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
-            {LANC.jegyzet.link}
-          </a>
+        <p className="sor-itelet" role="status">
+          {LANC.jegyzet.jo}
         </p>
+        <a className="hiv sor-lanc" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
+          {LANC.jegyzet.link}
+        </a>
       </div>
     </div>
+  )
+}
+
+/** Under the first screen: the two finished works, each with its picture, what the task was (the approved sentence of the part pages) and the way to the whole story. */
+function Munkaim() {
+  const C = MUNKAIM_OLDAL.cimkek
+  const hova = { 'lelek-es-nyelv': 'weboldal', rollin: 'mernoki' } as const
+  return (
+    <section className="fm" aria-labelledby="fm-cim">
+      <h2 id="fm-cim">{RESZEK.mernoki.munkakCim}</h2>
+      {MUNKAK.map((m) => (
+        <article key={m.id} className={`fm-munka fm-${hova[m.id]}`}>
+          <figure>
+            <img src={`${m.kep.alap}.webp`} width={m.kep.szelesseg} height={m.kep.magassag} alt={m.kep.alt} loading="lazy" decoding="async" />
+            {m.id === 'lelek-es-nyelv' && <img className="fm-telefon" src="/work/lelek-es-nyelv-telefon.webp" width={780} height={928} alt={RESZEK.weboldal.telefonAlt} loading="lazy" decoding="async" />}
+            {m.id === 'rollin' && <figcaption>{ROLLIN_KEP.alairas}</figcaption>}
+          </figure>
+          <div>
+            <p className="fm-fajta">
+              {m.fajta}
+              {m.id === 'rollin' && `, ${m.sorok[0]!.charAt(0).toLowerCase()}${m.sorok[0]!.slice(1)}`}
+            </p>
+            <h3>{m.nev}</h3>
+            <p className="fm-cimke">{C.feladat}</p>
+            <p>{m.feladat}</p>
+            <p className="fm-ut">
+              <a className="hiv" href={cel(hova[m.id]).href} {...(cel(hova[m.id]).hu ? { hrefLang: 'hu' as const } : {})}>
+                {ajto(hova[m.id]).resz}
+              </a>
+              <a className="hiv" href={m.elo.href} rel="noopener">
+                {m.elo.felirat}
+              </a>
+            </p>
+          </div>
+        </article>
+      ))}
+    </section>
   )
 }
 
@@ -370,7 +408,7 @@ export function Asztal({ lap }: { lap: string }) {
     <div className="muhely" id="top" data-hatter="fooldal">
       <MuhelyFejlec lap={lap} />
       <main id="tartalom" tabIndex={-1}>
-        <section className="szinpad" aria-labelledby="nyito-cim">
+        <section className="szinpad sor-lap" aria-labelledby="nyito-cim">
           <div className="hos">
             {/* The name leads to who the visitor talks to (the contact page's "Kivel beszél", #benjamin in both languages). */}
             <p className="hos-elo">
@@ -386,11 +424,10 @@ export function Asztal({ lap }: { lap: string }) {
             </h1>
             <p className="hos-lead">{ASZTAL.lead}</p>
           </div>
-          {/* The drawing, and over the same box the mount point of the 3D scene that comes next (empty here; shown from 1100 px). */}
-          <div className="rajz-keret" dangerouslySetInnerHTML={{ __html: rajz(ASZTAL.rajzAlt) + '<div class="jelenet3d" data-jelenet3d="" aria-hidden="true"></div>' }} />
           <Ajtok />
-          <Uzenet />
+          <Sor />
         </section>
+        <Munkaim />
       </main>
       <MuhelyLablec lap={LAPOK.fooldal} mozgas />
     </div>

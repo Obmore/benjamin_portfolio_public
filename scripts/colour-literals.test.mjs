@@ -74,17 +74,6 @@ test('the guard fails with file:line on a literal outside the token file', () =>
   }
 })
 
-test("the adventure world's own sheet (src/vilag) is guarded like the site's", () => {
-  const dir = project({ 'src/site/fooldal/jel-tokens.css': ':root { --papir: #f2f0e7; }', 'src/vilag/vilag.css': '.vilag { background: var(--papir); }\n.x { color: #123456; }' })
-  try {
-    const errors = colourLiteralErrors(dir)
-    assert.equal(errors.length, 1)
-    assert.match(errors[0], /^src\/vilag\/vilag\.css:2: colour literal #123456/)
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true })
-  }
-})
-
 test('the guard passes when only the token file holds literals', () => {
   const dir = project({ 'src/site/fooldal/jel-tokens.css': ':root { --papir: #f2f0e7; --x: rgb(1 2 3); }', 'src/site/keret.css': 'a { color: var(--papir); }' })
   try {

@@ -91,7 +91,8 @@ test('structured data is not read as text: the legal name stays Hungarian there'
 
 test('Hungarian string literals in a script are found unless the allowed list covers them', () => {
   const js = 'const a="Ott Benjámin egyéni vállalkozó";const b="műszak";const c=`Minőség: auto`;const d="Shift change";const e="Cianotípia";const f="Orsóhőmérséklet"'
-  assert.deepEqual(jsMagyarLiteralok(js), ['műszak'])
+  // (`Minőség: auto` was a word of the old 3D world's diagnostics, allowed until that left)
+  assert.deepEqual(jsMagyarLiteralok(js), ['műszak', 'Minőség: auto'])
   assert.deepEqual(jsMagyarLiteralok('const x="hello",y="állapot"', []), ['állapot'])
 })
 

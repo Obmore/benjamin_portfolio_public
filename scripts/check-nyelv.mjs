@@ -10,7 +10,7 @@
 //   8. no page links to an address of the site that is not built (in the live build an English page the owner has not approved does not exist: links to it must lead to the Hungarian page);
 //   9. in the live build, an English page's link to the Hungarian page of a pair whose English page is not approved says so: hreflang="hu" (its word is Hungarian, with lang="hu", where it is a nav link);
 //  10. no English page carries an entry marked `data-csak-hu` (the Hungarian build's links to a Hungarian-only page are left out of the pair comparison in 4, and must not exist in English).
-// The rules are in scripts/lib/nyelv-szabaly.mjs (unit-tested); what the pages look like to a visitor in the world is checked by e2e/vilag-nyelv.spec.ts.
+// The rules are in scripts/lib/nyelv-szabaly.mjs (unit-tested).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
