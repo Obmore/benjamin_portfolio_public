@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { betukBetoltve } from './support/betuk'
 
 // The home page's drawing at work (src/site/asztal/sor.ts, src/site/sor-futtat.ts): what the visitor does reaches the machine, the pen and the laptop. How it looks is the owner's eye.
 
@@ -77,6 +78,7 @@ for (const [w, h] of [[1280, 631], [1366, 650], [1440, 789], [1440, 900], [1920,
   test(`the slider and the two doors stand on the first screen at ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h })
     await nyit(page)
+    await betukBetoltve(page)
     for (const s of ['#sor-fok', '.ajto-weboldal', '.ajto-mernoki']) expect(await page.locator(s).evaluate((e) => e.getBoundingClientRect().bottom), s).toBeLessThanOrEqual(h)
   })
 
@@ -87,6 +89,7 @@ for (const [ut, w, h] of [['/', 390, 664], ['/en/', 390, 664], ['/', 375, 667], 
     for (const mozgas of ['reduce', 'no-preference'] as const) {
       await page.emulateMedia({ reducedMotion: mozgas })
       await page.goto(ut)
+      await betukBetoltve(page)
       for (const s of ['#sor-fok', '.ajto-weboldal']) expect(await page.locator(s).evaluate((e) => e.getBoundingClientRect().bottom), s).toBeLessThanOrEqual(h)
     }
   })
@@ -97,6 +100,7 @@ for (const [w, h] of [[320, 568], [390, 664], [390, 844], [600, 900], [768, 1024
     await page.setViewportSize({ width: w, height: h })
     for (const ut of ['/', '/en/']) {
       await page.goto(ut)
+      await betukBetoltve(page)
       const m = await page.evaluate(() => {
         const T = JSON.parse(document.querySelector<HTMLElement>('[data-sor]')!.dataset.sor!) as Record<string, string>
         const szo = document.querySelector('.sor-allapot')!
@@ -183,6 +187,7 @@ for (const [ut, w] of ['/', '/en/'].flatMap((u) => [320, 375, 600, 1000, 1100, 1
   test(`the slider's name, its value and the switch stand clear of each other: ${ut} ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 800 })
     await page.goto(ut)
+    await betukBetoltve(page)
     for (const mozgas of ['no-preference', 'reduce'] as const) {
       await page.emulateMedia({ reducedMotion: mozgas })
       const fed = await page.evaluate(() => {
