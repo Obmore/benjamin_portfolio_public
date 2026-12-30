@@ -287,3 +287,9 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
   .valto path:last-child { transition: transform var(--ido-alap) var(--lagy); }
   .muhely[data-szunet="be"] .valto path:last-child { transition: none; }
 }
+
+/* Print: the dark set stays on the screen (jel-tokens.css), and a cable tag's fill is not printed, so its words take the ink; what only works on a screen stays off the paper. */
+@media print {
+  .cimke { padding-left: 0; background: none; color: var(--tinta); clip-path: none; -webkit-mask: none; mask: none; }
+  .tema-valto, .szunet, [data-masolas] { display: none; }
+}

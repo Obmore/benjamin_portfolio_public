@@ -201,3 +201,28 @@ test.describe('the part pages\' stills', () => {
     })
   }
 })
+
+// Found 2026-12-29: the dark set's light ink was printed on white paper as pale grey (the terms too), the legal pages' header was printed though the sheet hides it, and a cable tag's words
+// were white on white, because a browser does not print backgrounds.
+test.describe('print', () => {
+  test.use({ colorScheme: 'dark' })
+  for (const ut of ['/aszf/', '/weboldal/']) {
+    test(`${ut} prints dark ink on white from the dark theme`, async ({ page }) => {
+      await page.goto(ut)
+      await expect(page.locator('html')).toHaveAttribute('data-tema', 'sotet')
+      await page.emulateMedia({ media: 'print' })
+      const vilagos = await page.evaluate(() => {
+        const rossz = new Set<string>()
+        for (const e of document.querySelectorAll<HTMLElement>('main h1, main h2, main p, main li, main .cimke')) {
+          if (!e.offsetParent) continue
+          const [r, g, b] = getComputedStyle(e).color.match(/[\d.]+/g)!.map(Number)
+          if (r + g + b > 300) rossz.add(`${e.tagName}.${e.className}: ${getComputedStyle(e).color}`)
+        }
+        return [...rossz]
+      })
+      expect(vilagos).toEqual([])
+      if (ut === '/aszf/') await expect(page.locator('header')).toBeHidden()
+      await expect(page.locator('[data-tema-valto]')).toBeHidden()
+    })
+  }
+})

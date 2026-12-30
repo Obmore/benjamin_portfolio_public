@@ -119,3 +119,10 @@ test('gomb is a whole class token: gomb-alatt is not a button and is left untouc
   assert.equal(nb('<a class="gomb gomb-keretes gomb-kicsi" href="/x">QR-kód</a>'), '<a class="gomb gomb-keretes gomb-kicsi" href="/x"><span><span class="nb">QR-kód</span></span></a>')
   assert.equal(nb('<a class="x gomb" href="/x">QR-kód</a>'), '<a class="x gomb" href="/x"><span><span class="nb">QR-kód</span></span></a>')
 })
+
+test('the cable tag in a button link is a flex box too: its text stays one run, so the tag\'s gap does not split it', () => {
+  assert.equal(
+    nb('<a class="gomb cimke-a" href="/x"><span class="cimke">Kérem a 20-termékes próbakört</span></a>'),
+    '<a class="gomb cimke-a" href="/x"><span class="cimke"><span>Kérem a <span class="nb">20-termékes</span> próbakört</span></span></a>',
+  )
+})

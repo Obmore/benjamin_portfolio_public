@@ -6,7 +6,7 @@ Három kitalált gép („Minta Gépgyár”) állapota, mérései és riasztás
 
 - Gépenként állapot (fut, áll, hiba), hőmérséklet, áramfelvétel, ciklus/óra és darabszám.
 - Az utolsó 60 perc grafikonja a riasztási határral.
-- Riasztások kezdete és megszűnése; a „Hiba szimulálása” gomb a kiválasztott gépen túlmelegedést és automatikus leállást játszik le.
+- Riasztások kezdete és megszűnése; a „Hiba szimulálása” gomb a kiválasztott gépen túlmelegedést és automatikus leállást játszik le. Álló gépnél ugyanez a gomb a kezelő gép melletti nyugtázását játssza el; a felület a vezérlésbe nem ír vissza.
 - Műszakjelentés és CSV-letöltés (pontosvesszővel tagolt, UTF-8, Excelben megnyitható).
 
 A demó nem kapcsolódik géphez és szerverhez: minden adat a böngészőben keletkezik egy rögzített kezdőértékű álvéletlen-generátorból. Egy másodperc a bemutatóban egy perc a műszakban (a `?tempo=1…20` paraméter gyorsítja, a `?kezdes=ÓÓPP` a kezdő időpontot állítja). A szimuláció folyamatos: három műszak váltja egymást, műszakváltáskor a műszakjelentés újraindul.

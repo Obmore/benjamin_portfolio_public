@@ -17,8 +17,9 @@
 /* The way back: the one link with an arrow (Hivatkozas). Fixed line boxes: a block-level flex has no strut, so the late web font cannot move the title (CLS). */
 .vissza { display: flex; width: fit-content; min-height: 24px; line-height: 16px; gap: var(--ter-2); align-items: center; margin-bottom: var(--ter-6); font-size: var(--torzs-xs-meret); color: var(--tinta-halk); text-decoration: none; }
 .vissza:hover { color: var(--tinta); }
-.resz h1 { margin: 0 0 var(--ter-4); max-width: 16ch; }
-.rh-lead { color: var(--tinta-halk); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); max-width: 52ch; }
+/* Line lengths are in em, not ch: a ch is the web font's zero, so while its files come in one by one it jumps, and the lines break anew twice (Archivo: 1ch = .573em, the h1's .65em). */
+.resz h1 { margin: 0 0 var(--ter-4); max-width: 10.4em; }
+.rh-lead { color: var(--tinta-halk); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); max-width: 29.8em; }
 /* the jump to the offers: only where the opening is one column (a phone, a tablet), so the offers are screens below it; the heading it lands on keeps a little air above it */
 .rh-ugras { margin: var(--ter-4) 0 0; font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
 .rh-ugras a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -47,7 +48,8 @@
   html[data-vonnan="be"]::view-transition-new(obj) { animation: atad-be var(--ido-alap) linear var(--ido-gyors) both; mix-blend-mode: plus-lighter; }
   html[data-vonnan="be"]::view-transition-new(mondat) { animation: atad-mondat var(--ido-atad) var(--lagy) 60ms both; }
 }
-@media print { .rh-allo { opacity: 1; animation: none; } }
+/* the still is a picture for the screen (on paper its place came out empty) */
+@media print { .rh-rajz { display: none; } }
 @media (min-width: 1000px) {
   .rh { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: var(--ter-12); padding: var(--ter-12) 0 var(--ter-6); }
   .rh-rajz { width: 100%; }
@@ -66,7 +68,7 @@
 .aj-bal { padding: var(--ter-5) 0; }
 .aj-jobb { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-3); align-content: start; padding: 0 0 var(--ter-5); font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
 /* the right column reads in lines of about 68 characters (they ran to 140 on a wide screen); the row's rule still spans the sheet */
-.aj-jobb > * { max-width: 68ch; }
+.aj-jobb > * { max-width: 39em; }
 .aj-kinek { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
 .aj-kinek code { margin-right: var(--ter-2); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); letter-spacing: .04em; color: var(--rajz-cimke); }
 .aj h3 { font-stretch: 110%; font-weight: 700; font-size: var(--cim-2-meret); line-height: var(--cim-2-sor); letter-spacing: -.01em; margin: var(--ter-2) 0 var(--ter-1); }
@@ -146,14 +148,14 @@
   .aj-tenyek { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
-.feltetelek { max-width: 78ch; margin-top: var(--ter-2); display: grid; gap: var(--ter-3); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.feltetelek { max-width: 44.7em; margin-top: var(--ter-2); display: grid; gap: var(--ter-3); font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 .feltetelek a { color: var(--tinta-halk); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 3px; }
 
 /* ---------- what the client keeps (Marad): facts in two columns under the section's name ---------- */
 .marad { margin-top: var(--ter-8); font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
 .marad dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-5) var(--ter-12); margin: 0; padding-top: var(--ter-6); border-top: var(--vonal-kozep) solid var(--tinta); }
 .marad dt { margin-bottom: var(--ter-1); font-weight: 700; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
-.marad dd { margin: 0; max-width: 60ch; }
+.marad dd { margin: 0; max-width: 34.4em; }
 .marad p { margin: var(--ter-5) 0 0; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 .marad p a { color: var(--tinta-halk); text-decoration-thickness: var(--vonal-vekony); text-underline-offset: 3px; }
 @media (min-width: 900px) { .marad dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
@@ -180,7 +182,7 @@
 
 /* ---------- the contact page ---------- */
 .kapcs { padding: var(--ter-7) 0 var(--ter-6); }
-.kapcs h1 { max-width: 20ch; margin-bottom: 0; }
+.kapcs h1 { max-width: 13em; margin-bottom: 0; }
 /* the title and the mail address: side by side, on the title's baseline, where both fit; else the address on its own line under the title */
 .kapcs-fej { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--ter-8); row-gap: var(--ter-3); }
 .kapcs-fej .kapcs-email { margin: 0; }
@@ -196,7 +198,7 @@
 }
 /* when the answer comes: under the address; over it, at the end of the back link's row, where the sheet has to fit a low screen (below) */
 .kapcs-valasz { display: block; margin-top: var(--ter-1); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
-.kapcs-egyedul { color: var(--tinta-halk); max-width: 52ch; }
+.kapcs-egyedul { color: var(--tinta-halk); max-width: 29.8em; }
 /* the partners: each name (a link where the owner gave one) over one soft line on the work, parted by hairlines */
 .kapcs-partnerek { display: grid; gap: var(--ter-3); max-width: 520px; }
 .kapcs-partnerek li { display: grid; justify-items: start; gap: var(--ter-1); padding-bottom: var(--ter-3); border-bottom: var(--vonal-vekony) solid var(--oldal); }
@@ -205,7 +207,7 @@
 .kapcs-partnerek small { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
 /* who the visitor talks to, and the three steps of the work: each step a balloon (the part's colour) and two lines, parted by hairlines */
 .kapcs-rolam { scroll-margin-top: var(--ter-6); }
-.kapcs-rolam .rh-lead { max-width: 52ch; }
+.kapcs-rolam .rh-lead { max-width: 29.8em; }
 .kapcs-lepesek { margin: 0; padding: 0; list-style: none; }
 .kapcs-lepesek li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: var(--ter-3); align-items: start; padding: var(--ter-3) 0; border-bottom: var(--vonal-vekony) solid var(--oldal); }
 .kapcs-lepesek li:first-child { padding-top: 0; }

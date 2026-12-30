@@ -30,7 +30,7 @@ a { color: var(--brand); text-underline-offset: 3px; }
 
 /* Ott Benjámin rétege */
 .owner { background: var(--ob); color: #fff; }
-.owner summary { list-style: none; display: flex; align-items: center; gap: 12px; max-width: 1120px; min-height: 52px; margin: 0 auto; padding: 8px 16px; cursor: pointer; font-weight: 500; }
+.owner summary { list-style: none; display: flex; align-items: center; gap: 12px; max-width: 1240px; min-height: 52px; margin: 0 auto; padding: 8px 24px; cursor: pointer; font-weight: 500; }
 .owner summary::-webkit-details-marker { display: none; }
 .owner summary:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 .owner-q { font-size: 16px; }
@@ -38,7 +38,7 @@ a { color: var(--brand); text-underline-offset: 3px; }
 .owner-chev { flex: none; width: 20px; height: 20px; }
 .ready .owner-chev { transition: transform .2s ease; }
 .owner[open] .owner-chev { transform: rotate(180deg); }
-.owner-body { max-width: 1120px; margin: 0 auto; padding: 4px 16px 22px; }
+.owner-body { max-width: 1240px; margin: 0 auto; padding: 4px 24px 22px; }
 .owner-points { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px 40px; }
 .owner-points li { border-top: 1px solid rgba(255, 255, 255, .22); padding-top: 10px; font-size: 15px; line-height: 1.5; color: #dfe7f1; max-width: 60ch; }
 .owner-points strong { display: block; color: #fff; font-weight: 700; font-size: 16px; }
@@ -127,7 +127,7 @@ html.js main#main:not(:has(> div:not([hidden]))) + .foot { visibility: hidden; }
   .panes[data-nezet="elotte"], .panes[data-nezet="utana"] { max-width: none; }
 }
 @media (max-width: 560px) {
-  .shop-in, main, .foot { padding-left: 16px; padding-right: 16px; }
+  .shop-in, main, .foot, .owner summary, .owner-body { padding-left: 16px; padding-right: 16px; }
   h1 { font-size: 28px; }
   .pg { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; padding: 12px; }
   .pg-img { height: 80px; }
