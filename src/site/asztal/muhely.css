@@ -105,9 +105,9 @@ main:focus { outline: none; }
 .hiv-halk { color: var(--tinta-halk); text-decoration-color: var(--oldal); }
 
 /* the page's one h1 (cim-1): 48 px on every sheet, 30 px under 1100 px; a word is never hyphenated (Firefox and other browsers with a Hungarian dictionary broke "cé-geknek");
-   only a phone under 360 px may hyphenate a word of 14 letters or more ("kisvállalkozásoknak"), which would not fit its line */
+   only a phone may hyphenate a word of 14 letters or more: "kisvállalkozásoknak" is 312 px wide, as wide as its line at 390 px, and with a little wider text it broke without a hyphen */
 h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.012em; margin: var(--ter-3) 0 var(--ter-4); text-wrap: balance; overflow-wrap: break-word; hyphens: manual; }
-@media (max-width: 359.98px) { h1:lang(hu) { hyphens: auto; hyphenate-limit-chars: 14; } }
+@media (max-width: 479.98px) { h1:lang(hu) { hyphens: auto; hyphenate-limit-chars: 14; } }
 
 /* ---------- the two themes' pictures (DESIGN.md section 3): a baked still exists once per theme (scripts/allokep.mjs), each <img> marked with its theme. Only the page's theme's picture is displayed;
    the other is display:none and lazy, so it is not fetched until the theme turns. A page without script has no data-tema: the light one. ---------- */
