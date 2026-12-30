@@ -73,7 +73,7 @@
 /* ---------- the controls ---------- */
 .sor-kezelo { display: grid; gap: var(--ter-3); padding: var(--ter-3) 0 var(--ter-5); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
 .sor-csuszka { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ter-3); align-items: baseline; }
-.sor-csuszka label { font-weight: 600; white-space: nowrap; }
+.sor-csuszka label { font-weight: 600; }
 .sor-csuszka output { font-family: var(--font-mono); font-weight: 500; }
 .sor-csuszka input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--tinta), var(--tinta)) calc(13px + (100% - 26px) * .6667) 50% / var(--vonal-kozep) 22px no-repeat, linear-gradient(var(--tinta), var(--tinta)) 0 50% / 100% var(--vonal-vastag) no-repeat; cursor: grab; touch-action: pan-y; }
 .sor-csuszka input:active { cursor: grabbing; }
@@ -92,10 +92,12 @@
 .sor-kapcs[aria-pressed="true"] code::before { content: attr(data-be); }
 .sor-kapcs[aria-pressed="false"] code::before { content: attr(data-ki); }
 @media (hover: hover) { .sor-kezelo .sor-kapcs:hover { background: none; color: var(--tinta); } .sor-kapcs:hover span { text-decoration: underline; text-decoration-color: var(--cian); text-underline-offset: 4px; } }
-/* where the line is short the value stands over the switch, so the slider's name has the room of one line */
+/* where the line is short the value stands over the switch, and the slider's name may use the switch's width up to the value */
 @media (max-width: 1359.98px) {
-  .sor-csuszka output { justify-self: end; }
-  @media (prefers-reduced-motion: no-preference) { .sor-csuszka input { grid-column: 1; } .sor-kezelo .sor-kapcs { grid-row: 2; grid-column: 2; } }
+  .sor-csuszka { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .sor-csuszka label { grid-column: 1 / 3; }
+  .sor-csuszka output { grid-column: 3; justify-self: end; }
+  @media (prefers-reduced-motion: no-preference) { .sor-csuszka input { grid-column: 1; } .sor-kezelo .sor-kapcs { grid-row: 2; grid-column: 2 / 4; } }
 }
 @media (scripting: none) { .sor-csuszka, .sor-kezelo button { display: none; } }
 
@@ -121,6 +123,8 @@
   .sor-kezelo > button, .sor-itelet, .sor-kapcs .kapcsolo { display: none; }
   .sor-lap .sor-lanc { order: 4; justify-self: start; margin: var(--ter-3) 0; }
   .sor-lap .ajto a { padding: var(--ter-2) 0; }
+  /* the drawing cannot get smaller there (its words would be under 11 px), so the doors stand closer: a fourth line in the first one still fits */
+  @media (max-height: 700px) { .sor-lap .ajto a { padding: var(--ter-1) 0; } }
 }
 @media (min-width: 600px) {
   .sor-doboz { height: clamp(300px, 37.85vw, max(330px, 100svh - 424 * var(--k))); }
@@ -130,6 +134,7 @@
   .sor-uzenet { left: 31%; top: 23%; }
   .sor-kezelo { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ter-2) var(--ter-6); padding: var(--ter-2) 0; border-top: var(--vonal-kozep) solid var(--tinta); }
   .sor-csuszka { grid-column: 1 / -1; }
+  .sor-csuszka label { white-space: nowrap; }
 }
 /* the sentence and the doors side by side over the drawing */
 @media (min-width: 1000px) {
@@ -142,7 +147,8 @@
   .sor-szin { flex: 1 1 220px; min-height: 220px; max-height: 37.85vw; }
   .sor-doboz { position: absolute; inset: 0; height: auto; }
   .sor-lap .hos h1 { -webkit-hyphens: manual; hyphens: manual; }
-  .sor-kezelo { grid-template-columns: minmax(272px, 5fr) auto minmax(180px, 4fr) auto; }
+  /* never narrower than the slider's own words: some systems draw the same letters a tenth wider */
+  .sor-kezelo { grid-template-columns: minmax(max-content, 5fr) auto minmax(180px, 4fr) auto; }
   .sor-csuszka { grid-column: auto; }
   @media (max-width: 1359.98px) { .sor-kapcs .kapcsolo { display: none; } }
   .sor-lap .ajto a { padding: var(--ter-2) 0; }

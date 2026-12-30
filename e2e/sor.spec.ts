@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { betukBetoltve } from './support/betuk'
+import { betukBetoltve, szelesBetuk } from './support/betuk'
 
 // The home page's drawing at work (src/site/asztal/sor.ts, src/site/sor-futtat.ts): what the visitor does reaches the machine, the pen and the laptop. How it looks is the owner's eye.
 
@@ -188,7 +188,8 @@ for (const [ut, w] of ['/', '/en/'].flatMap((u) => [320, 375, 600, 1000, 1100, 1
     await page.setViewportSize({ width: w, height: 800 })
     await page.goto(ut)
     await betukBetoltve(page)
-    for (const mozgas of ['no-preference', 'reduce'] as const) {
+    for (const [mozgas, betu] of [['no-preference', 'plain'], ['reduce', 'plain'], ['reduce', 'wide'], ['no-preference', 'wide']] as const) {
+      if (betu === 'wide') await szelesBetuk(page)
       await page.emulateMedia({ reducedMotion: mozgas })
       const fed = await page.evaluate(() => {
         // the words themselves, not their boxes: a name that does not break may run out of its cell
@@ -203,6 +204,6 @@ for (const [ut, w] of ['/', '/en/'].flatMap((u) => [320, 375, 600, 1000, 1100, 1
           .filter((x) => x.b.width)
         return d.flatMap((x, i) => d.slice(i + 1).filter((y) => x.b.left < y.b.right + 4 && y.b.left < x.b.right + 4 && x.b.top < y.b.bottom - 1 && y.b.top < x.b.bottom - 1).map((y) => `${x.s} ${y.s}`))
       })
-      expect(fed, mozgas).toEqual([])
+      expect(fed, `${mozgas}, ${betu} letters`).toEqual([])
     }
   })

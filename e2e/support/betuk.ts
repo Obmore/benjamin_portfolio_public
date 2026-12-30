@@ -16,3 +16,15 @@ export async function betukBetoltve(page: Page): Promise<void> {
     await document.fonts.ready
   })
 }
+
+/**
+ * The same faces a tenth wider, as a system that rounds every letter to whole pixels draws them (the CI runner does; most development machines
+ * do not). A layout that only fits the narrow drawing passes at home and overlaps there. A constructed sheet, so the page's own policy allows it.
+ */
+export async function szelesBetuk(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const lap = new CSSStyleSheet()
+    lap.replaceSync('.sor-kezelo *, .ajto p, .ajto span { letter-spacing: .055em }')
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, lap]
+  })
+}
