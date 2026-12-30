@@ -322,18 +322,10 @@ function Sor() {
     <div className="sor" data-sor={JSON.stringify(T)}>
       <div className="sor-szin">
         <div className="sor-doboz" dangerouslySetInnerHTML={{ __html: sorRajz({ cim: LANC.sor.alt, minta: a.minta, fok, szavak: { rendben: F.rendben, friss: F.friss, hatar: F.hatar } }).replace(/(\d)\.(\d) °C/, NYELV === 'hu' ? '$1,$2 °C' : '$1.$2 °C') }} />
-        {/* the words over the drawing stand at places of its own stage (sor.css), in real text of the page's own size */}
-        <div className="sor-feliratok">
-          <p className="sor-lepesek">
-            {LANC.sor.lepesek.map((l) => (
-              <span key={l}>{l} </span>
-            ))}
-          </p>
-          <p className="sor-uzenet" aria-hidden="true">
-            <span>{LANC.vezetek}</span>
-            <code data-bajtok="">{hexSor(uzenet(fok))}</code>
-          </p>
-        </div>
+        <p className="sor-uzenet" aria-hidden="true">
+          <span>{LANC.vezetek}</span>
+          <code data-bajtok="">{hexSor(uzenet(fok))}</code>
+        </p>
       </div>
       <div className="sor-kezelo">
         <div className="sor-csuszka">

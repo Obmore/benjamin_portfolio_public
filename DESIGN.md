@@ -111,7 +111,7 @@ The page is a technical drawing. The approved spec and its pictures live outside
 - **The drawing** (`sor.ts`, data in `sor-adat.ts`; section 3g): **taken from the 3D model**, not drawn by hand, hidden lines removed
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px, edges 1 px, details and hatching 0.7 px; the faces turned from the fixed drawing light are hatched at 45°, a faint grid on
-  the desk, the cables are outlined shapes filled with blue and orange. No glow.
+  the desk, the blue and orange cables 2 px. The plotter's arm and, on it, the pen are layers of their own over the sheet, filled with the paper, so that they can move. No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
   title and line | the part's small tag with its code (W-01, M-02). Each row carries
   `data-resz`; its hover or keyboard focus draws its hairline and fills its balloon (section 3c, 04).
@@ -291,24 +291,20 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 
 ## 3g. The home page (the owner's pick of 2026-12-30, "Bátrabb főoldal")
 
-The first screen is one large working drawing in the order of the brand's mark (blue line, OB, orange line): an electric motor with a temperature sensor, a blue cable to a small unit that carries the OB mark and
-runs the program, an orange cable to the laptop. Three captions read as one sentence over it: "A hőmérő mér, a programom ellenőriz, a böngésző megmutatja." (The pen plotter stood in the middle until the
-owner's remark of 2026-12-30: he did not see what joined the three objects, and the cables looked odd. A plotter has no part between a sensor and a browser; it stays on the engineering page.) The sentence and the two doors stand over it, the controls and the two
+The first screen is one large working drawing: an electric motor, the pen plotter and the laptop in a row, joined by two cables. The sentence and the two doors stand over it, the controls and the two
 finished works under it. Files: `src/site/asztal/sor.ts` (the drawing), `sor.css`, `src/site/sor-futtat.ts` (at work), `src/site/sor-mag.ts` (arithmetic, tested by `scripts/sor.test.mjs`),
-`src/site/asztal/sor-adat.ts` (generated: `node scripts/modellek/rajz-epit.mjs`; the motor's shape is `scripts/modellek/motor.mjs`, the unit's `egyseg.mjs`).
+`src/site/asztal/sor-adat.ts` (generated: `node scripts/modellek/rajz-epit.mjs`; the motor's shape is `scripts/modellek/motor.mjs`).
 
-- **What moves means something.** The visitor drags the temperature: the machine's ribs fill, the laptop shows it. Left alone, a message of seven bytes (small squares) goes over the blue cable to the unit and,
-  if its check sum is right, over the orange one to the laptop. A damaged message stops at the unit: its mark turns over, nothing goes on, and the laptop keeps its last good value and says how old it is. Same arithmetic as the chain (3f).
-- **A cable is an object:** an ink outline with its colour inside, of a thickness that grows with the drawing; it starts at a gland and ends in a gland or a plug, hangs, lies on the ground, and crosses no object but its own. No cable starts behind something.
-- **The words over the drawing** keep their own size and stand clear of every object and cable at every size (`sor.css`, `--e`; `e2e/sor.spec.ts` measures it, with wider letters too). They carry no numbers: 1 and 2 are the doors.
-- **The alarm is a turned-over display**, not another colour. The screen is dark on both themes.
+- **What moves means something.** The visitor drags the temperature: the machine's ribs fill, the pen draws it on the running paper, the laptop shows it. Left alone, a message of seven bytes (small squares)
+  goes over the blue cable to the plotter and over the orange one to the laptop. A damaged message lifts the pen, and the laptop keeps its last good value and says how old it is. Same arithmetic as the chain (3f).
+- **The alarm is a turned-over display**, not another colour. The paper is white and the screen is dark on both themes.
 - **Its own stop** ("Mérés", the chain's word) stands on the slider's line, because the title block's switch is at the end of the page (WCAG 2.2.2). It stops the drawing alone, shows the page's pause key too, and is not there under
   reduced motion. The slider and the damaged message work with it off.
 - **Reduced motion, SZÜNET, no script:** the drawing is whole at build time; every touch still works, in one step; without a script the controls are not shown.
 - **Layouts:** a row from 600 px, two rows on a phone (the view is orthographic, so an object may stand anywhere without a new drawing). The slider and both doors stand on the first screen (`e2e/sor.spec.ts`); on a low phone (under about 730 px) the drawing gives way so that the first door is whole on it; a phone
   leaves out the damaged message's button. The drawing carries no balloon: it is one chain, not the two doors. The slider is 44 px high and leaves the vertical swipe to the page.
 - **Earlier decisions it replaced:** the home page always fits one screen (2026-12-14); the 3D workbench on the home from 1100 px, its flight and its hand-off to the part pages; the laptop's screen with a
-  made-up small company's page; the plotter drawing the system plan; the works on the part pages only. The laptop's curve is a trend of readings with a limit, never a sweeping trace: the
+  made-up small company's page; the plotter drawing the system plan; the works on the part pages only. The pen's curve is a trend of readings with a limit on the machine's paper, never a sweeping trace: the
   signal motif turned down on 2026-12-16 stays out.
 
 ## 4. The model, the part pages' stills and the way between the pages
@@ -332,7 +328,11 @@ any more. What stayed of it:
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
   camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
   (0.8, 2, 0.5)), chains and thins the runs (Ramer-Douglas-Peucker) and writes path data with one decimal. A crease chain
-  whose extent is under 14 drawing units gets the finest pen. Each object is drawn whole and by itself, from the glb (the laptop) or from its own file (`motor.mjs`, `egyseg.mjs`). Budget: 48 KiB of path data (the script fails above it); now about 35 KiB. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
+  whose extent is under 14 drawing units gets the finest pen. The plotter's arm (with the pen carriage) and its pen are rasterised apart, as two layers
+  over the still rest: each has its silhouette (the paper under it), its own lines and hatching, and a cut-out of what stands before it (the saddle, the
+  clamp) that stays in place while the layer moves. The cut-out holds for the arm's whole way (`UT_U`);
+  `tollEmel` is the pen's lift. Budget: 70 KiB of path data (the script fails above it); now about
+  21 KiB, the home HTML 12.9 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
   commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
   `--svg /tmp/preview.svg`.
 ## 5. Banned (each of these was tried here or is a known AI look)

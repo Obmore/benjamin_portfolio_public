@@ -318,9 +318,9 @@ test.describe('the drawing sheet', () => {
     for (const ut of ['/', '/weboldal/']) {
       await page.goto(ut)
       await expect(page.locator('.sor-rajz filter, .rh-rajz filter'), ut).toHaveCount(0)
-      // the home drawing hatches the faces turned from its light, on each of the three objects; a part page's close-up is a baked still
+      // the home drawing hatches the faces turned from its light, on each of the three objects and on the plotter's arm and pen (layers of their own); a part page's close-up is a baked still
       // (an image, no drawing)
-      await expect(page.locator('.sor-rajz path.r-sraff'), ut).toHaveCount(ut === '/' ? 3 : 0)
+      await expect(page.locator('.sor-rajz path.r-sraff'), ut).toHaveCount(ut === '/' ? 5 : 0)
       // one still per theme (the light one shows here: the system is light), the other one hidden and not fetched (e2e/tema.spec.ts)
       if (ut !== '/') await expect(page.locator('.rh-rajz img.rh-allo[data-tema-kep="vilagos"]'), ut).toHaveCount(1)
       const kerek = await page.evaluate(() =>

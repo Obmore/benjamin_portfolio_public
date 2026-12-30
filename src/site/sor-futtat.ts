@@ -1,8 +1,8 @@
-// The home page's drawing at work (src/site/asztal/sor.ts, Asztal.tsx `Sor`): the machine's temperature goes as a real Modbus RTU message over the blue cable, the program in the unit checks it, and
-// the laptop's interface shows it. The visitor pulls the temperature and may send a damaged message: the check sum finds it in the unit, nothing goes on, and the interface says how old its value is.
+// The home page's drawing at work (src/site/asztal/sor.ts, Asztal.tsx `Sor`): the machine's temperature goes as a real Modbus RTU message over the cable, the pen draws it on the running paper, and
+// the laptop's interface shows it. The visitor pulls the temperature and may send a damaged message: the check sum finds it, the pen lifts off the paper, and the interface says how old its value is.
 // Standalone module (`?worker&url`). Moves only where motion is allowed, SZÜNET is off, the stage is in view and the tab is visible; else every touch of the visitor still works, in one step.
 import { ELAVULT, fogad, gorbe, hex, hexSor, kezdet, lepes, olvas, uzenet, type Allapot } from './lanc-mag'
-import { bordaDb } from './sor-mag'
+import { IV, KOZ, bordaDb, elsoPontok, ivUt, ivX, karTol, type IvPont } from './sor-mag'
 
 const sor = document.querySelector<HTMLElement>('[data-sor]')
 if (sor) indit(sor)
@@ -15,12 +15,19 @@ function indit(sor: HTMLElement) {
   const tized = document.documentElement.lang === 'hu' ? ',' : '.'
   const szam = (v: number) => `${v.toFixed(1).replace('.', tized)} °C`
   const [csuszka, cel, bajtok, itelet, ront] = [$<HTMLInputElement>('input'), $('output'), $('[data-bajtok]'), $('.sor-itelet'), $<HTMLButtonElement>('[data-ront]')]
-  const csomag = $('.sor-csomag')
+  const [kar, toll, racs, ivGorbe, csomag] = [$('[data-kar]'), $('[data-mozgo="toll"]'), $('[data-racs]'), $('.sor-gorbe'), $('.sor-csomag')]
   const bordak = [...sor.querySelectorAll('.sor-borda')]
   const kockak = [...csomag.children]
+  const tengely = kar.getAttribute('data-kar')!.split(' ').map(Number) as [number, number]
+  const le = Number(kar.getAttribute('data-le'))
 
   let { a, fok }: { a: Allapot; fok: number } = kezdet()
   let n = 0
+  let papir = 0 // how far the paper has run, px
+  let pontok: IvPont[] = elsoPontok(a.minta)
+  let tollX = ivX(fok)
+  let tollCel = tollX
+  let tollFel = 0 // ms left with the pen up
   let huz = 0 // when the visitor last pulled the slider
 
   const motor = () => {
@@ -37,6 +44,21 @@ function indit(sor: HTMLElement) {
     const g = gorbe(a.minta)
     for (const [s, d] of [['vonal', g.vonal], ['tartott', g.tartott], ['riaszt', g.riasztas]] as const) $(`.sor-kep-${s}`).setAttribute('d', d)
   }
+  const iv = () => {
+    kar.setAttribute('transform', karTol(tollX, tengely))
+    toll.setAttribute('transform', `translate(0 ${tollFel > 0 ? 0 : le})`)
+    racs.setAttribute('transform', `translate(0 ${papir % 70})`)
+    ivGorbe.setAttribute('d', ivUt(pontok, papir))
+  }
+  // the line's last point goes with the pen; it stays where it was left once the pen is 5 px further, or lifted or set down (so the path that is written in every frame keeps under 200 points)
+  const pont = () => {
+    const [e, u] = [pontok.at(-2), pontok.at(-1)]
+    const p: IvPont = { x: tollX, t: papir, ...(tollFel > 0 ? { fel: true } : {}) }
+    if (e && u && !e.fel === !p.fel && !u.fel === !p.fel && Math.abs(p.x - e.x) < 5 && p.t - e.t < 5) pontok[pontok.length - 1] = p
+    else pontok.push(p)
+    if (pontok.length > 900 || papir - pontok[0]!.t > IV.h) pontok = pontok.filter((p) => papir - p.t < IV.h - IV.py + 40)
+  }
+
   /** A message under way: its bytes, whether it was damaged, and when it left. */
   let ut: { b: number[]; t0: number; ket: boolean } | null = null
   const irBajtok = (b: number[], jo: number[]) => {
@@ -49,13 +71,14 @@ function indit(sor: HTMLElement) {
     }
     kockak.forEach((k, j) => k.toggleAttribute('data-hibas', j === i))
   }
-  /** The message has reached the unit: the program judges it there; a damaged one goes no further. */
+  /** The message has reached the plotter: it is judged there, the pen goes to it or lifts. */
   const megjott = (b: number[]) => {
     const o = olvas(b)
     a = fogad(a, b, true, fok)
     itelet.textContent = o.egyezik ? T.jo : T.hibas
     sor.toggleAttribute('data-hibas', !o.egyezik)
-    return o.egyezik
+    if (o.egyezik) tollCel = ivX(o.fok)
+    else tollFel = 900
   }
   let mer = true // the drawing's own switch
   const el = () => mozoghat.matches && mer && lap.dataset.szunet !== 'be'
@@ -76,12 +99,21 @@ function indit(sor: HTMLElement) {
     // no motion, or the visitor is pulling: the whole way in one step
     ut = null
     megjott(b)
+    if (!el()) {
+      papir += KOZ * 2
+      tollX = tollCel
+      pont()
+      tollFel = 0
+      iv()
+    }
     felulet()
   }
 
   // ---------- the motion ----------
   let latszik = false
   let kep = 0
+  let paros = false
+  let elozo = 0
   let kovetkezo = 0
   const UT1 = 900, UT2 = 1000, UTEM = 2600
   const fut = () => el() && latszik && document.visibilityState === 'visible'
@@ -95,7 +127,7 @@ function indit(sor: HTMLElement) {
     }
     const { h, q } = kabel!
     kockak.forEach((k, i) => {
-      const s = t * (h + 130) - i * 20
+      const s = t * (h + 90) - i * 14
       const lathato = s > 0 && s < h
       if (lathato) {
         const u = (s / h) * 96
@@ -105,11 +137,6 @@ function indit(sor: HTMLElement) {
       mutat(k, lathato)
     })
   }
-  const elrejt = () => {
-    mutat(csomag, false)
-    // a byte that shows itself would show in a hidden group too
-    for (const k of kockak) mutat(k, false)
-  }
   const mutat = (e: Element, igen: boolean) => {
     const v = igen ? 'visible' : 'hidden'
     if (e.getAttribute('visibility') !== v) e.setAttribute('visibility', v)
@@ -117,14 +144,26 @@ function indit(sor: HTMLElement) {
   const kepkocka = (most: number) => {
     kep = 0
     if (!fut()) {
-      elrejt()
+      mutat(csomag, false)
       if (ut) {
         if (!ut.ket) megjott(ut.b)
         ut = null
         felulet()
       }
+      tollX = tollCel
+      iv()
       return
     }
+    const dt = Math.min(50, most - elozo)
+    elozo = most
+    const huzza = most - huz < 500
+    papir += (dt / 1000) * (huzza ? 110 : 42)
+    tollX += (tollCel - tollX) * (1 - Math.exp(-dt / (huzza ? 45 : 170)))
+    if (tollFel > 0) tollFel -= dt
+    pont()
+    // the paper runs slowly: while nobody pulls the slider, every second frame is enough for it
+    paros = !paros
+    if (huzza || paros) iv()
     if (ut) {
       const t = (most - ut.t0) / (ut.ket ? UT2 : UT1)
       if (t < 1) csomagRajz(t)
@@ -132,13 +171,11 @@ function indit(sor: HTMLElement) {
         ut = null
         felulet()
       } else {
-        // a damaged message stops here: nothing goes on to the laptop, which keeps its last good value
-        ut = megjott(ut.b) ? { ...ut, ket: true, t0: most } : null
-        if (!ut) felulet()
+        megjott(ut.b)
+        ut = { ...ut, ket: true, t0: most }
       }
     }
-    if (ut) mutat(csomag, true)
-    else elrejt()
+    mutat(csomag, !!ut)
     if (!ut && most > kovetkezo) {
       kovetkezo = most + UTEM
       fok = lepes(fok, Number(csuszka.value), n)
@@ -148,6 +185,7 @@ function indit(sor: HTMLElement) {
   }
   const inditas = () => {
     if (kep || !fut()) return
+    elozo = performance.now()
     kep = requestAnimationFrame(kepkocka)
   }
 

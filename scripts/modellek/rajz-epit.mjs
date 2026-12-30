@@ -1,13 +1,13 @@
-// Builds src/site/asztal/sor-adat.ts: the home page's drawing (the motor, the small unit and the laptop, each whole and by itself), taken from the 3D model of the laptop and from motor.mjs and egyseg.mjs.
+// Builds src/site/asztal/sor-adat.ts: the home page's drawing (the motor, the pen plotter and the laptop, each whole and by itself), taken from the 3D model of the laptop and the plotter and from motor.mjs.
 //
 //   node scripts/modellek/rajz-epit.mjs [asztal.glb] [out.ts]
 //
-// The laptop of scripts/modellek/asztal.glb, the motor and the unit, seen from the still scene's own camera direction (jelenet/index.ts), drawn as a technical drawing with HIDDEN LINES REMOVED:
+// The objects of scripts/modellek/asztal.glb and the motor, seen from the still scene's own camera direction (jelenet/index.ts), drawn as a technical drawing with HIDDEN LINES REMOVED:
 //   1. every triangle is rasterised into a depth buffer (orthographic, 4 samples per drawing unit; a screen quad is tagged);
 //   2. the model's feature edges (open boundary, silhouette, crease above CREASE degrees) are walked in small steps and kept only where they are not behind a nearer surface;
 //   3. 45-degree hatch lines (the drawing's "sraff") are kept only where the visible surface turns away from a fixed drawing light;
 //   4. the visible runs are chained into polylines, thinned (Ramer-Douglas-Peucker) and written as SVG path data with one decimal.
-// The screens are not drawn from the model's pictures: the page draws the laptop's interface and the unit's mark itself (sor.ts); this script only passes the affine map of each screen quad.
+// The screens are not drawn from the model's pictures: the page draws the laptop's interface and the plotter's paper itself (sor.ts); this script only passes the affine map of each screen quad.
 // Output is deterministic (no random numbers) and committed; nothing runs it at build time.
 // Size is the point: the drawing is inlined in the home page's HTML, so SIZE_BUDGET below fails the script when the data gets too big.
 import fs from 'node:fs'
@@ -34,7 +34,18 @@ const HAT_KOZ = 7 // distance between hatch lines (drawing units, measured acros
 const FENY = norm([0.8, 2.0, 0.5]) // direction TOWARDS the fixed drawing light (world)
 const ARNYEK = 0.3 // a visible face with n . FENY below this is hatched
 const ZBIAS = 0.0012 // metres: an edge sample this much behind the surface still counts as on it
-const SIZE_BUDGET = 48 * 1024 // bytes of path data
+const SIZE_BUDGET = 70 * 1024 // bytes of path data
+/** The plotter's moving parts, each a layer of its own (sor-futtat.ts moves them): the arm with the pen carriage, and the pen. */
+const RETEGEK = { szan: 'g_szan', toll: 'g_toll' }
+/** The arm's travel, as places of the pen along the sheet's u (src/site/sor-mag.ts, IV.x0 and x1 stay inside it; the sheet is 1400 px wide); the model rests at NYUG_U. */
+const UT_U = [390 / 1400, 1310 / 1400]
+const NYUG_U = 995 / 1400
+/** How far a layer's cut-out reaches past the part's edge, drawing units: half an outline on the smallest drawing (1.4 px where a unit is 0.3 px). */
+const KITER = 2.5
+/** The most samples (SS x SS to a square drawing unit) that may stand both before and behind a moving layer. */
+const VITAS_MAX = 400
+/** The pen's lift in the model (plotter.mjs, UP, times the group's scale 1.3 in epit.mjs), metres. */
+const TOLL_EMEL = 0.012 * 1.3
 
 function norm(v) {
   const l = Math.hypot(...v)
@@ -49,8 +60,10 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const doc = await io.read(glb)
 /** @type {{ nev: string, resz: 'weboldal'|'mernoki', kep: boolean, p: Float64Array, i: Uint32Array, uv: Float32Array|null }[]} (laptop parts l_*, plotter parts g_*) */
 const dok = []
+const horgony = {}
 for (const node of doc.getRoot().listNodes()) {
   const M = node.getWorldMatrix()
+  if (/^a_/.test(node.getName())) horgony[node.getName()] = [M[12], M[13], M[14]]
   const mesh = node.getMesh()
   if (!mesh) continue
   const nev = node.getName()
@@ -169,8 +182,12 @@ function raszter(reszek, el = [0, 0, 0]) {
   }
   return { mely, fajta }
 }
-/** The buffer in use: the lines and the hatching below are taken from it, one object at a time. */
-let puffer
+/** The parts that stand still, and the buffer in use: the lines and the hatching below are taken from it (the still parts first, then each moving layer by itself, so that nothing it
+ *  covers at rest is missing when it moves away). */
+const mozgo = (d) => Object.values(RETEGEK).includes(d.nev)
+const allo = dok.filter((d) => !mozgo(d))
+const alloPuffer = raszter(allo)
+let puffer = alloPuffer
 
 /** The smallest depth around a buffer pixel (a 3 x 3 look: an edge lies on the border of two pixels). */
 function felszin(x, y) {
@@ -380,7 +397,44 @@ function utak(lista) {
   return ki
 }
 
-// ---------------------------------------------------------------- an object's outline
+// ---------------------------------------------------------------- cable and anchors
+const kabelPont = (nev, y) => {
+  const h = horgony[nev]
+  return [h[0], y, h[2]]
+}
+const kabelUt = []
+{
+  const a = kabelPont('a_kabel_laptop', 0.006)
+  const b = kabelPont('a_kabel_arany_vege', 0.006)
+  const c = kabelPont('a_kabel_cian_eleje', 0.006)
+  const d = kabelPont('a_kabel_gep', 0.006)
+  const felezo = (p, q) => [(p[0] + q[0]) / 2, 0.004, (p[2] + q[2]) / 2]
+  // two cables that meet half way: the gold one from the laptop, the cyan one on to the plotter; each as a sagging polyline of the visible parts
+  for (const [szin, p, q] of [['arany', a, b], ['cian', c, d]]) {
+    const futam = []
+    const N = 40
+    let akt = null
+    for (let s = 0; s <= N; s++) {
+      const t = s / N
+      const m = felezo(p, q)
+      // a quadratic through the ends and a point on the desk
+      const pt = [0, 1, 2].map((k) => (1 - t) * (1 - t) * p[k] + 2 * (1 - t) * t * m[k] + t * t * q[k])
+      const v = vetit(pt)
+      if (latszik(v[0], v[1], v[2])) {
+        if (!akt) futam.push((akt = []))
+        akt.push([v[0], v[1]])
+      } else akt = null
+    }
+    for (const r of futam) if (r.length > 2) kabelUt.push({ szin, pts: rdp(r, 0.4) })
+  }
+}
+const ballonok = {}
+for (const r of ['weboldal', 'mernoki']) {
+  const v = vetit(horgony[`a_ballon_${r}`])
+  ballonok[r] = [kerek(v[0]), kerek(v[1])]
+}
+
+// ---------------------------------------------------------------- the moving layers: the plotter's arm (with the pen carriage) and its pen
 /** The outline of a mask of buffer pixels as closed path data (even-odd), islands under `kicsi` square units dropped. */
 function korvonal(maszk, kicsi = 2) {
   // the border between a pixel inside and one outside, walked with the inside on the right
@@ -420,14 +474,63 @@ function korvonal(maszk, kicsi = 2) {
   }
   return ki
 }
+/** Where `elott` stands before the moving part somewhere on its way (the shifts `utja`), as closed path data: there the layer must not be drawn. */
+function takaras(elott, reszek, utja) {
+  const maszk = new Uint8Array(W * H)
+  let vitas = 0
+  const felette = new Uint8Array(W * H)
+  for (const el of utja) {
+    const { mely } = raszter(reszek, el)
+    for (let o = 0; o < maszk.length; o++) {
+      if (mely[o] === Infinity) continue
+      if (elott[o] < mely[o] - ZBIAS) maszk[o] = 1
+      else felette[o] = 1
+    }
+  }
+  for (let o = 0; o < maszk.length; o++) if (maszk[o] && felette[o]) vitas++
+  // grown by half a line's width, but not onto the part itself: along the part's own edge the outer half of its outline would show beside the cut-out
+  for (let kor = 0; kor < KITER * SS; kor++) {
+    const volt = maszk.slice()
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const o = y * W + x
+      if (!volt[o] && !felette[o] && (volt[o - 1] || volt[o + 1] || volt[o - W] || volt[o + W])) maszk[o] = 1
+    }
+  }
+  // a pixel both before and behind the part on its way would need a mask that moves. The arm has a few at the saddle's opening, at the far end of its way (330 samples, 20 square units); many more would show
+  console.log(`  a layer's cut-out: ${maszk.reduce((a, b) => a + b, 0)} px, disputed: ${vitas} px`)
+  if (vitas > VITAS_MAX) throw new Error(`${vitas} px stand both before and behind a moving layer (at most ${VITAS_MAX}): the model or the arm's way has changed`)
+  return korvonal(maszk)
+}
+const szan = dok.filter((d) => d.nev === RETEGEK.szan)
+const tollResz = dok.filter((d) => d.nev === RETEGEK.toll)
+const reteg = (reszek, takar) => {
+  puffer = raszter(reszek)
+  return { sziluett: korvonal(puffer.mely.map((z) => (z < Infinity ? 1 : 0))), takar, sraff: hajlasai(), vonal: utak(vonalai(reszek)).mernoki }
+}
+// the sheet's u axis in the world: the way the arm slides
+const lapU = (() => {
+  const d = dok.find((x) => x.nev === 'g_lap')
+  const csucs = (u, v) => {
+    for (let k = 0; k < d.p.length / 3; k++) if (d.uv[k * 2] === u && d.uv[k * 2 + 1] === v) return [d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]]
+    throw new Error('the sheet has no such corner')
+  }
+  return sub(csucs(1, 0), csucs(0, 0))
+})()
+const LEPES = 48
+const szanUtja = Array.from({ length: LEPES + 1 }, (_, k) => UT_U[0] + ((UT_U[1] - UT_U[0]) * k) / LEPES - NYUG_U).map((u) => lapU.map((x) => x * u))
+const szanTakar = takaras(alloPuffer.mely, szan, [[0, 0, 0], ...szanUtja])
+const szanPuffer = raszter(szan)
+const tollTakar = takaras(szanPuffer.mely, tollResz, [0, 0.25, 0.5, 0.75, 1].map((k) => [0, -TOLL_EMEL * k, 0]))
+const retegek = { szan: reteg(szan, szanTakar), toll: reteg(tollResz, tollTakar) }
+puffer = alloPuffer
+
 // ---------------------------------------------------------------- every object by itself (src/site/asztal/sor-adat.ts)
 const { motor } = await import('./motor.mjs')
-const { egyseg } = await import('./egyseg.mjs')
-const e = egyseg()
 const m = motor()
 const fok = (-24 * Math.PI) / 180, S = 1.45
 const forgat = ([x, y, z]) => [(x * Math.cos(fok) + z * Math.sin(fok)) * S - 0.1, y * S, (-x * Math.sin(fok) + z * Math.cos(fok)) * S + 0.1]
-const fordit = (q) => { const p = new Float64Array(q.length); for (let k = 0; k < p.length; k += 3) p.set(forgat([q[k], q[k + 1], q[k + 2]]), k); return p }
+const p = new Float64Array(m.p.length)
+for (let k = 0; k < p.length; k += 3) p.set(forgat([m.p[k], m.p[k + 1], m.p[k + 2]]), k)
 const targy = (reszek, resz) => {
   puffer = raszter(reszek)
   const maszk = puffer.mely.map((z) => (z < Infinity ? 1 : 0))
@@ -445,12 +548,12 @@ const bordak = m.bordak
 // one metre of the ground's x and z axes on the drawing
 const O = vetit([0, 0, 0])
 const talaj = [[1, 0, 0], [0, 0, 1]].flatMap((v) => { const q = vetit(v); return [q[0] - O[0], q[1] - O[1]] }).map((v) => Math.round(v * 100) / 100)
-// a face as a matrix over the unit square, from its top left, top right and bottom left corner
-const lapja = (l) => { const [a, b, c] = l.map((q) => vetit(forgat(q))); return [b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1], a[0], a[1]].map((v) => Math.round(v * 1000) / 1000) }
 const sor = {
-  motor: { ...targy([{ nev: 'g_motor', resz: 'mernoki', kep: false, p: fordit(m.p), i: m.i, uv: null }], 'mernoki'), bordak, kabel: pont(forgat(m.erzekelo)) },
-  egyseg: { ...targy([{ nev: 'g_egyseg', resz: 'mernoki', kep: false, p: fordit(e.p), i: e.i, uv: null }], 'mernoki'), be: pont(forgat(e.be)), ki: pont(forgat(e.ki)), kepernyo: lapja(e.lap) },
-  laptop: { ...targy(dok.filter((d) => d.resz === 'weboldal'), 'weboldal'), kepernyo: kepernyok.l_kepernyo },
+  motor: { ...targy([{ nev: 'g_motor', resz: 'mernoki', kep: false, p, i: m.i, uv: null }], 'mernoki'), bordak, kabel: pont(forgat(m.erzekelo)) },
+  laptop: { ...targy(allo.filter((d) => d.resz === 'weboldal'), 'weboldal'), kepernyo: kepernyok.l_kepernyo, kabel: pont(kabelPont('a_kabel_laptop', 0.006)), ballon: ballonok.weboldal },
+  plotter: { ...targy(allo.filter((d) => d.resz === 'mernoki'), 'mernoki'), kepernyo: kepernyok.g_lap, kabel: pont(kabelPont('a_kabel_gep', 0.006)), ballon: ballonok.mernoki },
+  ...retegek,
+  tollEmel: kerek(vetit([0, 0, 0])[1] - vetit([0, TOLL_EMEL, 0])[1]),
   talaj,
 }
 const meret = Buffer.byteLength(JSON.stringify(sor))
@@ -458,17 +561,26 @@ if (meret > SIZE_BUDGET) {
   console.error(`over the size budget: ${meret} bytes of ${SIZE_BUDGET}`)
   process.exit(1)
 }
-fs.writeFileSync(tsOut, `// GENERATED by scripts/modellek/rajz-epit.mjs from scripts/modellek/asztal.glb, motor.mjs and egyseg.mjs: the home page's three objects, each whole and by itself (hidden lines removed). Do not edit by hand; DESIGN.md section 4b.
+fs.writeFileSync(tsOut, `// GENERATED by scripts/modellek/rajz-epit.mjs from scripts/modellek/asztal.glb and motor.mjs: the home page's three objects, each whole and by itself (hidden lines removed). Do not edit by hand; DESIGN.md section 4b.
 // Path data: M start, then relative l/h/v runs.
-export interface SorTargy { sziluett: string; sraff: readonly string[]; vonal: Readonly<Record<string, readonly string[]>>; doboz: readonly number[] }
+/** A moving part of the plotter as a layer over the still drawing, in its rest pose: its silhouette (filled with the paper), the places where something stands before it on its way
+ *  (closed path data in the still frame: the layer is not drawn there), its hatching and its lines. */
+export interface RajzReteg {
+  sziluett: string
+  takar: string
+  sraff: readonly string[]
+  vonal: Readonly<Record<string, readonly string[]>>
+}
+export interface SorTargy { sziluett: string; sraff: readonly string[]; vonal: Readonly<Record<string, readonly string[]>>; doboz: readonly number[]; kabel: readonly number[] }
 export const SOR: {
-/** kabel: where its cable starts; bordak: the ribs that face the viewer, from the lowest up. */
-motor: SorTargy & { bordak: readonly string[]; kabel: readonly number[] }
-/** be, ki: its two cable glands; kepernyo: its lid's face, as the laptop's screen. */
-egyseg: SorTargy & { be: readonly number[]; ki: readonly number[]; kepernyo: readonly number[] }
-laptop: SorTargy & { kepernyo: readonly number[] }
+motor: SorTargy & { bordak: readonly string[] }
+laptop: SorTargy & { kepernyo: readonly number[]; ballon: readonly number[] }
+plotter: SorTargy & { kepernyo: readonly number[]; ballon: readonly number[] }
+szan: RajzReteg
+toll: RajzReteg
+tollEmel: number
 /** One metre of the ground's x and z axes: [xx, xy, zx, zy]. */
 talaj: readonly number[]
 } = ${JSON.stringify(sor)}
 `)
-console.log(`wrote ${tsOut} (${(fs.statSync(tsOut).size / 1024).toFixed(1)} KiB)`, sor.motor.doboz, sor.laptop.doboz, sor.egyseg.doboz, bordak.length, talaj)
+console.log(`wrote ${tsOut} (${(fs.statSync(tsOut).size / 1024).toFixed(1)} KiB)`, sor.motor.doboz, sor.laptop.doboz, sor.plotter.doboz, bordak.length, talaj)

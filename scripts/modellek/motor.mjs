@@ -54,9 +54,7 @@ export function motor() {
   a.hozzaad(new Alak().gyuru(0.0125, 0.0035, 18, 8).alakit(sorban(forgX(0), mozgat([0.062, CY + 0.086, 0]))))
   a.hozzaad(new Alak().henger(0, 0, 0, 0.0085, 0.018, 16).alakit(sorban(forgX(90), mozgat([-0.018, CY + 0.078, 0.035]))))
   void forgZ
-  // the temperature sensor on the drive end's flange, on the viewer's side: a block with its gland, where the cable starts. Below the shaft, so the cable crosses nothing
-  a.hozzaad(tomb(X1 + 0.015, CY - 0.026, 0.086, 0.026, 0.04, 0.022, 0.003, 2))
-  a.henger(X1 + 0.015, CY - 0.034, 0.086, 0.0085, 0.008, 6)
-  a.henger(X1 + 0.015, CY - 0.045, 0.086, 0.006, 0.012, 14)
-  return { p: Float64Array.from(a.p), i: Uint32Array.from(a.i), bordak, erzekelo: [X1 + 0.015, CY - 0.045, 0.086] }
+  // the sensor on the drive end's flange, where the cable starts
+  a.hozzaad(tomb(X1 - 0.02, CY + 0.07, 0.034, 0.02, 0.016, 0.02, 0.002, 1))
+  return { p: Float64Array.from(a.p), i: Uint32Array.from(a.i), bordak, erzekelo: [X1 - 0.02, CY + 0.08, 0.044] }
 }

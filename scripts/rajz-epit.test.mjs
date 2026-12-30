@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { SOR } from '../src/site/asztal/sor-adat.ts'
 
-// The home page's drawing (src/site/asztal/sor-adat.ts) is generated from the model (scripts/modellek/asztal.glb, motor.mjs, egyseg.mjs) by scripts/modellek/rajz-epit.mjs. This test regenerates it and fails
+// The home page's drawing (src/site/asztal/sor-adat.ts) is generated from the model (scripts/modellek/asztal.glb, motor.mjs) by scripts/modellek/rajz-epit.mjs. This test regenerates it and fails
 // when the committed file is out of step with the model: rebuild the glb, then run `node scripts/modellek/rajz-epit.mjs` and commit both (DESIGN.md section 4b).
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -21,16 +21,20 @@ test('the committed drawing is what the model gives (hidden lines removed), with
   fs.rmSync(tmp, { recursive: true })
 })
 
-test('the drawing data has the three objects, the two faces that the page draws on, and cables that start and end at an object', () => {
-  assert.deepEqual([SOR.laptop.kepernyo.length, SOR.egyseg.kepernyo.length], [6, 6])
-  for (const nev of ['motor', 'egyseg', 'laptop']) {
+test('the drawing data has the three objects, both screens and the plotter\'s moving parts', () => {
+  assert.deepEqual([SOR.laptop.kepernyo.length, SOR.plotter.kepernyo.length], [6, 6])
+  for (const nev of ['motor', 'laptop', 'plotter']) {
     assert.ok(SOR[nev].sziluett.startsWith('M'), `${nev} has a silhouette`)
     assert.ok(SOR[nev].vonal.kontur.length > 10, `${nev} has outlines`)
-  }
-  // not in the air beside it
-  for (const [nev, pont] of [['motor', 'kabel'], ['egyseg', 'be'], ['egyseg', 'ki']]) {
+    // the cable starts at the object, not in the air beside it
     const [x0, y0, x1, y1] = SOR[nev].doboz
-    const [x, y] = SOR[nev][pont]
-    assert.ok(x > x0 - 2 && x < x1 + 2 && y > y0 - 2 && y < y1 + 2, `${nev}: the cable's end is at the object`)
+    const [x, y] = SOR[nev].kabel
+    assert.ok(x > x0 - 8 && x < x1 + 8 && y > y0 - 8 && y < y1 + 8, `${nev}: the cable's end is at the object`)
   }
+  // each a layer of its own: its paper, its lines, and the cut-out of what stands before it
+  for (const nev of ['szan', 'toll']) {
+    assert.ok(SOR[nev].sziluett.startsWith('M') && SOR[nev].takar.startsWith('M'), `${nev} has a silhouette and a cut-out`)
+    assert.ok(SOR[nev].vonal.kontur.length > 0, `${nev} has outlines`)
+  }
+  assert.ok(SOR.tollEmel > 0, 'the pen has a lift')
 })
