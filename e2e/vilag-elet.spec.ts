@@ -687,6 +687,8 @@ test('while the scene is on the stage the page answers the mouse at once: no tra
 
 test('the grain of a lit object stands still: its points do not jump about on the surface', async ({ page }) => {
   await indit(page)
+  // the first play is let pass at once: it is not what is measured, and on a slow runner (2026-12-30) waiting for it took 32 of the test's 90 seconds
+  await page.evaluate(() => (['weboldal', 'mernoki'] as const).forEach((r) => (window as VilagAblak).__vilag!.all(r, null)))
   await expect.poll(async () => (await kep(page)).kesz, { timeout: 60_000 }).toBe(true)
   await page.evaluate(() => (window as VilagAblak).__vilag!.jelol('weboldal'))
   await expect.poll(async () => (await page.evaluate(() => (window as VilagAblak).__vilag!.emeles('weboldal'))).jel, { timeout: 20_000 }).toBe(1)
