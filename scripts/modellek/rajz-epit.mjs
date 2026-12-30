@@ -1,15 +1,15 @@
-// Builds src/site/asztal/rajz-adat.ts: the home page's line drawing (the phone and no-3D picture), taken from the 3D workbench's own model.
+// Builds src/site/asztal/sor-adat.ts: the home page's drawing (the motor, the pen plotter and the laptop, each whole and by itself), taken from the 3D model of the laptop and the plotter and from motor.mjs.
 //
-//   node scripts/modellek/rajz-epit.mjs [asztal.glb] [out.ts] [--svg preview.svg]
+//   node scripts/modellek/rajz-epit.mjs [asztal.glb] [out.ts]
 //
-// The same objects as public/vilag/asztal.glb, seen from the scene's own camera direction, drawn as a technical drawing with HIDDEN LINES REMOVED:
+// The objects of scripts/modellek/asztal.glb and the motor, seen from the still scene's own camera direction (jelenet/index.ts), drawn as a technical drawing with HIDDEN LINES REMOVED:
 //   1. every triangle is rasterised into a depth buffer (orthographic, 4 samples per drawing unit; a screen quad is tagged);
 //   2. the model's feature edges (open boundary, silhouette, crease above CREASE degrees) are walked in small steps and kept only where they are not behind a nearer surface;
 //   3. 45-degree hatch lines (the drawing's "sraff") are kept only where the visible surface turns away from a fixed drawing light;
 //   4. the visible runs are chained into polylines, thinned (Ramer-Douglas-Peucker) and written as SVG path data with one decimal.
-// The screens are not drawn from the model's pictures: the laptop screen is the page's own picture, the plotter's sheet is its picture too (public/work/lapterv.webp), both
-// placed by rajz.ts; this script only passes the affine map of each screen quad. Output is deterministic (no random numbers) and committed; nothing runs it at build time.
-// Size is the point: the drawing is inlined in the home page's HTML (the no-script and phone picture), so SIZE_BUDGET below fails the script when the data gets too big.
+// The screens are not drawn from the model's pictures: the page draws the laptop's interface and the plotter's paper itself (sor.ts); this script only passes the affine map of each screen quad.
+// Output is deterministic (no random numbers) and committed; nothing runs it at build time.
+// Size is the point: the drawing is inlined in the home page's HTML, so SIZE_BUDGET below fails the script when the data gets too big.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,21 +18,11 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
-const flag = (n) => {
-  const i = args.indexOf(n)
-  if (i < 0) return null
-  const v = args[i + 1]
-  args.splice(i, 2)
-  return v
-}
-const svgOut = flag('--svg')
-/** The bolder home page's data: the motor, the laptop and the plotter each by itself, whole and with its silhouette, so that the page can stand them where it likes (the view is orthographic). */
-const sorOut = flag('--sor')
-const glb = args[0] ?? path.join(here, '../../public/vilag/asztal.glb')
-const tsOut = args[1] ?? path.join(here, '../../src/site/asztal/rajz-adat.ts')
+const glb = args[0] ?? path.join(here, 'asztal.glb')
+const tsOut = args[1] ?? path.join(here, '../../src/site/asztal/sor-adat.ts')
 
 // ---------------------------------------------------------------- knobs
-/** The drawing's box (SVG units): the objects are fitted into X0..X1 x Y0..Y1 (the dimension line and the balloons sit around it, rajz.ts). */
+/** The drawing's box (SVG units): the objects are fitted into X0..X1 x Y0..Y1 (the page places each of them itself, sor.css). */
 const KERET = { x0: 60, x1: 900, y0: 150, y1: 770 }
 const SS = 4 // buffer samples per drawing unit
 const CREASE = 40 // degrees between two faces: a crease edge
@@ -45,9 +35,9 @@ const FENY = norm([0.8, 2.0, 0.5]) // direction TOWARDS the fixed drawing light 
 const ARNYEK = 0.3 // a visible face with n . FENY below this is hatched
 const ZBIAS = 0.0012 // metres: an edge sample this much behind the surface still counts as on it
 const SIZE_BUDGET = 70 * 1024 // bytes of path data
-/** The plotter's moving parts, each a layer of its own (epul.ts moves them): the arm with the pen carriage, and the pen. */
+/** The plotter's moving parts, each a layer of its own (sor-futtat.ts moves them): the arm with the pen carriage, and the pen. */
 const RETEGEK = { szan: 'g_szan', toll: 'g_toll' }
-/** The arm's travel in the plan's drawing, as places of the pen along the sheet's u (src/site/asztal/epul.ts, TERV.x0 and x1 over the sheet's 1400 px); the model rests at NYUG_U. */
+/** The arm's travel, as places of the pen along the sheet's u (src/site/sor-mag.ts, IV.x0 and x1 stay inside it; the sheet is 1400 px wide); the model rests at NYUG_U. */
 const UT_U = [390 / 1400, 1310 / 1400]
 const NYUG_U = 995 / 1400
 /** How far a layer's cut-out reaches past the part's edge, drawing units: half an outline on the smallest drawing (1.4 px where a unit is 0.3 px). */
@@ -240,7 +230,7 @@ function lathato(a, b, lepes = 0.5, bias = ZBIAS) {
   return futam
 }
 /** The parts' visible line runs in the buffer in use.
- *  @returns {{ resz: string, tip: 'kontur'|'el'|'hajszal'|'alatet', pts: number[][] }[]} */
+ *  @returns {{ resz: string, tip: 'kontur'|'el'|'hajszal', pts: number[][] }[]} */
 function vonalai(reszek) {
   /** @type {Map<string, { a: number[], b: number[], n: number[][], resz: string, kep: boolean }>} */
   const elek = new Map()
@@ -406,8 +396,6 @@ function utak(lista) {
   }
   return ki
 }
-const alloVonal = utak(vonalai(allo))
-const alloSraff = hajlasai()
 
 // ---------------------------------------------------------------- cable and anchors
 const kabelPont = (nev, y) => {
@@ -445,22 +433,6 @@ for (const r of ['weboldal', 'mernoki']) {
   const v = vetit(horgony[`a_ballon_${r}`])
   ballonok[r] = [kerek(v[0]), kerek(v[1])]
 }
-
-// ---------------------------------------------------------------- the ground (the desk's grid): lines on y = 0, kept where nothing stands on them
-const alatet = []
-{
-  const R = 0.62
-  const kozepX = 0.02, kozepZ = 0.1
-  for (let g = -R; g <= R + 1e-9; g += 0.1) {
-    for (const [a, b] of [
-      [[kozepX + g, 0, kozepZ - R], [kozepX + g, 0, kozepZ + R]],
-      [[kozepX - R, 0, kozepZ + g], [kozepX + R, 0, kozepZ + g]],
-    ]) {
-      for (const run of lathato(a, b, 4)) if (run.length > 1) alatet.push({ resz: 'x', tip: 'alatet', pts: [run[0], run[run.length - 1]] })
-    }
-  }
-}
-const alatetUtak = alatet.map((s) => `M${kerek(s.pts[0][0])} ${kerek(s.pts[0][1])}L${kerek(s.pts[1][0])} ${kerek(s.pts[1][1])}`)
 
 // ---------------------------------------------------------------- the moving layers: the plotter's arm (with the pen carriage) and its pen
 /** The outline of a mask of buffer pixels as closed path data (even-odd), islands under `kicsi` square units dropped. */
@@ -552,79 +524,45 @@ const tollTakar = takaras(szanPuffer.mely, tollResz, [0, 0.25, 0.5, 0.75, 1].map
 const retegek = { szan: reteg(szan, szanTakar), toll: reteg(tollResz, tollTakar) }
 puffer = alloPuffer
 
-// ---------------------------------------------------------------- the bolder home page: every object by itself (src/site/asztal/sor-adat.ts)
-if (sorOut) {
-  const { motor } = await import('./motor.mjs')
-  const m = motor()
-  const fok = (-24 * Math.PI) / 180, S = 1.45
-  const forgat = ([x, y, z]) => [(x * Math.cos(fok) + z * Math.sin(fok)) * S - 0.1, y * S, (-x * Math.sin(fok) + z * Math.cos(fok)) * S + 0.1]
-  const p = new Float64Array(m.p.length)
-  for (let k = 0; k < p.length; k += 3) p.set(forgat([m.p[k], m.p[k + 1], m.p[k + 2]]), k)
-  const targy = (reszek, resz) => {
-    puffer = raszter(reszek)
-    const maszk = puffer.mely.map((z) => (z < Infinity ? 1 : 0))
-    let [x0, y0, x1, y1] = [W, H, 0, 0]
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (maszk[y * W + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
-    return { sziluett: korvonal(maszk), sraff: hajlasai(), vonal: utak(vonalai(reszek))[resz], doboz: [x0, y0, x1, y1].map((v) => kerek(v / SS)) }
-  }
-  const pont = (q) => vetit(q).slice(0, 2).map(kerek)
-  // the ribs that face the viewer, from the lowest up
-  const bordak = m.bordak
-    .map((b) => ({ ...b, n: sub(forgat(b.n), forgat([0, 0, 0])), q: b.sarok.map((s) => vetit(forgat(s))) }))
-    .filter((b) => dot(b.n, elore) < -0.02)
-    .sort((a, b) => b.q[0][1] - a.q[0][1])
-    .map((b) => 'M' + b.q.map((q) => `${kerek(q[0])} ${kerek(q[1])}`).join('L') + 'z')
-  // one metre of the ground's x and z axes on the drawing
-  const O = vetit([0, 0, 0])
-  const talaj = [[1, 0, 0], [0, 0, 1]].flatMap((v) => { const q = vetit(v); return [q[0] - O[0], q[1] - O[1]] }).map((v) => Math.round(v * 100) / 100)
-  const sor = {
-    motor: { ...targy([{ nev: 'g_motor', resz: 'mernoki', kep: false, p, i: m.i, uv: null }], 'mernoki'), bordak, kabel: pont(forgat(m.erzekelo)) },
-    laptop: { ...targy(allo.filter((d) => d.resz === 'weboldal'), 'weboldal'), kepernyo: kepernyok.l_kepernyo, kabel: pont(kabelPont('a_kabel_laptop', 0.006)), ballon: ballonok.weboldal },
-    plotter: { ...targy(allo.filter((d) => d.resz === 'mernoki'), 'mernoki'), kepernyo: kepernyok.g_lap, kabel: pont(kabelPont('a_kabel_gep', 0.006)), ballon: ballonok.mernoki },
-    ...retegek,
-    tollEmel: kerek(vetit([0, 0, 0])[1] - vetit([0, TOLL_EMEL, 0])[1]),
-    talaj,
-  }
-  fs.writeFileSync(sorOut, `// GENERATED by \`node scripts/modellek/rajz-epit.mjs --sor src/site/asztal/sor-adat.ts\`: the bolder home page's three objects, each whole and by itself (hidden lines removed). Do not edit by hand.
-import type { RajzReteg } from './rajz-adat'
-export interface SorTargy { sziluett: string; sraff: readonly string[]; vonal: Readonly<Record<string, readonly string[]>>; doboz: readonly number[]; kabel: readonly number[] }
-export const SOR: {
-  motor: SorTargy & { bordak: readonly string[] }
-  laptop: SorTargy & { kepernyo: readonly number[]; ballon: readonly number[] }
-  plotter: SorTargy & { kepernyo: readonly number[]; ballon: readonly number[] }
-  szan: RajzReteg
-  toll: RajzReteg
-  tollEmel: number
-  /** One metre of the ground's x and z axes: [xx, xy, zx, zy]. */
-  talaj: readonly number[]
-} = ${JSON.stringify(sor)}
-`)
-  console.log(`wrote ${sorOut} (${(fs.statSync(sorOut).size / 1024).toFixed(1)} KiB)`, sor.motor.doboz, sor.laptop.doboz, sor.plotter.doboz, bordak.length, talaj)
-  process.exit(0)
+// ---------------------------------------------------------------- every object by itself (src/site/asztal/sor-adat.ts)
+const { motor } = await import('./motor.mjs')
+const m = motor()
+const fok = (-24 * Math.PI) / 180, S = 1.45
+const forgat = ([x, y, z]) => [(x * Math.cos(fok) + z * Math.sin(fok)) * S - 0.1, y * S, (-x * Math.sin(fok) + z * Math.cos(fok)) * S + 0.1]
+const p = new Float64Array(m.p.length)
+for (let k = 0; k < p.length; k += 3) p.set(forgat([m.p[k], m.p[k + 1], m.p[k + 2]]), k)
+const targy = (reszek, resz) => {
+  puffer = raszter(reszek)
+  const maszk = puffer.mely.map((z) => (z < Infinity ? 1 : 0))
+  let [x0, y0, x1, y1] = [W, H, 0, 0]
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (maszk[y * W + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+  return { sziluett: korvonal(maszk), sraff: hajlasai(), vonal: utak(vonalai(reszek))[resz], doboz: [x0, y0, x1, y1].map((v) => kerek(v / SS)) }
 }
-
-// ---------------------------------------------------------------- write
-const adat = {
-  keret: [KERET.x0, KERET.y0, KERET.x1, KERET.y1],
-  kepernyok,
-  ballonok,
-  alatet: alatetUtak,
-  sraff: alloSraff,
-  weboldal: alloVonal.weboldal,
-  mernoki: alloVonal.mernoki,
+const pont = (q) => vetit(q).slice(0, 2).map(kerek)
+// the ribs that face the viewer, from the lowest up
+const bordak = m.bordak
+  .map((b) => ({ ...b, n: sub(forgat(b.n), forgat([0, 0, 0])), q: b.sarok.map((s) => vetit(forgat(s))) }))
+  .filter((b) => dot(b.n, elore) < -0.02)
+  .sort((a, b) => b.q[0][1] - a.q[0][1])
+  .map((b) => 'M' + b.q.map((q) => `${kerek(q[0])} ${kerek(q[1])}`).join('L') + 'z')
+// one metre of the ground's x and z axes on the drawing
+const O = vetit([0, 0, 0])
+const talaj = [[1, 0, 0], [0, 0, 1]].flatMap((v) => { const q = vetit(v); return [q[0] - O[0], q[1] - O[1]] }).map((v) => Math.round(v * 100) / 100)
+const sor = {
+  motor: { ...targy([{ nev: 'g_motor', resz: 'mernoki', kep: false, p, i: m.i, uv: null }], 'mernoki'), bordak, kabel: pont(forgat(m.erzekelo)) },
+  laptop: { ...targy(allo.filter((d) => d.resz === 'weboldal'), 'weboldal'), kepernyo: kepernyok.l_kepernyo, kabel: pont(kabelPont('a_kabel_laptop', 0.006)), ballon: ballonok.weboldal },
+  plotter: { ...targy(allo.filter((d) => d.resz === 'mernoki'), 'mernoki'), kepernyo: kepernyok.g_lap, kabel: pont(kabelPont('a_kabel_gep', 0.006)), ballon: ballonok.mernoki },
   ...retegek,
   tollEmel: kerek(vetit([0, 0, 0])[1] - vetit([0, TOLL_EMEL, 0])[1]),
-  kabel: kabelUt.map((k) => ({ szin: k.szin, d: utAdat(k.pts), kozep: k.pts[Math.floor(k.pts.length / 2)].map(kerek) })),
-  skala: Math.round(skala * 10) / 10,
+  talaj,
 }
-const meret = Buffer.byteLength(JSON.stringify([adat.alatet, adat.sraff, adat.weboldal, adat.mernoki, adat.szan, adat.toll, adat.kabel]))
-console.log(`path data: ${(meret / 1024).toFixed(1)} KiB  (lines: weboldal ${Object.entries(adat.weboldal).map(([k, v]) => `${k} ${v.length}`).join(', ')}; mernoki ${Object.entries(adat.mernoki).map(([k, v]) => `${k} ${v.length}`).join(', ')}; sraff ${adat.sraff.length}; alatet ${adat.alatet.length})`)
+const meret = Buffer.byteLength(JSON.stringify(sor))
 if (meret > SIZE_BUDGET) {
-  console.error(`over the size budget (${SIZE_BUDGET} bytes)`)
-  if (!process.env.RAJZ_BUDGET_OFF) process.exit(1)
+  console.error(`over the size budget: ${meret} bytes of ${SIZE_BUDGET}`)
+  process.exit(1)
 }
-const ts = `// GENERATED by scripts/modellek/rajz-epit.mjs from public/vilag/asztal.glb: the home page's line drawing (hidden lines removed). Do not edit by hand; DESIGN.md section 4b.
-// Drawing units of the home drawing's viewBox (rajz.ts). Path data: M start, then relative l/h/v runs.
+fs.writeFileSync(tsOut, `// GENERATED by scripts/modellek/rajz-epit.mjs from scripts/modellek/asztal.glb and motor.mjs: the home page's three objects, each whole and by itself (hidden lines removed). Do not edit by hand; DESIGN.md section 4b.
+// Path data: M start, then relative l/h/v runs.
 /** A moving part of the plotter as a layer over the still drawing, in its rest pose: its silhouette (filled with the paper), the places where something stands before it on its way
  *  (closed path data in the still frame: the layer is not drawn there), its hatching and its lines. */
 export interface RajzReteg {
@@ -633,38 +571,16 @@ export interface RajzReteg {
   sraff: readonly string[]
   vonal: Readonly<Record<string, readonly string[]>>
 }
-export interface RajzAdat {
-  keret: readonly [number, number, number, number]
-  /** The affine map (matrix(a b c d e f)) of each screen quad's uv square to the drawing. */
-  kepernyok: Readonly<Record<string, readonly number[]>>
-  ballonok: Readonly<Record<'weboldal' | 'mernoki', readonly [number, number]>>
-  alatet: readonly string[]
-  sraff: readonly string[]
-  weboldal: Readonly<Record<string, readonly string[]>>
-  mernoki: Readonly<Record<string, readonly string[]>>
-  /** The arm with the pen carriage, and the pen (its \`takar\` moves with the arm). */
-  szan: RajzReteg
-  toll: RajzReteg
-  /** How far the pen comes down onto the sheet. */
-  tollEmel: number
-  kabel: readonly { szin: 'arany' | 'cian'; d: string; kozep: readonly [number, number] }[]
-  skala: number
-}
-export const RAJZ: RajzAdat = ${JSON.stringify(adat)} as RajzAdat
-`
-fs.writeFileSync(tsOut, ts)
-console.log(`wrote ${tsOut} (${(fs.statSync(tsOut).size / 1024).toFixed(1)} KiB)`)
-
-if (svgOut) {
-  const stil = `<style>svg{background:#eef1ef}path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.kontur{stroke:#0a1a33;stroke-width:1.4}.el{stroke:#0a1a33;stroke-width:1}.hajszal{stroke:#425268;stroke-width:.7}.sraff{stroke:#78899e;stroke-width:.7}.alatet{stroke:#c2cdd0;stroke-width:.7}.arany{stroke:#b93c0f;stroke-width:2}.cian{stroke:#1d46b8;stroke-width:2}.w .kontur{stroke:#0a1a33}</style>`
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 40 920 800" width="1380" height="1200">${stil}`
-  s += `<path class="alatet" d="${adat.alatet.join('')}"/>`
-  s += `<path class="sraff" d="${adat.sraff.join('')}"/>`
-  for (const r of ['weboldal', 'mernoki']) for (const [tip, lista] of Object.entries(adat[r])) s += `<path class="${tip}" d="${lista.join('')}"/>`
-  for (const k of adat.kabel) s += `<path class="${k.szin}" d="${k.d}"/>`
-  for (const n of ['szan', 'toll']) s += `<path style="fill:#eef1ef" d="${adat[n].sziluett}"/><path class="sraff" d="${adat[n].sraff.join('')}"/>${Object.entries(adat[n].vonal).map(([t, l]) => `<path class="${t}" d="${l.join('')}"/>`).join('')}<path style="stroke:#b93c0f" d="${adat[n].takar}"/>`
-  for (const [r, p] of Object.entries(ballonok)) s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${r === 'weboldal' ? '#b93c0f' : '#1d46b8'}"/>`
-  for (const [n, m] of Object.entries(kepernyok)) s += `<polygon points="${[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `${m[0] * u + m[2] * v + m[4]},${m[1] * u + m[3] * v + m[5]}`).join(' ')}" fill="none" stroke="${n.startsWith('l') ? '#b93c0f' : '#1d46b8'}" stroke-width="1"/>`
-  fs.writeFileSync(svgOut, s + '</svg>')
-  console.log(`wrote ${svgOut}`)
-}
+export interface SorTargy { sziluett: string; sraff: readonly string[]; vonal: Readonly<Record<string, readonly string[]>>; doboz: readonly number[]; kabel: readonly number[] }
+export const SOR: {
+motor: SorTargy & { bordak: readonly string[] }
+laptop: SorTargy & { kepernyo: readonly number[]; ballon: readonly number[] }
+plotter: SorTargy & { kepernyo: readonly number[]; ballon: readonly number[] }
+szan: RajzReteg
+toll: RajzReteg
+tollEmel: number
+/** One metre of the ground's x and z axes: [xx, xy, zx, zy]. */
+talaj: readonly number[]
+} = ${JSON.stringify(sor)}
+`)
+console.log(`wrote ${tsOut} (${(fs.statSync(tsOut).size / 1024).toFixed(1)} KiB)`, sor.motor.doboz, sor.laptop.doboz, sor.plotter.doboz, bordak.length, talaj)

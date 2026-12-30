@@ -1,16 +1,16 @@
-// The engineering part's object on the home page's 3D workbench: an arm pen plotter that draws a small software system plan (machine -> data -> screen) on an A4 sheet.
+// The engineering part's object (the home page's drawing, the engineering page's still): an arm pen plotter that draws a small software system plan (machine -> data -> screen) on an A4 sheet.
 // Owner pick 2026-12-17 ("Karos tollplotter"), after the handheld scope, the oscilloscope and the QR machine were turned down. Our own geometry (scripts/modellek/alak.mjs): no source model,
 // no licence to credit. The sheet is the part's "screen": a flat quad on the desk that the scene draws as a real picture (scripts/modellek/forras/kepek/lapterv.webp, made by
 // scripts/modellek/lapterv.mjs).
 //
-// Units: metres, y up, +z towards the viewer. The parts move in the scene (src/vilag/index.ts, the pen's draw and its dip), so the plotter is four meshes:
+// Units: metres, y up, +z towards the viewer. The parts move on the home page's drawing (src/site/sor-futtat.ts), so the plotter is four meshes:
 //   g_test  the base with the Y motor, the saddle with the X motor (still)
 //   g_szan  the arm with the pen carriage on its tip end: plate, wheels, servo, clamp (the whole arm slides through the saddle, x)
 //   g_toll  the pen (moves with the carriage, and up and down through the clamp)
 //   g_lap   the sheet (a screen: a picture, no particles, no outline)
 // The rest pose is the finished drawing: the pen lifted at the end of the last arrow (LAP.nyil.x1). The scene finds the sheet's corners from its uv and the pen's lift from the gap between
-// the pen's tip and the sheet, so these numbers live here and in the picture (lapterv.mjs imports LAP); the plan's draw (src/site/asztal/epul.ts, TERV) repeats them, and
-// scripts/plotter-lap.test.mjs keeps the two equal.
+// the pen's tip and the sheet, so these numbers live here and in the picture (lapterv.mjs imports LAP);
+// src/site/sor-mag.ts (IV) repeats them, and scripts/sor.test.mjs keeps the two equal.
 import { Alak, mozgat, forgX, sorban, hengerZ, hengerX, tomb, prof, hossZ, hossX, kepNegy } from './alak.mjs'
 
 /** The sheet's picture in pixels, and the last arrow (data -> screen), at whose end the pen rests: from x0 to the head's tip x1, at height y (from the picture's top), its line's width

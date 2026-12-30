@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test'
 import { ADAT_UT, GOMB, GORBE_TOL, MUTATO_UT } from '../src/site/asztal/jaras-adat'
 
 // The small one-shot motions of the sheets (the owner's pick "Mind a 10" of 2026-12-16; DESIGN.md section 3c; src/site/mozdulat-futtat.ts and src/site/asztal/mozdulat*.css). The rules under test:
-// each motion runs once and only where motion is allowed, it changes no word, and under reduced motion the page is exactly what it was. (Item 10, the plotter's dip in the 3D scene, is in
-// vilag-elet.spec.ts; number 13, the workbench at work, in epul.spec.ts and there.) What this cannot judge is how the motion looks and feels on a real screen and a real touch: that is the owner's eye.
+// each motion runs once and only where motion is allowed, it changes no word, and under reduced motion the page is exactly what it was.
+// What this cannot judge is how the motion looks and feels on a real screen and a real touch: that is the owner's eye.
 
 const mozog = (page: Page) => page.emulateMedia({ reducedMotion: 'no-preference' })
 const nyugodt = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
@@ -88,62 +88,17 @@ test.describe('02 the pen lines of the rows below the fold', () => {
   })
 })
 
-test.describe('03 the sheet is put together (home)', () => {
-  test('the dimension line stretches and the sheet number rolls its digit, and the number still reads "1 / 4"', async ({ page }) => {
+test.describe('03 the sheet number (home)', () => {
+  test('the sheet number rolls its digit when the title block comes into view, and still reads "1 / 4"', async ({ page }) => {
     await dobFigyel(page)
     await mozog(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
-    await expect(page.locator('.r-meret-bal').first()).toHaveCount(1)
-    expect(await page.locator('.r-meret-bal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-nyujt')
-    expect(await page.locator('.r-meret-jobb').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-nyujt')
+    await page.locator('.ml-lap').scrollIntoViewIfNeeded()
     await expect.poll(async () => (await dob(page)).legtobb, { timeout: 10_000 }).toBeGreaterThan(0)
     await expect(page.locator('.porgo-dob')).toHaveCount(0, { timeout: 10_000 })
     // the digit is rolled in its own span: the title block's line reads the same ("1 / 4") during and after
     expect(await page.locator('[data-porog]').first().evaluate((e) => e.parentElement!.textContent!.replace(/\s+/g, ' ').trim())).toMatch(/1 \/ 4$/)
-  })
-
-  // Chrome draws no frame at all for seconds when a line that keeps its width (vector-effect: non-scaling-stroke) stands at a scale just above 0. Whether a load met that moment was a matter of
-  // hundredths of a millisecond, so here the stretch is held there.
-  for (const [nev, ujra, kezdet] of [['mz-nyujt', '', 700], ['mz-nyujt-a', 'a', 0], ['mz-nyujt-b', 'b', 0]] as const) {
-    test(`the page goes on drawing in the first moment of the dimension line's stretch (${nev})`, async ({ page }) => {
-      await mozog(page)
-      await page.setViewportSize({ width: 1440, height: 900 })
-      await page.goto('/')
-      for (const ms of [0.02, 0.5]) {
-        const r = await page.evaluate(
-          async ([nev, ujra, ido]) => {
-            if (ujra) document.querySelector<SVGElement>('.r-meret')!.dataset.mzUjra = ujra
-            const mozgo = document.getAnimations().filter((a) => (a as CSSAnimation).animationName === nev)
-            for (const a of mozgo) {
-              a.pause()
-              a.currentTime = ido
-            }
-            let kepek = 0
-            const kep = () => {
-              kepek++
-              requestAnimationFrame(kep)
-            }
-            requestAnimationFrame(kep)
-            await new Promise((ok) => setTimeout(ok, 1_500))
-            return { mozgo: mozgo.length, kepek }
-          },
-          [nev, ujra, kezdet + ms] as const,
-        )
-        expect(r.mozgo, `${ms} ms: both arms are held`).toBe(2)
-        // (a frozen page gives 1 to 3 frames in this time, a slow runner well over ten)
-        expect(r.kepek, `${ms} ms: frames in 1.5 s`).toBeGreaterThan(10)
-      }
-    })
-  }
-
-  test('under reduced motion the dimension line is whole at once (no animation)', async ({ page }) => {
-    await nyugodt(page)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
-    for (const k of ['.r-meret-bal', '.r-meret-jobb', '.r-meret-vege']) {
-      expect(await page.locator(k).first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
-    }
   })
 })
 
@@ -209,9 +164,12 @@ test.describe('05 the frame\'s zone marks', () => {
     await page.goto('/')
     await expect(page.locator('.lapkeret')).toBeVisible()
     await page.waitForTimeout(300)
+    // (the page is longer than the window, and its frame with it: zone C is scrolled to)
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight * 0.55))
     const p = await kozepe(page, 4, 2)
     await page.mouse.move(p.x, p.y)
     await expect.poll(() => jelek(page)).toEqual({ oszlop: ['5'], sor: ['C'] })
+    await page.evaluate(() => scrollTo(0, 0))
     const q = await kozepe(page, 0, 0)
     await page.mouse.move(q.x, q.y)
     await expect.poll(() => jelek(page)).toEqual({ oszlop: ['1'], sor: ['A'] })
@@ -385,10 +343,9 @@ test.describe('09 the motion control\'s switch', () => {
     await expect(gomb).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.porgo-dob')).toHaveCount(0, { timeout: 2_000 })
     await page.waitForTimeout(1_800)
-    // the sheet number was never left in a roll, and it reads as it always does; the dimension line is whole and still
+    // the sheet number was never left in a roll, and it reads as it always does
     await expect(page.locator('.porgo-dob')).toHaveCount(0)
     expect(await page.locator('[data-porog]').first().evaluate((e) => e.parentElement!.textContent!.replace(/\s+/g, ' ').trim())).toMatch(/1 \/ 4$/)
-    expect(await page.locator('.r-meret-bal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
     // a mouse over the frame marks nothing while paused
     const r = await page.locator('.lapkeret').evaluate((e) => {
@@ -413,13 +370,14 @@ test.describe('09 the motion control\'s switch', () => {
 })
 
 test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', () => {
-  /** A point of the bare paper on the home sheet: under it the sheet itself, no word, no link, no drawing. */
+  /** A point of the bare paper on the home sheet: under it the sheet itself, no word, no link, no drawing. The first screen is the drawing's; the bare paper is beside the works under it. */
   const ures = (page: Page) =>
     page.evaluate(() => {
+      document.querySelector('.fm')!.scrollIntoView({ behavior: 'instant' })
       for (let y = 140; y < innerHeight - 40; y += 23) {
         for (let x = 60; x < innerWidth - 60; x += 37) {
           const el = document.elementFromPoint(x, y)
-          if (!el || el.closest('a, button, svg, canvas, img, .rajz-keret, .lapkeret, [role]')) continue
+          if (!el || el.closest('a, button, svg, canvas, img, .sor, .lapkeret, [role]')) continue
           const d = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null }
           const r = d.caretRangeFromPoint?.(x, y)
           const k = r?.startContainer instanceof Text && r.startContainer.data.trim() ? r.getBoundingClientRect() : null
@@ -466,15 +424,17 @@ test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', ()
     await page.goto('/')
     const meret = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])
     const elotte = await meret()
-    // the right edge and the bottom margin of the sheet: the nearest crossing inside the sheet is marked, the page keeps its size
-    for (const [x, y] of [[1432, 430], [700, 852]]) {
+    // the right edge, and the bottom margin of the sheet at the end of the page: the nearest crossing inside the sheet is marked, the page keeps its size
+    for (const [x, y, le] of [[1432, 430, 0], [700, 852, 99_999]] as const) {
+      await page.evaluate((le) => scrollTo({ top: le, behavior: 'instant' }), le)
       await page.mouse.click(x, y)
       await page.waitForTimeout(60)
       expect(await meret()).toEqual(elotte)
-    }
-    for (const j of await pontok(page)) {
-      expect(j.x).toBeLessThanOrEqual(1440 - 14)
-      expect(j.y).toBeLessThanOrEqual(860 - 14)
+      const lap = await page.evaluate(() => document.querySelector('.muhely')!.getBoundingClientRect().bottom)
+      for (const j of await pontok(page)) {
+        expect(j.x).toBeLessThanOrEqual(1440 - 14)
+        expect(j.y).toBeLessThanOrEqual(lap - 14)
+      }
     }
     const p = await ures(page)
     await page.mouse.click(p!.x, p!.y)
@@ -501,41 +461,6 @@ test.describe('10 the hidden small motions (the owner\'s ask of 2026-12-17)', ()
     await page.mouse.click(p!.x, p!.y)
     await page.waitForTimeout(150)
     expect(await pontok(page)).toEqual([])
-  })
-
-  test('the dimension line stretches again when the mouse comes onto it, once a visit', async ({ page }) => {
-    await mozog(page)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
-    const meret = page.locator('.r-meret').first()
-    await page.waitForTimeout(2_700)
-    const b = (await meret.boundingBox())!
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-    await expect.poll(() => meret.getAttribute('data-mz-ujra')).toBe('a')
-    expect(await page.locator('.r-meret-bal').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('mz-nyujt-a')
-    // moving on it is still the same visit; leaving and coming back is a new one
-    await page.mouse.move(b.x + b.width / 2 + 20, b.y + b.height / 2)
-    expect(await meret.getAttribute('data-mz-ujra')).toBe('a')
-    await page.mouse.move(b.x + b.width / 2, b.y - 120)
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-    await expect.poll(() => meret.getAttribute('data-mz-ujra')).toBe('b')
-  })
-
-  test('a keyboard focus on a parts row marks the zone where its object stands', async ({ page }) => {
-    await mozog(page)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
-    const a = page.locator('.ajto-mernoki a')
-    await a.focus()
-    await page.keyboard.press('Shift+Tab')
-    await page.keyboard.press('Tab')
-    await expect(a).toBeFocused()
-    const jelek = () => page.evaluate(() => document.querySelectorAll('.lapkeret span.mz-jel').length)
-    await expect.poll(jelek).toBe(2)
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
-    await expect.poll(async () => page.evaluate(() => !!document.activeElement?.closest('.ajto a[data-resz]'))).toBe(false)
-    await expect.poll(jelek).toBe(0)
   })
 
   test('on a part page the title block\'s corner marks are drawn once when it comes into view, and go', async ({ page }) => {
@@ -675,10 +600,12 @@ test.describe('11 the theme switch opens the new paper in a circle', () => {
     await expect(valto(page)).toHaveAttribute('aria-pressed', String(elotte === 'sotet'))
   })
 
-  test('a real press during the circle is not lost: on the switch it turns the theme back, on a row it opens the part', async ({ page }) => {
+  test('a real press during the circle is not lost: on the switch it turns the theme back, on a link it opens the page', async ({ page }) => {
     await mozog(page)
     await page.setViewportSize({ width: 1440, height: 900 })
+    // the switch is in the title block at the end of the page; the works' own two links stand on the same screen
     await page.goto('/')
+    await page.locator('footer.ml, .ml').first().evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }))
     const kozep = async (hol: ReturnType<Page['locator']>) => {
       const b = (await hol.boundingBox())!
       return [b.x + b.width / 2, b.y + b.height / 2] as const
@@ -692,17 +619,17 @@ test.describe('11 the theme switch opens the new paper in a circle', () => {
       })
     const elotte = await tema(page)
     const kapcsolo = await kozep(valto(page))
-    const sor = await kozep(page.locator('a[data-resz="weboldal"]'))
+    const sor = await kozep(page.locator('.fm-ut a[href="/weboldal/"]'))
     await page.mouse.click(...kapcsolo)
     await all()
     expect(await tema(page)).not.toBe(elotte)
     await page.mouse.click(...kapcsolo)
     await expect.poll(() => tema(page)).toBe(elotte)
-    // a press on one row let go on the other is no click, during the circle either
+    // a press on one link let go on the other is no click, during the circle either
     await all()
     await page.mouse.move(...sor)
     await page.mouse.down()
-    await page.mouse.move(...(await kozep(page.locator('a[data-resz="mernoki"]'))))
+    await page.mouse.move(...(await kozep(page.locator('.fm-ut a[href="/mernoki/"]'))))
     await page.mouse.up()
     await expect(page.locator('html')).not.toHaveAttribute('data-temavaltas', /.*/)
     await page.waitForTimeout(150)

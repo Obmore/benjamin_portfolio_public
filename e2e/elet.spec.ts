@@ -55,35 +55,3 @@ test('a script that never runs costs only the effect: the still shows by itself 
   await page.goto('/mernoki/')
   await expect.poll(() => alloOpacity(page), { timeout: 8_000 }).toBe(1)
 })
-
-test('on a phone the drawing has a life of its own: the 2D layer runs over it, and the pause key stops it', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'no-preference' })
-  const page = await context.newPage()
-  await page.goto('/')
-  await expect(page.locator('.rajz-keret[data-elet="be"]')).toHaveCount(1, { timeout: 20_000 })
-  await expect(page.locator('.elet-vaszon')).toHaveCount(1)
-  // the layer draws: some pixel of its canvas is not empty after a moment
-  await expect
-    .poll(
-      () =>
-        page.locator('.elet-vaszon').evaluate((c: HTMLCanvasElement) => {
-          const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
-          for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true
-          return false
-        }),
-      { timeout: 10_000 },
-    )
-    .toBe(true)
-  await page.locator('button[data-szunet]').click()
-  await expect(page.locator('.rajz-keret[data-elet]')).toHaveCount(0, { timeout: 5_000 })
-  await context.close()
-})
-
-test('under reduced motion the drawing has no layer running', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
-  const page = await context.newPage()
-  await page.goto('/')
-  await page.waitForTimeout(1200)
-  await expect(page.locator('.rajz-keret[data-elet]')).toHaveCount(0)
-  await context.close()
-})

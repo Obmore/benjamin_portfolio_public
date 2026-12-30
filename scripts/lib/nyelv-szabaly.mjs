@@ -129,10 +129,6 @@ export const JS_ENGEDELY = [
     re: /^(?:QR-kódos gépkönyv|Lapszabászati megrendelőlap|Gépadatok egy helyen|Bemutató|Ügyfélmunka|Hiányzó alt szöveg: \$\{[^}]*\})$/,
     miert: 'dead data: the Hungarian works list that src/content/en/munkak.ts is built from (the twin maps the names and kinds to English; the error message is the Hungarian module\'s own)',
   },
-  {
-    re: /^(?:Mérőműszer|Színpad|Áramlás|Mérés|Minőség: (?:auto|rögzítve)|Mélységélesség|Fénycsóva|Több részecske|Rács|Tükör|Háttérfény|Nézet|Útvonal szerint|Hatás|Réteg|Betöltő|A világ|Mérés fut…|nézet így(?:, két jelenet)?|Honlap szórás|Kapcsolat újragépelés|nyitókép|\+ (?:mélységélesség|fénycsóva|több részecske|rács|tükör))$|^GPU: |^ \(a képkockaszám korlátozott, nem a GPU\)$|^\} · |· (?:skála|mélység) /,
-    miert: "the GPU diagnostics HUD (src/vilag/hud.ts) is the owner's developer tool, opened by hand; it stays Hungarian",
-  },
 ]
 
 /** The string literals of built JS that carry Hungarian letters in a word the allowed list does not cover (the literal text, shortened). */

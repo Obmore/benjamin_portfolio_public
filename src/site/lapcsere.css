@@ -21,11 +21,4 @@
     @keyframes lap-ki-rugo { to { opacity: 0; transform: translateX(-18px); } }
     @keyframes lap-be-rugo { from { opacity: 0; transform: translateX(28px); } }
   }
-  /* Between the home page and a part page the object goes along (the object hand-off, src/site/asztal/resz.css and asztal.css): the sheet does not turn, the two pages change in place. With
-     plus-lighter the frame, the graticule and the header, the same on both, stand still. */
-  html:is([data-vonnan="be"], [data-haza])::view-transition-old(root) { animation: atad-ki var(--ido-alap) linear both; mix-blend-mode: plus-lighter; }
-  html:is([data-vonnan="be"], [data-haza])::view-transition-new(root) { animation: atad-be var(--ido-alap) linear both; mix-blend-mode: plus-lighter; }
-  @keyframes atad-ki { to { opacity: 0; } }
-  @keyframes atad-be { from { opacity: 0; } }
-  @keyframes atad-mondat { from { opacity: 0; transform: translateX(28px); } }
 }

@@ -1,4 +1,4 @@
-"""Workbench scene: modelled objects for the home page (public/vilag/asztal.glb).
+"""Workbench scene: modelled objects for the first model (scripts/modellek/asztal.glb).
 
 Needs Blender's Python module: python -m venv bpyenv && bpyenv/bin/pip install bpy pillow
 (bpy 5.3 wants Python 3.13). Make the textures first (textura.py), then export the model:
@@ -8,7 +8,7 @@ Needs Blender's Python module: python -m venv bpyenv && bpyenv/bin/pip install b
       --elrendezes rajz --glb asztal.glb
 
 --ki <png> renders a Cycles still instead (concept pictures); --kinezet marka adds Freestyle lines.
-The laptop screen picture is public/work/kepernyo-weboldal-keszul.webp converted to PNG.
+The laptop screen picture is scripts/modellek/forras/kepek/kep-weboldal.webp converted to PNG.
 """
 import argparse
 import math

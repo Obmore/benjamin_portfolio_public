@@ -45,7 +45,7 @@ const MAIN_BUDGETS = {
 }
 
 // The old adventure world (src/vilag/) was removed with the workbench rebuild (2026-12-14). The owner's frame for a world (250 KB gzip JS, 2 MB other files, 2026-11-25)
-// comes back with the new 3D scene, as rows of its own here.
+// has nothing to measure since the owner's pick of the working drawing for the home page (2026-12-30).
 
 const ORDER_BUDGETS = {
   js: 15 * 1024,

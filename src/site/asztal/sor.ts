@@ -1,4 +1,4 @@
-// The bolder home page's stage as one drawing: the machine, the pen plotter and the laptop in a row, "from the signal to the browser" (src/site/asztal/sor-adat.ts, the same model as the desk's). Built into
+// The home page's drawing: the machine, the pen plotter and the laptop in a row, "from the signal to the browser" (src/site/asztal/sor-adat.ts). Built into
 // the page at build time as a whole, true picture; src/site/sor-futtat.ts makes it work. The view is orthographic, so an object may stand anywhere on the ground: the stylesheet places the
 // three (a row from 600 px, two rows on a phone), and each layout has its own cables.
 import { HATAR, RAJZ as GRAF, gorbe, y, type Minta } from '../lanc-mag'

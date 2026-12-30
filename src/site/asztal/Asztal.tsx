@@ -14,24 +14,11 @@ import { MUNKAK } from '@/content/munkak'
 import { MUNKAIM_OLDAL, ROLLIN_KEP } from '@/content/munkaim'
 import { MAX, MIN, hexSor, kezdet, uzenet } from '../lanc-mag'
 import { sorRajz } from './sor'
-import { asztalRajz } from './rajz'
 import { TEMA_VALTO } from '../tema-kulcs'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
-// the parts list (the two doors) beside the drawing, and the title block as the footer. Everything is static HTML built here; the page script (src/site/asztal/asztal.ts) only
-// runs the motion control of the signal. The same markup is the plain fallback of the 3D scene: no WebGL, nothing hidden behind a script.
-
-/**
- * The laptop screen's picture: "Weboldal készül" (a website being built: its code on the left, the page on the right), the owner's choice of screen on 2026-12-14. Rendered from the
- * concept's source (pr2-koncepcio/forras/v2.html) at 1520 × 1000. Its texts (an invented sample bakery, "Pékség · Szeged", "Friss kenyér, hajnali négytől."): the text PR of 2026-12-22 (the owner approves it by its merge).
- */
-export const KEPERNYO = '/work/kepernyo-weboldal-keszul.webp'
-
-/**
- * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
- * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it: the text PR of 2026-12-22 (the owner approves it by its merge).
- */
-export const LAPTERV = '/work/lapterv.webp'
+// the parts list (the two doors) beside the drawing, and the title block as the footer. Everything is static HTML built here: the drawing is a finished picture without a script, and the page scripts
+// (src/site/asztal/asztal.ts, src/site/sor-futtat.ts) only make it work.
 
 /** The parts in the parts list's order. Their numbers (1, 2) are the header's, the list's and the drawing's balloons. */
 const SORREND = ['weboldal', 'mernoki'] as const satisfies readonly AjtoId[]
@@ -44,11 +31,6 @@ const KELT = new Date().toISOString().slice(0, 7)
 /** The four workbench sheets and their numbers in the title block ("Lap 1 / 5"); the legal pages carry no sheet number. */
 export const LAPOK = { fooldal: 1, weboldal: 2, mernoki: 3, kapcsolat: 4 } as const
 const LAPOK_SZAMA = Object.keys(LAPOK).length
-
-/** The drawing with this build's words: the whole board, or a part page's close-up of one object. */
-export function rajz(cim: string): string {
-  return asztalRajz({ kep: KEPERNYO, lap: LAPTERV, cim, jelmondat: KERET.jelmondat, szamok: SZAMOK })
-}
 
 /** A coordinate to two decimals: the products above are 61.49999999999999 and the like in floating point, which every page would carry as written. */
 const kerek = (v: number) => Math.round(v * 100) / 100
@@ -144,7 +126,7 @@ function hivatkozas(id: Parameters<typeof cel>[0]): { href: string; hrefLang?: '
 
 /**
  * The doors as the drawing's parts list: a row per part (54 px balloon | title and line | the part's tag with its code).
- * The balloons carry the drawing's numbers; each row says its part (`data-resz`) for the 3D scene.
+ * The balloons carry the header's numbers; each row says its part (`data-resz`) for the page script.
  */
 function Ajtok() {
   return (
@@ -231,7 +213,7 @@ function TemaValto() {
 /**
  * The footer as the drawing's title block: the motion control (only where something moves) and the theme switch (every page), Készítette, Jelmondat, Lapok (the legal links) and the sheet number.
  * `aktualis`: the legal page that this page is, plain text there; `lap`: this sheet's number (the four workbench pages); `mozgas`: whether something on the page keeps moving
- * (only the home page: its 3D scene or its drawing's life; the background is still on every page and a part page's still forms in under 2.5 s), and so whether it has the control.
+ * (only the home page: its working drawing; the background is still on every page and a part page's still forms in under 2.5 s), and so whether it has the control.
  * The control is a real toggle button (`aria-pressed`: paused), hidden until the page script has seen that motion is allowed (src/site/asztal/asztal.ts).
  */
 export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: LablecKulcs | 'cra'; lap?: number; mozgas?: boolean } = {}) {
@@ -328,7 +310,7 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
 }
 
 /**
- * The bolder home page's stage (sor.ts, sor-futtat.ts; a variant for the owner, 2026-12-29): the drawing is the first screen, and it works. Under it the controls in one row, as on the chain's sheet.
+ * The home page's stage (sor.ts, sor-futtat.ts; the owner's pick of 2026-12-30): the drawing is the first screen, and it works. Under it the controls in one row, as on the chain's sheet.
  * The bytes are for the eye; a screen reader has the slider, the button and the verdict.
  */
 function Sor() {

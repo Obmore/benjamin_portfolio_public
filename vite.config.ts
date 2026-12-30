@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build as viteBuild, createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
+import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VAT_LABEL, formatHuf, isPriceKey } from './src/data/pricing.ts'
 import { insertAt } from './src/site/html-beszuras.ts'
@@ -132,9 +132,7 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       async handler(html, ctx) {
         // <!--jel-fej--> in the head: the shared head (theme-color metas and the theme snippet, src/site/jel-fej.ts). <!--keret:...--> in the body:
         // the shared header and footer of the hand-written pages (legal pages, 404). <!--oldal:id--> : a whole page rendered from its React component.
-        // A part page (the two parts, in either language) also gets the listener for the object hand-off from the home page.
-        const atadas = /<!--oldal:(weboldal|mernoki)-->/.test(html)
-        let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true, sotetErtekekFajlbol(root), atadas)) : html
+        let ki = html.includes('<!--jel-fej-->') ? insertAt(html, '<!--jel-fej-->', jelFejResz(temaErtekekFajlbol(root), true, sotetErtekekFajlbol(root))) : html
         // <!--atiranyitasok--> in the head of 404.html: the fallback script for old spellings, generated from src/content/atiranyitasok.ts.
         if (ki.includes('<!--atiranyitasok-->')) ki = insertAt(ki, '<!--atiranyitasok-->', atiranyitasVisszaesesiSzkript(ATIRANYITASOK_EPITES))
         // <!--toc:Label--> in a legal page: the contents list of the page's own <h2 id="…"> headings (src/site/tartalomjegyzek.ts); the label is the page's own wording.
@@ -156,68 +154,6 @@ function oldalak(kiegeszito: Plugin[]): Plugin {
       beagyazott = null
       // Ha az indítás hibázott, azt a renderelés már jelentette; itt csak a zárás a dolgunk.
       await (await szerver?.catch(() => null))?.close()
-    },
-  }
-}
-
-/**
- * The 3D workbench (src/vilag/index.ts, three.js) is built here as ONE self-contained ES module of its own, `vilag/vilag-<hash>.js` in the output, from a build of its own that no page entry shares
- * anything with: no shared chunk, no new head tag, no script on any page, and nothing counted in the pages' `allJs` (the files are outside `assets/`; scripts/check-budgets.mjs measures them against
- * their own budget). The home page's script (src/site/asztal/asztal.ts) links it by URL in JS (`virtual:vilag-url`), still with no tag and no shared chunk.
- * The module has no top-level side effect: `inditas()` starts it.
- */
-let vilagFajl: string | null = null
-function vilag(kiegeszito: Plugin[]): Plugin {
-  let kimenet: { fileName: string; code: string } | null = null
-  return {
-    name: 'vilag-csomag',
-    apply: 'build',
-    async buildStart() {
-      const eredmeny = await viteBuild({
-        configFile: false,
-        root,
-        logLevel: 'warn',
-        plugins: kiegeszito,
-        define: { __ELES__: JSON.stringify(ELES) },
-        resolve: { alias: { '@': path.resolve(root, 'src') } },
-        build: {
-          write: false,
-          minify: true,
-          lib: { entry: path.resolve(root, 'src/vilag/index.ts'), formats: ['es'], fileName: () => 'vilag/vilag-[hash].js' },
-          rollupOptions: { output: { entryFileNames: 'vilag/vilag-[hash].js', codeSplitting: false } },
-        },
-      })
-      const kimenetek = (Array.isArray(eredmeny) ? eredmeny : [eredmeny]).flatMap((r) => ('output' in r ? r.output : []))
-      const fajlok = kimenetek.filter((o) => o.type === 'chunk')
-      if (kimenetek.length !== 1 || fajlok.length !== 1) throw new Error(`vilag: expected exactly one file, got ${kimenetek.map((o) => o.fileName).join(', ')}`)
-      kimenet = { fileName: fajlok[0].fileName, code: fajlok[0].code }
-      vilagFajl = kimenet.fileName
-    },
-    generateBundle() {
-      if (!kimenet) throw new Error('vilag: the world was not built')
-      this.emitFile({ type: 'asset', fileName: kimenet.fileName, source: kimenet.code })
-    },
-  }
-}
-
-function vilagUrl(): Plugin {
-  let command: 'build' | 'serve' | null = null
-  let base = '/'
-  return {
-    name: 'vilag-url',
-    configResolved(config) {
-      command = config.command
-      base = config.base
-    },
-    resolveId(id) {
-      if (id === 'virtual:vilag-url') return '\0virtual:vilag-url'
-    },
-    load(id) {
-      if (id !== '\0virtual:vilag-url') return
-      if (command === null) throw new Error('vilagUrl: virtual:vilag-url was loaded before configResolved ran')
-      if (command === 'serve') return 'export default "/src/vilag/index.ts"'
-      if (!vilagFajl) throw new Error('vilagUrl: virtual:vilag-url was loaded before vilag() built the world file')
-      return `export default ${JSON.stringify(base + vilagFajl)}`
     },
   }
 }
@@ -400,8 +336,8 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/',
     appType: 'mpa',
-    plugins: [...csere, react(), oldalak(csere), lapcsere(angol), pricePlaceholders(), kimenet(angol), vilag(csere), vilagUrl(), githubPagesPreview()],
-    worker: { plugins: () => [...csere, vilagUrl()] },
+    plugins: [...csere, react(), oldalak(csere), lapcsere(angol), pricePlaceholders(), kimenet(angol), githubPagesPreview()],
+    worker: { plugins: () => [...csere] },
     ...(angol ? { publicDir: false as const } : {}),
     define: { __ELES__: JSON.stringify(ELES) },
     resolve: {

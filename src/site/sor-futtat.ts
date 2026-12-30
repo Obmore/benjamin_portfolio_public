@@ -1,4 +1,4 @@
-// The bolder home page's stage at work (src/site/asztal/sor.ts, Asztal.tsx `Sor`): the machine's temperature goes as a real Modbus RTU message over the cable, the pen draws it on the running paper, and
+// The home page's drawing at work (src/site/asztal/sor.ts, Asztal.tsx `Sor`): the machine's temperature goes as a real Modbus RTU message over the cable, the pen draws it on the running paper, and
 // the laptop's interface shows it. The visitor pulls the temperature and may send a damaged message: the check sum finds it, the pen lifts off the paper, and the interface says how old its value is.
 // Standalone module (`?worker&url`). Moves only where motion is allowed, SZÜNET is off, the stage is in view and the tab is visible; else every touch of the visitor still works, in one step.
 import { ELAVULT, fogad, gorbe, hex, hexSor, kezdet, lepes, olvas, uzenet, type Allapot } from './lanc-mag'

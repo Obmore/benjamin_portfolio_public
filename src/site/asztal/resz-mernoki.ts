@@ -19,7 +19,7 @@ try {
   /* no analytics: the page works the same */
 }
 
-// The life of the flat pictures (src/site/elet-futtat.ts, DESIGN.md section 4): the drawing's packet and dust where the SVG shows (home), the still's particle formation (a part page). A standalone script of its own.
+// The still's particle formation (src/site/elet-futtat.ts, DESIGN.md section 4). A standalone script of its own.
 try {
   const e = document.createElement('script')
   e.type = 'module'

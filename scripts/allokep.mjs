@@ -1,4 +1,4 @@
-// The part pages' close-ups (public/allo/*.webp): one baked still of the 3D scene per part, in the part's colour, with the exploded view (a layer of the object drawn out along its
+// The part pages' close-ups (public/allo/*.webp): one baked still of a 3D scene per part, in the part's colour, with the exploded view (a layer of the object drawn out along its
 // axis). The pictures are committed; nothing renders them at build time (DESIGN.md section 4a, owner decision 2026-12-14: "baked still with an exploded view, no live 3D on the part
 // pages"; the look is the particle scene's, not a Cycles render). Since 2026-12-16 the picture carries only the object: the dash-dot centre line and the two numbered balloons are NOT
 // baked in; this script measures them on the same view and writes them to src/site/asztal/allo-adat.ts, and the page draws them over the picture as inline SVG (ReszHos in Reszek.tsx),
@@ -6,7 +6,8 @@
 //
 //   npm run build && npx vite preview --port 4173 &      then      CHROMIUM=<browser binary> node scripts/allokep.mjs [--alap URL] [--ki public/allo]
 //
-// It opens /weboldal/ (for the page's tokens and balloon styles), starts the same scene module the home page loads (dist/vilag/vilag-*.js) in a transparent box with only the
+// The scene (scripts/modellek/jelenet/, three.js) was the home page's 3D workbench until 2026-12-30; no page loads it any more, this script is its only user. It is bundled here and handed to the
+// browser together with the model (scripts/modellek/asztal.glb). The script opens /weboldal/ (for the page's tokens and balloon styles), starts the scene in a transparent box with only the
 // chosen part drawn, pulls the layers apart through the module's `kiegeszit` hook, measures the centre line and the balloons on that view, shoots the box at 2x with a transparent
 // background and re-encodes it as WebP (1x and 2x) in the browser itself, so the script needs nothing beyond Playwright. A software GPU draws the picture (that is fine: it is a
 // picture, the light is the same); look at the files before committing them.
@@ -17,7 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
-import { RAJZ } from '../src/site/asztal/rajz-adat.ts'
+import { build } from 'vite'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (nev, alap) => {
@@ -26,8 +27,13 @@ const arg = (nev, alap) => {
 }
 const alap = arg('--alap', 'http://127.0.0.1:4173')
 const ki = path.resolve(root, arg('--ki', 'public/allo'))
-const vilagFajl = fs.readdirSync(path.join(root, 'dist', 'vilag')).find((f) => /^vilag-[\w-]+\.js$/.test(f))
-if (!vilagFajl) throw new Error('no dist/vilag/vilag-*.js: run npm run build first')
+const csomag = await build({
+  configFile: false,
+  root,
+  logLevel: 'warn',
+  build: { write: false, minify: true, lib: { entry: path.join(root, 'scripts/modellek/jelenet/index.ts'), formats: ['es'], fileName: 'jelenet' }, rollupOptions: { output: { codeSplitting: false } } },
+})
+const jelenet = [csomag].flat()[0].output[0].code
 
 /** Width x height of the box in CSS pixels: the part page's close-up is 440 px wide (resz.css, .rh-rajz); the still is drawn at 2x and the 1x copy is made from it. */
 const W = 480
@@ -39,14 +45,15 @@ const bongeszo = await chromium.launch({
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 const fedesek = {}
-const helyek = {}
 const TEMAK = { vilagos: '', sotet: '-sotet' }
 for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['weboldal', 'mernoki']) {
   const lap = await bongeszo.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
+  await lap.route('**/jelenet.js', (r) => r.fulfill({ contentType: 'text/javascript', body: jelenet }))
+  await lap.route('**/asztal.glb', (r) => r.fulfill({ contentType: 'model/gltf-binary', path: path.join(root, 'scripts/modellek/asztal.glb') }))
   await lap.goto(`${alap}/${resz}/`)
   await lap.evaluate(() => document.fonts.ready)
   const png = await lap.evaluate(
-    async ({ W, H, resz, url, tema, rajz }) => {
+    async ({ W, H, resz, tema }) => {
       // the theme's tokens: the dark set is the :root[data-tema="sotet"] rule of jel-tokens.css
       document.documentElement.setAttribute('data-tema', tema)
       document.body.innerHTML = ''
@@ -58,17 +65,17 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
       document.body.append(tarolo)
       const st = getComputedStyle(document.documentElement)
       const toll = (n) => st.getPropertyValue(n).trim()
-      const modul = await import(/* @vite-ignore */ url)
+      const modul = await import('/jelenet.js')
       await modul.inditas({
         tarolo,
-        modell: '/vilag/asztal.glb',
+        modell: '/asztal.glb',
         tollak: { papir: toll('--papir'), tinta: toll('--tinta'), halvany: toll('--rajz-cimke'), sraff: toll('--rajz-sraff'), arany: toll('--jel'), aranyForro: toll('--jel-forro'), cian: toll('--cian') },
         ballonok: { weboldal: 1, mernoki: 2 },
         mozoghat: () => false,
         valaszt: () => undefined,
         sajatMero: false,
         kiegeszit: (k) => {
-          const { scene, kamera, gyoker, renderer } = k
+          const { scene, gyoker, renderer } = k
           const V3 = gyoker.position.constructor
           gyoker.traverse((x) => {
             if (x.isPoints) x.material.uniforms.erk.value = 1
@@ -81,7 +88,6 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
           // the ground drawing (footprint and hatched shadow, drawn at renderOrder -0.5 straight into the scene) belongs to the machine only: none on the laptop's still
           if (resz === 'weboldal') for (const c of scene.children) if (c.isLineSegments2 && c.renderOrder === -0.5) c.visible = false
           gyoker.updateMatrixWorld(true)
-          const csomo = (n) => gyoker.getObjectByName(n)
           /** The convex hull of points on the picture (monotone chain): the outline a drawn-out layer covers. */
           const burok = (pk) => {
             const p = [...pk].sort((a, b) => a.x - b.x || a.y - b.y)
@@ -98,8 +104,7 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
             }
             return also.slice(0, -1).concat(felso.slice(0, -1))
           }
-          // the exploded view itself (the layer drawn out, the centre line's two ends, the points the balloons mark, the frame) is the scene's own, src/vilag/szethuzas.ts: the flight out of the
-          // home page ends in the same view
+          // the exploded view itself (the layer drawn out, the centre line's two ends, the points the balloons mark, the frame) is the scene's own, jelenet/szethuzas.ts
           const { all, tengely, jel, nezet } = k.szet[resz]
           all(1)
           gyoker.updateMatrixWorld(true)
@@ -111,11 +116,6 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
             for (let i = 0; i < p.count; i += lepes) pontok.push(new V3().fromBufferAttribute(p, i).applyMatrix4(x.matrixWorld))
           })
           for (const t of tengely) pontok.push(t)
-          // the still's box in the units of the home page's line drawing (the same camera direction, another scale and origin: rajz-adat.ts), tied at the part's balloon anchor
-          const a0 = k.horgony(`a_ballon_${resz}`).applyMatrix4(kamera.matrixWorldInverse)
-          const [bx0, by0] = rajz.ballonok[resz]
-          const fw = nezet.fel * (W / H)
-          window.__hely = [bx0 + (nezet.cx - fw - a0.x) * rajz.skala, by0 - (nezet.cy + nezet.fel - a0.y) * rajz.skala, 2 * fw * rajz.skala, 2 * nezet.fel * rajz.skala].map((q) => Math.round(q * 10) / 10)
           // (the module's own resize observer resets the view, and puts the drawn-out layer back, once after the hook: both are set again after the start, window.__beallit)
           window.__beallit = () => (all(1), tarolo.querySelector('.jelenet3d-ballonok')?.remove(), scene.children.forEach((c) => c.isMesh && c.geometry.type === 'SphereGeometry' && (c.visible = false)), k.nezet(nezet.cx, nezet.cy, nezet.fel))
           window.__beallit()
@@ -201,11 +201,10 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
       await new Promise((r) => requestAnimationFrame(r))
       return true
     },
-    { W, H, resz, url: `/vilag/${vilagFajl}`, tema, rajz: { ballonok: RAJZ.ballonok, skala: RAJZ.skala } },
+    { W, H, resz, tema },
   )
   void png
   const fedes = await lap.evaluate(() => window.__fedes)
-  helyek[resz] = await lap.evaluate(() => window.__hely)
   if (tema === 'vilagos') fedesek[resz] = fedes
   else if (JSON.stringify(fedes) !== JSON.stringify(fedesek[resz])) throw new Error(`${resz}: the dark still's overlay differs from the light one's`)
   const kep = await lap.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, omitBackground: true })
@@ -259,11 +258,7 @@ export interface AlloFedes {
 }
 export const ALLO_FEDES: Record<'weboldal' | 'mernoki', AlloFedes> = {
 ${Object.entries(fedesek).map(([r, f]) => `  ${r}: ${JSON.stringify(f).replace(/"(\w+)":/g, '$1:')},\n`).join('')}}
-/** The still's box on the home page's line drawing, in the drawing's units (x, y, width, height): the same view of the same model, so the object goes from one into the other (asztal.ts). */
-export const ALLO_HELY: Record<'weboldal' | 'mernoki', readonly [number, number, number, number]> = {
-${Object.entries(helyek).map(([r, f]) => `  ${r}: ${JSON.stringify(f)},\n`).join('')}}
 `
-console.log('the stills on the line drawing (ALLO_HELY):', JSON.stringify(helyek))
 // (only for the default output folder: a run into another folder is a trial and must not touch the page's data)
 if (ki === path.join(root, 'public/allo')) {
   fs.writeFileSync(path.join(root, 'src/site/asztal/allo-adat.ts'), adat)

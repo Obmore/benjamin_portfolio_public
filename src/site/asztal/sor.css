@@ -1,4 +1,4 @@
-/* The bolder home page (a variant for the owner, 2026-12-29; DESIGN.md section 3g): the first screen is the sentence and the two doors over one large working drawing, the works stand under it, so the page scrolls. */
+/* The home page (the owner's pick of 2026-12-30, DESIGN.md section 3g): the first screen is the sentence and the two doors over one large working drawing, the works stand under it, so the page scrolls. */
 .sor-lap { --resz: var(--cian); }
 @media (min-width: 600px) and (min-height: 600px) {
   .muhely:has(.sor-lap) { height: auto; min-height: 100vh; min-height: 100svh; }
@@ -97,7 +97,7 @@
 }
 @media (min-width: 600px) {
   .sor-doboz { height: clamp(300px, 37.85vw, max(330px, 100svh - 424 * var(--k))); }
-  @media (min-width: 1100px) and (max-height: 780px) { .sor-doboz { height: max(240px, 100svh - 372px); } .szinpad .sor-uzenet { left: 40%; top: 4%; } }
+  @media (min-width: 1100px) and (max-height: 780px) { .szinpad .sor-uzenet { left: 40%; top: 4%; } }
   .sor-rajz { width: 100%; height: 100%; overflow: visible; }
   .sor-k-tel { display: none; }
   .sor-uzenet { left: 31%; top: 23%; }
@@ -109,7 +109,11 @@
   .szinpad.sor-lap { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: var(--ter-8); padding-top: var(--ter-5); }
   .szinpad.sor-lap > .hos { grid-column: 1; align-self: center; }
   .szinpad.sor-lap > .tetelek { grid-column: 2; margin-top: 0; }
-  .szinpad.sor-lap > .sor { grid-column: 1 / -1; }
+  /* the drawing takes what the sentence leaves of the first screen, however many lines that has in either language: its slider is always on it */
+  .szinpad.sor-lap { grid-template-rows: auto 1fr; min-height: min(100svh - 84 * var(--k), 37.85vw + 380 * var(--k)); }
+  .szinpad.sor-lap > .sor { grid-column: 1 / -1; display: flex; flex-direction: column; }
+  .sor-szin { flex: 1 1 220px; min-height: 220px; max-height: 37.85vw; }
+  .sor-doboz { position: absolute; inset: 0; height: auto; }
   .sor-lap .hos h1 { -webkit-hyphens: manual; hyphens: manual; }
   .sor-kezelo { grid-template-columns: minmax(240px, 5fr) auto minmax(200px, 4fr) auto; }
   .sor-csuszka { grid-column: auto; }

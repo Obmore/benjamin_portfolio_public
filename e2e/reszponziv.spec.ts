@@ -5,7 +5,8 @@ import { betukBetoltve } from './support/betuk'
 // The whole site is responsive (the owner's ask of 2026-12-15; DESIGN.md "Responsive"). Every page, in twelve views from a 320 px phone to a 2560 px screen, with a
 // landscape phone and a 200 % zoom (720 × 450 CSS px at device scale 2): no horizontal scroll, every control at least 24 × 24 px (WCAG 2.5.8; a link inside a sentence
 // is exempt), text never under the type scale's smallest style (11 px, a demo's invented client look included), and a cable tag on one line
-// inside the screen. Then the home sheet's fit: on every screen whose shorter side is at least 600 px the whole sheet, header to title block, shows without a scrollbar.
+// inside the screen. Then the home page's first screen: on every screen whose shorter side is at least 600 px the sentence, the two doors and the drawing with its slider stand on it, over nothing and cut by nothing
+// (the owner's pick of 2026-12-30: the works stand under it, so the page scrolls); and the contact sheet, which fits the screen whole.
 
 const NEZETEK = [
   { nev: '320', width: 320, height: 640 },
@@ -98,7 +99,7 @@ for (const n of NEZETEK) {
   })
 }
 
-// ---------- the home sheet fits the screen ----------
+// ---------- the home page's first screen ----------
 const KIFER = [
   [1280, 631],
   [1366, 657],
@@ -121,34 +122,33 @@ const KIFER = [
   [1200, 700],
 ] as const
 
-test.describe('the home sheet fits the screen', () => {
+test.describe('the first screen of the home page', () => {
   for (const [ut, width, height] of ['/', '/en/'].flatMap((u) => KIFER.map(([w, h]) => [u, w, h] as const))) {
-    test(`${ut} ${width}×${height}: header to title block without a scrollbar, the drawing's box has room, no text under its style`, async ({ page }) => {
+    test(`${ut} ${width}×${height}: the sentence, the doors, the drawing and its slider, none over another, no text under its style`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.goto(ut)
       await betukBetoltve(page)
       const m = await page.evaluate(() => {
         const d = document.documentElement
-        const ml = document.querySelector('.ml')!.getBoundingClientRect()
-        const keret = document.querySelector('.rajz-keret')!.getBoundingClientRect()
         const betu = [...document.querySelectorAll('.muhely *')]
           .filter((e) => !e.closest('svg') && e.getBoundingClientRect().width && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()))
           .map((e) => parseFloat(getComputedStyle(e).fontSize))
-        // nothing of the stage runs past it (into the title block) and the drawing overlaps neither the sentence nor the doors: a fixed-height grid
-        // does not grow the page when its content is too tall, so the scroll height alone would not see it
-        const szinpad = document.querySelector('.szinpad')!.getBoundingClientRect()
         const doboz = (s: string) => document.querySelector(s)!.getBoundingClientRect()
-        const kilog = ['.hos', '.tetelek', '.rajz-keret'].filter((s) => doboz(s).bottom > szinpad.bottom + 0.5)
         const fed = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
-        const atfed = ['.hos', '.tetelek'].filter((s) => fed(doboz(s), keret))
-        return { le: d.scrollHeight - innerHeight, oldalra: d.scrollWidth - d.clientWidth, alja: ml.bottom - innerHeight, keret: [keret.width, keret.height], min: Math.min(...betu), kilog, atfed }
+        const reszek = ['.hos', '.tetelek', '.sor-doboz', '.sor-kezelo', '.fm', '.ml']
+        const rajz = doboz('.sor-doboz')
+        return {
+          oldalra: d.scrollWidth - d.clientWidth,
+          rajz: [rajz.width, rajz.height],
+          min: Math.min(...betu),
+          atfed: reszek.flatMap((a, i) => reszek.slice(i + 1).filter((b) => fed(doboz(a), doboz(b))).map((b) => `${a} ${b}`)),
+          alatt: ['h1', '.ajto-weboldal', '.ajto-mernoki', '#sor-fok'].filter((s) => doboz(s).bottom > innerHeight + 0.5),
+        }
       })
-      expect(m.kilog, 'runs past the stage into the title block').toEqual([])
-      expect(m.atfed, 'the drawing overlaps').toEqual([])
-      expect(m.le, 'vertical over-scroll').toBeLessThanOrEqual(0)
+      expect(m.atfed, 'one part lies over another').toEqual([])
+      expect(m.alatt, 'not on the first screen').toEqual([])
       expect(m.oldalra, 'sideways').toBeLessThanOrEqual(0)
-      expect(m.alja, 'title block inside the screen').toBeLessThanOrEqual(0.5)
-      expect(Math.min(...m.keret), "the drawing's box").toBeGreaterThan(160)
+      expect(Math.min(...m.rajz), "the drawing's box").toBeGreaterThan(160)
       expect(m.min).toBeGreaterThanOrEqual(11)
     })
   }
@@ -186,7 +186,7 @@ test.describe('the home sheet fits the screen', () => {
   })
 })
 
-// The contact sheet fits the screen as the home sheet does (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra rezponzívan, telón persze nem kell"):
+// The contact sheet fits the screen whole (the owner's ask of 2026-12-16: "a kapcsolat oldal is férjen ki egy oldalra rezponzívan, telón persze nem kell"):
 // on the same screens, header to title block without a scrollbar, in both languages; a phone scrolls in one column.
 test.describe('the contact sheet fits the screen', () => {
   // the last three: low windows where the address stands under the title, not beside it (the review of 2026-12-22 found the reply time on the English title there)

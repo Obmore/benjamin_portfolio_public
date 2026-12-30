@@ -1,10 +1,5 @@
-// The workbench at work (DESIGN.md section 3c, motion 13; the owner's pick of 2026-12-21, "Laptop és plotter"): the laptop types its page's source, sketches the page as a wireframe and turns it
-// into the finished page, while the plotter's arm carries the pen over the sheet and the plan appears under it. This file is the timing alone: pure functions from the time to a state, used by
-// both pictures of the desk, the line drawing (src/site/epul-futtat.ts) and the 3D scene (src/vilag/index.ts), so that the two play the same.
-//
-// Nothing is drawn anew: both pictures (scripts/modellek/kepernyo.mjs and lapterv.mjs) are the finished ones, covered with their own blank ground and uncovered in the motion's order. The end is
-// therefore the still picture itself, to the pixel, and a motion that never runs, or stops half way, leaves it. The places below are the pictures' own pixels; e2e/epul.spec.ts checks on the
-// pictures that nothing of theirs lies outside.
+// The timing of the scene's own plays (the laptop's page and the plotter's plan drawn in order): pure functions from the time to a state. A still never plays them (index.ts); the file stands here
+// because the scene is built with it. The places below are the pixels of the scene's two pictures (scripts/modellek/kepernyo.mjs and lapterv.mjs).
 
 export const lagy = (x: number) => x * x * (3 - 2 * x)
 const fek = (x: number) => Math.min(1, Math.max(0, x))

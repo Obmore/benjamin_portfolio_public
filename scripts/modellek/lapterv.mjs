@@ -1,13 +1,11 @@
-// Makes the plotter's sheet picture (the home page's engineering object, scripts/modellek/plotter.mjs):
-//   scripts/modellek/forras/kepek/lapterv.webp   1400 x 990, goes onto the sheet quad inside public/vilag/asztal.glb (epit.mjs)
-//   public/work/lapterv.webp                     700 x 495, the same sheet in the line drawing (the phone and no-3D picture, src/site/asztal/rajz.ts)
+// Makes the plotter's sheet picture in the part pages' stills (scripts/modellek/plotter.mjs, scripts/allokep.mjs):
+//   scripts/modellek/forras/kepek/lapterv.webp   1400 x 990, goes onto the sheet quad inside scripts/modellek/asztal.glb (epit.mjs)
 //
 //   CHROMIUM=<browser binary> node scripts/modellek/lapterv.mjs
 //
 // The sheet is a small software system plan, the engineering part's work in one picture: a machine, its data, a screen, joined by two arrows ("Gép -> Adat -> Felület").
 // It is paper on the desk, so it is light on a light page and on a dark one (an object's own surface, DESIGN.md section 1), drawn in the light Cianotípia ink, its edge a frame
-// in the ink so that the sheet stands off the page paper (at 1x the edge is above 3:1 against the light paper). On the home page the pen draws the plan (src/site/asztal/epul.ts):
-// the picture holds it finished (the still form), the page covers it with the sheet's own blank paper until the pen has passed; the frame, the machine and the title block stay. The words: the text PR of 2026-12-22,
+// in the ink so that the sheet stands off the page paper (at 1x the edge is above 3:1 against the light paper). The words: the text PR of 2026-12-22,
 // approved by its merge; "minta" says that the plan is a sample, not a client's.
 // SVG in the page's own fonts, shot by Playwright and encoded as WebP in the browser, so nothing beyond the repository's dev dependencies is needed.
 import fs from 'node:fs'
@@ -92,13 +90,10 @@ const webp = await lap.evaluate(async ({ b64, w, h }) => {
     for (const x of buf) s += String.fromCharCode(x)
     return btoa(s)
   }
-  return { nagy: await kodol(w, h, 0.92), kicsi: await kodol(w / 2, Math.round(h / 2), 0.92) }
+  return { nagy: await kodol(w, h, 0.92) }
 }, { b64: png.toString('base64'), w: LAP.w, h: LAP.h })
 await bongeszo.close()
 
 const nagy = path.join(here, 'forras/kepek/lapterv.webp')
-const kicsi = path.join(root, 'public/work/lapterv.webp')
 fs.writeFileSync(nagy, Buffer.from(webp.nagy, 'base64'))
-fs.writeFileSync(kicsi, Buffer.from(webp.kicsi, 'base64'))
 console.log(`${path.relative(root, nagy)}: ${(fs.statSync(nagy).size / 1024).toFixed(1)} KiB`)
-console.log(`${path.relative(root, kicsi)}: ${(fs.statSync(kicsi).size / 1024).toFixed(1)} KiB`)

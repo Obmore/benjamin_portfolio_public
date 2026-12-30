@@ -1,4 +1,4 @@
-// The running paper and the pen of the bolder home page's stage: used by the static picture (src/site/asztal/sor.ts) and by the module that makes it work (src/site/sor-futtat.ts).
+// The running paper and the pen of the home page's drawing: used by the static picture (src/site/asztal/sor.ts) and by the module that makes it work (src/site/sor-futtat.ts).
 import { MAX, MIN, type Minta } from './lanc-mag.ts'
 
 /** The sheet in the plotter, px of its own (the arm's way on it: rajz-epit.mjs, UT_U); the pen stands at PY from its far edge, and the paper runs towards the viewer. */

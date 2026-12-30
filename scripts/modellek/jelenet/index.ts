@@ -1,14 +1,11 @@
-// The home page's 3D workbench (DESIGN.md section 4; owner's pick of 2026-12-14 21:12: "professional models with light particles", the old world's light language).
-// A real laptop model (Sketchfab, CC BY, credit in the imprint) and our own arm pen plotter with its sheet, prepared by
-// scripts/modellek/epit.mjs into public/vilag/asztal.glb, are drawn as LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind
-// them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
-// bakery page and the plotter's sheet) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
-// One orthographic oblique view, like the drawing it replaces. The workbench is alive (owner's pick "A + C" of 2026-12-15, DESIGN.md sections 3c and 4): the particles sparkle, a signal
-// packet with a tail runs on the cable and each object wakes (brighter) when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
-// other objects' particles run back onto the cable (the "particle transition"). All of it stands still under reduced motion, while the page's motion control is on pause, and from tier 2.
+// The scene of the part pages' stills (public/allo/*.webp): its only user is scripts/allokep.mjs, which bundles it, draws one object in its exploded view and takes the picture. No page loads it.
+// It was the home page's 3D workbench from 2026-12-14 to 2026-12-30, when the owner picked the working drawing (DESIGN.md section 3g) in its place. It is kept as it was, so that a still can be made
+// again with the same light and the same grain; what only the live page used (the camera flight, the plays of epul.ts, the tiers, the pointer) is still in it and does not run in a still.
 //
-// This file is built as ONE self-contained module (vite.config.ts, `vilag()`), loaded by the home page's script (src/site/asztal/asztal.ts) only on a wide
-// screen with WebGL2 and a good connection. It has no top-level side effect: `inditas()` starts it. If anything fails, the SVG drawing stays.
+// A real laptop model (Sketchfab, CC BY, credit in the imprint) and our own arm pen plotter with its sheet, prepared by scripts/modellek/epit.mjs into scripts/modellek/asztal.glb, are drawn as
+// LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of
+// particles along the signal cable. The screens (the laptop's bakery page and the plotter's sheet) are real pictures with no particles on them. One orthographic oblique view.
+// It has no top-level side effect: `inditas()` starts it.
 
 import {
   AdditiveBlending,
@@ -44,7 +41,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js'
 import { szethuzas, type Szethuzas } from './szethuzas'
-import { KEP, KEP_MS, KEP_URES_MS, TERV, TERV_MS, TERV_URES_MS, kepAllapot, lagy, tervAllapot } from '../site/asztal/epul'
+import { KEP, KEP_MS, KEP_URES_MS, TERV, TERV_MS, TERV_URES_MS, kepAllapot, lagy, tervAllapot } from './epul'
 
 export type Resz = 'weboldal' | 'mernoki'
 

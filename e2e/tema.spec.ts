@@ -5,7 +5,7 @@ import { ALL_PATHS } from './pages'
 // The two themes (DESIGN.md section 3; owner picks of 2026-12-16 and 2026-12-17): the light "Cianotípia" set and the dark "D3" set. A visitor who has picked nothing sees the
 // theme of their system; the title block's switch picks the other one. What is checked here: the head snippet (src/site/jel-fej.ts) puts the theme on <html> before the first paint
 // and keeps the browser chrome in step; only a pick that differs from the system is stored; the pick follows the visitor to the next page and to another tab; a page without script
-// stays light; the part pages show the still of their theme and fetch only that one. The 3D scene's recolouring is in e2e/vilag-muhely3d.spec.ts (the world project).
+// stays light; the part pages show the still of their theme and fetch only that one.
 
 const VILAGOS = { papir: 'rgb(238, 241, 239)', meta: '#EEF1EF' }
 const SOTET = { papir: 'rgb(7, 17, 31)', meta: '#07111F' }

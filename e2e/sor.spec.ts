@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-// The bolder home page's stage at work (src/site/asztal/sor.ts, src/site/sor-futtat.ts): what the visitor does reaches the machine, the pen and the laptop. How it looks is the owner's eye.
+// The home page's drawing at work (src/site/asztal/sor.ts, src/site/sor-futtat.ts): what the visitor does reaches the machine, the pen and the laptop. How it looks is the owner's eye.
 
 const nyit = async (page: Page, mozgas: 'reduce' | 'no-preference' = 'reduce') => {
   await page.emulateMedia({ reducedMotion: mozgas })

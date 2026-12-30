@@ -2,11 +2,11 @@
    "Éjszakai műhely" of 2026-12-15) and the dark "Cianotípia, éjjel" (night-blue paper, the same orange and blue roles; owner pick "D3" of 2026-12-17). DESIGN.md, section 3.
    The light set is the :root rule: a page without script, and every page until the visitor picks the dark set, shows it. The dark set is the :root[data-tema="sotet"] rule: the head snippet
    (src/site/jel-fej.ts) puts data-tema on <html> before the first paint from the visitor's stored choice, and the title block's theme switch flips it. The snippet also reads the paper colour of
-   both sets from this file for the browser chrome, and the 3D scene (src/vilag) reads its pens from the live tokens, choosing its blend by the paper's lightness (light paper: ink; dark paper: light).
+   both sets from this file for the browser chrome, and scripts/allokep.mjs bakes the part pages' stills with the pens of each set.
    The dark set is for screens only: on paper every page takes the light set (light ink on white paper would print as pale grey).
    This file is the only place a colour literal may live (scripts/check-site.mjs, scripts/lib/colour-literals.mjs).
    Fifteen tokens, each with one job, in both sets:
-   - surfaces: --papir (the page), --papir-2 (a raised face: a display, the 3D sheet), --lap (a rare panel: lighter than the paper on the light set, a step up from it on the dark set),
+   - surfaces: --papir (the page), --papir-2 (a raised face: a display), --lap (a rare panel: lighter than the paper on the light set, a step up from it on the dark set),
      --oldal (a hairline and a divider only, under 3:1: never a control's only edge);
    - text: --tinta (main), --tinta-halk (secondary);
    - the drawing's pens: --rajz-cimke (the drawing's small labels: zone numbers, codes; never on --lap), --rajz-sraff (the 45° hatching, a graphic);
