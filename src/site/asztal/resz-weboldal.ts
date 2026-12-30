@@ -5,6 +5,7 @@ import meresUrl from '../meres-futtat.ts?worker&url&weboldal'
 import eletUrl from '../elet-futtat.ts?worker&url&weboldal'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&weboldal'
 import masolasUrl from '../masolas-futtat.ts?worker&url&weboldal'
+import adatlapUrl from '../adatlap-futtat.ts?worker&url&weboldal'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -46,6 +47,16 @@ try {
   document.head.append(c)
 } catch {
   /* no copy button's work: the address can still be selected */
+}
+
+// The site's own data sheet under "Ez a honlap" (src/site/adatlap-futtat.ts). A standalone script of its own.
+try {
+  const a = document.createElement('script')
+  a.type = 'module'
+  a.src = adatlapUrl
+  document.head.append(a)
+} catch {
+  /* no data sheet: it stays hidden */
 }
 
 // The jumps under the title (Reszek.tsx: to the offers on a phone, and from the lead to the custom work): straight there with no # in the address (DESIGN.md, section 2).

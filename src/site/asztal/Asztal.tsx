@@ -9,7 +9,9 @@ import { NyelvValto } from '../fooldal/NyelvValto'
 import { MAGYAR_NAV } from '@/content/en/nyelvek'
 import { cel, utvonal } from '../utvonal'
 import { ErtekJel, craOldalVan, useEpites } from '../util'
-import { asztalRajz } from './rajz'
+import { LANC } from '@/content/lanc'
+import { KERES, hexSor, kezdet, uzenet } from '../lanc-mag'
+import { NEZET, asztalRajz } from './rajz'
 import { TEMA_VALTO } from '../tema-kulcs'
 
 // The home page as a technical drawing sheet (concept "B · Rajzlap", the owner-approved UI spec of 2026-12-14; DESIGN.md): the page frame, the header, one sentence of real text,
@@ -322,6 +324,46 @@ export function MuhelyLablec({ aktualis, lap, mozgas = false }: { aktualis?: Lab
   )
 }
 
+/**
+ * The note on the drawing's cable: the question and the answer that go to and fro on it, byte by byte, and the way to the measurement chain where the visitor can work it (/mernoki/, Lanc.tsx).
+ * The bytes are computed (lanc-mag.ts); each time the drawing's signal reaches the plotter the next answer is written here (asztal.ts). The bytes are for the eye: a screen reader gets the caption and the link.
+ * The button damages the next answer in one bit: the check sum finds it, and the last good value stays. That is the chain in one press.
+ * Placed by the drawing's own units over the empty paper between the two objects (asztal.css); on a phone it stands under the parts list, so the two doors keep their place.
+ */
+function Uzenet() {
+  const { fok } = kezdet()
+  const hova = cel('mernoki', '#lanc')
+  return (
+    <div className="uzenet" data-uzenet="">
+      <svg className="uzenet-vezeto" viewBox={NEZET.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+        <path className="uzenet-2d" d="M426 527L446 350" />
+        <path className="uzenet-3d" d="M428 478L446 350" />
+      </svg>
+      <div className="uzenet-lap">
+        <p className="uzenet-cim">{LANC.vezetek}</p>
+        <p className="uzenet-fok" aria-hidden="true" data-fok="">
+          {fok.toFixed(1).replace('.', NYELV === 'hu' ? ',' : '.')} °C
+        </p>
+        <p className="uzenet-sorok" aria-hidden="true">
+          <code>{hexSor(KERES)}</code>
+          <code data-valasz="">{hexSor(uzenet(fok))}</code>
+        </p>
+        <p className="uzenet-itelet" role="status" data-hibas-szoveg={LANC.jegyzet.hibas}>
+          {LANC.jegyzet.jo}
+        </p>
+        <button type="button" data-ront="">
+          {LANC.jegyzet.ront}
+        </button>
+        <p className="uzenet-ut">
+          <a className="hiv" href={hova.href} {...(hova.hu ? { hrefLang: 'hu' as const } : {})}>
+            {LANC.jegyzet.link}
+          </a>
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function Asztal({ lap }: { lap: string }) {
   const K = ASZTAL.kicker
   return (
@@ -347,6 +389,7 @@ export function Asztal({ lap }: { lap: string }) {
           {/* The drawing, and over the same box the mount point of the 3D scene that comes next (empty here; shown from 1100 px). */}
           <div className="rajz-keret" dangerouslySetInnerHTML={{ __html: rajz(ASZTAL.rajzAlt) + '<div class="jelenet3d" data-jelenet3d="" aria-hidden="true"></div>' }} />
           <Ajtok />
+          <Uzenet />
         </section>
       </main>
       <MuhelyLablec lap={LAPOK.fooldal} mozgas />

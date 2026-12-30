@@ -5,6 +5,7 @@ import meresUrl from '../meres-futtat.ts?worker&url&mernoki'
 import eletUrl from '../elet-futtat.ts?worker&url&mernoki'
 import mozdulatUrl from '../mozdulat-futtat.ts?worker&url&mernoki'
 import masolasUrl from '../masolas-futtat.ts?worker&url&mernoki'
+import lancUrl from '../lanc-futtat.ts?worker&url&mernoki'
 
 try {
   // On a local host only where the page has click events to report (meres.ts sends nothing off the production host): the same rule as /cra-elozures/.
@@ -48,14 +49,24 @@ try {
   /* no copy button's work: the address can still be selected */
 }
 
-// The jump to the offers (a phone, Reszek.tsx): straight there with no # in the address (DESIGN.md, section 2). The heading takes the focus, so the keyboard and a screen reader go on from it.
+// The measurement chain (src/site/lanc-futtat.ts). A standalone script of its own.
+try {
+  const l = document.createElement('script')
+  l.type = 'module'
+  l.src = lancUrl
+  document.head.append(l)
+} catch {
+  /* the chain stays the still picture it was built as */
+}
+
+// The jumps to the offers (a phone, Reszek.tsx) and from the chain to its offer: straight there with no # in the address (DESIGN.md, section 2). The target takes the focus, so the keyboard and a screen reader go on from it.
 // A click that asks for a new tab, and a page without script, keep the plain in-page link.
-document.querySelector('[data-ugras]')?.addEventListener('click', (e) => {
-  const cel = document.getElementById('ajanlatok-cim')
-  const k = e as MouseEvent
-  if (!cel || k.ctrlKey || k.metaKey || k.shiftKey || k.altKey) return
-  e.preventDefault()
-  cel.tabIndex = -1
-  cel.focus({ preventScroll: true })
-  cel.scrollIntoView()
-})
+for (const ugras of document.querySelectorAll<HTMLAnchorElement>('[data-ugras]'))
+  ugras.addEventListener('click', (k) => {
+    const cel = document.getElementById(ugras.hash.slice(1))
+    if (!cel || k.ctrlKey || k.metaKey || k.shiftKey || k.altKey) return
+    k.preventDefault()
+    cel.tabIndex = -1
+    cel.focus({ preventScroll: true })
+    cel.scrollIntoView()
+  })

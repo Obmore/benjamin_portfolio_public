@@ -1,0 +1,165 @@
+/* The measurement chain of the engineering page (src/site/asztal/Lanc.tsx, src/site/lanc-futtat.ts): machine, data, interface on one sheet, joined by the cable. One accent, the part's blue: what is wrong is
+   not another colour but solid ink (a dropped message's stamp, the alarm) or an ink ring (a changed hole), always beside a word. A sheet of its own, linked by the engineering page only (mernoki/index.html, en/engineering/index.html): the web and the contact page do not carry it. Sizes and line widths only from the tokens. */
+
+.lanc { margin-top: var(--ter-6); }
+.lanc-lead { max-width: 68ch; color: var(--tinta-halk); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+.lanc-lap { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--ter-6); background: var(--lap); border: var(--vonal-vekony) solid var(--oldal); border-top: var(--vonal-kozep) solid var(--tinta); }
+.lanc-all { display: flex; flex-direction: column; min-width: 0; padding: var(--ter-5) var(--ter-4) var(--ter-6); }
+.lanc-all + .lanc-all { border-top: var(--vonal-vekony) solid var(--oldal); }
+
+/* a station's head: its number, its name, then the cable on to the next station */
+.lanc-fej { display: flex; align-items: center; gap: var(--ter-3); margin: 0 0 var(--ter-5); font-stretch: 104%; font-weight: 700; font-size: var(--cim-3-meret); line-height: var(--cim-3-sor); }
+.lanc-fej .reszlet-ballon circle { fill: var(--lap); }
+.lanc-kabel { position: relative; flex: 1; height: var(--vonal-vastag); margin-right: calc(-1 * var(--ter-4)); background: var(--resz); }
+.lanc-felulet .lanc-kabel { visibility: hidden; }
+/* the message on the cable: moved by the script, unseen at rest */
+.lanc-kabel > b { position: absolute; inset: 0; opacity: 0; }
+.lanc-kabel > b::before { content: ""; position: absolute; left: 0; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: var(--kor); background: var(--resz); }
+
+/* under 1000 px: the interface's reading in one line, at the top of the screen while the chain is on it, so a touch shows what it did */
+.lanc-ragado { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--ter-3); min-height: 44px; padding: 0 var(--ter-4); background: var(--papir); border-bottom: var(--vonal-kozep) solid var(--tinta); font-weight: 600; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.lanc-ragado b { font-family: var(--font-mono); font-weight: 500; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+.lanc:has(.lanc-kijelzo[data-riaszt]) .lanc-ragado { background: var(--tinta); color: var(--papir); }
+
+/* the readings: large mono figures, as wide at every value */
+.lanc-szam { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); line-height: var(--mono-ar-sor); letter-spacing: -.02em; white-space: nowrap; }
+
+/* ---------- 1, the machine ---------- */
+.lanc-motor-hely { position: relative; width: 100%; max-width: 270px; margin: 0 auto; }
+/* the probe's wire: from the drawing's top up to the cable in the station's head */
+.lanc-motor-hely::before { content: ""; position: absolute; left: calc(100% * 260 / 328); bottom: calc(100% - 1px); height: 100vh; width: var(--vonal-vastag); margin-left: -1px; background: var(--resz); }
+.lanc-gep { position: relative; overflow: clip; }
+.lanc-gep .lanc-fej { position: relative; z-index: 1; }
+/* over the cable the wire is covered by the sheet: it ends in the cable */
+.lanc-gep .lanc-fej::before { content: ""; position: absolute; inset: -100px 0 calc(50% + 1px); z-index: -1; background: var(--lap); }
+.lanc-motor { display: block; width: 100%; height: auto; overflow: visible; }
+.lanc-motor :is(path, line, rect, circle) { vector-effect: non-scaling-stroke; }
+.lanc-bordak rect { fill: none; stroke: var(--tinta-halk); stroke-width: var(--vonal-hajszal); }
+.lanc-bordak [data-tele] { fill: var(--resz); stroke: var(--resz); }
+.lanc-hatarjel { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.lanc-szonda { fill: none; stroke: var(--resz); stroke-width: var(--vonal-vastag); }
+.lanc-szonda-fej { fill: var(--resz); stroke: var(--lap); stroke-width: var(--vonal-vastag); }
+.lanc-csuszka { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--ter-3); margin-top: var(--ter-5); }
+.lanc-motor-most { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
+.lanc-csuszka label { margin-top: var(--ter-3); font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); font-weight: 600; }
+.lanc-csuszka output { justify-self: end; margin-top: var(--ter-3); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); line-height: var(--torzs-xs-sor); }
+/* the slider: a rail filled up to the knob, a mark at the alarm's limit; the native control, only drawn anew */
+.lanc-csuszka input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--tinta), var(--tinta)) calc(11px + (100% - 22px) * .6667) 50% / var(--vonal-kozep) 22px no-repeat, linear-gradient(to right, var(--resz) var(--hol), var(--oldal) var(--hol)) 0 50% / 100% 4px no-repeat; cursor: grab; }
+.lanc-csuszka input:active { cursor: grabbing; }
+.lanc-csuszka input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 30px; border: var(--vonal-kozep) solid var(--tinta); border-radius: var(--sarok); background: linear-gradient(var(--tinta), var(--tinta)) 50% 50% / var(--vonal-kozep) 14px no-repeat, var(--lap); }
+.lanc-csuszka input::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 30px; border: var(--vonal-kozep) solid var(--tinta); border-radius: var(--sarok); background: linear-gradient(var(--tinta), var(--tinta)) 50% 50% / var(--vonal-kozep) 14px no-repeat, var(--lap); }
+
+.lanc-leptek { position: relative; grid-column: 1 / -1; height: var(--mono-kod-sor); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); color: var(--tinta-halk); }
+.lanc-leptek span { position: absolute; left: 0; }
+.lanc-leptek span:nth-child(2) { left: calc(11px + (100% - 22px) * .6667); translate: -1ch 0; color: var(--tinta); }
+.lanc-leptek span:nth-child(3) { left: auto; right: 0; }
+
+/* ---------- 2, the message as an eight-track punched tape ---------- */
+.lanc-sugo { font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
+.lanc-szalag { --oszlop: minmax(0, 44px); margin: var(--ter-3) calc(-1 * var(--ter-4)) 0; }
+.lanc-lyukak, .lanc-kodok, .lanc-mezok { display: grid; grid-template-columns: repeat(7, var(--oszlop)); justify-content: center; }
+/* the paper runs on to both sides of the message, with its feed holes only */
+.lanc-lyukak { padding: var(--ter-2) 0; background: var(--papir-2); border-top: var(--vonal-vekony) solid var(--tinta); border-bottom: var(--vonal-vekony) solid var(--tinta); }
+.lanc-tovabbito { grid-column: 1 / -1; height: 12px; margin: 0 -100vw; background: radial-gradient(circle, var(--tinta-halk) 2px, transparent 2.6px) 50% 50% / 22px 12px; }
+.lanc-lyukak { overflow: clip; }
+.lanc-lyuk { display: grid; place-items: center; height: 27px; padding: 0; border: 0; background: none; cursor: pointer; }
+.lanc-lyuk::before { content: ""; width: 17px; height: 17px; border-radius: var(--kor); border: var(--vonal-vekony) solid var(--rajz-cimke); }
+.lanc-lyuk[aria-pressed="true"]::before { border-color: var(--tinta); background: var(--tinta); }
+.lanc-lyuk:hover::before { border: var(--vonal-vastag) solid var(--resz); }
+.lanc-lyuk[data-hibas]::before { outline: var(--vonal-vastag) solid var(--resz); outline-offset: 2px; }
+.lanc-lyuk:focus-visible { outline-offset: -2px; }
+.lanc-kodok { margin-top: var(--ter-2); text-align: center; }
+.lanc-kodok code { font-family: var(--font-mono); font-weight: 500; font-size: var(--torzs-meret); line-height: var(--torzs-sor); }
+.lanc-kodok [data-hibas] { text-decoration: underline; text-decoration-color: var(--resz); text-decoration-thickness: var(--vonal-vastag); text-underline-offset: 4px; }
+/* each field's bracket under its bytes */
+.lanc-mezok { margin-top: var(--ter-1); text-align: center; font-size: var(--torzs-s-meret); line-height: var(--mono-meret-sor); color: var(--tinta-halk); }
+.lanc-mezok span { margin: 0 3px; padding-top: var(--ter-1); border-top: var(--vonal-vekony) solid var(--tinta-halk); }
+.lanc-olvaso { display: grid; gap: var(--ter-1); margin: var(--ter-5) 0 0; }
+.lanc-olvaso > div { display: grid; grid-template-columns: minmax(0, 1fr); }
+.lanc-olvaso dt, .lanc-olvaso dd { margin: 0; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); }
+.lanc-olvaso dt { color: var(--tinta-halk); }
+.lanc-olvaso code { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); white-space: nowrap; }
+/* the check's answer: let through with a blue mark, dropped as a solid ink stamp */
+/* as tall as its longest line, so nothing under it moves */
+.lanc-itelet { display: grid; align-items: center; min-height: calc(2 * var(--torzs-sor) + 2 * var(--ter-2)); margin-top: var(--ter-4); padding: var(--ter-2) var(--ter-3); border-left: var(--vonal-vastag) solid var(--resz); font-weight: 600; }
+.lanc-itelet:is([data-itelet="eldobva"], [data-itelet="hamis"], [data-itelet="idegen"]) { border-color: var(--tinta); background: var(--tinta); color: var(--papir); }
+
+/* ---------- 3, the interface ---------- */
+.lanc-kijelzo { border: var(--vonal-kozep) solid var(--tinta); background: var(--papir); }
+.lanc-most { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 var(--ter-3); padding: var(--ter-3) var(--ter-4); border-bottom: var(--vonal-kozep) solid var(--tinta); }
+.lanc-allapot { font-weight: 600; text-align: right; }
+/* how old the shown value is: the line is always there, so nothing moves */
+.lanc-kor { grid-column: 1 / -1; font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.lanc-kijelzo[data-riaszt] .lanc-kor { color: inherit; }
+/* no fresh data: the old value steps back, and the state says it as a word in a frame */
+.lanc[data-elavult] .lanc-kijelzo:not([data-riaszt]) .lanc-szam { color: var(--tinta-halk); }
+.lanc[data-elavult] .lanc-most .lanc-allapot { justify-self: end; padding: var(--ter-1) var(--ter-2); border: var(--vonal-kozep) solid currentColor; }
+.lanc-kijelzo[data-riaszt] .lanc-most { background: var(--tinta); color: var(--papir); }
+.lanc-tengely { display: flex; justify-content: space-between; margin-right: 80px; padding: 2px var(--ter-2); border-top: var(--vonal-vekony) solid var(--oldal); font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); color: var(--tinta-halk); }
+.lanc-grafikon { position: relative; height: 180px; margin-right: 80px; border-right: var(--vonal-vekony) solid var(--oldal); }
+.lanc-grafikon svg { display: block; width: 100%; height: 100%; }
+.lanc-grafikon path { fill: none; vector-effect: non-scaling-stroke; }
+.lanc-racs { stroke: var(--oldal); stroke-width: var(--vonal-vekony); }
+.lanc-hatarvonal { stroke: var(--tinta); stroke-width: var(--vonal-vekony); stroke-dasharray: 6 4; }
+.lanc-gorbe { stroke: var(--resz); stroke-width: var(--vonal-vastag); stroke-linejoin: round; }
+.lanc-tartott { stroke: var(--resz); stroke-width: var(--vonal-vekony); stroke-dasharray: 2 3; }
+.lanc-eldobott { stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.lanc-grafikon .lanc-riasztas { fill: url(#lanc-sraff); }
+#lanc-sraff path { stroke: var(--rajz-sraff); stroke-width: var(--vonal-vekony); }
+.lanc-beosztas { position: absolute; left: calc(100% + var(--ter-2)); translate: 0 -50%; font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); color: var(--tinta-halk); white-space: nowrap; }
+.lanc-hatar { color: var(--tinta); }
+.lanc-szamlalok { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: var(--ter-1) var(--ter-6); margin: var(--ter-4) 0 0; }
+.lanc-szamlalok dt { font-size: var(--torzs-s-meret); line-height: var(--torzs-s-sor); color: var(--tinta-halk); }
+.lanc-szamlalok dd { margin: 0; font-family: var(--font-mono); font-weight: 500; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+
+/* ---------- the switches ---------- */
+.lanc-kapcsolok { display: flex; flex-wrap: wrap; gap: 0 var(--ter-8); background: var(--lap); padding: var(--ter-2) var(--ter-4); border-top: var(--vonal-kozep) solid var(--tinta); }
+.lanc-kapcs { display: inline-flex; align-items: center; gap: var(--ter-3); min-height: 48px; padding: 0; border: 0; background: none; color: var(--tinta); font-family: var(--font-sans); font-weight: 600; font-size: var(--torzs-meret); line-height: var(--torzs-sor); text-align: left; cursor: pointer; }
+.lanc-kapcs .kapcsolo-karo { stroke: var(--tinta); stroke-width: var(--vonal-kozep); transform-origin: 14px 12px; transform: rotate(-32deg); }
+.lanc-kapcs[aria-pressed="true"] .kapcsolo-karo { stroke: var(--resz); stroke-width: var(--vonal-vastag); transform: none; }
+.lanc-kapcs code { min-width: 2em; font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-kod-meret); line-height: var(--mono-kod-sor); letter-spacing: .04em; }
+.lanc-kapcs code::before { content: attr(data-kod); }
+.lanc-kapcs[aria-pressed="true"] .lanc-ki, .lanc-kapcs[aria-pressed="false"] .lanc-be { display: none; }
+.lanc-kapcs:hover > span { text-decoration: underline; text-decoration-color: var(--resz); text-underline-offset: 4px; }
+.lanc-hallhato { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (scripting: none) { .lanc-ragado, .lanc-teendo, .lanc-csuszka :is(label, output, .lanc-leptek), .lanc-kapcsolok, .lanc-csuszka input, .lanc-szamlalok { display: none; } }
+
+/* ---------- why it is built so ---------- */
+.lanc-miert { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ter-5) var(--ter-8); margin: var(--ter-6) 0 0; }
+.lanc-miert dt { margin-bottom: var(--ter-1); font-weight: 700; font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); }
+.lanc-miert dd { margin: 0; max-width: 60ch; }
+.lanc-alairas { margin-top: var(--ter-5); max-width: 78ch; font-size: var(--torzs-xs-meret); line-height: var(--torzs-xs-sor); color: var(--tinta-halk); }
+
+@media (min-width: 420px) {
+  .lanc-olvaso > div { grid-template-columns: 9.5em minmax(0, 1fr); gap: var(--ter-2); }
+}
+@media (min-width: 1000px) and (max-width: 1319.98px) {
+  .lanc-olvaso > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (min-width: 700px) {
+  .lanc-miert { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .lanc-lap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lanc-miert { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .lanc-miert > div { padding: 0 var(--ter-6); }
+  .lanc-miert > div:first-child { padding-left: 0; }
+  .lanc-all { padding: var(--ter-6) var(--ter-6) var(--ter-6); }
+  .lanc-all + .lanc-all { border-top: 0; border-left: var(--vonal-vekony) solid var(--oldal); }
+  .lanc-fej { margin-right: calc(-1 * var(--ter-6)); }
+  .lanc-kabel { margin-right: 0; }
+  .lanc-szalag { margin-left: calc(-1 * var(--ter-6)); margin-right: calc(-1 * var(--ter-6)); }
+  .lanc-gep .lanc-csuszka { margin-top: 0; }
+  .lanc-motor-hely { max-width: 440px; margin-block: auto; }
+  .lanc-itelet { margin-top: auto; }
+  .lanc-felulet { grid-row: 1; grid-column: 3; }
+  .lanc-olvaso { margin-bottom: var(--ter-4); }
+  .lanc-kijelzo { flex: 1; display: flex; flex-direction: column; }
+  .lanc-grafikon { flex: 1; min-height: 236px; }
+  .lanc-ragado { display: none; }
+  .lanc-kapcsolok { grid-row: 2; grid-column: 1 / -1; padding: var(--ter-2) var(--ter-6); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lanc-kapcs[aria-pressed="true"] .kapcsolo-karo { transition: transform var(--ido-alap) var(--lagy); }
+}
+@media print { .lanc-kapcsolok { display: none; } }

@@ -52,8 +52,8 @@ test('a shared chunk named after a standalone module, a helper chunk or a missin
   assert.equal(ellenorizChunkok(fixture({}, ['main-Ab12Cd34.js']), ['horgony']).length, 1)
 })
 
-test('the horgony, meres, elet, mozdulat, epul and masolas standalone scripts are covered by the default table', () => {
-  const all = ['horgony-futtat-Ab12Cd34.js', 'meres-futtat-Ab12Cd34.js', 'elet-futtat-Ab12Cd34.js', 'mozdulat-futtat-Ab12Cd34.js', 'epul-futtat-Ab12Cd34.js', 'masolas-futtat-Ab12Cd34.js']
+test('the horgony, meres, elet, mozdulat, epul, masolas, lanc and adatlap standalone scripts are covered by the default table', () => {
+  const all = ['horgony-futtat-Ab12Cd34.js', 'meres-futtat-Ab12Cd34.js', 'elet-futtat-Ab12Cd34.js', 'mozdulat-futtat-Ab12Cd34.js', 'epul-futtat-Ab12Cd34.js', 'masolas-futtat-Ab12Cd34.js', 'lanc-futtat-Ab12Cd34.js', 'adatlap-futtat-Ab12Cd34.js']
   assert.deepEqual(ellenorizChunkok(fixture({}, all)), [])
   // a chunk named after a standalone module (it was shared between entries) or a missing own file fails
   assert.equal(ellenorizChunkok(fixture({}, [...all, 'meres-Zz99Yy88.js'])).length, 1)
@@ -62,5 +62,7 @@ test('the horgony, meres, elet, mozdulat, epul and masolas standalone scripts ar
   assert.equal(ellenorizChunkok(fixture({}, [...all, 'mozdulat-Zz99Yy88.js'])).length, 1)
   assert.equal(ellenorizChunkok(fixture({}, [...all, 'epul-Zz99Yy88.js'])).length, 1)
   assert.equal(ellenorizChunkok(fixture({}, [...all, 'masolas-Zz99Yy88.js'])).length, 1)
-  assert.equal(ellenorizChunkok(fixture({}, ['horgony-futtat-Ab12Cd34.js'])).length, 5)
+  assert.equal(ellenorizChunkok(fixture({}, [...all, 'lanc-Zz99Yy88.js'])).length, 1)
+  assert.equal(ellenorizChunkok(fixture({}, [...all, 'adatlap-Zz99Yy88.js'])).length, 1)
+  assert.equal(ellenorizChunkok(fixture({}, ['horgony-futtat-Ab12Cd34.js'])).length, 7)
 })

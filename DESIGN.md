@@ -39,7 +39,7 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   control. A way out of any opened part ("Vissza a főoldalra", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
-  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there), and the home note's `/mernoki/#lanc` (the measurement chain, section 3f). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
   (the works come first, so the offers are screens away), are plain in-page links that the page script answers itself: it scrolls at once, puts the focus on the
   target and leaves no `#` in the address.
 
@@ -137,7 +137,15 @@ The page is a technical drawing. The approved spec and its pictures live outside
   One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
   "/ 20 termék") and a lead word small before it ("havi"); "Egyedi ajánlat" is a word, so sans `cim-3`, not mono.
   The right column's lines stay under about 68 characters. A part page shows its works first ("A · Munkák", right under
-  the opening), then the offers ("B · Csomagok és árak"): the proof before the price.
+  the opening), then the offers ("B · Csomagok és árak"): the proof before the price. On the engineering page the working measurement
+  chain stands before the works (section 3f), so there the works are B and the offers C.
+- **An offer with a demo shows it** (`DemoKep`, 2026-12-29, a draft for the owner): the demo's own screen (`public/work/demo-*`) in a third
+  column of 340 px from 1200 px, where it stays in view while the row is read; at the head of the text from 900 px; under the request on a phone.
+  The picture is a second way to the demo for the eye and the mouse only (`aria-hidden`, no Tab stop); the text link is the one link of the keyboard and the
+  screen reader. Under it always the line that the data is made up. A new picture when the demo's screen changes.
+- **The promise stands between the price and the request** ("Ha az első rész nem válik be, nem fizet."), in ink at body size (2026-12-29, a draft for the owner; before it was small and soft under the links).
+- **A client's page is shown on both screens** (2026-12-29, a draft for the owner): the phone's view of the same page lies over the corner of the work's picture (`.munka-telefon`).
+- **The still's parts list**: one line under the part page's drawing says what its balloons 1 and 2 mark. No number on a drawing without its line.
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
@@ -312,6 +320,33 @@ scale itself exact.
   time from the article's own `<h2 id>` headings (a heading without an id fails the build). From 1000 px it stands beside the
   text, sticky, the chapter being read marked with an orange line (`jogi.ts`); below that it is a folded `<details>`. The
   privacy article's headings carry ids, so its fingerprint (`docs/privacy-content.sha256`) changed with the owner's review.
+
+## 3f. The measurement chain (/mernoki/) and the site's data sheet (/weboldal/)
+
+New on 2026-12-29, a draft for the owner. The idea: do not say that the author understands the way from the machine to the screen, let the visitor work it.
+
+- **The chain** (`Lanc.tsx`, `lanc.css`, `lanc-futtat.ts`, arithmetic in `lanc-mag.ts`, words in `src/content/lanc.ts`): one sheet with the three stations of the plotter's plan, joined by the
+  cable. 1 Gép: a motor whose cooling ribs are the gauge, a slider. 2 Adat: the real seven bytes of a Modbus RTU answer as an eight-track punched tape, each hole a button; under it the fields,
+  the raw register value with its scaling, the check sum computed and received, and the verdict. 3 Felület: the value, the trend with the limit, the alarm (hatched), three counters. Three switches:
+  measuring, noise on the wire, check sum.
+- **Everything it shows is computed, nothing is acted out**: the frame, the CRC-16 and the alarm with its two limits run in the browser by the same functions that draw the static picture at build
+  time; `scripts/lanc.test.mjs` holds them to the published check value. The motor is made up, and the first paragraph says so. A new detail has to be true in the same way.
+- **An old value never says that all is well** (the review of 2026-12-29): after a dropped message the display says how old its value is ("Utolsó jó érték, 1 üzenet óta"), after three in a row
+  "Nincs friss adat" stands in the place of the state (`ELAVULT`), and the held stretch of the chart is dotted, not drawn as a measurement. The first changed hole is a new message, so a reading that was
+  taken stays taken. Address, function and length are checked with the check sum off, too, as a master does. Noise switched on starts the measuring. "Every error of up to three bits" is counted through in the test.
+- **Below 1000 px the reading stays in view** (`.lanc-ragado`): one line at the top of the screen while the chain is on it, because the display stands screens below the slider; the switches stand after the tape there.
+- The hero of it is the tape and the verdict, not a waveform: no oscilloscope (the owner's ban of 2026-12-16 and 17). The chart is a trend of readings with a limit.
+- One accent as everywhere: wrong is never another colour, but solid ink (a dropped message, the alarm) or a ring round the hole, and always a word.
+- Motion: a message every 1.2 s, only in view, in a visible tab and where motion is allowed; the "Mérés" switch stops it (WCAG 2.2.2). Under reduced motion it stands until the visitor starts it, and
+  no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
+- Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
+- **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
+  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. **"Küldjön egy hibás üzenetet"** is the chain in one press: a random bit of the reading or the check sum turns, its byte is marked, the check sum
+  finds it, the kept value steps back; after four seconds the next good answer comes, also where nothing moves (the press asked for it). When the signal that already runs on the cable
+  reaches the plotter, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene); no new motion was added, and nothing changes under reduced motion or SZÜNET. The caption says that it
+  is simulated. It is placed in the drawing's own units (`--e`) and only its link, over the drawing's upper right corner, where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
+- **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, files requested from another address, the analytics named: asked for, not loaded, since a blocker may stop it), from its
+  Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess (files from the cache without a size: only their count); without script the sheet is not there.
 
 ## 4. The world and its fallback
 
