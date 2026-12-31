@@ -504,3 +504,18 @@ test('the h1 never breaks inside a word, in every engine', async ({ page }) => {
     }
   }
 })
+
+test('the two machines\' pictures are in the page\'s language: the part pages\' stills and the sheet on the home page', async ({ page }) => {
+  for (const [ut, en] of [['/weboldal/', false], ['/mernoki/', false], ['/en/website/', true], ['/en/engineering/', true], ['/', false], ['/en/', true]] as const) {
+    await page.goto(ut)
+    const kepek = await page.evaluate(() => [
+      ...[...document.querySelectorAll('img.rh-allo')].flatMap((i) => [i.getAttribute('src')!, ...i.getAttribute('srcset')!.split(', ').map((s) => s.split(' ')[0]!)]),
+      ...[...document.querySelectorAll('[data-kepe="mernoki"] image')].map((i) => i.getAttribute('href')!),
+    ])
+    expect(kepek.length, ut).toBeGreaterThan(0)
+    for (const k of kepek) {
+      expect(/-en(-|\.)/.test(k), `${ut}: ${k}`).toBe(en)
+      expect((await page.request.get(k)).headers()['content-type'], k).toBe('image/webp')
+    }
+  }
+})

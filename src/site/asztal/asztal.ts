@@ -14,6 +14,7 @@ import vilagUrl from 'virtual:vilag-url'
 import { ALLO_HELY } from './allo-adat'
 import { NYUGVO_MS } from './epul'
 import { ELO, fokSzoveg, kepGorbe } from './kepernyo'
+import { MODELL_KEPEK, alloKep } from './nyelvi-kep'
 import { ballonPont, vezetoReteg } from './vezeto'
 
 // The old home page's anchors that are pages of their own now, as the previous live site led them on. Contact and the packages: the link this page already has, in its own language;
@@ -479,7 +480,7 @@ function elokeszit(a: HTMLAnchorElement) {
     l.href = href
     document.head.append(l)
   }
-  const nev = `/allo/${a.dataset.resz}${document.documentElement.dataset.tema === 'sotet' ? '-sotet' : ''}`
+  const nev = alloKep(a.dataset.resz!, document.documentElement.dataset.tema === 'sotet' ? '-sotet' : '')
   const kep = new Image()
   kep.sizes = '(min-width: 1000px) 440px, min(70vw, 440px)'
   kep.srcset = `${nev}-1x.webp 480w, ${nev}-2x.webp 960w`
@@ -610,6 +611,7 @@ async function vilagIndit() {
     return modul.inditas({
       tarolo,
       modell: '/vilag/asztal.glb',
+      kepek: MODELL_KEPEK,
       tollak: inditoTollak,
       ballonok: { weboldal: szam('weboldal'), mernoki: szam('mernoki') },
       hova: alloHely,

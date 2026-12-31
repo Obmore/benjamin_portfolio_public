@@ -434,6 +434,9 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
+- **The words on the two machines are in the page's language** (the owner's ask of 2026-12-31): the laptop's sample page and the plotter's sheet are Hungarian in the model; an English page has its own
+  sheet in the line drawing, its own stills (`<part>-en…`) and, in the 3D scene, two pictures laid over the model's. The file names live in `src/site/asztal/nyelvi-kep.ts`; both languages' words
+  stand side by side in `scripts/modellek/kepernyo.mjs` and `lapterv.mjs`, on the same layout, so the plays' measured points hold for both.
 - Originality comes from the real work. The laptop's screen shows the page you get with its source beside it: on the home page the plotter's measurement (2026-12-30, section 3f, the note on
   the cable), on the Weboldal page a website being built, whose sample texts (an invented bakery) are drafts. The bakery is the model's own picture, so a flight to the Weboldal page turns the
   measurement back into it on the way, and lands on the still.

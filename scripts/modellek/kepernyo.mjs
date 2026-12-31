@@ -1,6 +1,7 @@
 // Makes the laptop's screen pictures, 1520 x 1000 each:
 //   pekseg    scripts/modellek/forras/kepek/kep-weboldal.webp   on the laptop's screen quad inside public/vilag/asztal.glb (scripts/modellek/epit.mjs): the Weboldal page's still, and the scene
 //                                                               when it flies there
+//   pekseg-en public/work/kepernyo-weboldal-en.webp             the same in English: the English home page's scene lays it over the model's (src/site/asztal/nyelvi-kep.ts)
 //   meres     public/work/kepernyo-meres.webp                   the home page's laptop, in the line drawing (Asztal.tsx) and over the model's picture in the 3D scene; no word on it, so one for
 //                                                               both languages
 //
@@ -55,26 +56,36 @@ const ablak = ({ cim = '', kod, oldal, valaszto = 599, sor = { y: 92, m: 33.3, b
 }
 
 // ---- the bakery's page: the Weboldal page's still
-const pekseg = ablak({
-  cim: 'ev.ottbenjamin.hu · weboldal készül',
+const PEKSEG = {
+  hu: {
+    cim: 'weboldal készül', osztaly: 'hos', jelmondat: 'a jeltől a böngészőig', hely: 'Pékség · Szeged', fo: ['Friss kenyér,', 'hajnali négytől.'], ut: '/rendeles/', gomb: 'Rendelés',
+    also: ['Rendeljen este, reggel hét órakor', 'átveheti.'], minta: 'minta, kitalált pékség',
+  },
+  en: {
+    cim: 'website in progress', osztaly: 'hero', jelmondat: 'from the signal to the browser', hely: 'Bakery · Szeged', fo: ['Fresh bread,', 'from 4 a.m.'], ut: '/order/', gomb: 'Order',
+    also: ['Order in the evening, pick it up', 'at seven in the morning.'], minta: 'sample, a made-up bakery',
+  },
+}
+const pekseg = (P) => ablak({
+  cim: `ev.ottbenjamin.hu · ${P.cim}`,
   kod: [
-    ['k', '&lt;!-- a jeltől a böngészőig --&gt;'],
-    ['', `${nev('&lt;header')} ${kek('class')}=${vil('"hos"')}${nev('&gt;')}`],
+    ['k', `&lt;!-- ${P.jelmondat} --&gt;`],
+    ['', `${nev('&lt;header')} ${kek('class')}=${vil(`"${P.osztaly}"`)}${nev('&gt;')}`],
     ['', `  ${nev('&lt;p')} ${kek('class')}=${vil('"kicker"')}${nev('&gt;')}`],
-    ['', '    Pékség · Szeged'],
+    ['', `    ${P.hely}`],
     ['', `  ${nev('&lt;/p&gt;')}`],
-    ['', `  ${nev('&lt;h1&gt;')}Friss kenyér,`],
-    ['', `    hajnali négytől.${nev('&lt;/h1&gt;')}`],
-    ['', `  ${nev('&lt;a')} ${kek('href')}=${vil('"/rendeles/"')}${nev('&gt;')}`],
-    ['', `    Rendelés${nev('&lt;/a&gt;')}`],
+    ['', `  ${nev('&lt;h1&gt;')}${P.fo[0]}`],
+    ['', `    ${P.fo[1]}${nev('&lt;/h1&gt;')}`],
+    ['', `  ${nev('&lt;a')} ${kek('href')}=${vil(`"${P.ut}"`)}${nev('&gt;')}`],
+    ['', `    ${P.gomb}${nev('&lt;/a&gt;')}`],
     ['', nev('&lt;/header&gt;')],
-    ['k', '/* minta, kitalált pékség */'],
+    ['k', `/* ${P.minta} */`],
   ],
   oldal: `<div style="position:absolute;left:600px;top:56px;width:920px;height:944px;background:radial-gradient(ellipse 620px 520px at 88% 8%, rgba(255,122,69,.13), rgba(255,122,69,0) 70%)"></div>
-  <div class="mono" style="position:absolute;left:665px;top:124px;font-size:15px;letter-spacing:.1em;font-weight:700;color:var(--narancs)">PÉKSÉG · SZEGED</div>
-  <div style="position:absolute;left:663px;top:168px;font-weight:700;font-stretch:108%;font-size:82px;line-height:78px;letter-spacing:-.012em;white-space:nowrap">Friss kenyér,<br>hajnali négytől.</div>
-  <div style="position:absolute;left:664px;top:349px;font-size:24px;line-height:35px;color:var(--halk)">Rendeljen este, reggel hét órakor<br>átveheti.</div>
-  <div style="position:absolute;left:664px;top:458px;width:193px;height:66px;border-radius:33px;background:var(--narancs);color:var(--gomb-tinta);font-weight:700;font-size:22px;line-height:66px;text-align:center">Rendelés →</div>`,
+  <div class="mono" style="position:absolute;left:665px;top:124px;font-size:15px;letter-spacing:.1em;font-weight:700;color:var(--narancs)">${P.hely.toUpperCase()}</div>
+  <div style="position:absolute;left:663px;top:168px;font-weight:700;font-stretch:108%;font-size:82px;line-height:78px;letter-spacing:-.012em;white-space:nowrap">${P.fo.join('<br>')}</div>
+  <div style="position:absolute;left:664px;top:349px;font-size:24px;line-height:35px;color:var(--halk)">${P.also.join('<br>')}</div>
+  <div style="position:absolute;left:664px;top:458px;width:193px;height:66px;border-radius:33px;background:var(--narancs);color:var(--gomb-tinta);font-weight:700;font-size:22px;line-height:66px;text-align:center">${P.gomb} →</div>`,
 })
 
 // ---- the plotter's reading: the home page. The source is the page's real way in four rows: read the answer, check its CRC (the CRC of a whole good message is 0), show the value or keep the last one.
@@ -93,7 +104,8 @@ const meres = ablak({
 })
 
 const KEPEK = {
-  pekseg: [pekseg, 'scripts/modellek/forras/kepek/kep-weboldal.webp'],
+  pekseg: [pekseg(PEKSEG.hu), 'scripts/modellek/forras/kepek/kep-weboldal.webp'],
+  'pekseg-en': [pekseg(PEKSEG.en), 'public/work/kepernyo-weboldal-en.webp'],
   meres: [meres, 'public/work/kepernyo-meres.webp'],
 }
 const kert = process.argv.slice(2)

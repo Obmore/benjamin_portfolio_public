@@ -4,7 +4,9 @@
 // baked in; this script measures them on the same view and writes them to src/site/asztal/allo-adat.ts, and the page draws them over the picture as inline SVG (ReszHos in Reszek.tsx),
 // so that they can be drawn in one after the other once the still has formed (mozdulat-resz.css, 06) and stay crisp at any pixel ratio.
 //
-//   npm run build && npx vite preview --port 4173 &      then      CHROMIUM=<browser binary> node scripts/allokep.mjs [--alap URL] [--ki public/allo]
+//   npm run build && npx vite preview --port 4173 &      then      CHROMIUM=<browser binary> node scripts/allokep.mjs [--alap URL] [--ki public/allo] [--nyelv hu|en]
+//
+// Two languages: the laptop's sample page and the plotter's sheet carry words, so each still is shot with the Hungarian pictures of the model and with the English ones (`<part>-en…`).
 //
 // It opens /weboldal/ (for the page's tokens and balloon styles), starts the same scene module the home page loads (dist/vilag/vilag-*.js) in a transparent box with only the
 // chosen part drawn, pulls the layers apart through the module's `kiegeszit` hook, measures the centre line and the balloons on that view, shoots the box at 2x with a transparent
@@ -40,13 +42,18 @@ const bongeszo = await chromium.launch({
 })
 const fedesek = {}
 const helyek = {}
+const NYELVEK = { hu: '', en: '-en' }
+/** The English pictures: the same paths as src/site/asztal/nyelvi-kep.ts (that module reads the build's language, so it cannot be imported here). */
+const KEPEK_EN = { weboldal: '/work/kepernyo-weboldal-en.webp', mernoki: '/work/lapterv-en-2x.webp' }
 const TEMAK = { vilagos: '', sotet: '-sotet' }
-for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['weboldal', 'mernoki']) {
+const kertNyelv = arg('--nyelv', '')
+for (const [nyelv, nyelvTag] of Object.entries(NYELVEK).filter(([n]) => !kertNyelv || n === kertNyelv)) for (const [tema, temaTag] of Object.entries(TEMAK)) for (const resz of ['weboldal', 'mernoki']) {
+  const utotag = nyelvTag + temaTag
   const lap = await bongeszo.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   await lap.goto(`${alap}/${resz}/`)
   await lap.evaluate(() => document.fonts.ready)
   const png = await lap.evaluate(
-    async ({ W, H, resz, url, tema, rajz }) => {
+    async ({ W, H, resz, url, tema, rajz, kepek }) => {
       // the theme's tokens: the dark set is the :root[data-tema="sotet"] rule of jel-tokens.css
       document.documentElement.setAttribute('data-tema', tema)
       document.body.innerHTML = ''
@@ -62,6 +69,7 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
       await modul.inditas({
         tarolo,
         modell: '/vilag/asztal.glb',
+        kepek,
         tollak: { papir: toll('--papir'), tinta: toll('--tinta'), halvany: toll('--rajz-cimke'), sraff: toll('--rajz-sraff'), arany: toll('--jel'), aranyForro: toll('--jel-forro'), cian: toll('--cian') },
         ballonok: { weboldal: 1, mernoki: 2 },
         mozoghat: () => false,
@@ -201,13 +209,13 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
       await new Promise((r) => requestAnimationFrame(r))
       return true
     },
-    { W, H, resz, url: `/vilag/${vilagFajl}`, tema, rajz: { ballonok: RAJZ.ballonok, skala: RAJZ.skala } },
+    { W, H, resz, url: `/vilag/${vilagFajl}`, tema, rajz: { ballonok: RAJZ.ballonok, skala: RAJZ.skala }, kepek: nyelv === 'en' ? KEPEK_EN : undefined },
   )
   void png
   const fedes = await lap.evaluate(() => window.__fedes)
   helyek[resz] = await lap.evaluate(() => window.__hely)
-  if (tema === 'vilagos') fedesek[resz] = fedes
-  else if (JSON.stringify(fedes) !== JSON.stringify(fedesek[resz])) throw new Error(`${resz}: the dark still's overlay differs from the light one's`)
+  if (!fedesek[resz]) fedesek[resz] = fedes
+  else if (JSON.stringify(fedes) !== JSON.stringify(fedesek[resz])) throw new Error(`${resz}: the ${nyelv} ${tema} still's overlay differs from the first one's`)
   const kep = await lap.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, omitBackground: true })
   // re-encode as WebP in the browser: the 2x picture as shot, and a 1x copy made from it
   const webp = await lap.evaluate(
@@ -234,7 +242,7 @@ for (const [tema, utotag] of Object.entries(TEMAK)) for (const resz of ['webolda
   )
   fs.writeFileSync(path.join(ki, `${resz}${utotag}-2x.webp`), Buffer.from(webp.x2, 'base64'))
   fs.writeFileSync(path.join(ki, `${resz}${utotag}-1x.webp`), Buffer.from(webp.x1, 'base64'))
-  console.log(`${resz} (${tema}): ${path.relative(root, ki)}/${resz}${utotag}-1x.webp ${Buffer.from(webp.x1, 'base64').length} B, ${resz}${utotag}-2x.webp ${Buffer.from(webp.x2, 'base64').length} B`)
+  console.log(`${resz} (${nyelv}, ${tema}): ${path.relative(root, ki)}/${resz}${utotag}-1x.webp ${Buffer.from(webp.x1, 'base64').length} B, ${resz}${utotag}-2x.webp ${Buffer.from(webp.x2, 'base64').length} B`)
   await lap.close()
 }
 await bongeszo.close()

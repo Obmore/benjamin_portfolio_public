@@ -19,13 +19,13 @@ interface VilagAblak {
 test.describe.configure({ timeout: 90_000 })
 
 /** `tartas`: the flight's navigation timer in ms; a test that looks at the flight itself holds the page for long (a slow runner would race the 560 ms), the timing test keeps the real one. */
-async function indit(page: Page, opt: { reduced?: boolean; tartas?: number } = {}): Promise<void> {
+async function indit(page: Page, opt: { reduced?: boolean; tartas?: number; ut?: string } = {}): Promise<void> {
   await page.addInitScript((tartas) => {
     ;(window as unknown as { __vilagProba: object }).__vilagProba = { szoftveres: true, keziMero: true, ...(tartas ? { repulesMs: tartas } : {}) }
   }, opt.tartas)
   await page.emulateMedia({ reducedMotion: opt.reduced ? 'reduce' : 'no-preference' })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
+  await page.goto(opt.ut ?? '/')
   await expect(page.locator('.rajz-keret.van-3d')).toHaveCount(1, { timeout: 45_000 })
 }
 /** Marks a flight in `window.name`, which survives a same-origin navigation: after a plain link the new page reads an empty name. */
@@ -222,4 +222,16 @@ test('tier 3: a lost WebGL context takes the scene away at once and the SVG draw
   await expect(page.locator('.rajz [data-ballon="weboldal"]')).toBeVisible()
   await page.locator('a[data-resz="mernoki"]').click({ noWaitAfter: true })
   await page.waitForURL('**/mernoki/', { timeout: 15_000 })
+})
+
+test('the English scene lays its own pictures over the model\'s on the screen and on the sheet, the Hungarian one asks for none; without them the scene comes all the same', async ({ page }) => {
+  const kert: string[] = []
+  page.on('request', (r) => kert.push(new URL(r.url()).pathname))
+  const EN_KEPEK = ['/work/kepernyo-weboldal-en.webp', '/work/lapterv-en-2x.webp']
+  await indit(page, { reduced: true })
+  expect(EN_KEPEK.filter((k) => kert.includes(k))).toEqual([])
+  await indit(page, { reduced: true, ut: '/en/' })
+  expect(EN_KEPEK.filter((k) => !kert.includes(k))).toEqual([])
+  for (const k of EN_KEPEK) await page.route(`**${k}`, (r) => r.abort())
+  await indit(page, { reduced: true, ut: '/en/' })
 })

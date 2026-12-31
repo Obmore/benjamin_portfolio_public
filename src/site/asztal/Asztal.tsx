@@ -12,6 +12,7 @@ import { ErtekJel, craOldalVan, useEpites } from '../util'
 import { LANC } from '@/content/lanc'
 import { KERES, hexSor, kezdet, uzenet } from '../lanc-mag'
 import { fokSzoveg, kepGorbe } from './kepernyo'
+import { LAPTERV } from './nyelvi-kep'
 import { HIBA_JEL, NEZET, asztalRajz } from './rajz'
 import { RAJZ } from './rajz-adat'
 import { TEMA_VALTO } from '../tema-kulcs'
@@ -26,11 +27,11 @@ import { TEMA_VALTO } from '../tema-kulcs'
  */
 const KEPERNYO = '/work/kepernyo-meres.webp'
 
-/**
- * The plotter's sheet picture: a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
+/*
+ * The plotter's sheet picture (LAPTERV): a small software system plan, machine -> data -> screen ("Gép", "Adat", "Felület"), with the title block "Rendszerterv · minta", "Lap 1/1", M-02
  * (2026-12-17: the arm pen plotter replaced the QR machine, the owner's pick "Karos tollplotter"). Made by scripts/modellek/lapterv.mjs; the words on it: the text PR of 2026-12-22 (the owner approves it by its merge).
+ * On an English page its words are English (nyelvi-kep.ts).
  */
-export const LAPTERV = '/work/lapterv.webp'
 
 const TIZED = NYELV === 'hu' ? ',' : '.'
 
