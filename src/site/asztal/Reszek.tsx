@@ -21,6 +21,7 @@ import { utvonal } from '../utvonal'
 import { AFA, ErtekJel, arakkal, craOldalVan, huf, mailto, useEpites } from '../util'
 import { LAPOK, MuhelyFejlec, MuhelyLablec } from './Asztal'
 import { ALLO_FEDES } from './allo-adat'
+import { alloKep } from './nyelvi-kep'
 import { ADAT_UT, GOMB, GORBE_TOL } from './jaras-adat'
 import { Lanc } from './Lanc'
 
@@ -195,8 +196,8 @@ function ReszHos({ resz, h1, lead, ajanlatok, rajzAlt, darabok }: { resz: AjtoId
             key={tema}
             className="rh-allo"
             data-tema-kep={tema}
-            src={`/allo/${resz}${utotag}-1x.webp`}
-            srcSet={`/allo/${resz}${utotag}-1x.webp 480w, /allo/${resz}${utotag}-2x.webp 960w`}
+            src={`${alloKep(resz, utotag)}-1x.webp`}
+            srcSet={`${alloKep(resz, utotag)}-1x.webp 480w, ${alloKep(resz, utotag)}-2x.webp 960w`}
             sizes="(min-width: 1000px) 440px, min(70vw, 440px)"
             width="480"
             height="440"

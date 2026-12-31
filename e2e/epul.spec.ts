@@ -89,53 +89,56 @@ test('a drawing below the fold waits until it is in view', async ({ page }) => {
   await expect.poll(() => fedett(page), { timeout: 10_000 }).toEqual(['weboldal', 'mernoki'])
 })
 
-test('the pictures\' own words and lines lie inside the boxes from which the work uncovers them, and the blank patches are blank', async ({ page }) => {
-  await page.goto('/')
-  const mert = await page.evaluate(
-    async ({ KEP, TERV }) => {
-      const pontok = async (resz: string, w: number, h: number) => {
-        const i = new Image()
-        i.src = document.querySelector(`[data-kepe="${resz}"] image`)!.getAttribute('href')!
-        await i.decode()
-        const g = new OffscreenCanvas(w, h).getContext('2d')!
-        g.drawImage(i, 0, 0, w, h)
-        const d = g.getImageData(0, 0, w, h).data
-        // a pixel of content: it differs from its left neighbour (the glow on the page's ground changes far slower)
-        const elt = (x: number, y: number) => {
-          const o = (y * w + x) * 4
-          return Math.abs(d[o] - d[o - 4]) + Math.abs(d[o + 1] - d[o - 3]) + Math.abs(d[o + 2] - d[o - 2])
+// (the sheet has its own words in each language)
+for (const ut of ['/', '/en/']) {
+  test(`${ut}: the pictures' own words and lines lie inside the boxes from which the work uncovers them, and the blank patches are blank`, async ({ page }) => {
+    await page.goto(ut)
+    const mert = await page.evaluate(
+      async ({ KEP, TERV }) => {
+        const pontok = async (resz: string, w: number, h: number) => {
+          const i = new Image()
+          i.src = document.querySelector(`[data-kepe="${resz}"] image`)!.getAttribute('href')!
+          await i.decode()
+          const g = new OffscreenCanvas(w, h).getContext('2d')!
+          g.drawImage(i, 0, 0, w, h)
+          const d = g.getImageData(0, 0, w, h).data
+          // a pixel of content: it differs from its left neighbour (the glow on the page's ground changes far slower)
+          const elt = (x: number, y: number) => {
+            const o = (y * w + x) * 4
+            return Math.abs(d[o] - d[o - 4]) + Math.abs(d[o + 1] - d[o - 3]) + Math.abs(d[o + 2] - d[o - 2])
+          }
+          const kint = (b: { x: number; y: number; w: number; h: number }, dobozok: { x: number; y: number; w: number; h: number }[]) => {
+            const ki: string[] = []
+            for (let y = b.y; y < b.y + b.h; y++)
+              for (let x = b.x + 1; x < b.x + b.w; x++)
+                if (elt(x, y) > 30 && !dobozok.some((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y < q.y + q.h)) ki.push(`${x},${y}`)
+            return ki.slice(0, 5)
+          }
+          return { kint, meret: [i.naturalWidth / i.naturalHeight, w / h] }
         }
-        const kint = (b: { x: number; y: number; w: number; h: number }, dobozok: { x: number; y: number; w: number; h: number }[]) => {
-          const ki: string[] = []
-          for (let y = b.y; y < b.y + b.h; y++)
-            for (let x = b.x + 1; x < b.x + b.w; x++)
-              if (elt(x, y) > 30 && !dobozok.some((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y < q.y + q.h)) ki.push(`${x},${y}`)
-          return ki.slice(0, 5)
+        const k = await pontok('weboldal', KEP.w, KEP.h)
+        const t = await pontok('mernoki', TERV.w, TERV.h)
+        const { kod } = KEP
+        const sorok = kod.hossz.map((n, i) => ({ x: kod.x, y: Math.floor(kod.y + i * kod.sor), w: n * kod.betu + 2, h: Math.ceil(kod.sor) }))
+        return {
+          aranyok: [k.meret, t.meret],
+          forras: k.kint(KEP.bal, [...sorok, KEP.kurzor]),
+          oldal: k.kint(KEP.jobb, [...KEP.elemek]),
+          // the sheet right of the machine, from its ticks to its frame: only the band, up to the pen's last place, and the blank paper reaches past it
+          lap: t.kint({ x: TERV.x0, y: 62, w: 990, h: 685 }, [{ x: TERV.x0, y: TERV.y0, w: TERV.x1 - TERV.x0, h: TERV.y1 - TERV.y0 }]),
+          uresek: [k.kint(KEP.ures, []), t.kint(TERV.ures, [])],
         }
-        return { kint, meret: [i.naturalWidth / i.naturalHeight, w / h] }
-      }
-      const k = await pontok('weboldal', KEP.w, KEP.h)
-      const t = await pontok('mernoki', TERV.w, TERV.h)
-      const { kod } = KEP
-      const sorok = kod.hossz.map((n, i) => ({ x: kod.x, y: Math.floor(kod.y + i * kod.sor), w: n * kod.betu + 2, h: Math.ceil(kod.sor) }))
-      return {
-        aranyok: [k.meret, t.meret],
-        forras: k.kint(KEP.bal, [...sorok, KEP.kurzor]),
-        oldal: k.kint(KEP.jobb, [...KEP.elemek]),
-        // the sheet right of the machine, from its ticks to its frame: only the band, up to the pen's last place, and the blank paper reaches past it
-        lap: t.kint({ x: TERV.x0, y: 62, w: 990, h: 685 }, [{ x: TERV.x0, y: TERV.y0, w: TERV.x1 - TERV.x0, h: TERV.y1 - TERV.y0 }]),
-        uresek: [k.kint(KEP.ures, []), t.kint(TERV.ures, [])],
-      }
-    },
-    { KEP: { ...KEP, elemek: [...KEP.elemek], kod: { ...KEP.kod, hossz: [...KEP.kod.hossz] } }, TERV },
-  )
-  for (const [valodi, vart] of mert.aranyok) expect(valodi).toBeCloseTo(vart, 2)
-  expect(mert.forras).toEqual([])
-  expect(mert.oldal).toEqual([])
-  expect(mert.lap).toEqual([])
-  expect(TERV.jobb - TERV.x1).toBeGreaterThanOrEqual(12)
-  expect(mert.uresek).toEqual([[], []])
-})
+      },
+      { KEP: { ...KEP, elemek: [...KEP.elemek], kod: { ...KEP.kod, hossz: [...KEP.kod.hossz] } }, TERV },
+    )
+    for (const [valodi, vart] of mert.aranyok) expect(valodi).toBeCloseTo(vart, 2)
+    expect(mert.forras).toEqual([])
+    expect(mert.oldal).toEqual([])
+    expect(mert.lap).toEqual([])
+    expect(TERV.jobb - TERV.x1).toBeGreaterThanOrEqual(12)
+    expect(mert.uresek).toEqual([[], []])
+  })
+}
 
 test('the last moment of a play is the still drawing: letting it go changes no pixel to speak of', async ({ page }) => {
   // under reduced motion nothing else on the page moves (the dust, the signal); the test holds the halves itself

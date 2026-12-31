@@ -34,6 +34,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
+  TextureLoader,
   Vector2,
   Vector3,
   Vector4,
@@ -67,6 +68,8 @@ export interface Tollak {
 export interface Inditas {
   tarolo: HTMLElement
   modell: string
+  /** The page's own pictures instead of the model's on the laptop's screen and on the plotter's sheet: the English page's (src/site/asztal/nyelvi-kep.ts). As large as the model's. */
+  kepek?: Partial<Record<Resz, string>>
   tollak: Tollak
   /** Is the signal allowed to move now (no reduced motion, no pause)? Asked every frame. */
   mozoghat: () => boolean
@@ -393,7 +396,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const elSzin: Record<Resz, Color> = { weboldal: new Color(tollak.arany), mernoki: new Color(tollak.cian) }
 
   // ---- the model
-  const gltf = await new GLTFLoader().loadAsync(o.modell)
+  // (a picture that does not come leaves the model's own in its place)
+  const kepbe = (url?: string) => (url ? new TextureLoader().loadAsync(url).catch(() => null) : null)
+  const [gltf, ...kepek] = await Promise.all([new GLTFLoader().loadAsync(o.modell), kepbe(o.kepek?.weboldal), kepbe(o.kepek?.mernoki)])
   // A context lost during the download has no listener yet (it is set below, in the same turn as everything from here on): there is nothing to show, so the drawing stays.
   if (renderer.getContext().isContextLost()) {
     vaszon.remove()
@@ -637,6 +642,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const m = k.material as MeshBasicMaterial & { map?: { colorSpace: string } | null }
     // transparent from the start: the program is compiled once, with or without the opaque shortcut, and a screen fades by its opacity in a flight
     const anyag = new MeshBasicMaterial({ map: (k.material as MeshBasicMaterial).map ?? null, toneMapped: false, transparent: true })
+    const sajat = kepek[k.name === 'l_kepernyo' ? 0 : 1]
+    if (anyag.map && sajat) anyag.map.source = sajat.source
     if (anyag.map) anyag.map.colorSpace = SRGBColorSpace
     void m
     ;(k.material as Material).dispose()
