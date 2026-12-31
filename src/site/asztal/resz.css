@@ -19,6 +19,8 @@
 .vissza:hover { color: var(--tinta); }
 /* Line lengths are in em, not ch: a ch is the web font's zero, so while its files come in one by one it jumps, and the lines break anew twice (Archivo: 1ch = .573em, the h1's .65em). */
 .resz h1 { margin: 0 0 var(--ter-4); max-width: 10.4em; }
+/* "kisvállalkozásoknak." is exactly 10.4em wide: where text is drawn a little wider, its full stop fell alone into a third line */
+.resz-weboldal h1 { max-width: 11em; }
 .rh-lead { color: var(--tinta-halk); font-size: var(--torzs-l-meret); line-height: var(--torzs-l-sor); max-width: 29.8em; }
 /* the jump to the offers: only where the opening is one column (a phone, a tablet), so the offers are screens below it; the heading it lands on keeps a little air above it */
 .rh-ugras { margin: var(--ter-4) 0 0; font-size: var(--torzs-meret); line-height: var(--torzs-sor); }

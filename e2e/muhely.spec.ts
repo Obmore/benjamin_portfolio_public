@@ -478,3 +478,29 @@ test('the home sheet stays inside a wide window in every engine, with the note a
     }
   }
 })
+
+test('the h1 never breaks inside a word, in every engine', async ({ page }) => {
+  // Firefox has a Hungarian hyphenation dictionary, the test Chromium has none: the fault ("cé-geknek") shows only there.
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const ut of ['/', '/weboldal/', '/mernoki/', '/en/']) {
+      await page.goto(ut)
+      await page.evaluate(() => document.fonts.ready)
+      const tort = await page.evaluate(() => {
+        const szavak: string[] = []
+        const jaro = document.createTreeWalker(document.querySelector('h1')!, NodeFilter.SHOW_TEXT)
+        while (jaro.nextNode()) {
+          const cs = jaro.currentNode as Text
+          for (const m of cs.data.matchAll(/[^\s\u00a0]+/g)) {
+            const r = document.createRange()
+            r.setStart(cs, m.index)
+            r.setEnd(cs, m.index + m[0].length)
+            if (new Set([...r.getClientRects()].map((d) => Math.round(d.top))).size > 1) szavak.push(m[0])
+          }
+        }
+        return szavak
+      })
+      expect(tort, `${ut} ${width}x${height}`).toEqual([])
+    }
+  }
+})
