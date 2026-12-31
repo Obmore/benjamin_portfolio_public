@@ -39,14 +39,14 @@ Rollin stays as one work item on the engineering page, and `/egyedi/` redirects 
   control. A way out of any opened part ("Vissza a főoldalra", Esc, the browser's back button).
 - Real paths (`/weboldal/`, `/mernoki/`, `/kapcsolat/`), never a `#` in the address bar for navigation. A link may point
   into a section of a real page: the skip link, the terms' chapters (`/aszf/#…`), the home name's `/kapcsolat/#benjamin` (`/en/contact/#benjamin`: the same id in both languages) and
-  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
+  the engineering lead's `/weboldal/#egyedi` (the custom work is offered there), and the home note's `/mernoki/#lanc` (the measurement chain, section 3f). The web page's own lead links down to the same sheet. That jump and the part pages' jump to their offers, under the lead below 1000 px
   (the works come first, so the offers are screens away), are plain in-page links that the page script answers itself: it scrolls at once, puts the focus on the
   target and leaves no `#` in the address.
 
 ## 3. Brand: "Cianotípia", light and dark
 
 One brand, **two sets of the same 15 tokens** in `src/site/fooldal/jel-tokens.css`: the light set is the `:root` rule (`color-scheme: light`), the default and what a page without script
-shows; the dark set "D3" is the `:root[data-tema="sotet"]` rule (`color-scheme: dark`). The owner picked the light set on 2026-12-16 from four candidates (it replaced the night palette
+shows; the dark set "D3" is the `:root[data-tema="sotet"]` rule (`color-scheme: dark`), for screens only: a page is always printed in the light set. The owner picked the light set on 2026-12-16 from four candidates (it replaced the night palette
 "Éjszakai műhely" of 2026-12-15; he did not like the dark ground with gold and cyan objects) and decided a **theme switch: this light set as the default plus one dark set**; on 2026-12-17
 he picked the dark set "D3" from three candidates ("Cianotípia" at night: night-blue paper, the same orange and blue roles, only the lightness turns). The meaning of each colour is the
 same in both sets. The role names `--jel` and `--cian` are the old names (gold, cyan); the roles did not change, the colours did: `--jel` is orange, `--cian` blue.
@@ -113,9 +113,10 @@ The page is a technical drawing. The approved spec and its pictures live outside
   (section 4b). Lines from the line scale (section 3b) and `vector-effect: non-scaling-stroke`, so a scaled drawing keeps its
   pens: outlines 1.4 px (`r-kontur`), edges 1 px (`r-el`), details and hatching 0.7 px (`r-hajszal`, `r-sraff`); the faces turned
   from the fixed drawing light are hatched at 45°, a faint grid on the desk, dash-dot centre lines `18 4 2 4`, the orange and blue
-  cables 2 px, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
+  halves of the cable 2 px with a filled plug at each end, numbered balloons with leader lines (the same numbers as the parts list; on the 3D scene a balloon stays inside
   the scene's box, turning round its anchor where it would cross the top, so it never runs under the header), the dimension line "A jeltől a
-  böngészőig." under the desk. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
+  böngészőig." under the desk (its ends stand at the laptop's left and the plotter's right edge; over the 3D scene `asztal.ts` sets them to the scene's own two edges). On a phone the drawing is as wide as the
+  column and its outlines and edges are one pen finer. The laptop screen is the page's own picture on the model's screen quad (an affine map), the
   plotter's sheet its picture (`public/work/lapterv.webp`) on the sheet quad. The plotter's arm and, on it, the pen are layers of their own
   over the sheet, filled with the paper, so that they can move (section 3c, 13; section 4b). No glow.
 - **Parts list = doors**: a 1.4 px ink rule, a head row (Tétel, Megnevezés; sans, sentence case), rows of 54 px balloon |
@@ -137,7 +138,15 @@ The page is a technical drawing. The approved spec and its pictures live outside
   One price format on every row (2026-12-16): the amount large, its unit or note small after it ("egyszeri díj",
   "/ 20 termék") and a lead word small before it ("havi"); "Egyedi ajánlat" is a word, so sans `cim-3`, not mono.
   The right column's lines stay under about 68 characters. A part page shows its works first ("A · Munkák", right under
-  the opening), then the offers ("B · Csomagok és árak"): the proof before the price.
+  the opening), then the offers ("B · Csomagok és árak"): the proof before the price. On the engineering page the working measurement
+  chain stands before the works (section 3f), so there the works are B and the offers C.
+- **An offer with a demo shows it** (`DemoKep`, 2026-12-29, a draft for the owner): the demo's own screen (`public/work/demo-*`) in a third
+  column of 340 px from 1200 px, where it stays in view while the row is read; at the head of the text from 900 px; under the request on a phone.
+  The picture is a second way to the demo for the eye and the mouse only (`aria-hidden`, no Tab stop); the text link is the one link of the keyboard and the
+  screen reader. Under it always the line that the data is made up. A new picture when the demo's screen changes.
+- **The promise stands between the price and the request** ("Ha az első rész nem válik be, nem fizet."), in ink at body size (2026-12-29, a draft for the owner; before it was small and soft under the links).
+- **A client's page is shown on both screens** (2026-12-29, a draft for the owner): the phone's view of the same page lies over the corner of the work's picture (`.munka-telefon`).
+- **The still's parts list**: one line under the part page's drawing says what its balloons 1 and 2 mark. No number on a drawing without its line.
 - **Contact sheet** (`/kapcsolat/`): fits the screen like the home sheet (the owner's ask of 2026-12-16): on a screen whose
   shorter side is at least 600 px, header to title block without a scrollbar (`e2e/reszponziv.spec.ts`); a phone scrolls.
   The mail address stands with the title, on the title's line where both fit, else on its own line under it, and never
@@ -200,7 +209,8 @@ scale itself exact.
 - **The leader line** (`src/site/asztal/vezeto.ts`, the Vezetovonal): on the two-column sheet (from 1100 px), a parts
   row's hover or keyboard focus draws a line from 8 px right of its tag (outside the focus ring), 40 px straight, then to
   the edge of its balloon on the drawing, or on the 3D scene once it shows; the part's colour, `--vonal-vekony`, a
-  2.6 px dot at the start. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
+  2.6 px dot at the start. The plotter's balloon stands behind the machine as seen from the list, so its line goes on under the plotter and comes up to the balloon from the right (`celja`
+  in `asztal.ts`, 2026-12-30): no line runs over a machine, the cable or the dimension line's words; where the balloon stands over the machine (a narrow 3D scene) it arrives level from the right. One `aria-hidden` SVG layer over the stage, no pointer events, nothing
   focusable. A fast row change does not queue: the old line goes at once.
 - **The Jelvonal move**, the brand's one own motion: the leader is drawn out as a noisy trace for 120 ms (the OB mark's
   break), then settles straight: the first draw in `--ido-rajzol`, later ones in `--ido-alap`. Under reduced motion or
@@ -313,6 +323,41 @@ scale itself exact.
   text, sticky, the chapter being read marked with an orange line (`jogi.ts`); below that it is a folded `<details>`. The
   privacy article's headings carry ids, so its fingerprint (`docs/privacy-content.sha256`) changed with the owner's review.
 
+## 3f. The measurement chain (/mernoki/) and the site's data sheet (/weboldal/)
+
+New on 2026-12-29, a draft for the owner. The idea: do not say that the author understands the way from the machine to the screen, let the visitor work it.
+
+- **The chain** (`Lanc.tsx`, `lanc.css`, `lanc-futtat.ts`, arithmetic in `lanc-mag.ts`, words in `src/content/lanc.ts`): one sheet with the three stations of the plotter's plan, joined by the
+  cable. 1 Gép: a motor whose cooling ribs are the gauge, a slider. 2 Adat: the real seven bytes of a Modbus RTU answer as an eight-track punched tape, each hole a button; under it the fields,
+  the raw register value with its scaling, the check sum computed and received, and the verdict. 3 Felület: the value, the trend with the limit, the alarm (hatched), three counters. Three switches:
+  measuring, noise on the wire, check sum.
+- **Everything it shows is computed, nothing is acted out**: the frame, the CRC-16 and the alarm with its two limits run in the browser by the same functions that draw the static picture at build
+  time; `scripts/lanc.test.mjs` holds them to the published check value. The motor is made up, and the first paragraph says so. A new detail has to be true in the same way.
+- **An old value never says that all is well** (the review of 2026-12-29): after a dropped message the display says how old its value is ("Utolsó jó érték, 1 üzenet óta"), after three in a row
+  "Nincs friss adat" stands in the place of the state (`ELAVULT`), and the held stretch of the chart is dotted, not drawn as a measurement. The first changed hole is a new message, so a reading that was
+  taken stays taken. Address, function and length are checked with the check sum off, too, as a master does. Noise switched on starts the measuring. "Every error of up to three bits" is counted through in the test.
+- **Below 1000 px the reading stays in view** (`.lanc-ragado`): one line at the top of the screen while the chain is on it, because the display stands screens below the slider; the switches stand after the tape there.
+- The hero of it is the tape and the verdict, not a waveform: no oscilloscope (the owner's ban of 2026-12-16 and 17). The chart is a trend of readings with a limit.
+- One accent as everywhere: wrong is never another colour, but solid ink (a dropped message, the alarm) or a ring round the hole, and always a word.
+- Motion: a message every 1.2 s, only in view, in a visible tab and where motion is allowed; the "Mérés" switch stops it (WCAG 2.2.2). Under reduced motion it stands until the visitor starts it, and
+  no dot runs on the cable. A click on a hole stops the measuring, so the visitor can look at what it did.
+- Keyboard: the tape is one Tab stop, the arrows walk on it; only a change of the alarm and the verdict on a changed hole are read out. Without script: the whole picture, no controls.
+- **The note on the home drawing's cable** (`Uzenet` in `Asztal.tsx`, a draft for the owner): the first screen shows the knowledge too, and leads to the chain. A draughtsman's label over the empty paper between
+  the two objects, its thin leader on the cable: the question the laptop sends (`01 03 00 00 00 01 84 0A`), the machine's answer; the temperature in it is large, the bytes small. **"Küldjön egy hibás üzenetet"** is the chain in one press: a random bit of the reading or the check sum turns, its byte is marked, the check sum
+  finds it, the kept value steps back; after four seconds the next good answer comes, also where nothing moves (the press asked for it). When the signal that already runs on the cable
+  is back at the laptop, the next answer is written (`uzenet-ert`, sent by `elet-futtat.ts` or the 3D scene), and nothing changes by itself under reduced motion or SZÜNET. The caption says that it
+  is simulated. The two rows of bytes are named: "kérdés" and "válasz" (2026-12-30).
+  It is placed in the drawing's own units (`--e`) and only its caption (the number on the laptop is simulated there too) and its link, over the drawing's upper right corner, where the drawing is under 520 x 390 px; on a phone it stands under the parts list: the two doors keep the first screen.
+- **The drawing tells the same as the note** (the owner's pick of 2026-12-30). The laptop on the home page shows the plotter's measurement in three large pieces and no more: what it is ("A rajzgép
+  motorja", the chain's made-up motor), the note's own value, and the last 36 readings as one thin curve (a trend of readings, no waveform); beside them four rows of source as texture. No small
+  word on it: a line that cannot be read on the drawing is left out. The picture under it is `kepernyo.mjs` `meres`, without words, one for both languages; what changes is
+  `src/site/asztal/kepernyo.ts`, written over it as SVG on the drawing and on a canvas over the model's own picture in the scene. The signal goes both ways: the question out, the answer back, and the
+  note and the laptop change when it is back. A damaged message is on the drawing too: while it stands (`data-hiba` on the page, four seconds) a crossed-out ring in ink stands in the middle of the
+  cable, no packet runs, and the laptop says "Az utolsó jó érték" over the value in the quiet ink. The one new motion: the ring comes from the plotter to the middle in 0.7 s, and only on the visitor's
+  press; under reduced motion and SZÜNET it stands there at once.
+- **The data sheet** under "Ez a honlap" (`adatlap-futtat.ts`): what the visitor's own browser measured on this very page (first text, files and their size, cookies, files requested from another address, the analytics named: asked for, not loaded, since a blocker may stop it), from its
+  Performance entries. Nothing is sent. A value that cannot be measured is left out, never shown as a guess (files from the cache without a size: only their count); without script the sheet is not there.
+
 ## 4. The world and its fallback
 
 - The world is the home page, not a background. Text and doors frame it; they never cover it with old page UI.
@@ -336,8 +381,11 @@ scale itself exact.
   right front above (`SZORAS_FENY`); the faces turned from it keep all their particles (the hatching), the lit faces 14 %, so
   the outline carries the form instead of an even grain; fewer crease edges (55°), tighter particles, few
   sparkles. (An even grain on the old instrument and a flat plate for the test board both read as noise.) Under the plotter a footprint
-  outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has none (it lies on its base).
-  The cable runs from the laptop's side across the desk to the plotter's base; it turns from orange to blue half way and the signal packet wakes the plotter at its end.
+  outline and a hatched cast shadow (falls left and back) show that it stands on the desk; the laptop has a shorter shadow
+  and no footprint line (its own outline is that). Since 2026-12-30 the laptop is drawn the same way (its lit faces keep 20 %), and both have their silhouette as lines: until then the laptop's base had no outline, only an even grain.
+- **The cable is a cable (2026-12-30, the owner: "A kábelek furák szerintem picit" and "ezt kellene hosszan finomítani").** One shape for the scene and the drawing (`src/vilag/kabel.ts`): it leaves the
+  laptop's side with a plug, comes down onto the desk, lies there in a loose bend and goes into the plotter's USB socket. Its body is a line 2.6 px wide; its particles show only at the arrival and where the packet passes.
+  An end rises with the machine that is picked up. The note's leader ends on its middle, in both pictures. It is a refinement of the scene the owner chose: the two machines, the layout and the words stay. It turns from orange to blue half way and the signal packet wakes the plotter at its end.
 - **A calm grain (the owner's note of 2026-12-22: the laptop's and the plotter's motions "crackle", the phone's drawing is good).** Three rules for anything that moves in the scene.
   (1) No particle moves by itself on a surface: a wake and a light change brightness, not places. (2) No particle is drawn under 2.8 device pixels (`PONT_MIN`): a smaller one goes wide and
   fainter with the same ink, else it blinks as it crosses the pixels. (3) A part that travels does it as a line drawing: while the plotter's arm is on its way its grain fades to 20 %
@@ -386,8 +434,12 @@ scale itself exact.
 - **The part pages' close-up is a baked still** of the scene with an exploded view (`scripts/allokep.mjs` ->
   `public/allo/<part>-{1x,2x}.webp`): the object's existing layers pulled out (the laptop's screen layer, the scope's screen), a dash-dot centre line that runs behind the pulled-out layer (masked by its outline, so it never crosses the screen's picture), two numbered balloons (decoration; the alt text describes).
   Re-bake after a model change: `npm run build`, `npx vite preview --port 4173 &`, `CHROMIUM=... node scripts/allokep.mjs`.
-- Originality comes from the real work. The laptop's screen shows a website being built (code and the page); its sample
-  texts (an invented bakery) are drafts.
+- **The words on the two machines are in the page's language** (the owner's ask of 2026-12-31): the laptop's sample page and the plotter's sheet are Hungarian in the model; an English page has its own
+  sheet in the line drawing, its own stills (`<part>-en…`) and, in the 3D scene, two pictures laid over the model's. The file names live in `src/site/asztal/nyelvi-kep.ts`; both languages' words
+  stand side by side in `scripts/modellek/kepernyo.mjs` and `lapterv.mjs`, on the same layout, so the plays' measured points hold for both.
+- Originality comes from the real work. The laptop's screen shows the page you get with its source beside it: on the home page the plotter's measurement (2026-12-30, section 3f, the note on
+  the cable), on the Weboldal page a website being built, whose sample texts (an invented bakery) are drafts. The bakery is the model's own picture, so a flight to the Weboldal page turns the
+  measurement back into it on the way, and lands on the still.
 - **4b. The line drawing from the model** (`scripts/modellek/rajz-epit.mjs` -> `src/site/asztal/rajz-adat.ts`, committed;
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
   camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light

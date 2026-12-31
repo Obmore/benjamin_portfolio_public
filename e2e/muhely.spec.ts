@@ -75,13 +75,13 @@ test.describe('the doors and the part pages', () => {
     await expect(page.locator('.kapcs-email a')).toHaveAttribute('href', /^mailto:/)
   })
 
-  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor, the home name\'s "Kivel beszél" anchor and the engineering lead\'s way to the custom work', async ({ page }) => {
+  test('no link on any page navigates by a # in the address (DESIGN.md: real paths), apart from the skip link, the terms anchor, the home name\'s "Kivel beszél" anchor, the engineering lead\'s way to the custom work and the home note\'s way to the measurement chain', async ({ page }) => {
     for (const ut of ALL_PATHS) {
       await page.goto(ut)
       const rossz = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')]
           .map((a) => a.getAttribute('href') ?? '')
-          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h) && !/^\/(?:weboldal|en\/website)\/#egyedi$/.test(h)),
+          .filter((h) => h !== '#tartalom' && !h.startsWith('/aszf/#') && !h.startsWith('#') && !/^\/(?:kapcsolat|en\/contact)\/#benjamin$/.test(h) && !/^\/(?:weboldal|en\/website)\/#egyedi$/.test(h) && !/^\/(?:mernoki|en\/engineering)\/#lanc$/.test(h)),
       )
       expect(rossz, ut).toEqual([])
     }
@@ -457,5 +457,65 @@ test.describe('narrow phones', () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${ut} at ${width} px`).toBeLessThanOrEqual(0)
       }
     })
+  }
+})
+
+// 2026-12-30: baseline alignment in the note's two rows of bytes made Firefox lay the home sheet out wrong at these sizes: words cut at their ends, numbers missing from the drawing, and the page wider
+// than the window (by 137, 92 and 43 px). This spec runs in Firefox and WebKit too (playwright.compat.config.ts).
+test('the home sheet stays inside a wide window in every engine, with the note and the balloons\' numbers on the drawing', async ({ page }) => {
+  for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const ut of ['/', '/en/']) {
+      await page.goto(ut)
+      await page.evaluate(() => document.fonts.ready)
+      await expect(page.locator('svg.rajz .r-ballon-szam')).toHaveCount(2)
+      const r = await page.evaluate(() => {
+        const jegyzet = document.querySelector('.uzenet-lap')!.getBoundingClientRect()
+        const szinpad = document.querySelector('.szinpad')!.getBoundingClientRect()
+        return { tul: document.documentElement.scrollWidth - document.documentElement.clientWidth, bent: jegyzet.left > szinpad.left && jegyzet.right < szinpad.right && jegyzet.width > 0 }
+      })
+      expect(r, `${ut} ${width}x${height}`).toEqual({ tul: 0, bent: true })
+    }
+  }
+})
+
+test('the h1 never breaks inside a word, in every engine', async ({ page }) => {
+  // Firefox has a Hungarian hyphenation dictionary, the test Chromium has none: the fault ("cé-geknek") shows only there.
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const ut of ['/', '/weboldal/', '/mernoki/', '/en/']) {
+      await page.goto(ut)
+      await page.evaluate(() => document.fonts.ready)
+      const tort = await page.evaluate(() => {
+        const szavak: string[] = []
+        const jaro = document.createTreeWalker(document.querySelector('h1')!, NodeFilter.SHOW_TEXT)
+        while (jaro.nextNode()) {
+          const cs = jaro.currentNode as Text
+          for (const m of cs.data.matchAll(/[^\s\u00a0]+/g)) {
+            const r = document.createRange()
+            r.setStart(cs, m.index)
+            r.setEnd(cs, m.index + m[0].length)
+            if (new Set([...r.getClientRects()].map((d) => Math.round(d.top))).size > 1) szavak.push(m[0])
+          }
+        }
+        return szavak
+      })
+      expect(tort, `${ut} ${width}x${height}`).toEqual([])
+    }
+  }
+})
+
+test('the two machines\' pictures are in the page\'s language: the part pages\' stills and the sheet on the home page', async ({ page }) => {
+  for (const [ut, en] of [['/weboldal/', false], ['/mernoki/', false], ['/en/website/', true], ['/en/engineering/', true], ['/', false], ['/en/', true]] as const) {
+    await page.goto(ut)
+    const kepek = await page.evaluate(() => [
+      ...[...document.querySelectorAll('img.rh-allo')].flatMap((i) => [i.getAttribute('src')!, ...i.getAttribute('srcset')!.split(', ').map((s) => s.split(' ')[0]!)]),
+      ...[...document.querySelectorAll('[data-kepe="mernoki"] image')].map((i) => i.getAttribute('href')!),
+    ])
+    expect(kepek.length, ut).toBeGreaterThan(0)
+    for (const k of kepek) {
+      expect(/-en(-|\.)/.test(k), `${ut}: ${k}`).toBe(en)
+      expect((await page.request.get(k)).headers()['content-type'], k).toBe('image/webp')
+    }
   }
 })

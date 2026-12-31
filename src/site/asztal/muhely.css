@@ -104,10 +104,10 @@ main:focus { outline: none; }
 .hiv:hover { text-decoration-thickness: var(--vonal-vastag); }
 .hiv-halk { color: var(--tinta-halk); text-decoration-color: var(--oldal); }
 
-/* the page's one h1 (cim-1): 48 px on every sheet, 30 px under 1100 px; long Hungarian words break rather than push the page wider */
-h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.012em; margin: var(--ter-3) 0 var(--ter-4); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
-/* English words are short enough: no "tech-nical" in a part's h1 */
-:root:lang(en) h1 { hyphens: manual; }
+/* the page's one h1 (cim-1): 48 px on every sheet, 30 px under 1100 px; a word is never hyphenated (Firefox and other browsers with a Hungarian dictionary broke "cé-geknek");
+   only a phone under 375 px may hyphenate a word of 14 letters or more ("kisvállalkozásoknak"), which has no room in its line there */
+h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-height: var(--cim-1-sor); letter-spacing: -.012em; margin: var(--ter-3) 0 var(--ter-4); text-wrap: balance; overflow-wrap: break-word; hyphens: manual; }
+@media (max-width: 374.98px) { h1:lang(hu) { hyphens: auto; hyphenate-limit-chars: 14; } }
 
 /* ---------- the two themes' pictures (DESIGN.md section 3): a baked still exists once per theme (scripts/allokep.mjs), each <img> marked with its theme. Only the page's theme's picture is displayed;
    the other is display:none and lazy, so it is not fetched until the theme turns. A page without script has no data-tema: the light one. ---------- */
@@ -189,6 +189,14 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-sraff { stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); }
 .r-kijelzo { fill: var(--papir-2); stroke: var(--tinta); stroke-width: var(--vonal-vekony); }
 .r-kep { opacity: .92; }
+/* what changes on the laptop's screen (kepernyo.ts), in the picture's own pixels; while a damaged message stands (data-hiba on the page) the kept reading steps back */
+.r-elo-ertek { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ar-meret); letter-spacing: -.02em; fill: var(--kijelzo-kek); }
+.r-elo-jel { font-family: var(--font-sans); font-weight: 500; font-size: var(--torzs-l-meret); fill: var(--kijelzo-halk); }
+.r-elo path { fill: none; stroke: var(--kijelzo-kek); stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.r-elo .r-elo-tartott { stroke: var(--kijelzo-halk); stroke-dasharray: 2 2; }
+.r-elo-pont { fill: var(--kijelzo-kek); }
+[data-hiba] .r-elo-ertek { fill: var(--kijelzo-halk); }
+[data-hiba] .r-elo-pont { fill: none; stroke: var(--kijelzo-halk); stroke-width: var(--vonal-vekony); }
 /* the paper under a moving part of the plotter: it hides the sheet and the lines behind the part (rajz.ts, reteg) */
 .rajz .r-fedo { fill: var(--papir); stroke: none; }
 /* the wireframe that the laptop sketches before the page (src/site/epul-futtat.ts), in the picture's own pixels: each outline is one dash long (pathLength 1) */
@@ -196,17 +204,24 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-kabel { fill: none; stroke-width: var(--vonal-vastag); stroke-linecap: round; }
 .r-kabel-arany { stroke: var(--jel); }
 .r-kabel-cian { stroke: var(--cian); }
+.r-dugo { stroke-width: var(--vonal-kozep); stroke-linejoin: round; }
+.r-dugo-arany { fill: var(--jel); stroke: var(--jel); }
+.r-dugo-cian { fill: var(--cian); stroke: var(--cian); }
 .r-alatet path { fill: none; stroke: var(--oldal); stroke-width: var(--vonal-hajszal); opacity: .7; }
 .r-kozep line { fill: none; stroke: var(--rajz-sraff); stroke-width: var(--vonal-hajszal); stroke-dasharray: 18 4 2 4; }
 .r-meret line { stroke: var(--tinta-halk); stroke-width: var(--vonal-vekony); }
 .r-meret-nyil { fill: var(--tinta-halk); }
 /* The labels of the drawing scale with it, and on a small drawing they fell under 11 px (4 px on a phone): asztal.ts measures the drawing and enlarges the balloon's head (--rajz-nagy) and
    the slogan (--rajz-felirat) about their own centres (a transform-origin in the drawing's units, on the elements: WebKit can take a `fill-box` centre before the text has its box, and
-   the enlarged slogan then slid 200 px to the side). The phone's drawing is always 280 px wide, so there the size stands here already, before the script. In a low, narrow window the drawing
+   the enlarged slogan then slid 200 px to the side). On a phone the size stands here already, before the script. In a low, narrow window the drawing
    shrinks so far that a readable balloon would cover it: there (data-aprora) the balloons and the slogan go, and the parts list below carries the numbers. */
 .r-meret-szoveg { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-meret-meret); fill: var(--tinta-halk); text-anchor: middle; transform: scale(var(--rajz-felirat, 1)); }
 .rajz .r-ballon-fej { transform: scale(var(--rajz-nagy, 1)); }
-@media (max-width: 500px) { .rajz { --rajz-nagy: 2.78; } }
+@media (max-width: 500px) { .rajz { --rajz-nagy: 2.24; } }
+@media (max-width: 389px) { .rajz { --rajz-nagy: 2.56; } }
+@media (max-width: 345px) { .rajz { --rajz-nagy: 2.78; } }
+/* on a phone the drawing is a third of its own size: one pen finer, so that the keys and the plotter's small parts do not run together */
+@media (max-width: 500px) { .rajz .r-kontur { stroke-width: var(--vonal-vekony); } .rajz .r-el { stroke-width: var(--vonal-hajszal); } }
 .rajz[data-aprora] :is(.r-ballon, .r-meret) { visibility: hidden; }
 .r-ballon-weboldal { color: var(--jel); }
 .r-ballon-mernoki { color: var(--cian); }
@@ -216,6 +231,14 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
 .r-ballon-szam { font-family: var(--font-mono); font-weight: 500; font-size: var(--mono-ballon-meret); fill: currentColor; text-anchor: middle; dominant-baseline: central; }
 /* The one moving thing: the signal dot on the cyan cable. Without motion it rests at the cable's midpoint (rajz.ts passes the point and the cable's path); asztal.css moves it. */
 .r-jel { fill: var(--jel-forro); transform: translate(var(--jel-x), var(--jel-y)); }
+
+/* A damaged message, stopped in the middle of the cable (asztal.css brings it there from the plotter where motion is allowed); no other signal runs meanwhile. */
+.r-hiba { display: none; transform: translate(var(--jel-x), var(--jel-y)); }
+[data-hiba] .r-hiba { display: inline; }
+[data-hiba] .r-jel { visibility: hidden; }
+.hiba-jel circle { fill: var(--papir); stroke: var(--tinta); stroke-width: var(--vonal-kozep); }
+.hiba-jel path { fill: none; stroke: var(--tinta); stroke-width: var(--vonal-vastag); stroke-linecap: round; }
+.rajz .hiba-jel { transform: scale(var(--rajz-nagy, 1)); }
 
 /* ---------- the footer (Feliratmezo): the drawing's title block. Its first cell is never empty: the motion control where something moves, else the sheet's date
    ("Kelt", from the build), in a cell of the same width so the block does not jump. Captions sans 600 and contents torzs-s, both in the soft ink. ---------- */
@@ -286,4 +309,10 @@ h1 { font-stretch: 108%; font-weight: 700; font-size: var(--cim-1-meret); line-h
   /* the theme switch's lever turns over in 200 ms when the theme changes (a press, another tab) */
   .valto path:last-child { transition: transform var(--ido-alap) var(--lagy); }
   .muhely[data-szunet="be"] .valto path:last-child { transition: none; }
+}
+
+/* Print: the dark set stays on the screen (jel-tokens.css), and a cable tag's fill is not printed, so its words take the ink; what only works on a screen stays off the paper. */
+@media print {
+  .cimke { padding-left: 0; background: none; color: var(--tinta); clip-path: none; -webkit-mask: none; mask: none; }
+  .tema-valto, .szunet, [data-masolas] { display: none; }
 }

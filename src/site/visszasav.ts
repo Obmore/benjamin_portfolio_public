@@ -13,17 +13,19 @@ export interface DemoSav {
   felirat: string
   /** Where it goes: the part page that offers this kind of work (/mernoki/ or /weboldal/), or the home page. */
   cel: string
+  /** The demo's own column, px, with its 24 px side padding: the strip's edges stand on the demo's, not on a grid of their own. */
+  szel: number
   /** One link around mark and label (a demo with no plate of its own), instead of the mark's own link plus the label's link. */
   egy?: boolean
 }
 
 export const DEMO_SAV: Record<string, DemoSav> = {
-  adatgyujto: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/' },
-  kezikonyv: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/' },
-  lapszabaszat: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/' },
-  tudaslap: { felirat: 'Ott Benjámin főoldala', cel: '/', egy: true },
-  'muszaki-felmeres': { felirat: 'Ott Benjámin főoldala', cel: '/', egy: true },
-  'termekoldal-ellenorzo': { felirat: 'Vissza az ajánlathoz', cel: '/weboldal/' },
+  adatgyujto: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/', szel: 1240 },
+  kezikonyv: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/', szel: 1120 },
+  lapszabaszat: { felirat: 'Vissza az ajánlathoz', cel: '/mernoki/', szel: 1240 },
+  tudaslap: { felirat: 'Ott Benjámin főoldala', cel: '/', szel: 1120, egy: true },
+  'muszaki-felmeres': { felirat: 'Ott Benjámin főoldala', cel: '/', szel: 876, egy: true },
+  'termekoldal-ellenorzo': { felirat: 'Vissza az ajánlathoz', cel: '/weboldal/', szel: 1240 },
 }
 
 const JELOLO = 'data-ob-sav'
@@ -47,8 +49,8 @@ function savFej(ertekek: TokenErtekek): string {
 const CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 .sav{height:44px;background:var(--papir);border-bottom:1px solid var(--lap);font-family:ObArchivo,Arial,sans-serif;font-weight:400;font-stretch:100%;font-size:16px;line-height:22px;color:var(--tinta);-webkit-text-size-adjust:100%}
-.be{max-width:1280px;height:100%;margin:0 auto;padding:0 16px;display:flex;align-items:flex-start;gap:12px}
-@media (min-width:727px){.be{padding:0 64px;gap:16px}}
+.be{height:100%;margin:0 auto;padding:0 16px;display:flex;align-items:flex-start;gap:12px}
+@media (min-width:727px){.be{padding:0 24px;gap:16px}}
 @media (max-width:359px){.be{padding:0 12px;gap:8px}}
 .m{display:block;width:32px;height:32px;line-height:0;flex:none;margin-top:6px}
 .m svg{display:block;width:32px;height:32px}
@@ -71,7 +73,7 @@ function savTest(demo: DemoSav, ugras = ''): string {
   const tartalom = demo.egy
     ? `<a class="vissza egy" href="${demo.cel}"><span class="m" aria-hidden="true">${JEL_SVG}</span><span class="t">${demo.felirat}</span></a>`
     : `<a class="m" href="/" aria-label="${MARK_NEV}">${JEL_SVG}</a><a class="vissza" href="${demo.cel}"><span class="t">${demo.felirat}</span></a>`
-  return `<div id="ob-sav" role="navigation" aria-label="${NEV}" ${JELOLO}><template shadowrootmode="open"><style>${CSS}</style><slot name="ugras"></slot><div class="sav"><div class="be">${tartalom}</div></div></template>${ugras.replace('<a class="skip"', '<a slot="ugras" class="skip"')}<a href="${demo.cel}" data-ob-sav-fallback>${demo.felirat}</a></div>`
+  return `<div id="ob-sav" role="navigation" aria-label="${NEV}" ${JELOLO}><template shadowrootmode="open"><style>${CSS}</style><slot name="ugras"></slot><div class="sav"><div class="be" style="max-width:${demo.szel}px">${tartalom}</div></div></template>${ugras.replace('<a class="skip"', '<a slot="ugras" class="skip"')}<a href="${demo.cel}" data-ob-sav-fallback>${demo.felirat}</a></div>`
 }
 
 /** A built demo page with the shared head and the strip. Idempotent; throws when the page has no <head> or no <body>. */

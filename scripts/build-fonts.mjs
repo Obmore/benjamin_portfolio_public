@@ -3,7 +3,6 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import arialMetrics from '@capsizecss/metrics/arial'
 import { defaultPython, preloadBytes, preloadedFonts, pythonSetupProblem } from './lib/font-build.mjs'
 import { HUNGARIAN_GLYPHS, missingHungarian, shippedCodePoints as fileCodePoints } from './lib/font-glyphs.mjs'
 
@@ -148,20 +147,13 @@ function toPercent(value) {
   return `${(value * 100).toFixed(4).replace(/\.?0+$/, '')}%`
 }
 
-// English letter frequency (per mille, plus the space) as the weights of the average advance width, the way capsize
-// weights it: the fallback is scaled so that a text takes about the same width in Arial as in the web font.
-const FREQUENCY = { ' ': 180, e: 102, t: 75, a: 66, o: 62, i: 58, n: 58, s: 54, h: 51, r: 50, d: 36, l: 34, u: 24, c: 22, m: 20, w: 19, f: 18, g: 16, y: 16, p: 15, b: 12, v: 8, k: 6 }
-
-function averageAdvance(widths, upem) {
-  let sum = 0
-  let weight = 0
-  for (const [char, freq] of Object.entries(FREQUENCY)) {
-    if (widths[char] === undefined) continue
-    sum += (widths[char] / upem) * freq
-    weight += freq
-  }
-  return sum / weight
-}
+// The fallback faces: what a visitor sees until Archivo arrives. `adjust` = the width of the site's own texts in Archivo / in the fallback font, measured 2026-12-29 on eight pages
+// (589 running texts, 164 bold ones, 97 wide bold ones): one number for all of them left the wide headings 13 % too narrow, so they broke into other lines after the swap.
+// Arial (Windows, macOS, iOS) and its metric clone Liberation Sans (Linux); Roboto for Android, which has no Arial.
+const FALLBACKS = [
+  { family: 'Archivo Fallback', regular: ['Arial', 'Liberation Sans'], bold: ['Arial Bold', 'Arial-BoldMT', 'Liberation Sans Bold'], adjust: [0.983, 0.96, 1.078] },
+  { family: 'Archivo Android', regular: ['Roboto', 'Roboto-Regular'], bold: ['Roboto Bold', 'Roboto-Bold', 'Roboto'], adjust: [0.986, 1.013, 1.14] },
+]
 
 const setupProblem = pythonSetupProblem({
   python,
@@ -243,17 +235,17 @@ const { files: preloadFiles, total: preload } = preloadBytes(
 console.log(`\nTotal woff2: ${total} bytes (limit 122880)`)
 console.log(`Preload ${preloadFiles.length} fonts (${preloadFiles.map((file) => path.basename(file.href, '.woff2')).join(', ')}): ${preload} bytes (limit 75776)`)
 
-const adjust = averageAdvance(metrics.widths, metrics.upem) / (arialMetrics.xWidthAvg / arialMetrics.unitsPerEm)
-const fallbackCss = `
-@font-face {
-  font-family: "Archivo Fallback";
-  src: local("Arial");
-  size-adjust: ${toPercent(adjust)};
-  ascent-override: ${toPercent(metrics.ascent / metrics.upem / adjust)};
-  descent-override: ${toPercent(Math.abs(metrics.descent) / metrics.upem / adjust)};
-  line-gap-override: ${toPercent(metrics.lineGap / metrics.upem / adjust)};
-}
-`.trim()
+const fallbackCss = FALLBACKS.flatMap(({ family, regular, bold, adjust }) =>
+  [
+    [regular, 'font-weight: 400 500; font-stretch: 68% 112%'],
+    [bold, 'font-weight: 600 800; font-stretch: 68% 100%'],
+    [bold, 'font-weight: 600 800; font-stretch: 101% 112%'],
+  ].map(([names, axes], i) => {
+    const metric = (value) => toPercent(Number((value / metrics.upem / adjust[i]).toFixed(3)))
+    const src = names.map((name) => `local("${name}")`).join(', ')
+    return `@font-face { font-family: "${family}"; ${axes}; src: ${src}; size-adjust: ${toPercent(adjust[i])}; ascent-override: ${metric(metrics.ascent)}; descent-override: ${metric(Math.abs(metrics.descent))}; line-gap-override: 0%; }`
+  }),
+).join('\n')
 
 const reportPath = path.join(root, 'scripts/font-fallback.generated.css')
 fs.writeFileSync(reportPath, `${fallbackCss}\n`)

@@ -1,8 +1,9 @@
 // Makes the plotter's sheet picture (the home page's engineering object, scripts/modellek/plotter.mjs):
 //   scripts/modellek/forras/kepek/lapterv.webp   1400 x 990, goes onto the sheet quad inside public/vilag/asztal.glb (epit.mjs)
 //   public/work/lapterv.webp                     700 x 495, the same sheet in the line drawing (the phone and no-3D picture, src/site/asztal/rajz.ts)
+//   public/work/lapterv-en-2x.webp, lapterv-en.webp   the same two with English words, for the English pages (src/site/asztal/nyelvi-kep.ts)
 //
-//   CHROMIUM=<browser binary> node scripts/modellek/lapterv.mjs
+//   CHROMIUM=<browser binary> node scripts/modellek/lapterv.mjs [hu|en]      (both without a language)
 //
 // The sheet is a small software system plan, the engineering part's work in one picture: a machine, its data, a screen, joined by two arrows ("Gép -> Adat -> Felület").
 // It is paper on the desk, so it is light on a light page and on a dark one (an object's own surface, DESIGN.md section 1), drawn in the light Cianotípia ink, its edge a frame
@@ -33,7 +34,12 @@ const css = `
 *{box-sizing:border-box;margin:0}
 body{overflow:hidden;background:${PAPIR}}
 `
-const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>
+const SZAVAK = {
+  hu: { betu: 76, cim: 'Rendszerterv · minta', lap: 'Lap 1/1', elemek: ['Gép', 'Adat', 'Felület'] },
+  // (a little smaller: "Machine" must end before the band the pen draws, epul.ts TERV.x0)
+  en: { betu: 70, cim: 'System plan · sample', lap: 'Sheet 1/1', elemek: ['Machine', 'Data', 'Interface'] },
+}
+const html = (S) => `<!doctype html><meta charset="utf-8"><style>${css}</style>
 <svg width="${LAP.w}" height="${LAP.h}" viewBox="0 0 ${LAP.w} ${LAP.h}" style="display:block;background:${PAPIR}" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <rect x="8" y="8" width="${LAP.w - 16}" height="${LAP.h - 16}" stroke="${TINTA}" stroke-width="16"/>
   <g stroke="${TINTA}" stroke-width="4">
@@ -41,8 +47,8 @@ const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>
     <line x1="30" y1="340" x2="54" y2="340"/><line x1="30" y1="650" x2="54" y2="650"/>
   </g>
   <g stroke="${TINTA}" stroke-width="7"><rect x="740" y="756" width="630" height="204"/><line x1="740" y1="838" x2="1370" y2="838"/><line x1="1130" y1="838" x2="1130" y2="960"/></g>
-  <text x="766" y="815" font-family="Archivo" font-weight="700" font-size="50" fill="${TINTA}">Rendszerterv · minta</text>
-  <text x="766" y="918" font-family="Mono" font-size="40" fill="${CIMKE}">Lap 1/1</text>
+  <text x="766" y="815" font-family="Archivo" font-weight="700" font-size="50" fill="${TINTA}">${S.cim}</text>
+  <text x="766" y="918" font-family="Mono" font-size="40" fill="${CIMKE}">${S.lap}</text>
   <text x="1344" y="918" font-family="Mono" font-size="42" fill="${KEK}" text-anchor="end">M-02</text>
   <g stroke="${TINTA}" stroke-width="14">
     <rect x="120" y="250" width="260" height="250" rx="10"/>
@@ -65,40 +71,43 @@ const html = `<!doctype html><meta charset="utf-8"><style>${css}</style>
   <g stroke="${SRAFF}" stroke-width="8"><line x1="1040" y1="330" x2="1180" y2="330"/></g>
   <g stroke="${KEK}" stroke-width="${vastag}"><line x1="412" y1="${y}" x2="${560 - 55}" y2="${y}"/><line x1="${x0}" y1="${y}" x2="${x1 - 55}" y2="${y}"/></g>
   <path d="M560 ${y} l-${fej.l} -${fej.f} v${2 * fej.f} z M${x1} ${y} l-${fej.l} -${fej.f} v${2 * fej.f} z" fill="${KEK}"/>
-  <g font-family="Archivo" font-weight="600" font-size="76" fill="${TINTA}" text-anchor="middle">
-    <text x="250" y="640">Gép</text><text x="700" y="640">Adat</text><text x="1155" y="640">Felület</text>
+  <g font-family="Archivo" font-weight="600" font-size="${S.betu}" fill="${TINTA}" text-anchor="middle">
+    <text x="250" y="640">${S.elemek[0]}</text><text x="700" y="640">${S.elemek[1]}</text><text x="1155" y="640">${S.elemek[2]}</text>
   </g>
 </svg>`
 
 const bongeszo = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] })
 const lap = await bongeszo.newPage({ viewport: { width: LAP.w, height: LAP.h }, deviceScaleFactor: 1 })
-await lap.setContent(html)
-await lap.evaluate(() => document.fonts.ready)
-const png = await lap.screenshot()
-const webp = await lap.evaluate(async ({ b64, w, h }) => {
-  const img = new Image()
-  img.src = `data:image/png;base64,${b64}`
-  await img.decode()
-  const kodol = async (cw, ch, q) => {
-    const c = document.createElement('canvas')
-    c.width = cw
-    c.height = ch
-    const g = c.getContext('2d')
-    g.imageSmoothingQuality = 'high'
-    g.drawImage(img, 0, 0, cw, ch)
-    const blob = await new Promise((ok) => c.toBlob(ok, 'image/webp', q))
-    const buf = new Uint8Array(await blob.arrayBuffer())
-    let s = ''
-    for (const x of buf) s += String.fromCharCode(x)
-    return btoa(s)
-  }
-  return { nagy: await kodol(w, h, 0.92), kicsi: await kodol(w / 2, Math.round(h / 2), 0.92) }
-}, { b64: png.toString('base64'), w: LAP.w, h: LAP.h })
+const FAJLOK = {
+  hu: [path.join(here, 'forras/kepek/lapterv.webp'), path.join(root, 'public/work/lapterv.webp')],
+  en: [path.join(root, 'public/work/lapterv-en-2x.webp'), path.join(root, 'public/work/lapterv-en.webp')],
+}
+for (const nyelv of Object.keys(FAJLOK).filter((n) => !process.argv[2] || n === process.argv[2])) {
+  await lap.setContent(html(SZAVAK[nyelv]))
+  await lap.evaluate(() => document.fonts.ready)
+  const png = await lap.screenshot()
+  const webp = await lap.evaluate(async ({ b64, w, h }) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${b64}`
+    await img.decode()
+    const kodol = async (cw, ch, q) => {
+      const c = document.createElement('canvas')
+      c.width = cw
+      c.height = ch
+      const g = c.getContext('2d')
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(img, 0, 0, cw, ch)
+      const blob = await new Promise((ok) => c.toBlob(ok, 'image/webp', q))
+      const buf = new Uint8Array(await blob.arrayBuffer())
+      let s = ''
+      for (const x of buf) s += String.fromCharCode(x)
+      return btoa(s)
+    }
+    return { nagy: await kodol(w, h, 0.92), kicsi: await kodol(w / 2, Math.round(h / 2), 0.92) }
+  }, { b64: png.toString('base64'), w: LAP.w, h: LAP.h })
+  const [nagy, kicsi] = FAJLOK[nyelv]
+  fs.writeFileSync(nagy, Buffer.from(webp.nagy, 'base64'))
+  fs.writeFileSync(kicsi, Buffer.from(webp.kicsi, 'base64'))
+  for (const f of [nagy, kicsi]) console.log(`${path.relative(root, f)}: ${(fs.statSync(f).size / 1024).toFixed(1)} KiB`)
+}
 await bongeszo.close()
-
-const nagy = path.join(here, 'forras/kepek/lapterv.webp')
-const kicsi = path.join(root, 'public/work/lapterv.webp')
-fs.writeFileSync(nagy, Buffer.from(webp.nagy, 'base64'))
-fs.writeFileSync(kicsi, Buffer.from(webp.kicsi, 'base64'))
-console.log(`${path.relative(root, nagy)}: ${(fs.statSync(nagy).size / 1024).toFixed(1)} KiB`)
-console.log(`${path.relative(root, kicsi)}: ${(fs.statSync(kicsi).size / 1024).toFixed(1)} KiB`)

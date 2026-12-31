@@ -2,7 +2,7 @@
 // A real laptop model (Sketchfab, CC BY, credit in the imprint) and our own arm pen plotter with its sheet, prepared by
 // scripts/modellek/epit.mjs into public/vilag/asztal.glb, are drawn as LIGHT: the bodies are filled with the page's own paper colour (they only hide what is behind
 // them), and the form is made of particles sitting on the surfaces, a thin edge line, and a stream of particles along the signal cable. The screens (the laptop's
-// bakery page and the plotter's sheet) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
+// page and the plotter's sheet) are real pictures with no particles on them. No blurred light pool, no glow on text or UI.
 // One orthographic oblique view, like the drawing it replaces. The workbench is alive (owner's pick "A + C" of 2026-12-15, DESIGN.md sections 3c and 4): the particles sparkle, a signal
 // packet with a tail runs on the cable and each object wakes (brighter) when it reaches it, a few dust specks rise, and the camera sways a few degrees with the mouse. In a flight the
 // other objects' particles run back onto the cable (the "particle transition"). All of it stands still under reduced motion, while the page's motion control is on pause, and from tier 2.
@@ -14,8 +14,10 @@ import {
   AdditiveBlending,
   Box3,
   BufferGeometry,
+  CanvasTexture,
   CatmullRomCurve3,
   Color,
+  DoubleSide,
   EdgesGeometry,
   Float32BufferAttribute,
   Matrix3,
@@ -32,6 +34,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
+  TextureLoader,
   Vector2,
   Vector3,
   Vector4,
@@ -44,6 +47,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js'
 import { szethuzas, type Szethuzas } from './szethuzas'
+import { csatlakozok, dugoSarkok, kabelIv, kabelKoveti } from './kabel'
 import { KEP, KEP_MS, KEP_URES_MS, TERV, TERV_MS, TERV_URES_MS, kepAllapot, lagy, tervAllapot } from '../site/asztal/epul'
 
 export type Resz = 'weboldal' | 'mernoki'
@@ -64,11 +68,18 @@ export interface Tollak {
 export interface Inditas {
   tarolo: HTMLElement
   modell: string
+  /** The page's own pictures instead of the model's on the laptop's screen and on the plotter's sheet: the English page's (src/site/asztal/nyelvi-kep.ts). As large as the model's. */
+  kepek?: Partial<Record<Resz, string>>
   tollak: Tollak
   /** Is the signal allowed to move now (no reduced motion, no pause)? Asked every frame. */
   mozoghat: () => boolean
   /** Is the ambient life allowed now (sparkle, wake, dust, sway)? Default: the same as `mozoghat`. The page keeps the signal standing while a leader line shows, but the rest runs on. */
   elet?: () => boolean
+  /** A damaged message stands on the cable (the page's note shows it): the signal is off, and the next one sets out from the laptop. Asked every frame. */
+  megallt?: () => boolean
+  /** What the laptop's screen shows on the home page, laid over the model's own picture and as large as it: the page draws on it and says so (`kepernyoFriss`). In a flight to the laptop's part
+   *  the model's own picture comes back (the part page's still shows that one). Without it the model's picture stands alone. */
+  kepernyo?: HTMLCanvasElement
   /** The balloon number of each part, as in the parts list. */
   ballonok: Record<Resz, number>
   /** A click on an object: the page opens that part (the page decides between the camera flight and a plain link). */
@@ -77,6 +88,8 @@ export interface Inditas {
   alatta?: (resz: Resz | '') => void
   /** The balloons have moved with the end of a flight home (the page aims a shown leader line again). */
   ballonMozdult?: () => void
+  /** The middle of the cable on the scene's box (CSS pixels), each time the view or the cable moves: the note's leader line ends there. */
+  kabelKozep?: (x: number, y: number) => void
   /** The quality tier changed (DESIGN.md section 4a): 1 reduced, 2 still, 3 the SVG drawing (the page then takes the scene away). Called in memory only; nothing is stored. */
   szintValt?: (szint: Szint) => void
   /** False: the loop does not feed the tier meter (a test feeds it fake frame times, because a software GPU is always slow). Default true. */
@@ -121,6 +134,8 @@ export interface Kiegeszites {
 export interface Vilag {
   /** Light one part (it gets brighter, the others fade), or none. */
   jelol: (resz: Resz | '') => void
+  /** The page has drawn on the laptop's screen (`kepernyo`), or the signal's state changed: one frame. */
+  kepernyoFriss: () => void
   /** Stop rendering and free the GPU. */
   leall: () => void
   /** Median time of the render call over the last 120 drawn frames, ms (CPU side; for tests and the PR's numbers). */
@@ -168,6 +183,8 @@ export interface Vilag {
   kalibral: () => void
   /** Where a part's points are on the stage now, in CSS pixels of the stage box (tests and the PR's numbers: the sway's extremes must keep it inside the stage). */
   reszDoboz: (resz: Resz) => { x0: number; y0: number; x1: number; y1: number }
+  /** The two machines' left and right edge on the scene's box at the resting view (CSS pixels): the dimension line under them measures these. */
+  readonly nyugvoSzel: readonly [number, number]
   /** Plays one half of the workbench's work again (DESIGN.md section 3c, 13): the laptop builds the page, or the plotter draws the plan. For the page: a mouse that rests on the part's row, or the
    *  keyboard's focus on it. Ignored while that half runs, in a flight, and where the life stands. */
   jatszd: (resz: Resz) => void
@@ -197,13 +214,15 @@ const NINCS_KONTUR = /^(l_kepernyo|g_lap)/
 const SURUSEG = 380000
 const MAX_PONT = 30000
 const MAG = 20261215
-/** The plotter is drawn like a pen drawing: the light comes from the right front above, so the faces turned from it get the particles (the hatching) and the lit
+/** The two machines are drawn like a pen drawing (the laptop too since 2026-12-30): the light comes from the right front above, so the faces turned from it get the particles (the hatching) and the lit
  *  faces only a few (the outline carries them). Without this the whole body was an even grain and read as noise. */
 const SZORAS_FENY = new Vector3(0.6, 0.7, 0.4).normalize()
-const SZORAS = /^g_(test|szan|toll)$/
+const SZORAS = /^[gl]_/
 /** The shadow on the ground: the direction it falls (away from the light) and its length as a share of the object's height. */
 const ARNYEK_IRANY = new Vector3(-0.6, 0, -0.4).normalize()
 const ARNYEK_HOSSZ = 0.32
+/** The laptop's is shorter: only its lid is tall, and on the part page's still a longer one ran out of the picture. */
+const ARNYEK_LAPTOP = 0.18
 
 /** The least size a particle is drawn at, device pixels. The points are 1.1-5 CSS pixels wide, so on a 1x or 1.5x screen most were smaller than two device pixels: such a point shows or not by
  *  where it falls between the pixels' centres (at 1.65 px its ink varies by 69 %, at 2.8 px by 4 %), so everything that moved crackled. */
@@ -305,6 +324,8 @@ const REPULES_LETESZ = 0.45
 const REPULES_HALVANY = 0.75
 /** Each part's place on the cable (0..1): the packet reaches the laptop at the start and the plotter at the cable's end; an object wakes (brighter) as it passes. */
 const CSOMAG_HELY: Record<Resz, number> = { weboldal: 0.03, mernoki: 0.95 }
+/** One way of the signal along the cable, ms: the question out, then the answer back. */
+const JEL_MS = 2600
 /** The camera sways with the mouse: the most it turns to either side and up/down (radians), and the time it takes to follow (ms). */
 const KILENG_X = 0.075
 const KILENG_Y = 0.04
@@ -375,7 +396,9 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const elSzin: Record<Resz, Color> = { weboldal: new Color(tollak.arany), mernoki: new Color(tollak.cian) }
 
   // ---- the model
-  const gltf = await new GLTFLoader().loadAsync(o.modell)
+  // (a picture that does not come leaves the model's own in its place)
+  const kepbe = (url?: string) => (url ? new TextureLoader().loadAsync(url).catch(() => null) : null)
+  const [gltf, ...kepek] = await Promise.all([new GLTFLoader().loadAsync(o.modell), kepbe(o.kepek?.weboldal), kepbe(o.kepek?.mernoki)])
   // A context lost during the download has no listener yet (it is set below, in the same turn as everything from here on): there is nothing to show, so the drawing stays.
   if (renderer.getContext().isContextLost()) {
     vaszon.remove()
@@ -444,19 +467,23 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const pontAnyag = (szinje: Resz, fenyero: number, resz: Pontok['resz']) => {
     const anyag = new ShaderMaterial({
       // The ambient life lives in these uniforms (all 0 = the still form): uTw sparkle, uWake the object's wake as the signal passes, uSima how far the grain of a moving part has faded, uCom/uP the
-      // cable's packet (uP: the packet's head on the cable 0..1, `ut`: the point's own place on it; a tail runs behind the head), uKi how much of it is left on a flight's end.
-      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 }, uKi: { value: 1 } },
+      // cable's packet (uP: the packet's head on the cable 0..1, uVissza: it is on its way back, `ut`: the point's own place on it; a tail runs behind the head), uKi how much of it is left on a flight's end.
+      uniforms: { szin: { value: reszSzin[szinje].clone() }, fenyero: { value: fenyero }, uAlap: { value: fenyero }, uVil: { value: vilagos ? 1 : 0 }, pr: { value: renderer.getPixelRatio() }, erk: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uWake: { value: 0 }, uP: { value: 0 }, uVissza: { value: 0 }, uCom: { value: 0 }, uSima: { value: 0 }, uEgy: { value: 0 }, uP2: { value: -1 }, uKi: { value: 1 }, uEmel: { value: new Vector2() }, uKab: { value: resz === 'kabel' ? 1 : 0 } },
       vertexShader: `attribute float meret; attribute vec3 kezdo; attribute float kesl; attribute float ut;
-        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; varying float vA; varying float vTinta;
+        uniform float pr; uniform float erk; uniform float uT; uniform float uTw; uniform float uWake; uniform float uP; uniform float uVissza; uniform float uCom; uniform float uSima; uniform float uEgy; uniform float uP2; uniform vec2 uEmel; uniform float uKab; varying float vA; varying float vTinta;
         float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main(){
           float e = clamp((erk - kesl * (1.0 - 0.8 * uEgy)) / 0.45, 0.0, 1.0); e = 1.0 - pow(1.0 - e, 3.0);
           vA = 0.12 + 0.88 * e;
           float h = h1(position * 91.7);
           vec3 p = mix(kezdo, position, e);
+          // (the cable's ends rise with a machine that is picked up: kabelKoveti in kabel.ts)
+          p.y += uEmel.x * (1.0 - smoothstep(0.06, 0.26, ut)) + uEmel.y * (1.0 - smoothstep(0.07, 0.27, 1.0 - ut));
           vA *= (1.0 + uTw * (0.55 * sin(uT * 2.1 + h * 60.0) + 0.45 * sin(uT * 4.7 + h * 17.0))) * (1.0 + 1.1 * uWake);
           float b = 0.0;
-          if (uCom > 0.5) { float d = uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; float d2 = uP2 - ut; if (uP2 >= 0.0 && d2 >= 0.0) b = max(b, exp(-d2 * 14.0) * step(d2, 0.45)); vA *= 1.0 + 3.2 * b; }
+          if (uCom > 0.5) { float d = uVissza > 0.5 ? ut - uP : uP - ut; b = d >= 0.0 ? exp(-d * 14.0) * step(d, 0.45) : 0.0; float d2 = uP2 - ut; if (uP2 >= 0.0 && d2 >= 0.0) b = max(b, exp(-d2 * 14.0) * step(d2, 0.45)); vA *= 1.0 + 3.2 * b; }
+          // the cable's own body is a line (kabelResz): its particles show while they run out at the arrival and where the packet passes
+          if (uKab > 0.5) vA *= max(1.0 - e, min(1.0, b * 1.6));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           float d0 = meret * pr * (1.0 + (1.0 - e) * 0.6) * (1.0 + 1.2 * b);
           // never drawn under PONT_MIN pixels: a smaller point goes wide and fainter, with the same ink (see PONT_MIN)
@@ -484,24 +511,14 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     mernoki: pontAnyag('mernoki', 0.9, 'mernoki'),
   }
 
-  // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: laptop -> plotter. It turns from the web part's gold to the engineering part's cyan half way
-  // (the two streams below take a half each), so the two middle anchors lie a hair apart.
-  const kabelPontok = [
-    horgony('a_kabel_laptop'),
-    horgony('a_kabel_arany_vege'),
-    horgony('a_kabel_cian_eleje'),
-    horgony('a_kabel_gep'),
-  ]
-  const kabelEmel = (p: Vector3, y: number) => new Vector3(p.x, y, p.z)
-  const utPontok = [
-    kabelEmel(kabelPontok[0], 0.006),
-    kabelPontok[0].clone().lerp(kabelPontok[1], 0.5).setY(0.004),
-    kabelEmel(kabelPontok[1], 0.006),
-    kabelEmel(kabelPontok[2], 0.006),
-    kabelPontok[2].clone().lerp(kabelPontok[3], 0.5).setY(0.004),
-    kabelEmel(kabelPontok[3], 0.006),
-  ]
-  const jelUt = new CatmullRomCurve3(utPontok, false, 'centripetal')
+  // The cable, as the path the particles run out of at arrival and the signal runs on afterwards: from the laptop's side to the plotter's USB socket (the shape and the plugs: ./kabel.ts, the same as
+  // the line drawing's). It turns from the web part's gold to the engineering part's cyan half way (the two streams below take a half each).
+  const fordulat = (nev: string) => { const q = csomopont(nev)?.quaternion; return q ? 2 * Math.atan2(q.y, q.w) : 0 }
+  const harmas = (v: Vector3): [number, number, number] => [v.x, v.y, v.z]
+  const [csatL, csatG] = csatlakozok(harmas(horgony('a_kabel_laptop')), fordulat('laptop'), harmas(horgony('a_kabel_gep')), fordulat('gep'))
+  const kabelPontok = kabelIv(csatL, csatG)
+  const jelUt = new CatmullRomCurve3(kabelPontok.map((p) => new Vector3(...p)), false, 'centripetal')
+  jelUt.arcLengthDivisions = 400
 
   // the resting view's direction (the camera looks at the desk's centre)
   const NEZET = new Box3().setFromObject(gyoker).getCenter(new Vector3()).sub(kamera.position).normalize()
@@ -562,6 +579,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     ter *= vilagMeret * vilagMeret
     const szoras = SZORAS.test(h.name)
     const suruseg = szoras ? 0.8 : 1
+    const vilagosResz = resz === 'mernoki' ? 0.14 : 0.2
     const db = Math.min(MAX_PONT, Math.max(60, Math.round(ter * SURUSEG * suruseg)))
     const mintavetel = new MeshSurfaceSampler(new Mesh(g))
     // setRandomGenerator is in the library but not in its typings: the seeded generator keeps the picture the same on every load
@@ -577,7 +595,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
         for (let k = 0; k < 24; k++) {
           const fenyes = nv.copy(n).transformDirection(h.matrixWorld).dot(SZORAS_FENY)
           const s = Math.min(1, Math.max(0, (0.45 - fenyes) / 0.6))
-          if (rnd() < 0.14 + 0.86 * s) break
+          if (rnd() < vilagosResz + (1 - vilagosResz) * s) break
           mintavetel.sample(v, n)
         }
       }
@@ -614,7 +632,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (g !== h.geometry) g.dispose()
     if (NINCS_KONTUR.test(h.name)) continue
     const el = new EdgesGeometry(h.geometry, h.name.startsWith('g_') ? 55 : 38)
-    const elek = [...el.attributes.position.array, ...(MOZGO.test(h.name) ? sziluett(h, NEZET) : [])]
+    const elek = [...el.attributes.position.array, ...sziluett(h, NEZET)]
     const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(elek), kontur[resz].el)
     vonal.renderOrder = 2
     h.add(vonal)
@@ -624,6 +642,8 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const m = k.material as MeshBasicMaterial & { map?: { colorSpace: string } | null }
     // transparent from the start: the program is compiled once, with or without the opaque shortcut, and a screen fades by its opacity in a flight
     const anyag = new MeshBasicMaterial({ map: (k.material as MeshBasicMaterial).map ?? null, toneMapped: false, transparent: true })
+    const sajat = kepek[k.name === 'l_kepernyo' ? 0 : 1]
+    if (anyag.map && sajat) anyag.map.source = sajat.source
     if (anyag.map) anyag.map.colorSpace = SRGBColorSpace
     void m
     ;(k.material as Material).dispose()
@@ -636,7 +656,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   const talpok: { m: LineMaterial; alap: number; resz: Resz; vonal: Object3D }[] = []
   for (const [nev, resz] of Object.entries(RESZEK)) {
     const csop = csomopont(nev)
-    if (!csop || nev === 'laptop') continue // the laptop lies flat on its base and already reads as standing; only the plotter gets the ground drawing
+    if (!csop) continue
     // the points near the ground (the footprint) and the highest point (the shadow's length), in the group's own frame
     const inv = new Matrix4().copy(csop.matrixWorld).invert()
     const w = new Vector3()
@@ -655,7 +675,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     if (!isFinite(x0)) continue
     const pad = 0.004
     x0 -= pad; x1 += pad; z0 -= pad; z1 += pad
-    const iranyHelyi = ARNYEK_IRANY.clone().transformDirection(inv).multiplyScalar(magas * ARNYEK_HOSSZ)
+    const iranyHelyi = ARNYEK_IRANY.clone().transformDirection(inv).multiplyScalar(magas * (nev === 'laptop' ? ARNYEK_LAPTOP : ARNYEK_HOSSZ))
     const sarkok: [number, number][] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
     const mind8 = [...sarkok, ...sarkok.map(([x, z]): [number, number] => [x + iranyHelyi.x, z + iranyHelyi.z])]
     // convex hull (monotone chain) of the footprint and the footprint shifted by the shadow, in world x/z
@@ -694,11 +714,13 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       const a = new Vector3(A[0], 0, A[1]).applyMatrix4(csop.matrixWorld), b = new Vector3(B[0], 0, B[1]).applyMatrix4(csop.matrixWorld)
       keret.push(a.x, 0.0006, a.z, b.x, 0.0006, b.z)
     }
-    for (const [pontok, alap] of [[keret, 0.55], [hatch, 0.2]] as const) {
+    // (the laptop lies flat: its own outline is its footprint, so it gets the shadow alone)
+    for (const [pontok, alap] of [[nev === 'laptop' ? [] : keret, 0.55], [hatch, 0.2]] as const) {
       if (!pontok.length) continue
       const m = new LineMaterial({ color: elSzin[resz], linewidth: 1.0, transparent: true, opacity: alap })
       const vonal = new LineSegments2(new LineSegmentsGeometry().setPositions(pontok), m)
       vonal.renderOrder = -0.5
+      vonal.name = `talp-${resz}`
       scene.add(vonal)
       vonalAnyagok.push(m)
       talpok.push({ m, alap, resz, vonal })
@@ -730,6 +752,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       if (csop) csop.position.y = csopY0[r]
     }
     for (const s of sarokJelek) s.vonal.visible = false
+    kabelAll(0, 0)
   }
   const sarokJelek = (['weboldal', 'mernoki'] as const).flatMap((resz) => {
     const csop = reszCsop[resz]
@@ -804,6 +827,48 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     return valt
   }
 
+  // The cable's body: a plain line in each half's colour, as wide as the drawing's cable, with a plug in each machine. (Until 2026-12-30 the loose particles alone were the cable: a frayed string that
+  // ended beside the machines.) The particles stay on it and carry the signal.
+  const KABEL_VASTAG = 2.6 // CSS pixels
+  const kabelResz = (['weboldal', 'mernoki'] as const).map((resz, i) => {
+    const m = new LineMaterial({ color: elSzin[resz], linewidth: KABEL_VASTAG, transparent: true, opacity: 0 })
+    const vonal = new LineSegments2(new LineSegmentsGeometry(), m)
+    vonal.renderOrder = 2
+    vonalAnyagok.push(m)
+    const sarok = dugoSarkok(i ? csatG : csatL, i ? 'gep' : 'laptop')
+    const dg = new BufferGeometry()
+    dg.setAttribute('position', new Float32BufferAttribute(sarok.flat(), 3))
+    dg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7])
+    const dugo = new Mesh(dg, new MeshBasicMaterial({ color: elSzin[resz], side: DoubleSide, transparent: true, opacity: 0 }))
+    dugo.renderOrder = 2
+    // (scripts/allokep.mjs leaves the cable out of the part pages' stills by this name)
+    vonal.name = dugo.name = 'kabel'
+    scene.add(vonal, dugo)
+    return { resz, m, vonal, dugo }
+  })
+  /** The cable's line and plugs with the machines lifted by these heights (metres). */
+  function kabelAll(l: number, g: number) {
+    const db = kabelPontok.length - 1
+    const p = kabelPontok.map(([x, y, z], i) => { const [a, b] = kabelKoveti(i / db); return [x, y + a * l + b * g, z] })
+    kabelResz.forEach(({ vonal, dugo }, i) => {
+      const szakasz: number[] = []
+      for (let k = (i * db) / 2; k < ((i + 1) * db) / 2; k++) szakasz.push(...p[k], ...p[k + 1])
+      vonal.geometry.dispose()
+      vonal.geometry = new LineSegmentsGeometry().setPositions(szakasz)
+      dugo.position.y = i ? g : l
+    })
+    for (const { anyag, resz } of pontAnyagok) if (resz === 'kabel') anyag.uniforms.uEmel.value.set(l, g)
+  }
+  kabelAll(0, 0)
+  /** A place on the cable as it lies now, its lifted ends too. */
+  const kabelHely = (u: number, v: Vector3) => {
+    const k = Math.min(1, Math.max(0, u))
+    const [a, b] = kabelKoveti(k)
+    jelUt.getPointAt(k, v)
+    v.y += a * emelY.weboldal + b * emelY.mernoki
+    return v
+  }
+
   // The signal on the cable: a stream of particles (the old world's signal wave), brightest at the head, and the dot that runs on it.
   const folyamok: Points[] = []
   const folyam = (g0: number, g1: number, szinje: Resz) => {
@@ -815,7 +880,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       const t = g0 + (i / db) * (g1 - g0)
       uts[i] = t
       jelUt.getPointAt(t, q)
-      p.set([q.x + (rnd() - 0.5) * 0.006, q.y + rnd() * 0.005, q.z + (rnd() - 0.5) * 0.006], i * 3)
+      p.set([q.x + (rnd() - 0.5) * 0.003, q.y + rnd() * 0.0025, q.z + (rnd() - 0.5) * 0.003], i * 3)
       kz.set([q.x, q.y, q.z], i * 3)
       mr[i] = 1.4 + rnd() * 2.4 * (0.3 + 0.7 * Math.sin(t * 9.0) ** 2)
     }
@@ -888,6 +953,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
   let alapNezet: Nezet = { cx: 0, cy: 0, fel: 1 }
   let celNezet: Nezet | null = null
   let aranyCanvas = 1
+  let nyugvoSzel: [number, number] = [0, 0]
   /** The flight: the part, its progress 0..1 in time and the eased progress; null at rest. */
   let repulesAllapot: { resz: Resz; fok: number; irany: 1 | -1; haza?: boolean } | null = null
   let lagyFok = 0
@@ -939,6 +1005,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     aranyCanvas = w / h
     kameraAlap()
     let [x0, x1, y0, y1] = dobozKamera(mindPont)
+    const nyugvo = [x0, x1]
     // The frame is the union of the resting pose and the sway's four extremes (the mouse in a corner of the window): nothing is pushed out of the frame by the sway, so no object
     // can sit cut off at the stage's edge (the owner's note of 2026-12-16: the machine hung half out of the stage). The margin comes on top.
     const [sx, sy] = [kilX, kilY]
@@ -953,6 +1020,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     kilY = sy
     kameraAlap()
     alapNezet = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, fel: Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aranyCanvas) * ALAP_RAHAGYAS }
+    nyugvoSzel = nyugvo.map((x) => (((x - alapNezet.cx) / (alapNezet.fel * aranyCanvas) + 1) / 2) * w) as [number, number]
     if (celNezet && repulesAllapot) celNezet = reszNezet(repulesAllapot.resz)
     repulesAll()
     for (const m of vonalAnyagok) m.resolution.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio())
@@ -998,6 +1066,10 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const h = tarolo.clientHeight
     if (!w || !h) return // (the scene's cell is not shown: a window made narrow)
     fedo.setAttribute('viewBox', `0 0 ${w} ${h}`)
+    if (o.kabelKozep) {
+      const k = kabelHely(0.5, new Vector3()).project(kamera)
+      o.kabelKozep(((k.x + 1) / 2) * w, ((1 - k.y) / 2) * h)
+    }
     for (const b of ballonok) {
       const { g, pont, eltol, resz } = b
       // the ring is placed from the object's rest point, so a pick-up never moves it under the row's leader line (which is aimed once); only its own short line and the dot
@@ -1133,7 +1205,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const q = v.project(kamera)
     return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height }
   }
-  const kabelPont = (u: number) => ablakban(jelUt.getPointAt(Math.min(1, Math.max(0, u)), new Vector3()))
+  const kabelPont = (u: number) => ablakban(kabelHely(u, new Vector3()))
   /** Whether a point of the window is within 12 px of the cable on the screen. */
   const kabelKozel = (x: number, y: number) => {
     for (let i = 0; i <= 80; i++) {
@@ -1157,7 +1229,7 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     // (a flight home from the other part is cut short: a new one starts at the desk)
     if (repulesAllapot && repulesAllapot.resz !== resz) visszaall(true)
     if (!repulesAllapot) {
-      repulesCsomag = t
+      repulesCsomag = jelHely()
       repulesKil = [kilX, kilY]
     }
     repulesAllapot = { resz, fok: repulesAllapot ? visszaIdo(lagyFok) : 0, irany: 1 }
@@ -1499,7 +1571,16 @@ export async function inditas(o: Inditas): Promise<Vilag> {
     const anyag = lap?.material as MeshBasicMaterial | undefined
     if (!anyag?.map) return null
     const n = KEP.elemek.length
+    // the page's own picture over the model's (the same size, so the play's boxes are the same)
+    const elo = o.kepernyo ? new CanvasTexture(o.kepernyo) : null
+    if (elo) {
+      elo.flipY = false
+      elo.colorSpace = SRGBColorSpace
+      elo.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    }
     const u = {
+      uElo: { value: elo },
+      uEloE: { value: elo ? 1 : 0 },
       uFut: { value: false },
       /** The cover's strength, the row being typed (its top and the typed part's right edge) and the right half's ground. */
       uTakarE: { value: 0 },
@@ -1519,19 +1600,25 @@ export async function inditas(o: Inditas): Promise<Vilag> {
       sh.fragmentShader = sh.fragmentShader
         .replace(
           'void main() {',
-          `uniform bool uFut;
+          `uniform sampler2D uElo;
+uniform float uEloE;
+uniform bool uFut;
 uniform float uTakarE, uAlap, uVazE;
 uniform vec2 uSor;
 uniform vec3 uKurzor, uVazSzin;
 uniform vec4 uElem[${n}];
 uniform float uElemE[${n}], uVaz[${n}];
+vec4 kepbol(vec2 uv, vec2 dx, vec2 dy) {
+  vec4 a = textureGrad(map, uv, dx, dy);
+  return uEloE > 0.0 ? mix(a, textureGrad(uElo, uv, dx, dy), uEloE) : a;
+}
 void main() {`,
         )
         .replace(
           '#include <map_fragment>',
           `#ifdef USE_MAP
   vec2 kepDx = dFdx(vMapUv), kepDy = dFdy(vMapUv);
-  vec4 kep = textureGrad(map, vMapUv, kepDx, kepDy);
+  vec4 kep = kepbol(vMapUv, kepDx, kepDy);
   if (uFut) {
     const vec2 meret = vec2(${f(KEP.w)}, ${f(KEP.h)});
     vec2 p = vMapUv * meret;
@@ -1542,9 +1629,9 @@ void main() {`,
       t = uTakarE * (1.0 - uAlap);
       for (int i = 0; i < ${n}; i++) if (all(greaterThan(p, uElem[i].xy)) && all(lessThan(p, uElem[i].zw))) t *= 1.0 - uElemE[i];
     }
-    kep = mix(kep, textureGrad(map, vec2(${f(ures.x + ures.w / 2)}, ${f(ures.y + ures.h / 2)}) / meret, kepDx, kepDy), t);
+    kep = mix(kep, kepbol(vec2(${f(ures.x + ures.w / 2)}, ${f(ures.y + ures.h / 2)}) / meret, kepDx, kepDy), t);
     vec2 q = p - uKurzor.xy;
-    if (uKurzor.z > 0.0 && q.x > 0.0 && q.y > 0.0 && q.x < ${f(k.w)} && q.y < ${f(k.h)}) kep = mix(kep, textureGrad(map, (q + vec2(${f(k.x)}, ${f(k.y)})) / meret, kepDx, kepDy), uKurzor.z);
+    if (uKurzor.z > 0.0 && q.x > 0.0 && q.y > 0.0 && q.x < ${f(k.w)} && q.y < ${f(k.h)}) kep = mix(kep, kepbol((q + vec2(${f(k.x)}, ${f(k.y)})) / meret, kepDx, kepDy), uKurzor.z);
     if (uVazE > 0.0) {
       // an outline a little over one screen pixel wide or 6 of the picture's, whichever is more, drawn from left to right (nothing of it before its time)
       float pix = length(vec2(dFdx(p.y), dFdy(p.y)));
@@ -1581,6 +1668,14 @@ void main() {`,
       kesz() {
         u.uFut.value = false
       },
+      friss() {
+        if (elo) elo.needsUpdate = true
+      },
+      /** How much of the page's picture shows over the model's own. */
+      elo(e: number) {
+        if (elo) u.uEloE.value = e
+      },
+      leall: () => elo?.dispose(),
     }
   })()
   /** The finished page on the laptop (the still form). */
@@ -1603,6 +1698,7 @@ void main() {`,
       if (p.resz === 'kabel') {
         u.uCom.value = be ? 1 : 0
         u.uP.value = csomag
+        u.uVissza.value = vissza() && !repulesAllapot ? 1 : 0
         u.uP2.value = be ? kulonCsomag : -1
       }
     }
@@ -1622,7 +1718,11 @@ void main() {`,
   // ---- the loop
   const idok: number[] = []
   let elozo = performance.now()
+  /** The signal's round: 0 to 1 the question runs from the laptop to the plotter, 1 to 2 the answer comes back. */
   let t = 0.08
+  const vissza = () => t > 1
+  const jelHely = () => (vissza() ? 2 - t : t)
+  let megallt = false
   let rajzolt = 0
   let elozoRajzolt = false
   const eletHat = o.elet ?? o.mozoghat
@@ -1650,9 +1750,11 @@ void main() {`,
     epR.weboldal = epR.mernoki = erk
     if (repulesAllapot) for (const r of ['weboldal', 'mernoki'] as const) if (r !== repulesAllapot.resz) epR[r] = Math.max(0, 1 - lagyFok * 1.2)
     alkalmaz()
+    kepernyo?.elo(repulesAllapot?.resz === 'weboldal' ? 1 - Math.min(1, Math.max(0, (lagyFok - 0.15) / 0.5)) : 1)
     // the still shows the object alone: the cable, the grains that ran back onto it and the dust go before the flight ends
     const ki = repulesAllapot ? 1 - lagy(Math.min(1, Math.max(0, (lagyFok - 0.4) / 0.5))) : 1
     for (const p of pontAnyagok) if (p.resz === 'kabel') p.anyag.uniforms.uKi.value = ki
+    for (const { m, dugo } of kabelResz) m.opacity = (dugo.material as MeshBasicMaterial).opacity = ki * Math.min(1, erk / 0.4)
     por.material.uniforms.uKi.value = ki
     for (const r of ['weboldal', 'mernoki'] as const) {
       reszPont[r].uniforms.erk.value = epR[r]
@@ -1812,6 +1914,7 @@ void main() {`,
       }
     }
     if (emelLep(dt, mozog)) {
+      kabelAll(emelY.weboldal, emelY.mernoki)
       ballonHely()
       valtozott = true
     }
@@ -1820,7 +1923,7 @@ void main() {`,
       eletBe = false
       kilX = kilY = 0
       kameraKileng()
-      eletUniform(false, most, t, szint)
+      eletUniform(false, most, jelHely(), szint)
       ballonHely()
       valtozott = true
     }
@@ -1832,16 +1935,25 @@ void main() {`,
     if (o.sajatMero !== false && elozoRajzolt && !lepesre && !repulesAllapot) szintBe(rawDt)
     elozoRajzolt = true
     piszkos = false
-    if (mozog && o.mozoghat() && erk >= 1) t = (t + dt / 3600) % 1
+    // a damaged message stands on the cable: no signal; the next one starts at the laptop
+    const all = o.megallt?.() === true
+    if (megallt && !all && mozog) t = 0
+    megallt = all
+    if (mozog && !all && o.mozoghat() && erk >= 1) {
+      const volt = t
+      t = (t + dt / JEL_MS) % 2
+      // the answer has come back to the laptop: the note on the cable and the laptop show it (asztal.ts)
+      if (volt < 2 - CSOMAG_HELY.weboldal && (t >= 2 - CSOMAG_HELY.weboldal || t < volt)) document.dispatchEvent(new Event('uzenet-ert'))
+    }
     if (kulonCsomag >= 0) {
       kulonCsomag += dt / KULON_MS
       if (kulonCsomag > 1.5 || !mozog) kulonCsomag = -1
     }
-    jelPont.visible = erk >= 0.95 && !repulesAllapot
+    jelPont.visible = erk >= 0.95 && !repulesAllapot && !all
     reszekAll()
 
     // the packet's head: the signal's place, in a flight running on to the chosen part
-    let csomag = t
+    let csomag = all ? -1 : jelHely()
     if (repulesAllapot) csomag = repulesCsomag + (CSOMAG_HELY[repulesAllapot.resz] - repulesCsomag) * Math.min(1, lagyFok * 1.5)
     if (mozog) {
       eletBe = true
@@ -1864,7 +1976,7 @@ void main() {`,
       }
       eletUniform(true, most, csomag, szint)
     }
-    jelPont.position.copy(jelUt.getPointAt(Math.min(1, Math.max(0, csomag))))
+    kabelHely(Math.max(0, csomag), jelPont.position)
     const kezd = performance.now()
     renderer.render(scene, kamera)
     idok.push(performance.now() - kezd)
@@ -1901,6 +2013,7 @@ void main() {`,
       for (const x of talpok) if (x.resz === r) x.vonal.visible = lat
     }
     for (const x of folyamok) x.visible = !csakAz
+    for (const x of kabelResz) x.vonal.visible = x.dugo.visible = !csakAz
     if (csakAz) por.visible = jelPont.visible = false
     if (resz) for (const s of sarokJelek) s.vonal.visible = false
   }
@@ -1920,7 +2033,7 @@ void main() {`,
     emelNyugszik()
     kiemelt = ''
     for (const r of ['weboldal', 'mernoki'] as const) if (!landolt) mostani[r] = cel[r] = FENY.alap
-    eletUniform(false, 0, t, szint)
+    eletUniform(false, 0, jelHely(), szint)
     // the still's view, the object alone, in the still's own box
     const c = hova(resz)
     const cel0 = reszNezet(resz)
@@ -1980,6 +2093,10 @@ void main() {`,
       else kepKeres = !kepFut
       piszkos = true
     },
+    kepernyoFriss: () => {
+      kepernyo?.friss()
+      piszkos = true
+    },
     befejez: () => {
       if (tervKesz && kepKesz && tollKezd < 0 && sima === 0) return
       sima = 0
@@ -2006,6 +2123,9 @@ void main() {`,
     },
     kep: () => ({ aktiv: kepFut, ms: kepMs, db: kepDb, kesz: kepKesz }),
     toll: () => ({ aktiv: tollKezd >= 0, fajta: tollKezd >= 0 ? tollFajta : '', fok: tollFok, le: tollLe, db: tollDb, rajzolt: tervKesz, takar: takaroLatszik }),
+    get nyugvoSzel() {
+      return nyugvoSzel
+    },
     reszDoboz: (resz) => {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
       for (const q of pontForras[resz]) {
@@ -2034,6 +2154,10 @@ void main() {`,
       }
       kitoltes.color.set(uj.papir)
       for (const t of talpok) t.m.color.copy(elSzin[t.resz])
+      for (const { resz, m, dugo } of kabelResz) {
+        m.color.copy(elSzin[resz])
+        ;(dugo.material as MeshBasicMaterial).color.copy(elSzin[resz])
+      }
       ;(rács.uniforms.szin.value as Color).set(uj.szel ?? uj.halvany)
       ;(jelPont.material as MeshBasicMaterial).color.set(uj.aranyForro)
       ;(por.material.uniforms.szin.value as Color).set(uj.halvany)
@@ -2081,6 +2205,12 @@ void main() {`,
       })
       for (const p of pontAnyagok) p.anyag.dispose()
       for (const m of vonalAnyagok) m.dispose()
+      for (const { vonal, dugo } of kabelResz) {
+        vonal.geometry.dispose()
+        dugo.geometry.dispose()
+        ;(dugo.material as Material).dispose()
+      }
+      kepernyo?.leall()
       kitoltes.dispose()
       for (const k of Object.values(kitR)) k.dispose()
       rács.dispose()

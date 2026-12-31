@@ -6,13 +6,16 @@ import type { Iker } from '../iker'
 export const RESZEK: Iker<typeof HU.RESZEK> = {
   vissza: 'Back to the home page',
   ajanlat: {
-    kiprobal: 'Try it',
+    // says so on the page, as the samples' links do: the demos are in Hungarian
+    kiprobal: 'Try it (in Hungarian)',
     utana: 'After that',
     havi: 'Monthly',
     // The contents table's words: the text PR of 2026-12-22 (the owner approves it by its merge).
     poz: 'No.',
     tartalmazza: 'Includes',
     nemTartalmazza: 'Not included:',
+    // DRAFT (2026-12-29), waiting for the owner's approval
+    demoKep: 'Demo with made-up data, in Hungarian',
   },
   masolas: { gomb: 'Copy address', kesz: 'Copied', hiba: 'Copying failed. The address is selected: copy it by hand.' },
   weboldal: {
@@ -25,13 +28,16 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     lead: 'An introduction site, product texts and hosting at fixed prices.',
     mas: { elo: 'If you need ', link: 'a custom web solution', utan: ', for example an interface of your own or an internal record, we first talk through what you need.' },
     rajzAlt: 'The workbench laptop; its screen shows a website being built.',
+    // DRAFT (2026-12-29), waiting for the owner's approval
+    darabok: ['Sample page, a made-up bakery', 'Laptop'],
+    telefonAlt: 'The same page on a phone.',
     ajanlatokCim: 'Packages and prices',
     munkakCim: 'Work',
   },
   mernoki: {
     meta: {
       cim: 'Engineering solutions for technical companies – Benjámin Ott',
-      leiras: 'Digital machine manuals with a QR code, online order forms, machine data processed in Python, automated routine tasks and a CRA pre-screening for technical companies.',
+      leiras: 'Digital machine manuals with a QR code, online order forms, machine data processed in Python and automated routine tasks for technical companies.',
     },
     kicker: 'Engineering solutions',
     h1: 'Engineering solutions for technical companies.',
@@ -39,6 +45,8 @@ export const RESZEK: Iker<typeof HU.RESZEK> = {
     mas: { elo: 'Do you have a different task? I also build ', link: 'custom web solutions', utan: ', for example an interface of your own, status tracking or an internal record.' },
     // The twin of the Hungarian line: the text PR of 2026-12-22 (the owner approves it by its merge).
     rajzAlt: 'The workbench pen plotter; its sheet carries a system plan: machine, data, interface.',
+    // DRAFT (2026-12-29), waiting for the owner's approval
+    darabok: ['System plan, a sample', 'Pen plotter'],
     ajanlatokCim: 'Solutions and prices',
     munkakCim: 'Work',
   },

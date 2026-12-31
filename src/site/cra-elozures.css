@@ -4,7 +4,7 @@
 @import "./asztal/jogi.css";
 
 /* the heading is long: wider than the other subpages', in the same cim-1 size as every sheet's title */
-.jogi .ph-h1.cra-h1 { max-width: 22ch; }
+.jogi .ph-h1.cra-h1 { max-width: 14.3em; }
 
 .nb { white-space: nowrap; }   /* the compounds of headings (src/site/kotojeles.ts) and the mail address never break */
 .cra-bev { font-weight: 500; color: var(--tinta); }

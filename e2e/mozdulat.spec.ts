@@ -869,7 +869,7 @@ test.describe('14 the still at work', () => {
     await expect(jaras(page)).not.toHaveAttribute('data-mz', /.*/, { timeout: 1_000 })
   })
 
-  test('its points lie on the pictures: the chart\'s own line and the sample page\'s button (both themes)', async ({ page }) => {
+  test('its points lie on the pictures: the chart\'s own line and the sample page\'s button (both themes, both languages)', async ({ page }) => {
     await nyugodt(page)
     await page.goto('/mernoki/')
     /** The colour of the picture (2x) at points of the 480 x 440 box. */
@@ -888,7 +888,7 @@ test.describe('14 the still at work', () => {
     const gorbe = ADAT_UT.slice(GORBE_TOL)
     // the middle of each piece of the chart as well as its points, so that a shifted line cannot pass by its corners alone
     const kozepek = gorbe.slice(1).map((p, i) => [(p[0] + gorbe[i]![0]) / 2, (p[1] + gorbe[i]![1]) / 2] as const)
-    for (const tema of ['', '-sotet']) {
+    for (const tema of ['', '-sotet', '-en', '-en-sotet']) {
       for (const [r, , b] of await szinek(`/allo/mernoki${tema}-2x.webp`, [...gorbe.map(([x, y]) => [x, y] as const), ...kozepek])) {
         expect(b! - r!, `the chart's blue line (${tema || 'light'})`).toBeGreaterThan(60)
       }

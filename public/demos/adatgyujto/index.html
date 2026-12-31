@@ -5,6 +5,7 @@
 <main><div class="intro"><div><h1>Gépadatok egy helyen</h1><p>Három gép állapota, mérései és riasztásai egy webes felületen. A műszakjelentés CSV-ként letölthető.</p></div><div class="actions"><button class="secondary" id="pause" type="button">Szimuláció megállítása</button><button class="secondary" id="fault" type="button">Hiba szimulálása</button></div></div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <div class="notice"><strong>Bemutató.</strong> Az adatok szimuláltak, és csak ebben a böngészőben keletkeznek: semmi nem kerül szerverre. Egy másodperc a bemutatóban egy perc a műszakban.</div>
+<noscript><p class="notice">A gépadatok megjelenítéséhez engedélyezze a JavaScriptet.</p></noscript>
 <section class="clock" aria-label="Műszak"><span>Műszak: <strong id="shift">–</strong></span><span>Bemutatóidő: <strong id="simTime">–</strong></span><span id="runState" class="run on">Fut</span></section>
 <h2 id="machinesTitle" class="sr-only">Gépek</h2><section id="machines" class="machines" aria-labelledby="machinesTitle"></section>
 <div class="workspace"><div>

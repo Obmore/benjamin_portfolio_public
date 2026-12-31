@@ -12,6 +12,8 @@ export const RESZEK = {
   ajanlat: {
     /** The link to a demo that can be tried, when the offer has one. */
     kiprobal: 'Kipróbálom',
+    /** Under a demo's picture beside its offer. DRAFT (2026-12-29), waiting for the owner's approval. */
+    demoKep: 'Bemutató, kitalált adatokkal',
     /** The line before the steps after the entry package. */
     utana: 'Utána',
     /** A monthly fee in the steps after a package: "Havi" before the amount (never "/ hó" after it). */
@@ -41,6 +43,10 @@ export const RESZEK = {
     mas: { elo: 'Ha ', link: 'egyedi webes megoldás', utan: ' kell, például saját kezelőfelület vagy belső nyilvántartás, előbb megbeszéljük, mire van szüksége.' },
     // 2026-12-14: the laptop's screen shows a website being built (the owner's choice of screen), no longer a finished client site. Its words: the text PR of 2026-12-22 (the owner approves it by its merge).
     rajzAlt: 'A műhelyasztal laptopja; a képernyőjén egy készülő weboldal.',
+    /** The parts list under the drawing: what its balloons 1 and 2 mark. DRAFT (2026-12-29), waiting for the owner's approval. */
+    darabok: ['Mintaoldal, kitalált pékség', 'Laptop'],
+    /** The same client page as a phone shows it, over the corner of its picture. DRAFT (2026-12-29), waiting for the owner's approval. */
+    telefonAlt: 'Ugyanez az oldal telefonon.',
     ajanlatokCim: 'Csomagok és árak',
     munkakCim: 'Munkák',
   },
@@ -56,6 +62,8 @@ export const RESZEK = {
     mas: { elo: 'Más feladata van? ', link: 'Egyedi webes megoldást', utan: ' is készítek, például saját kezelőfelületet, állapotkövetést vagy belső nyilvántartást.' },
     // 2026-12-17: the arm pen plotter replaced the QR machine. Its words: the text PR of 2026-12-22 (the owner approves it by its merge).
     rajzAlt: 'A műhelyasztal tollplottere; a lapján egy rendszerterv: gép, adat, felület.',
+    /** The parts list under the drawing: what its balloons 1 and 2 mark. DRAFT (2026-12-29), waiting for the owner's approval. */
+    darabok: ['Rendszerterv, minta', 'Tollas rajzgép'],
     ajanlatokCim: 'Megoldások és árak',
     munkakCim: 'Munkák',
   },
