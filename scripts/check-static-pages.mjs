@@ -134,6 +134,7 @@ const jelFejOldalak = [
   'demos/muszaki-felmeres/index.html',
   'demos/tudaslap/index.html',
   'demos/termekoldal-ellenorzo/index.html',
+  'demos/open-dental/index.html',
 ]
 for (const page of jelFejOldalak) {
   const html = read(path.join(dist, page))

@@ -1,4 +1,4 @@
-// The return strip of the six demos under /demos/ (design system 5.18): the one edge of the site on a demo, his mark and one link. The demos are
+// The return strip of the seven demos under /demos/ (design system 5.18): the one edge of the site on a demo, his mark and one link. The demos are
 // self-contained files under public/demos/ that the build copies as they are, so vite.config.ts puts the strip in after the build (the same way as the page-turn
 // opt-in): a head part (fonts, the strip's colours per theme, print) and the strip itself as the first element of <body>.
 // The strip is a declarative shadow root: nothing of the demo's own CSS reaches it and it reaches nothing of the demo, and it shows without script.
@@ -26,6 +26,8 @@ export const DEMO_SAV: Record<string, DemoSav> = {
   tudaslap: { felirat: 'Ott Benjámin főoldala', cel: '/', szel: 1120, egy: true },
   'muszaki-felmeres': { felirat: 'Ott Benjámin főoldala', cel: '/', szel: 876, egy: true },
   'termekoldal-ellenorzo': { felirat: 'Vissza az ajánlathoz', cel: '/weboldal/', szel: 1240 },
+  // An English page: its one link goes to the English home page, so the strip has no Hungarian word.
+  'open-dental': { felirat: 'Ott Benjámin’s home page', cel: '/en/', szel: 1100, egy: true },
 }
 
 const JELOLO = 'data-ob-sav'

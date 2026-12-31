@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five free sample reports for Open Dental</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<meta name="description" content="Five free read-only SQL sample reports for practices that use Open Dental.">
+<style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:#1c2430;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:40px 16px 72px}@media (min-width:727px){main{padding-left:24px;padding-right:24px}}@media (max-width:359px){main{padding-left:12px;padding-right:12px}}h1{font-size:2rem;line-height:1.2;margin:0 0 12px}h2{font-size:1.4rem;line-height:1.3;margin:0 0 8px}h3{font-size:1rem;margin:20px 0 4px}
+p{margin:0 0 12px;max-width:780px}a{color:#0b5c8a}section{border-top:1px solid #d5dbe2;margin-top:40px;padding-top:28px}.lead{font-size:1.15rem}.q{font-size:1.1rem;color:#0b5c8a}.s{font-size:.9rem;color:#56616f}
+.t{overflow-x:auto;border:1px solid #d5dbe2;border-radius:6px}table{border-collapse:collapse;font-size:.85rem;width:100%}th,td{padding:8px 7px;text-align:left;white-space:nowrap;border-bottom:1px solid #e6eaee}tr:last-child td{border-bottom:0}th{background:#f2f5f8}.n{text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:4px}.dl{margin:16px 0 0}summary{cursor:pointer;color:#0b5c8a;font-weight:600}pre{background:#f2f5f8;border-radius:6px;padding:16px;overflow:auto;max-height:480px;font:13px/1.5 ui-monospace,Consolas,monospace}
+.copy{margin:12px 0 0;padding:8px 14px;font:inherit;font-size:.9rem;border:1px solid #0b5c8a;background:#fff;color:#0b5c8a;border-radius:6px;cursor:pointer}footer{border-top:1px solid #d5dbe2;margin-top:40px;padding-top:20px;font-size:.9rem;color:#56616f}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style></head><body><main>
+<h1>Five free sample reports for Open Dental</h1>
+<p class="lead">Read-only SQL queries that you run yourself from Reports, User Query. Pasting in and running a new query needs the User Query Admin permission.</p>
+<h3>Please do not send patient data</h3>
+<p>If a query fails and you want to tell me, email only the error message and your version number to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>, and check that no patient name is in it. Do not send screenshots or report results.</p>
+<h3>How the samples were tested</h3>
+<p>I ran each query on test databases built from Open Dental's published schema for each version from 24.4 to 26.3. The results matched rows worked out in advance. The samples have not yet been run inside Open Dental itself.</p>
+<p>All names, amounts and codes below are invented. In Open Dental's human-readable view, PatNum shows the patient's name.</p>
+<h3>The samples</h3>
+<ol><li><a href="#report-1">Primary paid, secondary never billed</a></li><li><a href="#report-2">Missed and cancelled appointments by booking lead time</a></li><li><a href="#report-3">Entered after the month was closed</a></li><li><a href="#report-4">Days from treatment to claim</a></li><li><a href="#report-5">Children about to age out of a parent&#x27;s plan</a></li></ol>
+<section id="report-1">
+<h2>1. Primary paid, secondary never billed</h2>
+<p class="q">Which patients have a second insurance that nobody has billed, and how long do we have left?</p>
+<p>Lists claims the primary insurance has already paid, where the patient also has a secondary dental plan and that plan was never sent a claim. Shows the amount still open and the days left before the filing limit you enter.</p>
+<h3>What it assumes</h3>
+<p>It finds only patients whose secondary plan is on file today and was in force on the date of service. The filing limit is your number, not Open Dental&#x27;s.</p>
+<h3>What Open Dental already has</h3>
+<p>The standard Claims Not Sent report already lists secondary claims on hold. This one adds the cases where no secondary claim exists at all, with the open amount and the deadline. I have not confirmed how the standard Procedures Not Billed to Insurance report treats a procedure that is already on a primary claim.</p>
+<h3>Example output</h3>
+<p class="s">Invented data, run date December 31, 2026.</p>
+<div class="t" tabindex="0" role="region" aria-label="Example output, report 1"><table><thead><tr><th class="n">PatNum</th><th>DateService</th><th>PrimaryReceived</th><th>SecondaryCarrier</th><th>Problem</th><th class="n">Procs</th><th class="n">$Billed</th><th class="n">$PrimaryPaid</th><th class="n">$StillOpen</th><th class="n">DaysLeftToFile</th></tr></thead><tbody><tr><td class="n">2</td><td>2026-07-15</td><td>2026-08-02</td><td>Summit Example Ins</td><td>Created, not sent (H)</td><td class="n">1</td><td class="n">800.00</td><td class="n">400.00</td><td class="n">300.00</td><td class="n">196</td></tr><tr><td class="n">1</td><td>2026-08-10</td><td>2026-09-01</td><td>Summit Example Ins</td><td>No secondary claim</td><td class="n">2</td><td class="n">1200.00</td><td class="n">620.00</td><td class="n">350.00</td><td class="n">222</td></tr><tr><td class="n">11</td><td>2026-09-05</td><td>2026-09-20</td><td>Summit Example Ins</td><td>No secondary claim</td><td class="n">1</td><td class="n">90.00</td><td class="n">40.00</td><td class="n">50.00</td><td class="n">248</td></tr></tbody></table></div>
+<p class="dl"><a href="1-secondary-never-billed.sql" download>Download the .sql file</a></p>
+<details><summary>Show the SQL</summary>
+<button type="button" class="copy">Copy SQL</button>
+<pre tabindex="0"><code>/* Primary insurance has paid, secondary insurance was never billed */
+SET @FromDate=&#x27;2026-07-01&#x27;, @ToDate=&#x27;2026-12-31&#x27;;  /* Date of service range */
+SET @FilingLimitDays=365;  /* Secondary carrier&#x27;s filing limit in days, counted from the date of service. Check your contracts. */
+SET @MinRemaining=1.00;    /* Hide lines where less than this amount is still open after the primary */
+/* Read-only. One line per primary claim and secondary plan.
+   Assumption: only patients whose SECONDARY PLAN IS ON FILE TODAY are found, and the plan must have been in force on the date of service.
+   Procedures marked &quot;Do Not Bill to Ins&quot; for the secondary plan are left out. Medical plans are left out. */
+SELECT
+  x.PatNum,
+  x.DateService,
+  x.PrimaryReceived,
+  x.SecondaryCarrier,
+  IF(x.SecStatus=&#x27;&#x27;, &#x27;No secondary claim&#x27;, CONCAT(&#x27;Created, not sent (&#x27;, x.SecStatus, &#x27;)&#x27;)) AS &#x27;Problem&#x27;,
+  COUNT(*) AS &#x27;Procs&#x27;,
+  ROUND(SUM(x.Fee),2) AS &#x27;$Billed&#x27;,
+  ROUND(SUM(x.PriPaid),2) AS &#x27;$PrimaryPaid&#x27;,
+  ROUND(SUM(x.Fee-x.PriPaid-x.PriWriteOff),2) AS &#x27;$StillOpen&#x27;,
+  DATEDIFF(x.DateService + INTERVAL @FilingLimitDays DAY, CURDATE()) AS &#x27;DaysLeftToFile&#x27;
+FROM (
+  SELECT
+    p.*,
+    ca.CarrierName AS SecondaryCarrier,
+    /* Status letter of a secondary claim that exists but has not gone out; blank if there is no claim at all */
+    COALESCE((
+      SELECT MAX(c2.ClaimStatus)
+      FROM claimproc cp2
+      INNER JOIN claim c2 ON c2.ClaimNum=cp2.ClaimNum
+      WHERE cp2.ProcNum=p.ProcNum AND c2.InsSubNum=pp.InsSubNum AND c2.ClaimType&lt;&gt;&#x27;PreAuth&#x27;
+    ),&#x27;&#x27;) AS SecStatus
+  FROM (
+    /* What the primary did, per procedure. Supplemental payments are added to the first one. */
+    SELECT c.ClaimNum, c.PatNum, c.InsSubNum, c.DateService, c.DateReceived AS PrimaryReceived, cp.ProcNum,
+      MAX(cp.FeeBilled) AS Fee, SUM(cp.InsPayAmt) AS PriPaid, SUM(GREATEST(cp.WriteOff,0)) AS PriWriteOff
+    FROM claim c
+    INNER JOIN claimproc cp ON cp.ClaimNum=c.ClaimNum AND cp.Status IN(1,4) /*Received, Supplemental*/ AND cp.ProcNum&lt;&gt;0
+    WHERE c.DateService BETWEEN @FromDate AND @ToDate
+      AND c.ClaimType=&#x27;P&#x27; AND c.ClaimStatus=&#x27;R&#x27;
+    GROUP BY c.ClaimNum, c.PatNum, c.InsSubNum, c.DateService, c.DateReceived, cp.ProcNum
+  ) p
+  INNER JOIN procedurelog pl ON pl.ProcNum=p.ProcNum AND pl.ProcStatus=2 /*Complete*/
+  INNER JOIN patplan pp ON pp.PatNum=p.PatNum AND pp.Ordinal=2 AND pp.InsSubNum&lt;&gt;p.InsSubNum
+  INNER JOIN inssub isub ON isub.InsSubNum=pp.InsSubNum
+    AND isub.DateEffective&lt;=p.DateService
+    AND (isub.DateTerm&lt;&#x27;1880-01-01&#x27; /*no end date*/ OR isub.DateTerm&gt;=p.DateService)
+  INNER JOIN insplan ip ON ip.PlanNum=isub.PlanNum AND ip.IsMedical=0
+  INNER JOIN carrier ca ON ca.CarrierNum=ip.CarrierNum
+  WHERE NOT EXISTS (
+      SELECT 1 FROM claimproc cpn
+      WHERE cpn.ProcNum=p.ProcNum AND cpn.InsSubNum=pp.InsSubNum AND cpn.NoBillIns=1
+    )
+    /* Already sent or received: nothing to do */
+    AND NOT EXISTS (
+      SELECT 1 FROM claimproc cps
+      INNER JOIN claim cs ON cs.ClaimNum=cps.ClaimNum
+      WHERE cps.ProcNum=p.ProcNum AND cs.InsSubNum=pp.InsSubNum
+        AND cs.ClaimType&lt;&gt;&#x27;PreAuth&#x27; AND cs.ClaimStatus IN(&#x27;S&#x27;,&#x27;R&#x27;)
+    )
+) x
+GROUP BY x.ClaimNum, x.PatNum, x.DateService, x.PrimaryReceived, x.SecondaryCarrier, x.SecStatus
+HAVING SUM(x.Fee-x.PriPaid-x.PriWriteOff)&gt;=@MinRemaining
+ORDER BY DaysLeftToFile, `$StillOpen` DESC;</code></pre></details>
+</section>
+<section id="report-2">
+<h2>2. Missed and cancelled appointments by booking lead time</h2>
+<p class="q">Do patients miss more often when we book them months ahead?</p>
+<p>Groups appointment slots by how many days ahead they were booked, and shows the share that was missed or cancelled in each group. Useful for deciding when to send extra reminders.</p>
+<h3>What it assumes</h3>
+<p>An appointment that was broken and then moved counts twice: once as broken on the old date, once by its result on the new date. Appointments moved without being marked broken are not counted as broken.</p>
+<h3>What Open Dental already has</h3>
+<p>The library and the standard report list or count broken appointments. I found none that groups them by lead time.</p>
+<h3>Example output</h3>
+<p class="s">Invented data, run date December 31, 2026. The pattern in it is made up and is not a finding.</p>
+<div class="t" tabindex="0" role="region" aria-label="Example output, report 2"><table><thead><tr><th>BookedAhead</th><th class="n">Slots</th><th class="n">Completed</th><th class="n">Missed</th><th class="n">Cancelled</th><th class="n">MissedPct</th><th class="n">MissedOrCancelledPct</th></tr></thead><tbody><tr><td>Same day</td><td class="n">81</td><td class="n">79</td><td class="n">2</td><td class="n">0</td><td class="n">2.5</td><td class="n">2.5</td></tr><tr><td>1-7 days</td><td class="n">274</td><td class="n">256</td><td class="n">12</td><td class="n">6</td><td class="n">4.4</td><td class="n">6.6</td></tr><tr><td>8-30 days</td><td class="n">165</td><td class="n">134</td><td class="n">14</td><td class="n">17</td><td class="n">8.5</td><td class="n">18.8</td></tr><tr><td>31-90 days</td><td class="n">179</td><td class="n">139</td><td class="n">19</td><td class="n">21</td><td class="n">10.6</td><td class="n">22.3</td></tr><tr><td>91-180 days</td><td class="n">149</td><td class="n">90</td><td class="n">29</td><td class="n">30</td><td class="n">19.5</td><td class="n">39.6</td></tr><tr><td>Over 180 days</td><td class="n">168</td><td class="n">92</td><td class="n">45</td><td class="n">31</td><td class="n">26.8</td><td class="n">45.2</td></tr></tbody></table></div>
+<p class="dl"><a href="2-missed-by-booking-lead-time.sql" download>Download the .sql file</a></p>
+<details><summary>Show the SQL</summary>
+<button type="button" class="copy">Copy SQL</button>
+<pre tabindex="0"><code>/* Missed and cancelled appointments by how far ahead they were booked */
+SET @FromDate=&#x27;2026-10-01&#x27;, @ToDate=&#x27;2026-12-31&#x27;;  /* Appointment date range. Use past dates only. */
+SET @HygieneOnly=&#x27;&#x27;;  /* Enter &#x27;Yes&#x27; to count only appointments flagged as hygiene */
+/* Read-only. One line per lead-time group, in days between booking that time slot and the slot itself.
+   Assumption: an appointment that was broken and later moved counts in BOTH places: once as missed or cancelled
+   on the old date, once by what happened on the new date. Each date has its own lead time.
+   Missed and Cancelled come from the appointment history (entries made when staff break an appointment).
+   Appointments that staff dragged to another day without breaking them are not counted as broken. */
+SELECT
+  CASE t.Bucket WHEN 1 THEN &#x27;Same day&#x27; WHEN 2 THEN &#x27;1-7 days&#x27; WHEN 3 THEN &#x27;8-30 days&#x27;
+    WHEN 4 THEN &#x27;31-90 days&#x27; WHEN 5 THEN &#x27;91-180 days&#x27; ELSE &#x27;Over 180 days&#x27; END AS &#x27;BookedAhead&#x27;,
+  COUNT(*) AS &#x27;Slots&#x27;,
+  SUM(t.Outcome=&#x27;Complete&#x27;) AS &#x27;Completed&#x27;,
+  SUM(t.Outcome=&#x27;Missed&#x27;) AS &#x27;Missed&#x27;,
+  SUM(t.Outcome=&#x27;Cancelled&#x27;) AS &#x27;Cancelled&#x27;,
+  ROUND(100*SUM(t.Outcome=&#x27;Missed&#x27;)/COUNT(*),1) AS &#x27;MissedPct&#x27;,
+  ROUND(100*SUM(t.Outcome&lt;&gt;&#x27;Complete&#x27;)/COUNT(*),1) AS &#x27;MissedOrCancelledPct&#x27;
+FROM (
+  SELECT s.Outcome,
+    CASE WHEN s.LeadDays&lt;=0 THEN 1 WHEN s.LeadDays&lt;=7 THEN 2 WHEN s.LeadDays&lt;=30 THEN 3
+      WHEN s.LeadDays&lt;=90 THEN 4 WHEN s.LeadDays&lt;=180 THEN 5 ELSE 6 END AS Bucket
+  FROM (
+    SELECT o.AptNum, o.AptDateTime, o.Outcome,
+      DATEDIFF(o.AptDateTime, COALESCE(
+        /* First time the appointment was put on this exact slot */
+        (SELECT MIN(hb.HistDateTStamp) FROM histappointment hb
+          WHERE hb.AptNum=o.AptNum AND hb.AptDateTime=o.AptDateTime AND hb.AptStatus=1 /*Scheduled*/),
+        o.CreatedAt)) AS LeadDays
+    FROM (
+      /* Slots that were kept */
+      SELECT a.AptNum, a.AptDateTime, &#x27;Complete&#x27; AS Outcome, a.SecDateTEntry AS CreatedAt
+      FROM appointment a
+      WHERE a.AptStatus=2 /*Complete*/
+        AND a.AptDateTime&gt;=@FromDate AND a.AptDateTime&lt;@ToDate + INTERVAL 1 DAY
+        AND (@HygieneOnly&lt;&gt;&#x27;Yes&#x27; OR a.IsHygiene=1)
+      UNION ALL
+      /* Slots that were broken; a slot broken twice counts once, missed wins over cancelled */
+      SELECT h.AptNum, h.AptDateTime, IF(MIN(h.HistApptAction)=2,&#x27;Missed&#x27;,&#x27;Cancelled&#x27;), MIN(h.SecDateTEntry)
+      FROM histappointment h
+      LEFT JOIN appointment kept ON kept.AptNum=h.AptNum AND kept.AptStatus=2 AND kept.AptDateTime=h.AptDateTime
+      WHERE h.HistApptAction IN(2,3) /*Missed, Cancelled*/
+        AND h.AptDateTime&gt;=@FromDate AND h.AptDateTime&lt;@ToDate + INTERVAL 1 DAY
+        AND (@HygieneOnly&lt;&gt;&#x27;Yes&#x27; OR h.IsHygiene=1)
+        AND kept.AptNum IS NULL
+      GROUP BY h.AptNum, h.AptDateTime
+    ) o
+  ) s
+) t
+GROUP BY t.Bucket
+ORDER BY t.Bucket;</code></pre></details>
+</section>
+<section id="report-3">
+<h2>3. Entered after the month was closed</h2>
+<p class="q">Why does last month&#x27;s total no longer match the report I printed?</p>
+<p>Lists completed work, adjustments, patient payments and insurance checks that are dated in a closed month but were entered later. Shows who created the entry and the amount.</p>
+<h3>What it assumes</h3>
+<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail.</p>
+<h3>What Open Dental already has</h3>
+<p>The library has a list of patient payments whose entry date differs from the payment date. This one covers four kinds of entry. If your office uses a security lock date, there should be little to find.</p>
+<h3>Example output</h3>
+<p class="s">Invented data, run date December 31, 2026.</p>
+<div class="t" tabindex="0" role="region" aria-label="Example output, report 3"><table><thead><tr><th>EntryType</th><th>DateOnBooks</th><th>DateEntered</th><th class="n">DaysAfterMonthEnd</th><th class="n">PatNum</th><th>Detail</th><th class="n">$Amount</th><th>User</th></tr></thead><tbody><tr><td>Insurance payment</td><td>2026-11-30</td><td>2026-12-07</td><td class="n">7</td><td class="n">0</td><td>Blue Harbor Dental</td><td class="n">1810.50</td><td>(not recorded)</td></tr><tr><td>Production</td><td>2026-11-20</td><td>2026-12-09</td><td class="n">9</td><td class="n">12</td><td>T2002</td><td class="n">640.00</td><td>frontdesk1</td></tr><tr><td>Adjustment</td><td>2026-11-30</td><td>2026-12-15</td><td class="n">15</td><td class="n">13</td><td>Courtesy discount</td><td class="n">-450.00</td><td>billing2</td></tr><tr><td>Patient payment</td><td>2026-11-28</td><td>2026-12-04</td><td class="n">4</td><td class="n">13</td><td>Cash</td><td class="n">120.00</td><td>frontdesk1</td></tr></tbody></table></div>
+<p class="dl"><a href="3-entered-after-month-closed.sql" download>Download the .sql file</a></p>
+<details><summary>Show the SQL</summary>
+<button type="button" class="copy">Copy SQL</button>
+<pre tabindex="0"><code>/* Entries dated in a closed month but keyed in after the month was closed */
+SET @FromDate=&#x27;2026-11-01&#x27;, @ToDate=&#x27;2026-11-30&#x27;;  /* The closed month */
+SET @ClosedOn=&#x27;2026-12-03&#x27;;  /* The last day you worked on that month. Anything entered later is listed. */
+/* Read-only. One line per entry, largest effect first. Explains why last month&#x27;s totals no longer match your printout.
+   Assumption: &quot;entered&quot; is the date Open Dental stamped by itself, which users cannot edit.
+   For procedures it is the date the procedure was set complete, and User is who first created the line, not necessarily who completed it.
+   Not shown: entries that were deleted, or old entries whose amount was edited. Those are only in the Audit Trail. */
+SELECT e.EntryType, e.DateOnBooks, e.DateEntered,
+  DATEDIFF(e.DateEntered,@ToDate) AS &#x27;DaysAfterMonthEnd&#x27;,
+  e.PatNum, e.Detail, ROUND(e.Amount,2) AS &#x27;$Amount&#x27;,
+  COALESCE(u.UserName,&#x27;(not recorded)&#x27;) AS &#x27;User&#x27;
+FROM (
+  SELECT &#x27;Production&#x27; AS EntryType, pl.ProcDate AS DateOnBooks, pl.DateEntryC AS DateEntered, pl.PatNum,
+    pc.ProcCode AS Detail, pl.ProcFee*(pl.UnitQty+pl.BaseUnits) AS Amount, pl.SecUserNumEntry AS UserNum
+  FROM procedurelog pl
+  INNER JOIN procedurecode pc ON pc.CodeNum=pl.CodeNum
+  WHERE pl.ProcStatus=2 /*Complete*/ AND pl.ProcDate BETWEEN @FromDate AND @ToDate AND pl.DateEntryC&gt;@ClosedOn
+  UNION ALL
+  SELECT &#x27;Adjustment&#x27;, adj.AdjDate, adj.DateEntry, adj.PatNum, d.ItemName, adj.AdjAmt, adj.SecUserNumEntry
+  FROM adjustment adj
+  LEFT JOIN definition d ON d.DefNum=adj.AdjType
+  WHERE adj.AdjDate BETWEEN @FromDate AND @ToDate AND adj.DateEntry&gt;@ClosedOn
+  UNION ALL
+  SELECT &#x27;Patient payment&#x27;, pay.PayDate, pay.DateEntry, pay.PatNum, d.ItemName, pay.PayAmt, pay.SecUserNumEntry
+  FROM payment pay
+  LEFT JOIN definition d ON d.DefNum=pay.PayType
+  WHERE pay.PayType&lt;&gt;0 /*0=income transfer, moves no money*/
+    AND pay.PayDate BETWEEN @FromDate AND @ToDate AND pay.DateEntry&gt;@ClosedOn
+  UNION ALL
+  /* One line per insurance check; a check can cover many patients, so no patient is shown */
+  SELECT &#x27;Insurance payment&#x27;, cpay.CheckDate, cpay.SecDateEntry, 0, cpay.CarrierName, cpay.CheckAmt, cpay.SecUserNumEntry
+  FROM claimpayment cpay
+  WHERE cpay.CheckDate BETWEEN @FromDate AND @ToDate AND cpay.SecDateEntry&gt;@ClosedOn
+) e
+LEFT JOIN userod u ON u.UserNum=e.UserNum
+ORDER BY ABS(e.Amount) DESC, e.DateEntered;</code></pre></details>
+</section>
+<section id="report-4">
+<h2>4. Days from treatment to claim</h2>
+<p class="q">Which clinic or provider sends claims late, and how much money is waiting?</p>
+<p>For each clinic and treating provider, shows the average and longest time from treatment to sending the primary claim, how many went out late, and what has not gone out yet.</p>
+<h3>What it assumes</h3>
+<p>The first sending date counts, so a corrected claim that was sent again is not reported as late. Treatment that has no claim at all is not included.</p>
+<h3>What Open Dental already has</h3>
+<p>The library measures the days from sending to the carrier&#x27;s answer. The standard Claims Not Sent report lists unsent claims. I found none that measures the delay before sending.</p>
+<h3>Example output</h3>
+<p class="s">Invented data, run date December 31, 2026. The pattern in it is made up and is not a finding.</p>
+<div class="t" tabindex="0" role="region" aria-label="Example output, report 4"><table><thead><tr><th>Clinic</th><th>Provider</th><th class="n">Claims</th><th class="n">Sent</th><th class="n">AvgDaysToSend</th><th class="n">SlowestDays</th><th class="n">SentSlow</th><th class="n">NotSentYet</th><th class="n">$NotSentYet</th><th class="n">OldestUnsentDays</th></tr></thead><tbody><tr><td>South</td><td>DrSample</td><td class="n">57</td><td class="n">44</td><td class="n">10.3</td><td class="n">30</td><td class="n">27</td><td class="n">13</td><td class="n">9012.00</td><td class="n">89</td></tr><tr><td>(no clinic)</td><td>DrDemo</td><td class="n">63</td><td class="n">58</td><td class="n">3.6</td><td class="n">20</td><td class="n">10</td><td class="n">5</td><td class="n">3235.00</td><td class="n">83</td></tr><tr><td>North</td><td>DrDemo</td><td class="n">66</td><td class="n">64</td><td class="n">5.6</td><td class="n">20</td><td class="n">16</td><td class="n">2</td><td class="n">2528.00</td><td class="n">39</td></tr><tr><td>North</td><td>HygTest</td><td class="n">54</td><td class="n">51</td><td class="n">3.8</td><td class="n">20</td><td class="n">7</td><td class="n">3</td><td class="n">2210.00</td><td class="n">91</td></tr></tbody></table></div>
+<p class="dl"><a href="4-days-from-treatment-to-claim.sql" download>Download the .sql file</a></p>
+<details><summary>Show the SQL</summary>
+<button type="button" class="copy">Copy SQL</button>
+<pre tabindex="0"><code>/* How long claims wait before they are sent, by clinic and treating provider */
+SET @FromDate=&#x27;2026-10-01&#x27;, @ToDate=&#x27;2026-12-31&#x27;;  /* Date of service range */
+SET @SlowDays=7;  /* A claim sent more than this many days after treatment counts as slow */
+/* Read-only. One line per clinic and treating provider, most unsent money first.
+   Assumption: the FIRST time a claim was sent is what counts, so a corrected and resent claim is not reported as slow.
+   Primary claims only. Preauthorizations are left out. Work with no claim at all is not here: use the standard
+   &quot;Procedures Not Billed to Insurance&quot; report for that. */
+SELECT
+  IF(t.ClinicNum=0,&#x27;(no clinic)&#x27;,cl.Abbr) AS &#x27;Clinic&#x27;,
+  pr.Abbr AS &#x27;Provider&#x27;,
+  COUNT(*) AS &#x27;Claims&#x27;,
+  SUM(t.DaysToSend IS NOT NULL) AS &#x27;Sent&#x27;,
+  ROUND(AVG(t.DaysToSend),1) AS &#x27;AvgDaysToSend&#x27;,
+  MAX(t.DaysToSend) AS &#x27;SlowestDays&#x27;,
+  SUM(COALESCE(t.DaysToSend&gt;@SlowDays,0)) AS &#x27;SentSlow&#x27;,
+  SUM(t.DaysToSend IS NULL) AS &#x27;NotSentYet&#x27;,
+  ROUND(SUM(IF(t.DaysToSend IS NULL,t.ClaimFee,0)),2) AS &#x27;$NotSentYet&#x27;,
+  MAX(IF(t.DaysToSend IS NULL,DATEDIFF(CURDATE(),t.DateService),NULL)) AS &#x27;OldestUnsentDays&#x27;
+FROM (
+  SELECT c.ClinicNum, c.ProvTreat, c.ClaimFee, c.DateService,
+    IF(c.ClaimStatus IN(&#x27;S&#x27;,&#x27;R&#x27;),
+      GREATEST(0,DATEDIFF(IF(c.DateSentOrig&gt;&#x27;1880-01-01&#x27;,c.DateSentOrig,c.DateSent),c.DateService)),
+      NULL) AS DaysToSend
+  FROM claim c
+  WHERE c.ClaimType=&#x27;P&#x27; AND c.DateService BETWEEN @FromDate AND @ToDate
+) t
+LEFT JOIN clinic cl ON cl.ClinicNum=t.ClinicNum
+LEFT JOIN provider pr ON pr.ProvNum=t.ProvTreat
+GROUP BY t.ClinicNum, cl.Abbr, t.ProvTreat, pr.Abbr
+ORDER BY `$NotSentYet` DESC, `AvgDaysToSend` DESC;</code></pre></details>
+</section>
+<section id="report-5">
+<h2>5. Children about to age out of a parent&#x27;s plan</h2>
+<p class="q">Who should we call before they lose their cover?</p>
+<p>Lists patients covered as a child or dependent who reach the plan&#x27;s age limit soon and still have planned treatment that is not booked. Shows the amount, the next appointment and the mobile number.</p>
+<h3>What it assumes</h3>
+<p>You enter the age limit, because dental plans differ. The birthday is treated as the last day of cover; some plans run to the end of the month or year.</p>
+<h3>What Open Dental already has</h3>
+<p>I found no similar query in the library. The standard Treatment Finder lists unscheduled treatment, but its description does not mention an age limit.</p>
+<h3>Example output</h3>
+<p class="s">Invented data, run date December 31, 2026.</p>
+<div class="t" tabindex="0" role="region" aria-label="Example output, report 5"><table><thead><tr><th class="n">PatNum</th><th>AgesOutOn</th><th class="n">DaysLeft</th><th>Carriers</th><th class="n">$Planned</th><th class="n">$NotBooked</th><th class="n">ProcsNotBooked</th><th>NextAppt</th><th>WirelessPhone</th></tr></thead><tbody><tr><td class="n">16</td><td>2026-12-31</td><td class="n">0</td><td>Summit Example Ins</td><td class="n">60.00</td><td class="n">60.00</td><td class="n">1</td><td></td><td>(555) 555-0103</td></tr><tr><td class="n">14</td><td>2027-01-20</td><td class="n">20</td><td>Summit Example Ins</td><td class="n">1350.00</td><td class="n">900.00</td><td class="n">1</td><td>2027-01-14 09:00:00</td><td>(555) 555-0101</td></tr><tr><td class="n">15</td><td>2027-03-02</td><td class="n">61</td><td>Summit Example Ins</td><td class="n">250.00</td><td class="n">250.00</td><td class="n">1</td><td></td><td>(555) 555-0102</td></tr></tbody></table></div>
+<p class="dl"><a href="5-dependents-aging-out.sql" download>Download the .sql file</a></p>
+<details><summary>Show the SQL</summary>
+<button type="button" class="copy">Copy SQL</button>
+<pre tabindex="0"><code>/* Children about to age out of a parent&#x27;s plan, with planned treatment that is not booked */
+SET @AgeLimit=26;     /* Age at which the plan stops covering a child. Dental plans differ: 19, 23, 25 and 26 all occur. */
+SET @DaysAhead=120;   /* How far ahead to look for that birthday */
+/* Read-only. One line per patient, soonest birthday first.
+   Assumption: the birthday is used as the last day of cover. Some plans run to the end of that month or year, so check the plan.
+   Only patients whose relationship to the subscriber is Child or Dependent. Disabled dependents are left out,
+   because many plans keep covering them. Planned treatment counts as booked only if it is on a Scheduled appointment from today on. */
+SELECT
+  k.PatNum,
+  k.AgesOutOn,
+  DATEDIFF(k.AgesOutOn,CURDATE()) AS &#x27;DaysLeft&#x27;,
+  k.Carriers,
+  ROUND(SUM(tp.Fee),2) AS &#x27;$Planned&#x27;,
+  ROUND(SUM(IF(tp.IsBooked=1,0,tp.Fee)),2) AS &#x27;$NotBooked&#x27;,
+  SUM(tp.IsBooked=0) AS &#x27;ProcsNotBooked&#x27;,
+  (SELECT MIN(a.AptDateTime) FROM appointment a
+    WHERE a.PatNum=k.PatNum AND a.AptStatus=1 AND a.AptDateTime&gt;=CURDATE()) AS &#x27;NextAppt&#x27;,
+  k.WirelessPhone
+FROM (
+  SELECT p.PatNum, p.WirelessPhone, p.Birthdate + INTERVAL @AgeLimit YEAR AS AgesOutOn,
+    GROUP_CONCAT(DISTINCT ca.CarrierName ORDER BY pp.Ordinal SEPARATOR &#x27;, &#x27;) AS Carriers
+  FROM patient p
+  INNER JOIN patplan pp ON pp.PatNum=p.PatNum AND pp.Relationship IN(2,8) /*Child, Dependent*/
+  INNER JOIN inssub isub ON isub.InsSubNum=pp.InsSubNum
+    AND (isub.DateTerm&lt;&#x27;1880-01-01&#x27; /*no end date*/ OR isub.DateTerm&gt;=CURDATE())
+  INNER JOIN insplan ip ON ip.PlanNum=isub.PlanNum AND ip.IsMedical=0
+  INNER JOIN carrier ca ON ca.CarrierNum=ip.CarrierNum
+  WHERE p.PatStatus=0 /*Patient*/
+    AND p.Birthdate BETWEEN CURDATE() - INTERVAL @AgeLimit YEAR
+      AND CURDATE() + INTERVAL @DaysAhead DAY - INTERVAL @AgeLimit YEAR
+    AND p.Birthdate&gt;&#x27;1880-01-01&#x27; /*birthdate filled in*/
+  GROUP BY p.PatNum, p.WirelessPhone, p.Birthdate
+) k
+INNER JOIN (
+  SELECT pl.PatNum, pl.ProcFee*(pl.UnitQty+pl.BaseUnits) AS Fee, IF(ap.AptNum IS NULL,0,1) AS IsBooked
+  FROM procedurelog pl
+  LEFT JOIN appointment ap ON ap.AptNum=pl.AptNum AND pl.AptNum&lt;&gt;0
+    AND ap.AptStatus=1 /*Scheduled*/ AND ap.AptDateTime&gt;=CURDATE()
+  WHERE pl.ProcStatus=1 /*Treatment planned*/
+) tp ON tp.PatNum=k.PatNum
+GROUP BY k.PatNum, k.AgesOutOn, k.Carriers, k.WirelessPhone
+HAVING SUM(tp.IsBooked=0)&gt;0
+ORDER BY k.AgesOutOn, `$NotBooked` DESC;</code></pre></details>
+</section>
+<footer><p>These samples are free to use and adapt. They are provided as is, without warranty: check the results before you rely on them. The queries only read data. They were tested on test databases built from Open Dental’s published schema for each version from 24.4 to 26.3, not inside Open Dental. AI tools were used in writing them. Please do not send me patient data.</p>
+<p>Not affiliated with or endorsed by Open Dental Software. The Open Dental name is a trademark of Open Dental Software.</p>
+<p>Ott Benjámin e.v. (sole proprietor), registration number 59492319 · <a href="https://ev.ottbenjamin.hu/en/imprint/">Imprint</a> · <a href="#privacy">Privacy</a></p>
+<h2 id="privacy">Privacy</h2>
+<p>Controller: Ott Benjámin, sole proprietor, 8944 Sárhida, Kossuth utca 32., Hungary, <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>.</p>
+<p>This page sets no cookies and runs no analytics. Like the other demo pages on this site, it reads your saved light or dark theme choice (and, if it is still there, an older colour choice) from your browser’s local storage. These values are not sent to any server.</p>
+<p>The page is served by GitHub Pages (GitHub, Inc.) and delivered with Fastly, Inc. When you open it, technical data such as your IP address and the time of the request reach these providers. GitHub Pages logs visitors’ IP addresses for security purposes and is the controller of that logging; Fastly delivers the content on GitHub’s behalf. Their privacy notices describe their purposes, legal bases and retention.</p>
+<p>If you email me, I use your name, email address, message and anything else you send to answer you, to agree on what you need and, if you order, to do the work (GDPR Art. 6(1)(b)). Invoicing and tax records are kept because the law requires it (Art. 6(1)(c)), and documents needed to enforce or defend claims under a contract on the basis of legitimate interest (Art. 6(1)(f)). Writing to me is voluntary, but without a reply address and a description of your request I cannot answer properly.</p>
+<p>Email is handled in Google Workspace (Google Ireland Limited). Software pre-sorts incoming messages: it labels and flags them, scores enquiries and requests for a quote from 0 to 12 based on their content, and suggests a next step. An automatic acknowledgement with a fixed text may be sent. I also use Anthropic’s text analysis and generation service to sort incoming mail (labels, draft replies). I write or approve every substantive reply myself, and I make no automated decision that has a legal or similarly significant effect on you.</p>
+<p>Google, GitHub, Fastly and Anthropic may also process data in the United States. Each provider’s privacy notice describes the safeguards for such transfers; these include the EU-US Data Privacy Framework and the European Commission’s Standard Contractual Clauses. The full notice links to them.</p>
+<p>If no order follows, I delete your message 12 months after receiving it. If you order, I keep the data needed for the work until the contract is performed; after that I keep only the documents needed for legal claims or required by law.</p>
+<p>You may ask for access to your data, correction, deletion or restriction, and, where the legal conditions are met, for your data in a portable format. Data that the law requires me to keep cannot always be deleted at once.</p>
+<p><strong>Right to object:</strong> you may object, on grounds relating to your particular situation, to processing based on legitimate interest.</p>
+<p>Send requests to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>. I answer without undue delay, as a rule within one month. You may complain to the Hungarian data protection authority (NAIH) or go to court. Full notice in Hungarian: <a href="https://ev.ottbenjamin.hu/adatkezeles/" hreflang="hu">Adatkezelési tájékoztató</a>.</p></footer>
+</main><script>document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){var c=b.parentNode.querySelector('code');
+function done(t){b.textContent=t;setTimeout(function(){b.textContent='Copy SQL'},2000)}
+function sel(){var r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r);done('Selected, press Ctrl+C')}
+if(navigator.clipboard){navigator.clipboard.writeText(c.textContent).then(function(){done('Copied')},sel)}else{sel()}})});</script></body></html>
