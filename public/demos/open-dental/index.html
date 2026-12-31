@@ -16,13 +16,13 @@ details{margin-top:4px}.dl{margin:16px 0 0}summary{cursor:pointer;color:#0b5c8a;
 <h3>Please do not send patient data</h3>
 <p>If a query fails and you want to tell me, email only the error message and your version number to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>, and check that no patient name is in it. Do not send screenshots or report results.</p>
 <h3>How the samples were tested</h3>
-<p>I ran each query on test databases built from Open Dental's published schema for each version from 24.4 to 26.3. The results matched rows worked out in advance. The samples have not yet been run inside Open Dental itself.</p>
+<p>I ran each query on test databases built from Open Dental's published schema for each version from 24.4 to 26.3 (on 31 December 2026, <a href="https://www.opendental.com/site/versions.html">Open Dental’s Versions page</a> listed 26.3 as a beta). The results matched rows worked out in advance. The samples have not yet been run inside Open Dental itself.</p>
 <p>All names, amounts and codes below are invented. In Open Dental's human-readable view, PatNum shows the patient's name.</p>
 <h3>The samples</h3>
 <ol><li><a href="#report-1">Primary paid, secondary never billed</a></li><li><a href="#report-2">Missed and cancelled appointments by booking lead time</a></li><li><a href="#report-3">Entered after the month was closed</a></li><li><a href="#report-4">Days from treatment to claim</a></li><li><a href="#report-5">Children about to age out of a parent&#x27;s plan</a></li></ol>
 <section id="report-1">
 <h2>1. Primary paid, secondary never billed</h2>
-<p class="q">Which patients have a second insurance that nobody has billed, and how long do we have left?</p>
+<p class="q">Which patients have secondary insurance that nobody has billed, and how long do we have left?</p>
 <p>Lists claims the primary insurance has already paid, where the patient also has a secondary dental plan and that plan was never sent a claim. Shows the amount still open and the days left before the filing limit you enter.</p>
 <h3>What it assumes</h3>
 <p>It finds only patients whose secondary plan is on file today and was in force on the date of service. The filing limit is your number, not Open Dental&#x27;s.</p>
@@ -166,7 +166,7 @@ ORDER BY t.Bucket;</code></pre></details>
 <p class="q">Why does last month&#x27;s total no longer match the report I printed?</p>
 <p>Lists completed work, adjustments, patient payments and insurance checks that are dated in a closed month but were entered later. Shows who created the entry and the amount.</p>
 <h3>What it assumes</h3>
-<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail.</p>
+<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail. Insurance write-offs are not included.</p>
 <h3>What Open Dental already has</h3>
 <p>The library has a list of patient payments whose entry date differs from the payment date. This one covers four kinds of entry. If your office uses a security lock date, there should be little to find.</p>
 <h3>Example output</h3>
@@ -181,7 +181,8 @@ SET @ClosedOn=&#x27;2026-12-03&#x27;;  /* The last day you worked on that month.
 /* Read-only. One line per entry, largest effect first. Explains why last month&#x27;s totals no longer match your printout.
    Assumption: &quot;entered&quot; is the date Open Dental stamped by itself, which users cannot edit.
    For procedures it is the date the procedure was set complete, and User is who first created the line, not necessarily who completed it.
-   Not shown: entries that were deleted, or old entries whose amount was edited. Those are only in the Audit Trail. */
+   Not shown: entries that were deleted, or old entries whose amount was edited. Those are only in the Audit Trail.
+   Insurance write-offs are not included. */
 SELECT e.EntryType, e.DateOnBooks, e.DateEntered,
   DATEDIFF(e.DateEntered,@ToDate) AS &#x27;DaysAfterMonthEnd&#x27;,
   e.PatNum, e.Detail, ROUND(e.Amount,2) AS &#x27;$Amount&#x27;,
@@ -259,10 +260,10 @@ ORDER BY `$NotSentYet` DESC, `AvgDaysToSend` DESC;</code></pre></details>
 </section>
 <section id="report-5">
 <h2>5. Children about to age out of a parent&#x27;s plan</h2>
-<p class="q">Who should we call before they lose their cover?</p>
+<p class="q">Who should we call before they lose their coverage?</p>
 <p>Lists patients covered as a child or dependent who reach the plan&#x27;s age limit soon and still have planned treatment that is not booked. Shows the amount, the next appointment and the mobile number.</p>
 <h3>What it assumes</h3>
-<p>You enter the age limit, because dental plans differ. The birthday is treated as the last day of cover; some plans run to the end of the month or year.</p>
+<p>You enter the age limit, because dental plans differ. The birthday is treated as the last day of coverage; some plans run to the end of the month or year.</p>
 <h3>What Open Dental already has</h3>
 <p>I found no similar query in the library. The standard Treatment Finder lists unscheduled treatment, but its description does not mention an age limit.</p>
 <h3>Example output</h3>
@@ -275,9 +276,9 @@ ORDER BY `$NotSentYet` DESC, `AvgDaysToSend` DESC;</code></pre></details>
 SET @AgeLimit=26;     /* Age at which the plan stops covering a child. Dental plans differ: 19, 23, 25 and 26 all occur. */
 SET @DaysAhead=120;   /* How far ahead to look for that birthday */
 /* Read-only. One line per patient, soonest birthday first.
-   Assumption: the birthday is used as the last day of cover. Some plans run to the end of that month or year, so check the plan.
+   Assumption: the birthday is used as the last day of coverage. Some plans run to the end of that month or year, so check the plan.
    Only patients whose relationship to the subscriber is Child or Dependent. Disabled dependents are left out,
-   because many plans keep covering them. Planned treatment counts as booked only if it is on a Scheduled appointment from today on. */
+   because plans may keep covering them. Planned treatment counts as booked only if it is on a Scheduled appointment from today on. */
 SELECT
   k.PatNum,
   k.AgesOutOn,
@@ -324,8 +325,8 @@ ORDER BY k.AgesOutOn, `$NotBooked` DESC;</code></pre></details>
 <p>The page is served by GitHub Pages (GitHub, Inc.) and delivered with Fastly, Inc. When you open it, technical data such as your IP address and the time of the request reach these providers. GitHub Pages logs visitors’ IP addresses for security purposes and is the controller of that logging; Fastly delivers the content on GitHub’s behalf. Their privacy notices describe their purposes, legal bases and retention.</p>
 <p>If you email me, I use your name, email address, message and anything else you send to answer you, to agree on what you need and, if you order, to do the work (GDPR Art. 6(1)(b)). Invoicing and tax records are kept because the law requires it (Art. 6(1)(c)), and documents needed to enforce or defend claims under a contract on the basis of legitimate interest (Art. 6(1)(f)). Writing to me is voluntary, but without a reply address and a description of your request I cannot answer properly.</p>
 <p>Email is handled in Google Workspace (Google Ireland Limited). Software pre-sorts incoming messages: it labels and flags them, scores enquiries and requests for a quote from 0 to 12 based on their content, and suggests a next step. An automatic acknowledgement with a fixed text may be sent. I also use Anthropic’s text analysis and generation service to sort incoming mail (labels, draft replies). I write or approve every substantive reply myself, and I make no automated decision that has a legal or similarly significant effect on you.</p>
-<p>Google, GitHub, Fastly and Anthropic may also process data in the United States. Each provider’s privacy notice describes the safeguards for such transfers; these include the EU-US Data Privacy Framework and the European Commission’s Standard Contractual Clauses. The European Commission adopted an adequacy decision for that Framework on 10 July 2023 (GDPR Art. 45), and GitHub, Inc. and Fastly, Inc. are active participants; the Framework does not cover every transfer. The full notice links to the safeguards.</p>
-<p>If no order follows, I delete your message 12 months after receiving it. If you order, I keep the data needed for the work until the contract is performed; after that I keep only the documents needed for legal claims or required by law. Documents supporting claims under a contract are kept for the limitation period, as a rule five years from the due date (Hungarian Civil Code, sections 6:22 to 6:25), which can be interrupted or suspended. Invoicing and tax records are kept until the statutory retention period ends.</p>
+<p>Google, GitHub, Fastly and Anthropic may also process data in the United States. Each provider’s privacy notice describes the safeguards for such transfers; these include the EU-US Data Privacy Framework and the European Commission’s Standard Contractual Clauses. GitHub, Inc. (participant 6174) and Fastly, Inc. (participant 5414) are active participants in that Framework, for which the European Commission adopted an adequacy decision on 10 July 2023 (GDPR Art. 45). The Framework applies to transfers covered by certification and is not a general legal basis for every transfer. The full notice links to the safeguards.</p>
+<p>If no order follows, I delete your message 12 months after receiving it. If you order, I keep the data needed for the work until the contract is performed; after that I keep only the documents needed for legal claims or required by law. How long documents supporting contractual claims are kept follows from the limitation of the claim: as a rule five years from the due date, which an interruption or suspension of limitation may change (Hungarian Civil Code, sections 6:22 to 6:25). Invoicing and tax records are kept until the end of the applicable statutory retention obligation; for tax records this follows from the limitation of the right to assess tax (Act CL of 2017 on the Rules of Taxation, section 78 and sections 202 and 203).</p>
 <p>You may ask for access to your data, correction, deletion or restriction, and, where the legal conditions are met, for your data in a portable format. Data that the law requires me to keep cannot always be deleted at once.</p>
 <p><strong>Right to object:</strong> you may object, on grounds relating to your particular situation, to processing based on legitimate interest.</p>
 <p>Send requests to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>. I answer without undue delay, as a rule within one month. You may complain to the Hungarian data protection authority (NAIH) or go to court. Full notice in Hungarian: <a href="https://ev.ottbenjamin.hu/adatkezeles/" hreflang="hu">Adatkezelési tájékoztató</a>.</p></footer>

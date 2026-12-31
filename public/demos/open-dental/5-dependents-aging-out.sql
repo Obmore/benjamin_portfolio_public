@@ -2,9 +2,9 @@
 SET @AgeLimit=26;     /* Age at which the plan stops covering a child. Dental plans differ: 19, 23, 25 and 26 all occur. */
 SET @DaysAhead=120;   /* How far ahead to look for that birthday */
 /* Read-only. One line per patient, soonest birthday first.
-   Assumption: the birthday is used as the last day of cover. Some plans run to the end of that month or year, so check the plan.
+   Assumption: the birthday is used as the last day of coverage. Some plans run to the end of that month or year, so check the plan.
    Only patients whose relationship to the subscriber is Child or Dependent. Disabled dependents are left out,
-   because many plans keep covering them. Planned treatment counts as booked only if it is on a Scheduled appointment from today on. */
+   because plans may keep covering them. Planned treatment counts as booked only if it is on a Scheduled appointment from today on. */
 SELECT
   k.PatNum,
   k.AgesOutOn,
