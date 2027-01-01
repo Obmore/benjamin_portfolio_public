@@ -31,4 +31,5 @@ export const DEMOS: Record<string, { label: string; href: string }> = {
   '/demos/tudaslap/': { label: 'Ott Benjámin főoldala', href: '/' },
   '/demos/muszaki-felmeres/': { label: 'Ott Benjámin főoldala', href: '/' },
   '/demos/termekoldal-ellenorzo/': { label: 'Vissza az ajánlathoz', href: '/weboldal/' },
+  '/demos/open-dental/': { label: 'Ott Benjámin’s home page', href: '/en/' },
 }
