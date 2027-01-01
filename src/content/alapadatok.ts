@@ -37,9 +37,9 @@ export const TIPUSTABLA = [
 
 export const SITE_URL = 'https://ev.ottbenjamin.hu'
 
-// Ekertv. 4. §: a nyilvántartást vezető szerv. Benjámin döntése, 2026-11-05: a NAV (az egyéni vállalkozók
-// nyilvántartását a sajtó szerint 2027-01-01-től az MKIK veszi át – akkor frissíteni kell).
-export const NYILVANTARTO: Ertek = 'Nemzeti Adó- és Vámhivatal'
+// Ekertv. 4. §: a nyilvántartást vezető szerv. 2027-01-01-től az MKIK (Evectv. 3/A. § (1), a 2026. évi III. törvénnyel;
+// ellenőrizve az NJT-n 2026-12-22-én).
+export const NYILVANTARTO: Ertek = 'Magyar Kereskedelmi és Iparkamara'
 
 // Benjámin döntése, 2026-11-05: telefonszám nincs az oldalon (a kapcsolat írásban).
 export const TELEFON: Ertek<{ kijelzett: string; href: string }> = null
