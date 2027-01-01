@@ -33,7 +33,7 @@ export const TIPUSTABLA = [
   ['Location', VALLALKOZO.helyszin],
 ] as const
 
-export const NYILVANTARTO: Ertek = 'National Tax and Customs Administration'
+export const NYILVANTARTO: Ertek = 'Hungarian Chamber of Commerce and Industry'
 
 export const VALASZIDO: Ertek = 'I reply by the end of the next working day.'
 

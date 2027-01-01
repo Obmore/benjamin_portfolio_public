@@ -1,5 +1,7 @@
 # Teendő 2027-01-01: nyilvántartó szerv NAV → MKIK
 
+**Állás 2026-12-22:** a PR elkészült; 2027-01-01-én vagy utána olvasztható be. Az impresszum „Utolsó módosítás” dátuma benne 2027. január 1.
+
 **Forrás (Benjámin ellenőrzése, 2026-11-24):** 2026. évi III. törvény, az Evectv. új 3/A. §-a, hatály 2027-01-01 (<https://njt.jog.gov.hu/jogszabaly/2026-3-00-00>). A nyilvántartási szám (59492319) változatlanságát hivatalos forrás nem mondja ki: **ne írd át, csak ha az MKIK/NAV közleménye megerősíti**.
 
 ## Miért nem előre cserélünk
@@ -10,7 +12,7 @@
 
 ## A PR tartalma (4 hely, mind szöveg)
 1. `src/content/alapadatok.ts:42`: `NYILVANTARTO` értéke `'Magyar Kereskedelmi és Iparkamara'`, a fölötte lévő kommentet frissíteni (forrás + dátum). A privát repóban ez adja a láblécet (`src/site/fooldal/Lablec.tsx`).
-2. `src/content/en/alapadatok.ts:36`: `NYILVANTARTO` angol értéke az MKIK hivatalos angol neve (ellenőrizd a kamara saját angol megnevezését; javaslat: Hungarian Chamber of Commerce and Industry).
+2. `src/content/en/alapadatok.ts:36`: `NYILVANTARTO` angol értéke az MKIK hivatalos angol neve, `'Hungarian Chamber of Commerce and Industry'` (a kamara saját angol megnevezése, mkik.hu/en).
 3. `impresszum/index.html:39`: „nyilvántartó: Nemzeti Adó- és Vámhivatal” → „nyilvántartó: Magyar Kereskedelmi és Iparkamara”.
 4. `en/imprint/index.html:39`: „kept by the National Tax and Customs Administration” → az MKIK angol neve (lásd a 2. pontot).
 
