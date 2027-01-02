@@ -5,7 +5,7 @@ SET @ClosedOn='2026-12-03';  /* The last day you worked on that month. Anything 
    Assumption: "entered" is the date Open Dental stamped by itself, which users cannot edit.
    For procedures it is the date the procedure was set complete, and User is who first created the line, not necessarily who completed it.
    Not shown: entries that were deleted, or old entries whose amount was edited. Those are only in the Audit Trail.
-   Insurance write-offs are not included. */
+   Insurance write-offs are not included. An entry with no entry date on record cannot be judged and is not listed. */
 SELECT e.EntryType, e.DateOnBooks, e.DateEntered,
   DATEDIFF(e.DateEntered,@ToDate) AS 'DaysAfterMonthEnd',
   e.PatNum, e.Detail, ROUND(e.Amount,2) AS '$Amount',

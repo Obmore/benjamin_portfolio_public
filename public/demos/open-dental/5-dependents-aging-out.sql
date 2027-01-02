@@ -18,7 +18,7 @@ SELECT
   k.WirelessPhone
 FROM (
   SELECT p.PatNum, p.WirelessPhone, p.Birthdate + INTERVAL @AgeLimit YEAR AS AgesOutOn,
-    GROUP_CONCAT(DISTINCT ca.CarrierName ORDER BY pp.Ordinal SEPARATOR ', ') AS Carriers
+    GROUP_CONCAT(DISTINCT ca.CarrierName ORDER BY ca.CarrierName SEPARATOR ', ') AS Carriers
   FROM patient p
   INNER JOIN patplan pp ON pp.PatNum=p.PatNum AND pp.Relationship IN(2,8) /*Child, Dependent*/
   INNER JOIN inssub isub ON isub.InsSubNum=pp.InsSubNum
