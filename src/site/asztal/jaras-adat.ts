@@ -8,16 +8,16 @@ export type UtPont = readonly [x: number, y: number, t: number]
 
 /** The reading's way: the machine's dial, the first arrow, the data store (it waits), the second arrow, then the chart's own points. */
 export const ADAT_UT: readonly UtPont[] = [
-  [198.1, 240.2, 0.06],
-  [231.2, 230, 0.15],
-  [279.4, 225.6, 0.27],
-  [279.4, 225.6, 0.34],
-  [326.9, 220, 0.46],
-  [336.5, 232.5, 0.5],
-  [345.6, 222.9, 0.56],
-  [355.6, 225.6, 0.61],
-  [363.8, 210.9, 0.68],
-  [372.5, 213.5, 0.72],
+  [202.7, 239.7, 0.06],
+  [234.9, 229.8, 0.15],
+  [281.8, 225.5, 0.27],
+  [281.8, 225.5, 0.34],
+  [328, 220, 0.46],
+  [337.4, 232.2, 0.5],
+  [346.2, 222.9, 0.56],
+  [356, 225.5, 0.61],
+  [364, 211.2, 0.68],
+  [372.4, 213.7, 0.72],
 ]
 /** Where the chart begins in ADAT_UT: from here the way is drawn as a line. */
 export const GORBE_TOL = 5

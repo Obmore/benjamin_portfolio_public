@@ -366,9 +366,9 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
 - Click a door: the camera travels to its object (about 1 s, eased), the other objects fade, the part opens beside it
   (a bottom sheet on a phone). Guided, not free roaming.
 - **The 3D look ("professional models in light particles", chosen 2026-12-15).** One downloaded CC BY model (the laptop;
-  credit in the imprint and `public/third-party-notices.txt`) plus our own arm pen plotter (`scripts/modellek/plotter.mjs` with the solid helpers of
-  `alak.mjs`, built from rounded profiles, boxes and cylinders: a base with the Y motor, a saddle with wheels and the X motor, the arm, the pen carriage with
-  its servo and clamp, the pen, and the sheet; four meshes, `g_test` the base and the saddle (still), `g_szan` the arm with the pen carriage (it slides
+  credit in the imprint and `public/third-party-notices.txt`) plus our own arm pen plotter (a CAD assembly of 45 bodies made with 3D Builds, its export in
+  `scripts/modellek/forras/rajzgep.json.gz`, read by `scripts/modellek/cad-be.mjs`: a base with a rail and the Y motor, a saddle with wheels and the X motor, the arm with its belt, the pen
+  carriage with its servo and clamp, and the pen; the sheet and the desk place still come from `plotter.mjs`; four meshes, `g_test` the base and the saddle (still), `g_szan` the arm with the pen carriage (it slides
   through the saddle as the pen moves), `g_toll` the pen, `g_lap` the sheet), put together by
   `scripts/modellek/epit.mjs` into `public/vilag/asztal.glb`. `epit.mjs -` takes the laptop from the committed glb, so the build runs
   without the download; the sheet's picture is made by `scripts/modellek/lapterv.mjs` (the words on it are drafts). Each body is filled with the page paper colour (it hides
@@ -444,11 +444,12 @@ New on 2026-12-29, a draft for the owner. The idea: do not say that the author u
   nothing runs it at build time). It reads `asztal.glb`, rasterises every triangle into a depth buffer (orthographic, the scene's
   camera direction), walks the feature edges (open boundary, silhouette, creases over 40°) and keeps only the visible runs, then hatches (45° lines, kept where the visible face turns from the light
   (0.8, 2, 0.5)), chains and thins the runs (Ramer-Douglas-Peucker) and writes path data with one decimal. A crease chain
-  whose extent is under 14 drawing units gets the finest pen. The plotter's arm (with the pen carriage) and its pen are rasterised apart, as two layers
+  whose extent is under 14 drawing units gets the finest pen. The plotter's model has more edges than a phone can show, so its lines are thinned
+  (`ritkit`): the outer edge always stays, a line closer than 5.5 units to a parallel one already drawn is left out, so are loops under 16 units, the screws and the belt (`rajzig`). The plotter's arm (with the pen carriage) and its pen are rasterised apart, as two layers
   over the still rest: each has its silhouette (the paper under it), its own lines and hatching, and a cut-out of what stands before it (the saddle, the
   clamp) that stays in place while the layer moves. The cut-out holds for the arm's whole way (`UT_U`, the ends of the draw in `epul.ts`);
   `tollEmel` is the pen's lift. Budget: 70 KiB of path data (the script fails above it); now about
-  21 KiB, the home HTML 12.9 KB gzip. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
+  28 KiB. **After any model change**: rebuild the glb, run `node scripts/modellek/rajz-epit.mjs`,
   commit both; `scripts/rajz-epit.test.mjs` fails when the drawing is out of step with the glb. Try a new look with
   `--svg /tmp/preview.svg`.
 - **Quality tiers** (memory only, no storage key): T0 full; T1 pixel ratio 1 and half the particles; T2 a still, no signal, no

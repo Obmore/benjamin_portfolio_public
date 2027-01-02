@@ -44,6 +44,10 @@ const FENY = norm([0.8, 2.0, 0.5]) // direction TOWARDS the fixed drawing light 
 const ARNYEK = 0.3 // a visible face with n . FENY below this is hatched
 const ZBIAS = 0.0012 // metres: an edge sample this much behind the surface still counts as on it
 const SIZE_BUDGET = 70 * 1024 // bytes of path data
+/** The plotter's model carries more edges than a phone can show (a drawing unit is 0.4 px there): of its near-parallel lines closer than this (drawing units) one stays, and a small loop
+ *  (a hole, a rib) below APRO_U is left out. An outer edge always stays. The laptop's lines are not touched. */
+const RITKA = 5.5
+const APRO_U = 16
 /** The plotter's moving parts, each a layer of its own (epul.ts moves them): the arm with the pen carriage, and the pen. */
 const RETEGEK = { szan: 'g_szan', toll: 'g_toll' }
 /** The arm's travel in the plan's drawing, as places of the pen along the sheet's u (src/site/asztal/epul.ts, TERV.x0 and x1 over the sheet's 1400 px); the model rests at NYUG_U. */
@@ -103,7 +107,7 @@ for (const node of doc.getRoot().listNodes()) {
         uv[k * 2 + 1] = t[1]
       }
     }
-    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_lap)$/.test(nev), p, i: Uint32Array.from(I.getArray()), uv })
+    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_lap)$/.test(nev), p, i: Uint32Array.from(I.getArray()).slice(0, prim.getExtras().rajzig), uv }) // (rajzig: small parts after it are for the 3D scene only, cad-be.mjs)
   }
 }
 
@@ -399,6 +403,56 @@ function rdp(pts, tol) {
   if (dm <= tol) return [a, b]
   return [...rdp(pts.slice(0, im + 1), tol).slice(0, -1), ...rdp(pts.slice(im), tol)]
 }
+/** Thin one machine's chains (RITKA, APRO_U): the outer edge first, then the longest; a stretch that runs beside a line already drawn is left out, and so is a stub of a cut line. Uses the buffer in use. */
+function ritkit(lancok) {
+  const szabad = (x, y) => {
+    for (const [a, b] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
+      const u = Math.floor((x + a) * SS), v = Math.floor((y + b) * SS)
+      if (u < 0 || v < 0 || u >= W || v >= H || puffer.mely[v * W + u] === Infinity) return true
+    }
+    return false
+  }
+  const mintak = lancok.map((ch) => {
+    const m = []
+    for (let i = 1; i < ch.pts.length; i++) {
+      const [a, b] = [ch.pts[i - 1], ch.pts[i]]
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+      if (!l) continue
+      const db = Math.max(1, Math.round(l)), ir = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+      for (let k = m.length ? 1 : 0; k <= db; k++) m.push({ p: [a[0] + ((b[0] - a[0]) * k) / db, a[1] + ((b[1] - a[1]) * k) / db], ir })
+    }
+    const kint = m.filter((q) => (q.kint = szabad(...q.p))).length
+    const xs = m.map((q) => q.p[0]), ys = m.map((q) => q.p[1])
+    return { ch, m, kint: kint > m.length / 2, kiterjedes: Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys) }
+  })
+  mintak.sort((a, b) => b.kint - a.kint || b.m.length - a.m.length)
+  const racs = new Map()
+  const cella = (x, y) => `${Math.floor(x / RITKA)},${Math.floor(y / RITKA)}`
+  const ki = []
+  for (const { ch, m, kint, kiterjedes } of mintak) {
+    if (!kint && kiterjedes < APRO_U) continue
+    const mellette = ({ p, ir }) => {
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of racs.get(cella(p[0] + i * RITKA, p[1] + j * RITKA)) ?? []) {
+        if (Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < RITKA && Math.abs(q.ir[0] * ir[0] + q.ir[1] * ir[1]) > 0.85) return true
+      }
+      return false
+    }
+    const futamok = []
+    let akt = null
+    for (const q of m) {
+      if (q.kint || !mellette(q)) {
+        if (!akt) futamok.push((akt = []))
+        akt.push(q)
+      } else akt = null
+    }
+    for (const f of futamok) {
+      if (f.length < 2 || (!f.some((q) => q.kint) && f.length < (f.length < m.length ? APRO_U : RITKA))) continue
+      for (const q of f) { const k = cella(...q.p); racs.has(k) ? racs.get(k).push(q) : racs.set(k, [q]) }
+      ki.push({ ...ch, pts: f.map((q) => q.p) })
+    }
+  }
+  return ki
+}
 const hossz = (pts) => pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0)
 function utAdat(pts) {
   // relative moves after the first absolute move: shorter numbers
@@ -415,7 +469,8 @@ function utAdat(pts) {
 /** The runs as path data, by part and pen. */
 function utak(lista) {
   const ki = { weboldal: {}, mernoki: {} }
-  for (const ch of lanc(lista)) {
+  const lancok = lanc(lista)
+  for (const ch of [...lancok.filter((c) => c.resz !== 'mernoki'), ...ritkit(lancok.filter((c) => c.resz === 'mernoki'))]) {
     const egyszeru = rdp(ch.pts, RDP)
     let tip = ch.tip
     if (tip === 'el') {
