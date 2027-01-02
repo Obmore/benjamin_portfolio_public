@@ -1,4 +1,6 @@
-# Teendő 2027-01-01: nyilvántartó szerv NAV → MKIK
+# Tárgytalan: a nyilvántartó szerv NAV → MKIK váltása
+
+**Állás 2027-01-02: a váltás elmaradt, a nyilvántartó a NAV.** A 2026. évi III. törvény 1. alcíme nem lépett hatályba (2026. évi LXXXIX. törvény 87. § 2. pont, kihirdetve 2026-12-23: <https://njt.jog.gov.hu/jogszabaly/2026-89-00-00.0>). A kijelölés: 254/2018. (XII. 18.) Korm. rendelet 1. § (1) (<https://njt.jog.gov.hu/jogszabaly/2018-254-20-22>). Az MKIK-s szöveg 2027-01-01 és a javítás élesítése között volt kint. Az alábbi leírás előzmény, ne hajtsd végre.
 
 **Állás 2026-12-22:** a PR elkészült; 2027-01-01-én vagy utána olvasztható be. Az impresszum „Utolsó módosítás” dátuma benne 2027. január 1.
 
