@@ -36,3 +36,6 @@ export const STATIKUS_OLDALAK = [
   // For consumers who buy a downloadable product on an online marketplace; Hungarian only (no English twin).
   { utvonal: '/vasarloi-tajekoztato/', sablon: 'vasarloi-tajekoztato/index.html' },
 ] as const
+
+/** A public/demos/ azon oldalai, amelyeken nincs noindex (kereshető ajánlat, nem bemutató): a build ezeket is felveszi a sitemapba. A check:site mindkét irányban ellenőrzi. */
+export const KERESHETO_DEMOK: readonly string[] = ['/demos/open-dental/']

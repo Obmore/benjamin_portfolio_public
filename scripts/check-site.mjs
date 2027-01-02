@@ -39,8 +39,8 @@ function optInErrors(label, html) {
   if (!/<meta\s+charset=/i.test(html.slice(0, 1024))) errors.push(`${label}: <meta charset> is not within the first 1024 bytes`)
 }
 
-// The demos are copied from public/ and get the opt-in by a build hook (vite.config.ts, LAPCSERE_DEMOK); they are not in
-// the sitemap. Every demo found in dist is checked, so a demo added under public/demos/ without being listed there fails.
+// The demos are copied from public/ and get the opt-in by a build hook (vite.config.ts, LAPCSERE_DEMOK); only the
+// ones without noindex are in the sitemap (KERESHETO_DEMOK in src/content/oldalak.ts). Every demo found in dist is checked, so a demo added under public/demos/ without being listed there fails.
 const demoPages = walk(path.join(dist, 'demos'), (file) => path.basename(file) === 'index.html' && path.dirname(path.dirname(file)) === path.join(dist, 'demos'))
 if (demoPages.length === 0) errors.push('dist/demos/*/index.html: no demo pages found')
 for (const page of demoPages) {

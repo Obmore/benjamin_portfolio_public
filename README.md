@@ -38,7 +38,7 @@ The switch is the pair `HU | EN` in the header (`NyelvValto`): plain links, no s
 | `/en/`, `/en/website/`, `/en/engineering/`, `/en/contact/` | the same templates under `en/`, the English twins in `src/content/en/` | the same scripts, built by the English pass |
 | `/impresszum/`, `/en/imprint/`, `/aszf/`, `/adatkezeles/`, `/vasarloi-tajekoztato/`, `404.html` | hand-written HTML | `src/site/asztal/jogi.ts` |
 | `/cra-elozures/` (Hungarian only, gated in `oldalak.ts`) | `cra-elozures/index.html`, `pages/CraElozures.tsx`, `src/content/cra-elozures.ts` | `src/site/cra-elozures.ts` |
-| `/demos/*` | standalone, noindex demos under `public/demos/` with invented company names | their own |
+| `/demos/*` | standalone demos under `public/demos/` with invented company names, noindex except the ones in `KERESHETO_DEMOK` (`oldalak.ts`; today the order page `/demos/open-dental/`) | their own |
 
 The page registry is `src/content/oldalak.ts`; the e2e page lists (`e2e/pages.ts`) are derived from it. Removed or renamed
 URLs are one list, `src/content/atiranyitasok.ts`: the build writes a static redirect stub for each. An entry may lead to the career site (the apex): an absolute `to` on `KARRIER_HELYE`, written as it is, nothing of the visitor's carried there.
