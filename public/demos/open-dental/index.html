@@ -16,7 +16,7 @@ details{margin-top:4px}.dl{margin:16px 0 0}summary{cursor:pointer;color:#0b5c8a;
 <h3>Please do not send patient data</h3>
 <p>If a query fails and you want to tell me, email only the error message and your version number to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>, and check that no patient name is in it. Do not send screenshots or report results.</p>
 <h3>How the samples were tested</h3>
-<p>I ran each query on test databases built from Open Dental's published schema for each version from 24.4 to 26.3 (on 31 December 2026, <a href="https://www.opendental.com/site/versions.html">Open Dental’s Versions page</a> listed 26.3 as a beta). The results matched rows worked out in advance. The samples have not yet been run inside Open Dental itself.</p>
+<p>I ran each query on test databases built from Open Dental's published schema for each version from 24.4 to 26.3 (on 31 December 2026, <a href="https://www.opendental.com/site/versions.html">Open Dental’s Versions page</a> listed 26.3 as a beta). The results matched rows worked out in advance. The queries also ran on the demo database of Open Dental's trial version 25.3, with the dates and the age limit set to fit that data. Report 1 had no matching case there and was tested on a copy with one claim marked as received. The queries have not been run from the User Query window inside Open Dental.</p>
 <p>All names, amounts and codes below are invented. In Open Dental's human-readable view, PatNum shows the patient's name.</p>
 <h3>The samples</h3>
 <ol><li><a href="#report-1">Primary paid, secondary never billed</a></li><li><a href="#report-2">Missed and cancelled appointments by booking lead time</a></li><li><a href="#report-3">Entered after the month was closed</a></li><li><a href="#report-4">Days from treatment to claim</a></li><li><a href="#report-5">Children about to age out of a parent&#x27;s plan</a></li></ol>
@@ -101,7 +101,7 @@ ORDER BY DaysLeftToFile, `$StillOpen` DESC;</code></pre></details>
 <p class="q">Do patients miss more often when we book them months ahead?</p>
 <p>Groups appointment slots by how many days ahead they were booked, and shows the share that was missed or cancelled in each group. Useful for deciding when to send extra reminders.</p>
 <h3>What it assumes</h3>
-<p>An appointment that was broken and then moved counts twice: once as broken on the old date, once by its result on the new date. Appointments moved without being marked broken are not counted as broken.</p>
+<p>An appointment that was broken and then moved counts twice: once as broken on the old date, once by its result on the new date. Appointments moved without being marked broken are not counted as broken. Appointments with no booking date on record, for example ones converted from another program, are shown in a row of their own.</p>
 <h3>What Open Dental already has</h3>
 <p>The library and the standard report list or count broken appointments. I found none that groups them by lead time.</p>
 <h3>Example output</h3>
@@ -117,10 +117,11 @@ SET @HygieneOnly=&#x27;&#x27;;  /* Enter &#x27;Yes&#x27; to count only appointme
    Assumption: an appointment that was broken and later moved counts in BOTH places: once as missed or cancelled
    on the old date, once by what happened on the new date. Each date has its own lead time.
    Missed and Cancelled come from the appointment history (entries made when staff break an appointment).
-   Appointments that staff dragged to another day without breaking them are not counted as broken. */
+   Appointments that staff dragged to another day without breaking them are not counted as broken.
+   Appointments with no booking date on record, for example converted ones, are shown in a group of their own. */
 SELECT
   CASE t.Bucket WHEN 1 THEN &#x27;Same day&#x27; WHEN 2 THEN &#x27;1-7 days&#x27; WHEN 3 THEN &#x27;8-30 days&#x27;
-    WHEN 4 THEN &#x27;31-90 days&#x27; WHEN 5 THEN &#x27;91-180 days&#x27; ELSE &#x27;Over 180 days&#x27; END AS &#x27;BookedAhead&#x27;,
+    WHEN 4 THEN &#x27;31-90 days&#x27; WHEN 5 THEN &#x27;91-180 days&#x27; WHEN 6 THEN &#x27;Over 180 days&#x27; ELSE &#x27;Booking date not recorded&#x27; END AS &#x27;BookedAhead&#x27;,
   COUNT(*) AS &#x27;Slots&#x27;,
   SUM(t.Outcome=&#x27;Complete&#x27;) AS &#x27;Completed&#x27;,
   SUM(t.Outcome=&#x27;Missed&#x27;) AS &#x27;Missed&#x27;,
@@ -129,7 +130,8 @@ SELECT
   ROUND(100*SUM(t.Outcome&lt;&gt;&#x27;Complete&#x27;)/COUNT(*),1) AS &#x27;MissedOrCancelledPct&#x27;
 FROM (
   SELECT s.Outcome,
-    CASE WHEN s.LeadDays&lt;=0 THEN 1 WHEN s.LeadDays&lt;=7 THEN 2 WHEN s.LeadDays&lt;=30 THEN 3
+    CASE WHEN s.LeadDays&gt;36500 THEN 7 /*Open Dental stores a missing date as 0001-01-01*/
+      WHEN s.LeadDays&lt;=0 THEN 1 WHEN s.LeadDays&lt;=7 THEN 2 WHEN s.LeadDays&lt;=30 THEN 3
       WHEN s.LeadDays&lt;=90 THEN 4 WHEN s.LeadDays&lt;=180 THEN 5 ELSE 6 END AS Bucket
   FROM (
     SELECT o.AptNum, o.AptDateTime, o.Outcome,
@@ -166,7 +168,7 @@ ORDER BY t.Bucket;</code></pre></details>
 <p class="q">Why does last month&#x27;s total no longer match the report I printed?</p>
 <p>Lists completed work, adjustments, patient payments and insurance checks that are dated in a closed month but were entered later. Shows who created the entry and the amount.</p>
 <h3>What it assumes</h3>
-<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail. Insurance write-offs are not included.</p>
+<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail. Insurance write-offs are not included. If an entry has no entry date on record, there is no way to tell when it was entered, so it is not listed.</p>
 <h3>What Open Dental already has</h3>
 <p>The library has a list of patient payments whose entry date differs from the payment date. This one covers four kinds of entry. If your office uses a security lock date, there should be little to find.</p>
 <h3>Example output</h3>
@@ -182,7 +184,7 @@ SET @ClosedOn=&#x27;2026-12-03&#x27;;  /* The last day you worked on that month.
    Assumption: &quot;entered&quot; is the date Open Dental stamped by itself, which users cannot edit.
    For procedures it is the date the procedure was set complete, and User is who first created the line, not necessarily who completed it.
    Not shown: entries that were deleted, or old entries whose amount was edited. Those are only in the Audit Trail.
-   Insurance write-offs are not included. */
+   Insurance write-offs are not included. An entry with no entry date on record cannot be judged and is not listed. */
 SELECT e.EntryType, e.DateOnBooks, e.DateEntered,
   DATEDIFF(e.DateEntered,@ToDate) AS &#x27;DaysAfterMonthEnd&#x27;,
   e.PatNum, e.Detail, ROUND(e.Amount,2) AS &#x27;$Amount&#x27;,
@@ -292,7 +294,7 @@ SELECT
   k.WirelessPhone
 FROM (
   SELECT p.PatNum, p.WirelessPhone, p.Birthdate + INTERVAL @AgeLimit YEAR AS AgesOutOn,
-    GROUP_CONCAT(DISTINCT ca.CarrierName ORDER BY pp.Ordinal SEPARATOR &#x27;, &#x27;) AS Carriers
+    GROUP_CONCAT(DISTINCT ca.CarrierName ORDER BY ca.CarrierName SEPARATOR &#x27;, &#x27;) AS Carriers
   FROM patient p
   INNER JOIN patplan pp ON pp.PatNum=p.PatNum AND pp.Relationship IN(2,8) /*Child, Dependent*/
   INNER JOIN inssub isub ON isub.InsSubNum=pp.InsSubNum
@@ -316,7 +318,7 @@ GROUP BY k.PatNum, k.AgesOutOn, k.Carriers, k.WirelessPhone
 HAVING SUM(tp.IsBooked=0)&gt;0
 ORDER BY k.AgesOutOn, `$NotBooked` DESC;</code></pre></details>
 </section>
-<footer><p>These samples are free to use and adapt. They are provided as is, without warranty: check the results before you rely on them. The queries only read data. They were tested on test databases built from Open Dental’s published schema for each version from 24.4 to 26.3, not inside Open Dental. AI tools were used in writing them. Please do not send me patient data.</p>
+<footer><p>These samples are free to use and adapt. They are provided as is, without warranty: check the results before you rely on them. The queries only read data. They were tested on test databases built from Open Dental’s published schema for each version from 24.4 to 26.3, and on the demo database of the 25.3 trial version, not from the User Query window inside Open Dental. AI tools were used in writing them. Please do not send me patient data.</p>
 <p>Not affiliated with or endorsed by Open Dental Software. The Open Dental name is a trademark of Open Dental Software.</p>
 <p>Ott Benjámin e.v. (sole proprietor), registration number 59492319 · <a href="https://ev.ottbenjamin.hu/en/imprint/">Imprint</a> · <a href="#privacy">Privacy</a></p>
 <h2 id="privacy">Privacy</h2>

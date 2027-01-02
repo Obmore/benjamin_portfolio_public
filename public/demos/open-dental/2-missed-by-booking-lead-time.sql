@@ -5,10 +5,11 @@ SET @HygieneOnly='';  /* Enter 'Yes' to count only appointments flagged as hygie
    Assumption: an appointment that was broken and later moved counts in BOTH places: once as missed or cancelled
    on the old date, once by what happened on the new date. Each date has its own lead time.
    Missed and Cancelled come from the appointment history (entries made when staff break an appointment).
-   Appointments that staff dragged to another day without breaking them are not counted as broken. */
+   Appointments that staff dragged to another day without breaking them are not counted as broken.
+   Appointments with no booking date on record, for example converted ones, are shown in a group of their own. */
 SELECT
   CASE t.Bucket WHEN 1 THEN 'Same day' WHEN 2 THEN '1-7 days' WHEN 3 THEN '8-30 days'
-    WHEN 4 THEN '31-90 days' WHEN 5 THEN '91-180 days' ELSE 'Over 180 days' END AS 'BookedAhead',
+    WHEN 4 THEN '31-90 days' WHEN 5 THEN '91-180 days' WHEN 6 THEN 'Over 180 days' ELSE 'Booking date not recorded' END AS 'BookedAhead',
   COUNT(*) AS 'Slots',
   SUM(t.Outcome='Complete') AS 'Completed',
   SUM(t.Outcome='Missed') AS 'Missed',
@@ -17,7 +18,8 @@ SELECT
   ROUND(100*SUM(t.Outcome<>'Complete')/COUNT(*),1) AS 'MissedOrCancelledPct'
 FROM (
   SELECT s.Outcome,
-    CASE WHEN s.LeadDays<=0 THEN 1 WHEN s.LeadDays<=7 THEN 2 WHEN s.LeadDays<=30 THEN 3
+    CASE WHEN s.LeadDays>36500 THEN 7 /*Open Dental stores a missing date as 0001-01-01*/
+      WHEN s.LeadDays<=0 THEN 1 WHEN s.LeadDays<=7 THEN 2 WHEN s.LeadDays<=30 THEN 3
       WHEN s.LeadDays<=90 THEN 4 WHEN s.LeadDays<=180 THEN 5 ELSE 6 END AS Bucket
   FROM (
     SELECT o.AptNum, o.AptDateTime, o.Outcome,
