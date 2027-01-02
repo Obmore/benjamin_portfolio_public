@@ -11,7 +11,7 @@ import { TEMA_SZELEKTOR, jelFejResz, tokenErtekek } from './src/site/jel-fej.ts'
 import { DEMO_SAV, demoKerettel } from './src/site/visszasav.ts'
 import { atiranyitasHibak, atiranyitasOldal, atiranyitasVisszaesesiSzkript } from './src/site/atiranyitas.ts'
 import { atiranyitasokEpitesre } from './src/content/atiranyitasok.ts'
-import { OLDALAK, STATIKUS_OLDALAK, oldalElo } from './src/content/oldalak.ts'
+import { KERESHETO_DEMOK, OLDALAK, STATIKUS_OLDALAK, oldalElo } from './src/content/oldalak.ts'
 import { OLDALAK as OLDALAK_EN, STATIKUS_OLDALAK as STATIKUS_EN } from './src/content/en/oldalak.ts'
 import { PAROK, angolElo } from './src/content/en/nyelvek.ts'
 import { elesBuild, helyorzok, kapuUzenet } from './scripts/lib/helyorzo-kapu.mjs'
@@ -239,6 +239,7 @@ function sitemap(): string {
     if ('sitemap' in oldal && oldal.sitemap === false) continue
     sorok.push(sitemapSor(oldal.utvonal))
   }
+  for (const utvonal of KERESHETO_DEMOK) sorok.push(sitemapSor(utvonal))
   // The English pages of this build (the live build lists only the approved ones).
   for (const oldal of [...OLDALAK_EN, ...STATIKUS_EN]) {
     const par = PAROK.find((p) => p.en === oldal.utvonal)

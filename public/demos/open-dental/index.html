@@ -1,25 +1,48 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Five free sample reports for Open Dental</title>
+<title>Custom reports for Open Dental, USD 120 each</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="robots" content="noindex">
-<meta name="description" content="Five free read-only SQL sample reports for practices that use Open Dental.">
+<meta name="description" content="Read-only SQL reports written to order for practices that use Open Dental. USD 120 per report, plus five free samples.">
 <style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:#1c2430;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1100px;margin:0 auto;padding:40px 16px 72px}@media (min-width:727px){main{padding-left:24px;padding-right:24px}}@media (max-width:359px){main{padding-left:12px;padding-right:12px}}h1{font-size:2rem;line-height:1.2;margin:0 0 12px}h2{font-size:1.4rem;line-height:1.3;margin:0 0 8px}h3{font-size:1rem;margin:20px 0 4px}
 p{margin:0 0 12px;max-width:780px}a{color:#0b5c8a}section{border-top:1px solid #d5dbe2;margin-top:40px;padding-top:28px}.lead{font-size:1.15rem}.q{font-size:1.1rem;color:#0b5c8a}.s{font-size:.9rem;color:#56616f}
 .t{overflow-x:auto;border:1px solid #d5dbe2;border-radius:6px}table{border-collapse:collapse;font-size:.85rem;width:100%}th,td{padding:8px 7px;text-align:left;white-space:nowrap;border-bottom:1px solid #e6eaee}tr:last-child td{border-bottom:0}th{background:#f2f5f8}.n{text-align:right;font-variant-numeric:tabular-nums}
 details{margin-top:4px}.dl{margin:16px 0 0}summary{cursor:pointer;color:#0b5c8a;font-weight:600}pre{background:#f2f5f8;border-radius:6px;padding:16px;overflow:auto;max-height:480px;font:13px/1.5 ui-monospace,Consolas,monospace}
 .copy{margin:12px 0 0;padding:8px 14px;font:inherit;font-size:.9rem;border:1px solid #0b5c8a;background:#fff;color:#0b5c8a;border-radius:6px;cursor:pointer}footer{border-top:1px solid #d5dbe2;margin-top:40px;padding-top:20px;font-size:.9rem;color:#56616f}
+.btn{display:inline-block;margin:4px 0 8px;padding:12px 20px;background:#0b5c8a;color:#fff;border-radius:6px;font-weight:600;text-decoration:none}.btn:focus-visible{outline:3px solid #1c2430;outline-offset:2px}main li{max-width:760px;margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style></head><body><main>
-<h1>Five free sample reports for Open Dental</h1>
-<p class="lead">Read-only SQL queries that you run yourself from Reports, User Query. Pasting in and running a new query needs the User Query Admin permission.</p>
-<h3>Please do not send patient data</h3>
-<p>If a query fails and you want to tell me, email only the error message and your version number to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>, and check that no patient name is in it. Do not send screenshots or report results.</p>
-<h3>How the samples were tested</h3>
-<p>I ran each query on test databases built from Open Dental's published schema for each version from 24.4 to 26.3 (on 31 December 2026, <a href="https://www.opendental.com/site/versions.html">Open Dental’s Versions page</a> listed 26.3 as a beta). The results matched rows worked out in advance. The queries also ran on the demo database of Open Dental's trial version 25.3, with the dates and the age limit set to fit that data. Report 1 had no matching case there and was tested on a copy with one claim marked as received. The queries have not been run from the User Query window inside Open Dental.</p>
-<p>All names, amounts and codes below are invented. In Open Dental's human-readable view, PatNum shows the patient's name.</p>
-<h3>The samples</h3>
+<h1>Custom reports for Open Dental, USD 120 each</h1>
+<p class="lead">Tell me in plain English which number or list you cannot get out of Open Dental. I write a read-only SQL query for it, and you run it yourself from Reports, User Query. For businesses in the United States.</p>
+<p><a class="btn" href="mailto:ott.benjamin.ev@ottbenjamin.hu?subject=Report%20request&amp;body=What%20should%20the%20report%20show%3F%0A%0AWhat%20should%20it%20leave%20out%3F%0A%0AOpen%20Dental%20version%3A%0A%0A(Please%20do%20not%20include%20patient%20data%2C%20screenshots%20or%20report%20results.)">Describe your report by email</a></p>
+<p class="s">Or write to <a href="mailto:ott.benjamin.ev@ottbenjamin.hu">ott.benjamin.ev@ottbenjamin.hu</a>. Asking costs nothing. <a href="#samples">See five free samples first</a>.</p>
+<section id="offer">
+<h2>What you get for USD 120</h2>
+<ul><li>One query as a .sql file, for the Open Dental version you use.</li>
+<li>A note at the top of the file, in plain English: what the report counts, what it leaves out, and which dates or limits you can change.</li>
+<li>An example of the output on invented data, so you know what to expect before you run it.</li>
+<li>A permanent, non-exclusive right to use the report inside your own business. The copyright stays with me.</li>
+<li>Your report is ready within 5 business days of your acceptance, unless the order summary states a different date or period. If you report within 90 days of delivery that it does not do what the order summary says, and I do not correct it within 5 business days of your message, you can have a full refund of its price. Business days are Monday to Friday, except Hungarian public holidays.</li></ul>
+<h2>How to order</h2>
+<ol><li>Email me the question, in your own words, and your Open Dental version number.</li>
+<li>I reply with any questions I have and an order summary: what the report will show, what it will leave out, the price, and when the report will be ready. You receive my terms with it. If the tables that Open Dental documents cannot answer your question, I tell you, and you pay nothing.</li>
+<li>You accept the order summary and the terms by email. Nothing is ordered before that.</li>
+<li>When the report is ready, you get the invoice and the example output. You pay by ACH transfer in US dollars, and then I email you the .sql file. I do not take cards.</li>
+<li>You run the file. Pasting in and running a new query needs the User Query Admin permission.</li></ol>
+<h2>Please do not send patient data</h2>
+<p>I do not need access to your system, screenshots or report results. If a query fails, email only the error message and your version number, and check that no patient name is in it.</p>
+<h2>How I check a query</h2>
+<p>I use AI tools when writing queries. Before delivery, I run each query on invented data and compare its output with results worked out separately.</p>
+<p>The five samples below went through these checks:</p>
+<ul><li>They ran on test databases built from Open Dental’s published schema for each version from 24.4 to 26.3, and the results matched rows worked out in advance. (On 31 December 2026, <a href="https://www.opendental.com/site/versions.html">Open Dental’s Versions page</a> listed 26.3 as a beta.)</li>
+<li>A separate program recalculated all five reports from the raw tables on 20 sets of random invented data. Every result matched.</li>
+<li>They also ran on the demo database of Open Dental’s trial version 25.3, with the dates and the age limit set to fit that data, and matched the same separate calculation. The demo data has no case for report 1, so I tested that one on a copy in which I marked one claim as received.</li></ul>
+<p>I ran them directly on the database, not from the User Query window inside Open Dental.</p>
+</section>
+<section id="samples">
+<h2>Five free samples</h2>
+<p>All names, amounts and codes below are invented. In Open Dental’s human-readable view, PatNum shows the patient’s name.</p>
 <ol><li><a href="#report-1">Primary paid, secondary never billed</a></li><li><a href="#report-2">Missed and cancelled appointments by booking lead time</a></li><li><a href="#report-3">Entered after the month was closed</a></li><li><a href="#report-4">Days from treatment to claim</a></li><li><a href="#report-5">Children about to age out of a parent&#x27;s plan</a></li></ol>
+</section>
 <section id="report-1">
 <h2>1. Primary paid, secondary never billed</h2>
 <p class="q">Which patients have secondary insurance that nobody has billed, and how long do we have left?</p>
@@ -101,7 +124,7 @@ ORDER BY DaysLeftToFile, `$StillOpen` DESC;</code></pre></details>
 <p class="q">Do patients miss more often when we book them months ahead?</p>
 <p>Groups appointment slots by how many days ahead they were booked, and shows the share that was missed or cancelled in each group. Useful for deciding when to send extra reminders.</p>
 <h3>What it assumes</h3>
-<p>An appointment that was broken and then moved counts twice: once as broken on the old date, once by its result on the new date. Appointments moved without being marked broken are not counted as broken. Appointments with no booking date on record, for example ones converted from another program, are shown in a row of their own.</p>
+<p>An appointment that was broken and then moved counts twice: once as broken on the old date, once by its result on the new date. Appointments moved without being marked broken are not counted as broken. Appointments with no booking date on record, for example converted ones, get a line of their own.</p>
 <h3>What Open Dental already has</h3>
 <p>The library and the standard report list or count broken appointments. I found none that groups them by lead time.</p>
 <h3>Example output</h3>
@@ -168,7 +191,7 @@ ORDER BY t.Bucket;</code></pre></details>
 <p class="q">Why does last month&#x27;s total no longer match the report I printed?</p>
 <p>Lists completed work, adjustments, patient payments and insurance checks that are dated in a closed month but were entered later. Shows who created the entry and the amount.</p>
 <h3>What it assumes</h3>
-<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail. Insurance write-offs are not included. If an entry has no entry date on record, there is no way to tell when it was entered, so it is not listed.</p>
+<p>It uses the entry date Open Dental stamps by itself. For completed work, the user shown is the one who first created the line. Deleted entries and later edits are not included; those are in the Audit Trail. Insurance write-offs are not included. An entry with no entry date on record cannot be judged and is not listed.</p>
 <h3>What Open Dental already has</h3>
 <p>The library has a list of patient payments whose entry date differs from the payment date. This one covers four kinds of entry. If your office uses a security lock date, there should be little to find.</p>
 <h3>Example output</h3>
@@ -318,7 +341,7 @@ GROUP BY k.PatNum, k.AgesOutOn, k.Carriers, k.WirelessPhone
 HAVING SUM(tp.IsBooked=0)&gt;0
 ORDER BY k.AgesOutOn, `$NotBooked` DESC;</code></pre></details>
 </section>
-<footer><p>These samples are free to use and adapt. They are provided as is, without warranty: check the results before you rely on them. The queries only read data. They were tested on test databases built from Open Dental’s published schema for each version from 24.4 to 26.3, and on the demo database of the 25.3 trial version, not from the User Query window inside Open Dental. AI tools were used in writing them. Please do not send me patient data.</p>
+<footer><p>These samples are free to use and adapt. They are provided as is, without warranty: check the results before you rely on them. The queries only read data. How they were tested is described above. AI tools were used in writing them. Please do not send me patient data.</p>
 <p>Not affiliated with or endorsed by Open Dental Software. The Open Dental name is a trademark of Open Dental Software.</p>
 <p>Ott Benjámin e.v. (sole proprietor), registration number 59492319 · <a href="https://ev.ottbenjamin.hu/en/imprint/">Imprint</a> · <a href="#privacy">Privacy</a></p>
 <h2 id="privacy">Privacy</h2>
