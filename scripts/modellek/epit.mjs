@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, KHRMeshQuantization, EXTTextureWebP } from '@gltf-transform/extensions'
 import { quantize, prune, dedup } from '@gltf-transform/functions'
-import { plotter } from './plotter.mjs'
+import { cadRajzgep } from './cad-be.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bemenet = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null
@@ -210,7 +210,7 @@ async function laptop() {
 
 // ---- the plotter (ours, scripts/modellek/plotter.mjs): parts in the group's own space; the sheet's picture is the part's "screen"
 async function gepCsoport() {
-  const g = plotter()
+  const g = cadRajzgep(path.join(here, 'forras/rajzgep.json.gz')) // the trial of 2027-01-02: the CAD assembly's export in place of plotter()
   return { csoport: 'gep', reszek: g.reszek, horgonyok: { kabel: g.kabel, ballon: g.ballon } }
 }
 
@@ -244,6 +244,7 @@ function mesh(r) {
   if (r.uv) p.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(r.uv).setBuffer(buf))
   p.setIndices(doc.createAccessor().setType('SCALAR').setArray(r.i.length > 65535 ? r.i : Uint16Array.from(r.i)).setBuffer(buf))
   p.setMaterial(anyagok[r.anyag] ?? anyagok.test)
+  if (r.rajzig < r.i.length) p.setExtras({ rajzig: r.rajzig }) // the small parts after this index are for the 3D scene only (rajz-epit.mjs)
   return doc.createMesh(r.nev).addPrimitive(p)
 }
 

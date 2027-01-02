@@ -103,7 +103,7 @@ for (const node of doc.getRoot().listNodes()) {
         uv[k * 2 + 1] = t[1]
       }
     }
-    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_lap)$/.test(nev), p, i: Uint32Array.from(I.getArray()), uv })
+    dok.push({ nev, resz: nev.startsWith('l_') ? 'weboldal' : 'mernoki', kep: /^(l_kepernyo|g_lap)$/.test(nev), p, i: Uint32Array.from(I.getArray()).slice(0, prim.getExtras().rajzig), uv }) // (rajzig: small parts after it are for the 3D scene only, cad-be.mjs)
   }
 }
 
